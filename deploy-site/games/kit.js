@@ -433,7 +433,7 @@
     /* neck + head */
     s += '<rect x="44" y="52" width="12" height="12" fill="' + sk + '"' + st + '/>';
     var hair = o.hair || 'short';
-    if (hair === 'long' || hair === 'ponytail') s += '<path d="M28 34 Q26 66 34 70 L66 70 Q74 66 72 34 Z" fill="' + hc + '"' + st + '/>';
+    if (hair === 'long' || hair === 'ponytail') s += '<path d="M29 32 Q25 52 28 68 Q33 71 39 69 L40 50 Q36 40 34 32 Z" fill="' + hc + '"' + st + '/><path d="M71 32 Q75 52 72 68 Q67 71 61 69 L60 50 Q64 40 66 32 Z" fill="' + hc + '"' + st + '/>';
     s += '<ellipse cx="50" cy="36" rx="20" ry="22" fill="' + sk + '"' + st + '/>';
     s += '<ellipse cx="30" cy="38" rx="3.5" ry="5" fill="' + sk + '"' + st + '/><ellipse cx="70" cy="38" rx="3.5" ry="5" fill="' + sk + '"' + st + '/>';
     /* hair top */
