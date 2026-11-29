@@ -16765,6 +16765,16 @@ html.r4u-chat-open #r4uDlHint,html.r4u-chat-open #aiChatCta,html.r4u-chat-open #
 #r4uChat .rc-in textarea:focus,#r4uChat .rc-in textarea:focus-visible{outline:none;box-shadow:0 1px 1px rgba(0,0,0,.08),0 0 0 2px rgba(245,158,11,.35)}
 @media (prefers-reduced-motion:reduce){#r4uChat .rc-m,#r4uChat .rc-win,#r4uChat .rc-typing i{animation:none}}
 
+#r4uFab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:900;display:none;align-items:center;gap:8px;padding:10px 16px 10px 10px;border:0;border-radius:99px;cursor:pointer;font:inherit;font-weight:800;font-size:.92rem;color:#431407;background:linear-gradient(135deg,#fde68a,#fbbf24 45%,#f59e0b);box-shadow:0 10px 24px -10px rgba(180,83,9,.75),0 2px 0 #b45309;touch-action:manipulation}
+#r4uFab.on{display:flex;animation:r4uFabIn .25s ease-out backwards}
+#r4uFab.up{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+html.r4u-fab-on #main{padding-bottom:84px}
+#r4uFab .fb-ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#fff7ed;font-size:16px}
+#r4uFab:hover{filter:brightness(1.04)}
+#r4uFab:focus-visible{outline:3px solid #b45309;outline-offset:2px}
+@keyframes r4uFabIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#r4uFab.on{animation:none}}
+@media print{#r4uFab{display:none!important}}
 /* Resume AI everywhere: target row, privacy line, target form, ATS gain, step entry buttons */
 #r4uChat .rc-tgt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;background:#fff7ed;border-bottom:1px solid #fde68a;font-size:.78rem;color:#7c2d12}
 #r4uChat .rc-tgt b.ok{color:#15803d}#r4uChat .rc-tgt b.mid{color:#b45309}#r4uChat .rc-tgt b.low{color:#b91c1c}
@@ -16778,14 +16788,6 @@ html.r4u-chat-open #r4uDlHint,html.r4u-chat-open #aiChatCta,html.r4u-chat-open #
 #r4uChat .rc-tf input,#r4uChat .rc-tf textarea{font:inherit;font-size:16px;padding:9px 10px;border:1px solid #e7e5e4;border-radius:10px;background:#fff;color:#1c1917;resize:vertical;box-sizing:border-box;width:100%}
 #r4uChat .rc-acts:has(.note.ats){flex-wrap:wrap}
 #r4uChat .rc-acts .note.ats{flex:1 1 100%;order:3;margin:0;border-top:1px solid #f1ebe2;border-radius:0 0 12px 12px;color:#92400e;background:#fff7ed;padding:8px 10px;font-size:.78rem}
-.r4u-askstep{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 14px;padding:10px 12px;border-radius:14px;border:1px solid #fcd34d;background:linear-gradient(135deg,#fffbeb,#fff);cursor:pointer;text-align:left;font:inherit;color:inherit;box-shadow:0 6px 16px -12px rgba(180,83,9,.6);touch-action:manipulation}
-.r4u-askstep:hover{border-color:#f59e0b}
-.r4u-askstep:focus-visible{outline:2px solid #f59e0b;outline-offset:2px}
-.r4u-askstep .as-ic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#fcd34d,#f59e0b);font-size:17px}
-.r4u-askstep .as-tx{flex:1;min-width:0;display:flex;flex-direction:column}
-.r4u-askstep .as-tx b{font-size:.9rem;color:var(--text,#1c1917)}
-.r4u-askstep .as-tx span{font-size:.76rem;color:var(--muted,#6b7280)}
-.r4u-askstep .as-go{flex:none;font-size:1.4rem;color:#b45309;font-weight:800}
 </style>
 <script id="_r4uAskAI">
 (function(){
@@ -17240,20 +17242,46 @@ html.r4u-chat-open #r4uDlHint,html.r4u-chat-open #aiChatCta,html.r4u-chat-open #
        show this card above it */
     if(next.nextElementSibling!==bar) next.parentNode.insertBefore(bar,next.nextSibling);
   }
-  /* ── entry 3: "Ask Resume AI" on every form step (1-7) ── */
-  var STEPSUB={1:'Title ideas that pass ATS',2:'Write & sharpen your bullets',3:'What awards to add',4:'Achievements from your work',5:'Education, the ATS way',6:'ATS keywords for your job',7:'Sections that help you stand out'};
-  function stepButtons(){
-    for(var s=1;s<=7;s++){
-      var sc=document.getElementById('step'+s); if(!sc||sc.querySelector('.r4u-askstep')) continue;
-      var ttl=sc.querySelector('.step-subtitle')||sc.querySelector('.step-title'); if(!ttl) continue;
-      var b=document.createElement('button'); b.type='button'; b.className='r4u-askstep';
-      b.innerHTML='<span class="as-ic" aria-hidden="true">✨</span><span class="as-tx"><b>Ask Resume AI</b><span>'+esc(STEPSUB[s])+'</span></span><span class="as-go" aria-hidden="true">›</span>';
-      b.setAttribute('aria-label','Ask Resume AI — '+STEPSUB[s]);
-      b.addEventListener('click',function(){ openChat(); });
-      ttl.parentNode.insertBefore(b,ttl.nextSibling);
+  /* ── floating "Ask Resume AI" button on every builder step (1-8) ── */
+  var fab=null;
+  function fabTick(){
+    if(fab&&fab._press) return;
+    var s=curStep(), show=s>=1&&(formMode()||hasResume());
+    var open=document.documentElement.classList.contains('r4u-chat-open');
+    var ae=document.activeElement, typing=window.innerWidth<700&&ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.isContentEditable)&&!(root&&root.contains(ae));
+    if(!fab){
+      if(!show) return;
+      fab=document.createElement('button'); fab.type='button'; fab.id='r4uFab';
+      fab.innerHTML='<span class="fb-ic" aria-hidden="true">✨</span><span class="fb-tx">Ask Resume AI</span>';
+      fab.setAttribute('aria-label','Ask Resume AI');
+      fab.addEventListener('click',function(){ openChat(); });
+      /* never move while it is being pressed, or a tap can be lost between press and release */
+      fab.addEventListener('pointerdown',function(){ fab._press=1; });
+      ['pointerup','pointercancel','pointerleave'].forEach(function(ty){ fab.addEventListener(ty,function(){ setTimeout(function(){ fab._press=0; },120); }); });
+      document.body.appendChild(fab);
+    }
+    fab.classList.toggle('on',show&&!open&&!typing);
+    dodge();
+    document.documentElement.classList.toggle('r4u-fab-on',show);
+    /* on the Generate step (wide screens) sit above the "Refine with AI" button */
+    var cta=document.getElementById('aiChatCta'), cs=cta&&getComputedStyle(cta), cr=cta&&cta.getBoundingClientRect(), up=cta&&cs.position==='fixed'&&cs.display!=='none'&&cs.visibility!=='hidden'&&cr.height>0&&cr.right>innerWidth-260;
+    fab.classList.toggle('up',!!up);
+  }
+  /* never sit on top of a step's Back / Next buttons: lift above them while they are behind the button */
+  function dodge(){
+    if(!fab||!fab.classList.contains('on')||fab._press) return;
+    fab.style.transform='';
+    var a=document.querySelector('.step-content.active'), nb=a&&a.querySelector('.nav-buttons');
+    if(!nb) return;
+    var r=nb.getBoundingClientRect(), f=fab.getBoundingClientRect();
+    if(r.height>0&&r.bottom>f.top-8&&r.top<f.bottom+8){
+      var lift=Math.min(f.bottom-(r.top-10), f.top-80);
+      if(lift>0) fab.style.transform='translateY(-'+Math.round(lift)+'px)';
     }
   }
-  function start(){ watchPanel(); card(); stepButtons(); setInterval(card,700); }
+  var dq=0; function dodgeSoon(){ if(dq) return; dq=requestAnimationFrame(function(){ dq=0; dodge(); }); }
+  window.addEventListener('scroll',dodgeSoon,{passive:true}); window.addEventListener('resize',dodgeSoon);
+  function start(){ watchPanel(); card(); fabTick(); setInterval(function(){ card(); fabTick(); },700); document.addEventListener('focusin',function(e){ if(fab&&fab.contains(e.target)) return; fabTick(); }); document.addEventListener('click',function(){ setTimeout(fabTick,60); },true); window.addEventListener('popstate',function(){ setTimeout(fabTick,60); }); document.addEventListener('focusout',function(){ setTimeout(fabTick,60); }); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
 })();
 </script>
