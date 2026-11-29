@@ -3,7 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="facebook-domain-verification" content="z75dvbk14mwrdvot8qmiqhcudibb0r" />
-  <script id="_r4uSignOutClean">
+  <script id="_r4uLandStepJS">
+/* Remember which builder step this tab was on, so a reload returns there instead of
+   always jumping to step 8. sessionStorage = this tab only: a first visit or a new tab
+   still lands on the finished resume (step 8) as before. */
+(function(){
+  var K='_r4uLastStep', last=-1;
+  window._r4uLandStep=function(){
+    try{ var o=JSON.parse(sessionStorage.getItem(K)||'null'); if(o&&o.s>=1&&o.s<=8&&(Date.now()-o.t)<6*3600*1000) return o.s; }catch(e){}
+    return 8;
+  };
+  setInterval(function(){
+    try{ if(typeof currentStep!=='undefined'&&currentStep!==last){ last=currentStep; if(currentStep>=1) sessionStorage.setItem(K,JSON.stringify({s:currentStep,t:Date.now()})); } }catch(e){}
+  },400);
+})();
+</script>
+<script id="_r4uSignOutClean">
   /* Sign-out leaves NO resume behind on this device. Runs first on every load:
      after a sign-out (flag set by the wrapped _doSignOut) it wipes the resume
      drafts/snapshots BEFORE any restore logic runs, so the app opens signed out on
@@ -7372,8 +7387,9 @@ if ('serviceWorker' in navigator) {
            resume (step 7), not the marketing landing (step 0) or the first form step.
            Without this the cloud restore rendered the resume into step 7's output but
            left the user stranded on the landing page, unable to see what just loaded. */
-        if(typeof goToStep==='function' && typeof currentStep!=='undefined' && currentStep!==8){
-          try{ goToStep(8); }catch(e){}
+        var _land=(typeof window._r4uLandStep==='function')?window._r4uLandStep():8;
+        if(typeof goToStep==='function' && typeof currentStep!=='undefined' && currentStep!==_land){
+          try{ goToStep(_land); }catch(e){}
           /* The async account load can be followed by a late landing/init reset that
              drops the user back to step 0. For a short window, re-assert step 7 — but
              ONLY when they're on the landing (step 0), so we never fight a user who
@@ -7383,7 +7399,7 @@ if ('serviceWorker' in navigator) {
             try{
               var _ro=document.getElementById('resumeOutput');
               if(typeof currentStep!=='undefined' && currentStep===0 && _ro && _ro.querySelector('.resume-a4-page')){
-                goToStep(8);
+                goToStep(_land);
               }
             }catch(e){}
           }, 300);
@@ -7473,14 +7489,14 @@ if ('serviceWorker' in navigator) {
          and Refine-with-AI (which read lastResumeData) work. Falls back to card HTML + form. */
       var rd=localStorage.getItem('_r4uResumeData');
       if(rd&&typeof window._applyCloudDoc==='function'){
-        try{ var data=JSON.parse(rd); if(data&&(data.summary||(data.experience&&data.experience.length))){ window._applyCloudDoc(null,data,{template:data.template}); if(typeof goToStep==='function'){ try{ goToStep(8); }catch(e){} } return; } }catch(e){}
+        try{ var data=JSON.parse(rd); if(data&&(data.summary||(data.experience&&data.experience.length))){ window._applyCloudDoc(null,data,{template:data.template}); if(typeof goToStep==='function'){ try{ goToStep(typeof window._r4uLandStep==='function'?window._r4uLandStep():8); }catch(e){} } return; } }catch(e){}
       }
       var draft=localStorage.getItem('_preSignInDraft');
       var cardHtml=localStorage.getItem('_lastResumeOutput');
       if(!draft&&!cardHtml) return;
       if(draft&&typeof populateFormFromParsed==='function'){ try{ var d=JSON.parse(draft); populateFormFromParsed(d); }catch(e){} }
       if(cardHtml){ ro.className='resume-output-card'; ro.innerHTML=cardHtml; }
-      if(typeof goToStep==='function'){ try{ goToStep(8); }catch(e){} }
+      if(typeof goToStep==='function'){ try{ goToStep(typeof window._r4uLandStep==='function'?window._r4uLandStep():8); }catch(e){} }
       var dl=document.getElementById('dlActions'); if(dl) dl.style.display='';
       if(typeof _triggerOffscreenPageCount==='function'){ try{ _triggerOffscreenPageCount(); }catch(e){} }
     }catch(e){}
