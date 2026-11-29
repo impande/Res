@@ -318,6 +318,19 @@ button{font-family:inherit;color:inherit}
 .ty-bar{display:block;height:10px;border-radius:9px;background:var(--night2);border:1px solid var(--line);margin-top:8px;overflow:hidden}
 .ty-bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,#f59e0b,#fde68a);border-radius:9px;transition:width .3s}
 .ty-gv{display:block;font:700 .78rem var(--body);color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.ty-goals{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.ty-goals .tg{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;background:rgba(13,19,36,.45);border:1px solid var(--line)}
+.ty-goals .tg-ic{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;background:var(--night2);border:1px solid var(--line);color:var(--gold)}
+.ty-goals .tg-b{flex:1;min-width:0}
+.ty-goals .tg-b>b{display:block;font:800 .98rem/1.2 var(--display)}
+.ty-goals .tg-b em{display:block;font-style:normal;font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-top:2px}
+.ty-goals .ty-bar{margin-top:6px;height:8px}
+.ty-goals .ty-gv{margin-top:3px}
+.ty-goals .tg-focus{border-color:rgba(251,191,36,.6);background:rgba(251,191,36,.07)}
+.ty-goals .tg-done{opacity:.85}
+.ty-goals .tg-done .tg-ic{background:#16a34a;border-color:#16a34a;color:#fff;font-weight:900}
+.ty-goals .tg-done .ty-bar b{background:#4ade80}
+.ty-goals .tg-done .ty-gv{color:#86efac}
 .ty-how{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:9px 10px;border-radius:12px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.25);font:500 .8rem/1.4 var(--body);color:#e2e8f8}
 .ty-how button{flex:none;border:0;border-radius:99px;padding:8px 12px;min-height:36px;font:800 .8rem var(--display);color:#3b2506;background:linear-gradient(180deg,#fde68a,#fbbf24);cursor:pointer;touch-action:manipulation}
 .ty-how button:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
@@ -1883,14 +1896,22 @@ function goalHow(g,v){
   }
   return null;
 }
+/* all three city goals as a checklist: progress for each, done ones ticked even if finished out of order;
+   the goal being worked on is highlighted and gets the how-to hint */
+function goalRow(g,i,k){
+  var gi=g[i], done=!!R.done[i]||goalVal(gi)>=goalNeed(gi), v=goalVal(gi), need=goalNeed(gi), p, val;
+  var si=gi[0]==='stage'?stageNeed(gi):null;
+  if(done){ p=1; val='Done'; }
+  else if(si&&!si.done){ p=Math.min(1,R.cash/si.cost); val=money(Math.min(R.cash,si.cost))+' / '+money(si.cost)+' saved'; }
+  else if(gi[0]==='menu'){ p=0; val='Not added yet'; }
+  else { p=Math.min(1,v/need); val=goalShow(gi,v); }
+  return '<li class="tg'+(done?' tg-done':'')+(i===k?' tg-focus':'')+'"><span class="tg-ic" aria-hidden="true">'+(done?'✓':(i===0?'🏁':'★'))+'</span><div class="tg-b"><b>'+esc(goalText(gi))+'</b>'+(i===0?'<em>Main goal · wins the city</em>':'')+'<i class="ty-bar"><b style="width:'+(p*100).toFixed(1)+'%"></b></i><span class="ty-gv">'+(done?'✓ Done':val)+'</span></div></li>';
+}
 function renderGoal(){
-  var g=city().g, k=nextGoal(), stars=R.done[0]+R.done[1]+R.done[2], h='';
+  var g=city().g, k=nextGoal(), nd=R.done[0]+R.done[1]+R.done[2], stars=R.done[0]?nd:0, h='';
   if(R.done[0]) h+='<div class="ty-won"><b>'+esc(city().n)+' conquered!</b><span class="ty-st">'+starRow(stars)+'</span></div>';
-  if(k>=0){ var v=goalVal(g[k]), need=goalNeed(g[k]), p=g[k][0]==='menu'||g[k][0]==='stage'?0:Math.min(1,v/need), si=g[k][0]==='stage'?stageNeed(g[k]):null;
-    if(si) p=si.done?1:Math.min(1,R.cash/si.cost);
-    h+='<span class="lbl">'+(k===0?'Main goal':'Next goal')+(R.done[0]?'':' · ★ '+stars+' of 3')+'</span><b class="ty-gt">'+esc(goalText(g[k]))+'</b><i class="ty-bar"><b style="width:'+(p*100).toFixed(1)+'%"></b></i><span class="ty-gv">'+(si&&!si.done?money(Math.min(R.cash,si.cost))+' / '+money(si.cost)+' saved':goalShow(g[k],v))+'</span>';
-    var hw=goalHow(g[k],v); if(hw) h+='<div class="ty-how"><span>💡 '+esc(hw.t)+'</span>'+(hw.act?'<button type="button" data-goact="'+hw.act+'">'+esc(hw.b)+'</button>':hw.tab?'<button type="button" data-gotab="'+hw.tab+'">'+esc(hw.b)+'</button>':'')+'</div>'; }
-  else if(!R.done[0]) h+='<b class="ty-gt">All goals done!</b>';
+  h+='<span class="lbl">City goals · '+nd+' of 3 done · each goal = ★</span><ul class="ty-goals">'+goalRow(g,0,k)+goalRow(g,1,k)+goalRow(g,2,k)+'</ul>';
+  if(k>=0){ var hw=goalHow(g[k],goalVal(g[k])); if(hw) h+='<div class="ty-how"><span>💡 <b>'+esc(goalText(g[k]))+':</b> '+esc(hw.t)+'</span>'+(hw.act?'<button type="button" data-goact="'+hw.act+'">'+esc(hw.b)+'</button>':hw.tab?'<button type="button" data-gotab="'+hw.tab+'">'+esc(hw.b)+'</button>':'')+'</div>'; }
   if(R.done[0]) h+='<button class="oa-btn" type="button" id="tyNext">Open next city: '+esc(CD(R.c+1).n)+' →</button>';
   var el=$('tyGoal'); if(el._h!==h){ el._h=h; el.innerHTML=h; var b=$('tyNext'); if(b) b.onclick=function(){ OA.sfx('tap'); cityCard(R.c+1); };
     var ga=el.querySelector('[data-goact="expand"]'); if(ga) ga.onclick=function(){ OA.sfx('tap'); expand(); };
