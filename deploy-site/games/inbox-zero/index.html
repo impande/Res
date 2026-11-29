@@ -163,20 +163,26 @@ body{margin:0;font:15px/1.5 var(--body);color:var(--ink);background:var(--night)
 .back{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--floor);color:var(--ink);font:800 1.15rem var(--display);cursor:pointer;display:grid;place-items:center;flex:none}
 .pb{flex:1;overflow-y:auto;padding:12px;touch-action:pan-y;overscroll-behavior:contain}
 .lvintro{margin:0 0 12px;font-size:.82rem;color:var(--muted)}
-.days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
-.day{position:relative;border:2px solid var(--inkd);border-radius:12px;background:#f8fafc;color:#0f172a;padding:0 0 7px;cursor:pointer;box-shadow:0 4px 0 #050811;display:flex;flex-direction:column;align-items:center;text-align:center;min-height:108px;transition:transform .1s}
+.days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
+.pager span{font:800 .95rem var(--display);color:#dbe3ff}
+.pg{width:48px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--floor);color:var(--ink);font:800 1.5rem/1 var(--display);cursor:pointer}
+.pg[disabled]{opacity:.35;cursor:not-allowed}
+.day.ms .dh{background:#d97706}
+.day.ms{background:#fffbeb}
+.day{position:relative;border:2px solid var(--inkd);border-radius:12px;background:#f8fafc;color:#0f172a;padding:0 0 7px;cursor:pointer;box-shadow:0 4px 0 #050811;display:flex;flex-direction:column;align-items:center;text-align:center;min-height:106px;min-width:0;transition:transform .1s}
 .day:active{transform:translateY(3px);box-shadow:0 1px 0 #050811}
 .day .dh{width:100%;background:#ef4444;color:#fff;font:800 .64rem/1 var(--display);letter-spacing:.14em;padding:6px 0 4px;border-radius:9px 9px 0 0;position:relative}
 .day .dh::before,.day .dh::after{content:'';position:absolute;top:-6px;width:6px;height:11px;border-radius:3px;background:#cbd5e1;border:2px solid var(--inkd)}
 .day .dh::before{left:24%}.day .dh::after{right:24%}
-.day .dn{font:800 1.9rem/1 var(--display);margin-top:6px}
-.day .dt{font:600 .64rem/1.2 var(--body);color:#475569;padding:0 5px;margin-top:2px;min-height:2.4em;display:flex;align-items:center}
+.day .dn{font:800 1.6rem/1 var(--display);margin-top:6px}
+.day .dt{font:600 .6rem/1.2 var(--body);color:#475569;padding:0 4px;margin-top:3px;min-height:2.4em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .day .ds{font-size:.95rem;letter-spacing:1px;color:#cbd5e1;line-height:1}
 .day .ds b{color:#f59e0b;font-weight:400}
 .day.lock{background:#1c2645;color:#5d6b94;cursor:not-allowed;box-shadow:0 4px 0 #050811}
 .day.lock .dh{background:#2c3a63;color:#7d8bb5}
 .day.lock .dt{color:#5d6b94}
-.day.lock svg{width:22px;height:22px;margin-top:8px}
+.day.lock svg{width:20px;height:20px;margin-top:8px}
 .day.cur{box-shadow:0 4px 0 #050811,0 0 0 3px var(--gold),0 0 22px rgba(251,191,36,.45);animation:curP 1.6s ease-in-out infinite}
 @keyframes curP{50%{box-shadow:0 4px 0 #050811,0 0 0 3px var(--gold),0 0 34px 6px rgba(251,191,36,.6)}}
 .tabs{display:flex;gap:8px;padding:10px 12px 0}
@@ -420,8 +426,8 @@ mark{background:#ef4444;color:#fff;border-radius:3px;padding:0 2px}
       <div class="menu" id="menu"></div>
     </section>
     <section class="scr" id="s-levels" aria-label="Choose a workday">
-      <div class="panel"><div class="ph"><button type="button" class="back" data-nav="title" aria-label="Back to menu">←</button><h2>18 workdays</h2><span class="tot" id="lvTot"></span></div>
-      <div class="pb"><p class="lvintro">Each day brings a new trick. Earn stars for accuracy and speed to unlock desk themes.</p><div class="days" id="days"></div></div></div>
+      <div class="panel"><div class="ph"><button type="button" class="back" data-nav="title" aria-label="Back to menu">←</button><h2>Workdays</h2><span class="tot" id="lvTot"></span></div>
+      <div class="pb"><p class="lvintro">The workdays never end. Every 10th day is a milestone. Earn stars for accuracy and speed to unlock desk themes.</p><div class="pager"><button type="button" class="pg" data-pg="-1" aria-label="Previous 20 days">‹</button><span id="pgL" aria-live="polite"></span><button type="button" class="pg" data-pg="1" aria-label="Next 20 days">›</button></div><div class="days" id="days"></div></div></div>
     </section>
     <section class="scr" id="s-col" aria-label="Collection">
       <div class="panel"><div class="ph"><button type="button" class="back" data-nav="title" aria-label="Back to menu">←</button><h2>Collection</h2></div>
@@ -445,7 +451,7 @@ mark{background:#ef4444;color:#fff;border-radius:3px;padding:0 2px}
   </div>
 </div>
 <section class="g-promo" aria-labelledby="promo-h"><div class="pe"><img src="/logo-mark.svg?v=4" alt="" width="26" height="26">Made by Resume For You</div><h2 id="promo-h">Apply to real jobs, not scams</h2><p>Build a resume in minutes and get genuine job alerts on WhatsApp every day. Real employers never ask for a fee.</p><ul><li>ATS-friendly templates recruiters in India read</li><li>AI writes your summary and bullet points</li><li>Download a polished PDF in minutes</li></ul><div class="pb"><a class="p1" href="/">Build my resume free →</a><a class="p2" href="/ats-score-checker/">Check my ATS score</a></div></section>
-<section class="g-about" aria-labelledby="about-h"><h2 id="about-h">Inbox Zero: An email game that teaches you to spot phishing scams</h2><p>Inbox Zero is a free email game that doubles as a <strong>phishing quiz</strong>. Swipe each email right to reply, left for spam, up for urgent and down to archive before the timer runs out. Along the way you learn to spot real scams: fake job offers that ask for a fee, KYC update scams, gift-card requests from a fake "CEO" and lookalike company domains. Every mistake teaches you a one-line rule.</p><ul class="g-feat"><li>18 workdays with a new scam type almost every day</li><li>Tap links and senders to see where they really go</li><li>Scam Spotter Handbook that fills as you learn</li><li>Power-ups: coffee, snooze and auto-filter</li><li>Overtime mode and a Daily inbox</li></ul><h2 id="howto">How to play Inbox Zero</h2><ol><li>Swipe each email: right to Reply, left for Spam, up for Urgent, down to Archive (or use the buttons and arrow keys). Each email has a timer.</li><li>Tap a link or sender to see where it really goes. Fake job offers asking a fee, KYC scams, gift-card requests from the &quot;CEO&quot; and lookalike domains all go to Spam.</li><li>18 workdays add a new trick almost every day, plus Coffee, Snooze and Auto-filter power-ups. Reach Inbox Zero with perfect accuracy and speed for 3 stars.</li><li>Every scam you miss teaches you how to spot it and goes into your Scam Spotter Handbook. Play Overtime or the Daily inbox, and unlock desk themes.</li></ol><p>Free to play, no download and no sign-up. Works on phones and laptops. When you finish, challenge your friends on WhatsApp.</p><h2>Inbox Zero FAQ</h2><div class="g-faq"><details><summary>How do I spot a fake job offer?</summary><p>Genuine employers never ask you to pay a fee for a job, training or an offer letter. Check the sender&#x27;s domain and never share OTPs or bank details.</p></details><details><summary>Is Inbox Zero a phishing quiz?</summary><p>Yes. Many emails are realistic phishing and job scams, and each wrong answer shows how to spot that scam.</p></details><details><summary>Is it free to play?</summary><p>Yes. It is free to play in your browser with no download.</p></details></div><h2>Career tip</h2><p>Real employers never ask for a fee to hire you. Find genuine openings with <a href="/whatsapp-job-alerts/">free daily job alerts</a>.</p><div class="g-guides"><a href="/whatsapp-job-alerts/">📄 Genuine daily job alerts on WhatsApp →</a><a href="/cover-letter-generator/">📄 Free cover letter generator →</a></div><h2>More free office games</h2><div class="g-more"><a href="/games/corporate-ladder/">🏢 Corporate Ladder</a><a href="/games/commute-dash/">🛵 Commute Dash</a><a href="/games/who-stole-my-tiffin/">🕵️ Who Stole My Tiffin?</a><a href="/games/chai-tapri-tycoon/">☕ Chai Tapri Tycoon</a><a href="/games/ask-for-a-hike/">💸 Ask for a Hike</a><a href="/games/sneak-out-at-6/">🕕 Sneak Out at 6</a><a href="/games/it-helpdesk-hero/">🛠️ IT Helpdesk Hero</a><a href="/games/office-cricket/">🏏 Office Cricket</a><a href="/games/typing-race/">⌨️ Typing Race</a><a href="/games/naukri-life/">🎲 Naukri Life</a><a href="/games/">🎮 All games</a></div></section>
+<section class="g-about" aria-labelledby="about-h"><h2 id="about-h">Inbox Zero: An email game that teaches you to spot phishing scams</h2><p>Inbox Zero is a free email game that doubles as a <strong>phishing quiz</strong>. Swipe each email right to reply, left for spam, up for urgent and down to archive before the timer runs out. Along the way you learn to spot real scams: fake job offers that ask for a fee, KYC update scams, gift-card requests from a fake "CEO" and lookalike company domains. Every mistake teaches you a one-line rule.</p><ul class="g-feat"><li>18 workdays with a new scam type almost every day</li><li>Tap links and senders to see where they really go</li><li>Scam Spotter Handbook that fills as you learn</li><li>Power-ups: coffee, snooze and auto-filter</li><li>Overtime mode and a Daily inbox</li></ul><h2 id="howto">How to play Inbox Zero</h2><ol><li>Swipe each email: right to Reply, left for Spam, up for Urgent, down to Archive (or tap the buttons / use arrow keys).</li><li>Tap links, senders and attachments to see where they really lead before you decide. Fake job offers asking a fee, KYC scams and gift-card requests from the &quot;CEO&quot; all go to Spam.</li><li>A wrong call costs a heart and shows how to spot that scam in your Scam Spotter Handbook; three strikes or a full inbox ends the day.</li><li>The workdays never end: every 10th day is a milestone, and your progress is saved so you can continue anytime. Try Overtime and the Daily inbox too.</li></ol><p>Free to play, no download and no sign-up. Works on phones and laptops. When you finish, challenge your friends on WhatsApp.</p><h2>Inbox Zero FAQ</h2><div class="g-faq"><details><summary>How do I spot a fake job offer?</summary><p>Genuine employers never ask you to pay a fee for a job, training or an offer letter. Check the sender&#x27;s domain and never share OTPs or bank details.</p></details><details><summary>Is Inbox Zero a phishing quiz?</summary><p>Yes. Many emails are realistic phishing and job scams, and each wrong answer shows how to spot that scam.</p></details><details><summary>Is it free to play?</summary><p>Yes. It is free to play in your browser with no download.</p></details></div><h2>Career tip</h2><p>Real employers never ask for a fee to hire you. Find genuine openings with <a href="/whatsapp-job-alerts/">free daily job alerts</a>.</p><div class="g-guides"><a href="/whatsapp-job-alerts/">📄 Genuine daily job alerts on WhatsApp →</a><a href="/cover-letter-generator/">📄 Free cover letter generator →</a></div><h2>More free office games</h2><div class="g-more"><a href="/games/corporate-ladder/">🏢 Corporate Ladder</a><a href="/games/commute-dash/">🛵 Commute Dash</a><a href="/games/who-stole-my-tiffin/">🕵️ Who Stole My Tiffin?</a><a href="/games/chai-tapri-tycoon/">☕ Chai Tapri Tycoon</a><a href="/games/ask-for-a-hike/">💸 Ask for a Hike</a><a href="/games/sneak-out-at-6/">🕕 Sneak Out at 6</a><a href="/games/it-helpdesk-hero/">🛠️ IT Helpdesk Hero</a><a href="/games/office-cricket/">🏏 Office Cricket</a><a href="/games/typing-race/">⌨️ Typing Race</a><a href="/games/naukri-life/">🎲 Naukri Life</a><a href="/games/">🎮 All games</a></div></section>
 <div class="g-foot"><style>
 .r4u-lfoot{background:#14142a;color:#cfcfe0;padding:38px 24px;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;text-align:center;border-top:1px solid rgba(255,255,255,0.08);}
 .r4u-lfoot .r4u-lfoot-links{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;margin:0 0 14px;}
@@ -657,7 +663,53 @@ var LV=[null,
  {t:'Year-End Close',m:'mix',n:28,cap:13,st:4,arr:1.65,pat:6,par:2.4,P:ALL,boss:[[5,6],[15,6],[22,5]],pw:[2,1,1]},
  {t:'Promotion Day',m:'final',n:30,cap:13,st:4,arr:1.55,pat:5.8,par:2.3,P:Object.assign({},ALL,{ceo:4,lookalike:3,storm:2}),boss:[[6,8],[19,9]],pw:[2,2,1]}
 ];
-var NLV=LV.length-1, MAXST=NLV*3;
+var LVL=LV.slice(1), NLV=LVL.length;
+/* generated workdays after the hand-made 18: seeded per day number, difficulty ramps then caps */
+var GEN_NAMES=['Monsoon Monday','Festive Sale Week','Budget Crunch','Client Visit','Hackathon Friday','Offsite Week','Payroll Panic','Diwali Rush','Server Migration','Team Outing Eve','New Joinee Week','Long Weekend Eve','Product Launch','Office Shifting Day','Cricket Final Day','Bonus Rumour Week','Vendor Week','Pune Office Day','Bengaluru Traffic Day','Mumbai Rain Day','Delhi Winter Day','Chennai Heatwave','Biryani Friday','Puja Holiday Eve','Year-End Party Week','Holi Hangover','Leave Season','Hiring Drive','Training Week','Canteen Strike','Wi-Fi Down Day','Printer Jam Day','Appraisal Cycle','Q2 Planning','Q4 Push','Fire Drill Day','Expense Claim Week','Data Migration','Sales Conference','Client Demo Day'];
+var MS_NAMES=['Audit Day','Town Hall Day','Annual Review','Board Meeting Day','Promotion Panel','Investor Visit','Compliance Day','Year-End Close'];
+var FOCUS=[
+ {h:'Scam wave',p:'Fraudsters are busy today: more scams than usual. Inspect before you trust.',P:{phish:3,kyc:3,festive:2,task:2,job:2}},
+ {h:'Fake bosses',p:'The "CEO" keeps asking for favours. Tap every sender before you obey.',P:{ceo:4,ceoReal:3,lookalike:2}},
+ {h:'HR season',p:'Scary HR mails, real and fake. From @kulfisys.in? Urgent. Lookalike? Spam.',P:{hrScary:4,hrFake:3,payroll:2}},
+ {h:'Attachment day',p:'Everyone is sending files. Tap attachments: .exe, .html and .zip are traps.',P:{attBad:4,attGood:3,lookalike:2}},
+ {h:'Storm day',p:'Reply-all storms keep breaking out. Archive every RE: RE: and never reply.',P:{storm:2,ooo:3,news:3}},
+ {h:'Boss on the floor',p:'The boss walks past more often today. Double speed, double points.',P:{urgent:3,work:3},boss:1},
+ {h:'Job-hunt trap day',p:'Fake offers, fee demands and like-and-earn tasks. Real recruiters never charge.',P:{job:4,task:3,jobReal:3}},
+ {h:'Rush hour',p:'More mail than usual. Stay calm, keep sorting, use your power-ups.',P:{work:3,urgent:2},rush:1}
+];
+function ivl(sp,mode,i){ var base=mode==='endless'?Math.max(1.0,2.6-i*0.022):sp.arr; return base*(.85+((i*7919)%17)/17*.3); }
+/* winnability check: a steady player (one correct decision every SIM_T seconds, no power-ups)
+   must clear the round with at least one free inbox slot to spare */
+var SIM_T=2.0;
+function simWin(sp,seed,T){
+ var g=Gen(seed,sp), q=0, del=0, t=0, arrT=sp.arr, done=0, segs=(sp.boss||[]).map(function(x){return x.slice();}), boss=0, dec=T, mx=0;
+ function dl(){ var k=g.next().length; q+=k; del+=k; if(q>mx) mx=q; }
+ for(var i=0;i<sp.st;i++) dl();
+ while((del<sp.n||q>0)&&t<900){ t+=.05;
+  if(del<sp.n){ if(!q){ dl(); arrT=ivl(sp,'level',del); dec=T; } else { arrT-=.05*(boss?1.6:1); if(arrT<=0){ dl(); arrT=ivl(sp,'level',del); } } }
+  if(q>sp.cap-1) return {ok:false,max:q,t:t};
+  if(q>0){ dec-=.05; if(dec<=0){ q--; done++; dec=T; if(boss&&--boss<=0) boss=0; if(segs.length&&done>=segs[0][0]) boss=segs.shift()[1]; } }
+ }
+ return {ok:t<900,max:mx,t:t};
+}
+function genLevel(n,r,tier){
+ var ms=n%10===0, d=Math.min(1,(tier-1)/40), f=r.pick(FOCUS), P={}, k;
+ for(k in ALL) P[k]=ALL[k]+(r()<.3?1:0);
+ for(k in f.P) P[k]=(P[k]||0)+f.P[k];
+ if(ms){ P.ceo+=2; P.lookalike+=1; P.hrFake+=1; }
+ var nE=Math.round(20+8*d)+(f.rush?4:0)+(ms?4:0);
+ var nb=Math.min(3,1+Math.round(d)+(f.boss?1:0)+(ms?1:0)), boss=[], stp=Math.floor(nE/(nb+1));
+ for(var i=1;i<=nb;i++) boss.push([Math.max(3,stp*i-2+r.int(3)),5+r.int(3)]);
+ var sp={t:ms?MS_NAMES[(n/10)%MS_NAMES.length]:GEN_NAMES[(n*17)%GEN_NAMES.length],m:'gen',g:f,ms:ms,gen:true,n:nE,cap:ms?13:12+(d>.5?1:0),st:3+(d>.3?1:0),
+  arr:Math.max(1.55,2.1-.5*d-(f.rush?.1:0)-(ms?.05:0)),pat:Math.max(5.8,7-1.1*d),par:Math.max(2.3,2.9-.6*d+(f.boss?.1:0)),P:P,boss:boss,pw:[ms?2:1,1,1]};
+ /* tune until the steady player clears every sample inbox: slower arrivals, shorter boss walk-bys */
+ for(var tries=0;tries<30;tries++){ var bad=0; for(var s=1;s<=5;s++) if(!simWin(sp,OA.hash('iz-sim:'+n+':'+s),SIM_T).ok) bad++; if(!bad) break;
+  sp.arr+=.08; sp.boss.forEach(function(b){ b[1]=Math.max(3,b[1]-1); }); }
+ sp.arr=+sp.arr.toFixed(2); sp.pat=+sp.pat.toFixed(2); sp.par=+sp.par.toFixed(2);
+ return sp;
+}
+var DEFC={};
+function lvDef(n){ return DEFC[n]||(DEFC[n]=OA.levels.def(n,LVL,genLevel)); }
 var DAILY={t:'Daily inbox',n:30,cap:12,st:3,arr:2.0,pat:7,par:2.8,P:ALL,boss:[[12,8]],pw:[1,1,1]};
 var ENDLESS={t:'Overtime',n:0,cap:12,st:3,arr:2.6,pat:8,par:3,pw:[1,1,1]};
 function endlessPool(i){ var p={work:4,urgent:3,spamO:3}; if(i>=6){p.job=2;p.jobReal=2;} if(i>=12){p.phish=2;p.linkLegit=2;} if(i>=18){p.news=2;p.ooo=2;} if(i>=24){p.kyc=2;p.payroll=1;p.storm=1;} if(i>=32){p.ceo=2;p.ceoReal=1;} if(i>=40){p.hrScary=2;p.hrFake=2;} if(i>=48){p.attBad=2;p.attGood=1;p.lookalike=2;p.festive=2;p.task=2;} return p; }
@@ -844,7 +896,7 @@ function paintStatic(){
   c.fillStyle=INK; for(var k=0;k<12;k++){ var a=k/12*Math.PI*2; c.fillRect(30+Math.cos(a)*15-1,27+Math.sin(a)*15-1,2,2); }
   c.fillStyle='#f8fafc'; rr(c,60,8,36,40,4); c.fill(); inkS(c,2.2); c.fillStyle='#ef4444'; rr(c,60,8,36,12,4); c.fill(); inkS(c,2.2);
   c.fillStyle='#fff'; c.font='800 8px "Baloo 2",sans-serif'; c.textAlign='center'; c.fillText(R&&R.mode==='daily'?'DAILY':R&&R.mode==='endless'?'LATE':'DAY',78,17.5);
-  c.fillStyle=INK; c.font='800 17px "Baloo 2",sans-serif'; c.fillText(R?(R.mode==='level'?R.lv:R.mode==='daily'?new Date().getDate():'∞'):'1',78,40);
+  var cd=String(R?(R.mode==='level'?R.lv:R.mode==='daily'?new Date().getDate():'∞'):'1'); c.fillStyle=INK; c.font='800 '+(cd.length>3?11:cd.length>2?14:17)+'px "Baloo 2",sans-serif'; c.fillText(cd,78,40);
  }
  // desk
  var dg=c.createLinearGradient(0,dy,0,h); dg.addColorStop(0,th.desk[0]); dg.addColorStop(1,th.desk[1]); c.fillStyle=dg; c.fillRect(0,dy,w,h-dy);
@@ -937,7 +989,8 @@ function can(a){ if(!R) return false; if(a==='reply'||a==='spam') return true; i
 function unread(){ return R.queue.length+(R.top?1:0); }
 function mult(){ return 1+Math.min(4,Math.floor(R.combo/5))*.5; }
 function startRound(o){
- var mode=o.mode, sp=mode==='level'?LV[o.level]:mode==='daily'?DAILY:ENDLESS, pw=sp.pw||[0,0,0];
+ var mode=o.mode, sp=mode==='level'?lvDef(o.level):mode==='daily'?DAILY:ENDLESS, pw=sp.pw||[0,0,0];
+ if(mode==='level'&&sp.gen&&!o.chal){ for(var k=0;k<25&&!simWin(sp,o.seed>>>0,SIM_T).ok;k++) o.seed=(Math.imul(o.seed>>>0,1103515245)+12345)>>>0||1; }
  cleanup();
  R={mode:mode,lv:o.level||0,sp:sp,seed:o.seed>>>0,chal:!!o.chal,gen:Gen(o.seed>>>0,sp),r2:OA.rng(((o.seed>>>0)^0x5bd1e995)>>>0),total:mode==='endless'?Infinity:sp.n,cap:sp.cap,
    delivered:0,queue:[],top:null,hearts:3,score:0,combo:0,bestCombo:0,correct:0,wrong:0,dec:0,dsum:0,done:0,caught:0,fooled:0,insp:0,arrT:sp.arr,
@@ -949,7 +1002,7 @@ function startRound(o){
 }
 function cleanup(){ D=null; deck.innerHTML=''; closeOv(); bossEl.classList.remove('on'); bubEl.classList.remove('on'); scrn.classList.remove('bossy','coffee'); mon.classList.remove('hot'); FX.length=0; }
 function begin(){ closeOv(); R.paused=false; for(var i=0;i<R.sp.st;i++) deliver(true); promote(); snack(R.mode==='level'&&R.lv===1?'Swipe right to <b>Reply</b>, left for <b>Spam</b>. Or tap the keys below.':'Go go go. Inbox Zero awaits.'); }
-function interval(){ var i=R.delivered, base=R.mode==='endless'?Math.max(1.0,2.6-i*0.022):R.sp.arr; return base*(.85+((i*7919)%17)/17*.3); }
+function interval(){ return ivl(R.sp,R.mode,R.delivered); }
 function patFor(e){ var p=R.mode==='endless'?Math.max(4.2,8-R.done*.05):R.sp.pat; if(R.hide) p+=1.2; if(e.L||e.A) p+=1.5; return p; }
 function chime(){ OA.sfx.tone({f:OA.note(84),type:'sine',dur:.12,vol:.16}); OA.sfx.tone({f:OA.note(91),type:'sine',dur:.18,vol:.12,at:.07}); }
 function deliver(silent){
@@ -1131,8 +1184,9 @@ function starRow(n){ var s=''; for(var i=0;i<3;i++) s+=i<n?'★':'☆'; return s
 function showIntro(){
  var sp=R.sp, h='<div class="ovc">';
  if(R.mode==='level'){
-  var m=MI[sp.m], best=OA.levels.stars(R.lv);
-  h+='<div class="kick">Day '+R.lv+' of '+NLV+'</div><h3>'+esc(sp.t)+'</h3>';
+  var m=sp.gen?{h:sp.g.h,p:sp.g.p}:MI[sp.m], best=OA.levels.stars(R.lv);
+  h+='<div class="kick">Day '+R.lv+(sp.ms?' · 🏅 Milestone':'')+'</div><h3>'+esc(sp.t)+'</h3>';
+  if(sp.ms) h+='<p><b>Milestone day:</b> more mail and more fake bosses. Clear it for a <b>+1,000</b> bonus.</p>';
   if(m) h+='<div class="mech"><b class="mh">'+m.h+'</b><p>'+m.p+'</p>'+demo(m.d)+'</div>';
   var pk=PWI[R.lv]; if(pk) h+='<div class="newpw">'+PWIC[pk]+'<span><b>New power-up: '+PWN[pk]+'.</b> '+PWD[pk]+'</span></div>';
   h+='<ul class="tgt"><li><span class="st">★</span>Reach Inbox Zero ('+sp.n+' emails)</li><li><span class="st">★★</span>90%+ accuracy</li><li><span class="st">★★★</span>100% accuracy, avg decision ≤ '+sp.par.toFixed(1)+'s</li>'+(best?'<li><span class="st">'+starRow(best)+'</span>Your best so far</li>':'')+'</ul>';
@@ -1189,9 +1243,10 @@ function results(winF){
  var tipL=R.lastLz?' <br><b>How to spot it:</b> '+esc(LS[R.lastLz][1]):'';
  if(R.mode==='level'){
   stars=winF?1+(acc>=.9?1:0)+(acc>=.999&&avg<=sp.par?1:0):0;
-  var prev=OA.levels.bestOf(lv); if(stars>0&&OA.levels.isUnlocked(lv)) OA.levels.complete(lv,stars,R.score);
+  if(winF&&sp.ms){ R.score+=1000; R.msBonus=1; }
+  var prev=OA.levels.bestOf(lv); if(stars>0&&OA.levels.isUnlocked(lv)){ OA.levels.complete(lv,stars,R.score); OA.levels.milestone(lv,'Day'); }
   best={isBest:stars>0&&prev!=null&&R.score>prev,best:Math.max(prev||0,stars>0?R.score:0)||null};
-  sub=winF?'Day '+lv+' · '+esc(sp.t)+' cleared.'+(stars<3?' Next star: '+(stars<2?'90% accuracy.':'100% and avg ≤ '+sp.par.toFixed(1)+'s.'):' Flawless.'):'Day '+lv+': '+(R.reason==='full'?'your inbox overflowed.':'three strikes and you\'re on a PIP.')+tipL;
+  sub=winF?(R.msBonus?'🏅 Milestone bonus +1,000. ':'')+'Day '+lv+' · '+esc(sp.t)+' cleared.'+(stars<3?' Next star: '+(stars<2?'90% accuracy.':'100% and avg ≤ '+sp.par.toFixed(1)+'s.'):' Flawless.'):'Day '+lv+': '+(R.reason==='full'?'your inbox overflowed.':'three strikes and you\'re on a PIP.')+tipL;
   share=winF?'Hit Inbox Zero on Day '+lv+' ('+sp.t+') with '+new Array(stars+1).join('⭐')+' and caught '+R.caught+' scams 📧 Beat my '+fmt(R.score)+' points?':'My inbox exploded on Day '+lv+' of Inbox Zero 💥 '+fmt(R.score)+' points. Bet you can\'t clear it either?';
  } else if(R.mode==='daily'){
   if(!R.chal||R.seed===OA.daily.seed()){ var rec=OA.daily.record(R.score); best={isBest:rec.isBest,best:rec.best}; stats[1]=['Streak','🔥 '+rec.streak]; }
@@ -1203,9 +1258,9 @@ function results(winF){
   share='Survived '+R.done+' emails of overtime in Inbox Zero and caught '+R.caught+' scams 🕵️ '+fmt(R.score)+' points. Beat me?';
  }
  var m=R.mode, c=R.chal;
- OA.result({emoji:winF?(stars===3?'🏆':'📭'):'💥',title:winF?'Inbox Zero!':R.reason==='full'?'Inbox exploded!':'Three strikes!',sub:sub,win:winF,stars:stars,score:R.score,scoreLabel:'points',rank:rank(winF,stars),stats:stats,best:best,
+ OA.result({emoji:winF?(R.msBonus?'🏅':stars===3?'🏆':'📭'):'💥',title:winF?(R.msBonus?'Milestone cleared!':'Inbox Zero!'):R.reason==='full'?'Inbox exploded!':'Three strikes!',sub:sub,win:winF,stars:stars,score:R.score,scoreLabel:'points',rank:rank(winF,stars),stats:stats,best:best,
   share:{text:share,score:R.score,seed:R.seed,mode:m,level:m==='level'?lv:undefined,label:'points'},
-  next:winF&&m==='level'&&lv<NLV&&!c?{label:'Day '+(lv+1)+' →',fn:function(){ startRound({mode:'level',level:lv+1,seed:OA.newSeed()}); }}:undefined,
+  next:winF&&m==='level'&&!c?{label:'Day '+(lv+1)+' →',fn:function(){ startRound({mode:'level',level:lv+1,seed:OA.newSeed()}); }}:undefined,
   again:{label:winF?'Play again':'Try again',fn:function(){ restart(); }},
   menu:{label:m==='level'?'Workdays':'Menu',fn:function(){ cleanup(); OA.music.play('chill'); go(m==='level'&&!c?'levels':'title'); }},
   tip:'Real employers never ask for a fee. Get genuine interview calls: <a href="/">build your resume free →</a>'});
@@ -1215,33 +1270,36 @@ function results(winF){
 /* ---------- handbook store ---------- */
 function hbAll(){ return OA.load('hb',{}); }
 function hbHit(id,k){ var h=hbAll(), nw=!h[id], e=h[id]||{s:0,f:0}; e[k]=(e[k]||0)+1; h[id]=e; OA.save('hb',h); return nw; }
-var LFIRST={}; (function(){ for(var l=NLV;l>=1;l--){ Object.keys(LV[l].P).forEach(function(g){ B[g].forEach(function(t){ var z=g==='storm'?GL.storm:((t[5]||{}).lz!==undefined?(t[5]||{}).lz:GL[g]); if(z) LFIRST[z]=l; }); }); } })();
+var LFIRST={}; (function(){ for(var l=NLV;l>=1;l--){ Object.keys(LVL[l-1].P).forEach(function(g){ B[g].forEach(function(t){ var z=g==='storm'?GL.storm:((t[5]||{}).lz!==undefined?(t[5]||{}).lz:GL[g]); if(z) LFIRST[z]=l; }); }); } })();
 
 /* ---------- screens ---------- */
 var screens={title:$('#s-title'),levels:$('#s-levels'),col:$('#s-col'),play:$('#s-play')};
 function show(n){ Object.keys(screens).forEach(function(k){ screens[k].classList.toggle('on',k===n); }); cur=n; layout(); }
-function go(n){ if(n==='title') renderTitle(); if(n==='levels') renderLevels(); if(n==='col') renderCol(colTab); show(n); var f=screens[n].querySelector('.back,.oa-btn'); if(f&&n!=='title') try{ f.focus({preventScroll:true}); }catch(e){} }
+function go(n){ if(n==='title') renderTitle(); if(n==='levels'){ if(cur!=='levels') lvPage=OA.levels.currentPage(20); renderLevels(); } if(n==='col') renderCol(colTab); show(n); var f=screens[n].querySelector('.back,.oa-btn'); if(f&&n!=='title') try{ f.focus({preventScroll:true}); }catch(e){} }
 function renderTitle(){
- var inc=OA.challenge.incoming(), tot=OA.levels.total(), nd=Math.min(NLV,OA.levels.highest()+1), db=OA.daily.best(), hb=Object.keys(hbAll()).length, h='';
+ var inc=OA.challenge.incoming(), tot=OA.levels.total(), nd=OA.levels.next(), lm=OA.levels.lastMilestone(), db=OA.daily.best(), hb=Object.keys(hbAll()).length, h='';
  if(inc) h+=OA.challengeBanner()+'<button type="button" class="oa-btn mb" data-m="chal">⚔️ Accept challenge<small>Same inbox, same order as '+esc(inc.n)+'</small></button>';
- else h+='<button type="button" class="oa-btn mb" data-m="career">▶ Career · Day '+nd+'<small>18 workdays · '+tot+'/'+MAXST+' ★</small></button>';
+ else h+='<button type="button" class="oa-btn mb" data-m="cont">'+(nd===1?'▶ Start · Day 1<small>Your first day at the office</small>':'▶ Continue · Day '+nd+'<small>'+esc(lvDef(nd).t)+(lvDef(nd).ms?' · milestone':'')+'</small>')+'</button>';
  h+='<div class="two"><button type="button" class="oa-btn ghost mb" data-m="endless">Endless overtime<small>Best '+fmt(OA.best('endless'))+'</small></button><button type="button" class="oa-btn ghost mb" data-m="daily">Daily inbox<small>'+(db!=null?'Today '+fmt(db)+' · new in '+OA.daily.resetsIn():'Fresh inbox · resets in '+OA.daily.resetsIn())+'</small></button></div>';
- h+=inc?'<div class="two"><button type="button" class="oa-btn ghost mb" data-m="career">Career<small>Day '+nd+'</small></button><button type="button" class="oa-btn ghost mb" data-m="col">Collection<small>Handbook & themes</small></button></div>':'<button type="button" class="oa-btn ghost" data-m="col">📕 Scam Handbook & desk themes</button>';
- h+='<div class="chips"><span class="chip">★ <b>'+tot+'</b>/'+MAXST+'</span><span class="chip">🔥 Streak <b>'+OA.daily.streak()+'</b></span><span class="chip">📕 <b>'+hb+'</b>/'+LSK.length+' pages</span></div>';
+ h+=inc?'<div class="two"><button type="button" class="oa-btn ghost mb" data-m="career">Career<small>Day '+nd+'</small></button><button type="button" class="oa-btn ghost mb" data-m="col">Collection<small>Handbook & themes</small></button></div>':'<div class="two"><button type="button" class="oa-btn ghost mb" data-m="career">All workdays<small>★ '+tot+' earned</small></button><button type="button" class="oa-btn ghost mb" data-m="col">Collection<small>Handbook & themes</small></button></div>';
+ h+='<div class="chips">'+(lm?'<span class="chip">🏅 Day <b>'+lm+'</b> milestone</span>':'<span class="chip">★ <b>'+tot+'</b></span>')+'<span class="chip">🔥 Streak <b>'+OA.daily.streak()+'</b></span><span class="chip">📕 <b>'+hb+'</b>/'+LSK.length+' pages</span></div>';
  $('#menu').innerHTML=h;
 }
 $('#menu').addEventListener('click',function(ev){ var b=ev.target.closest('[data-m]'); if(!b) return; OA.sfx('tap'); var m=b.dataset.m;
- if(m==='career') go('levels'); else if(m==='col') go('col'); else if(m==='endless') startRound({mode:'endless',seed:OA.newSeed()}); else if(m==='daily') startRound({mode:'daily',seed:OA.daily.seed()});
- else if(m==='chal'){ var c=OA.challenge.incoming(); var mo=c.m==='level'||c.m==='daily'?c.m:'endless'; startRound({mode:mo,level:clamp(+c.l||1,1,NLV),seed:c.s||1,chal:true}); } });
+ if(m==='cont') startRound({mode:'level',level:OA.levels.next(),seed:OA.newSeed()}); else if(m==='career') go('levels'); else if(m==='col') go('col'); else if(m==='endless') startRound({mode:'endless',seed:OA.newSeed()}); else if(m==='daily') startRound({mode:'daily',seed:OA.daily.seed()});
+ else if(m==='chal'){ var c=OA.challenge.incoming(); var mo=c.m==='level'||c.m==='daily'?c.m:'endless'; startRound({mode:mo,level:clamp(+c.l||1,1,99999),seed:c.s||1,chal:true}); } });
+var lvPage=0;
 function renderLevels(){
- var tot=OA.levels.total(), hi=OA.levels.highest(), h='';
- $('#lvTot').textContent='★ '+tot+'/'+MAXST;
- for(var l=1;l<=NLV;l++){ var un=OA.levels.isUnlocked(l), st=OA.levels.stars(l), cu=un&&l===Math.min(NLV,hi+1)&&!st;
-  if(!un){ h+='<button type="button" class="day lock" disabled aria-label="Day '+l+', locked"><span class="dh">DAY</span><span class="dn">'+l+'</span>'+SVGI.lock+'</button>'; continue; }
-  var ss=''; for(var i=0;i<3;i++) ss+=i<st?'<b>★</b>':'★';
-  h+='<button type="button" class="day'+(cu?' cur':'')+'" data-l="'+l+'" aria-label="Day '+l+': '+esc(LV[l].t)+', '+st+' of 3 stars"><span class="dh">DAY</span><span class="dn">'+l+'</span><span class="dt">'+esc(LV[l].t)+'</span><span class="ds" aria-hidden="true">'+ss+'</span></button>'; }
+ var tot=OA.levels.total(), nx=OA.levels.next(), pg=OA.levels.page(lvPage,20), h='';
+ $('#lvTot').textContent='★ '+tot; $('#pgL').textContent='Days '+pg.from+'–'+pg.to;
+ $('.pg[data-pg="-1"]').disabled=lvPage<=0; $('.pg[data-pg="1"]').disabled=lvPage>OA.levels.currentPage(20)+4;
+ for(var l=pg.from;l<=pg.to;l++){ var un=OA.levels.isUnlocked(l), st=OA.levels.stars(l), ms=l%10===0, cu=l===nx;
+  if(!un){ h+='<button type="button" class="day lock'+(ms?' ms':'')+'" disabled aria-label="Day '+l+', locked"><span class="dh">'+(ms?'🏅 DAY':'DAY')+'</span><span class="dn">'+l+'</span>'+SVGI.lock+'</button>'; continue; }
+  var d=lvDef(l), ss=''; for(var i=0;i<3;i++) ss+=i<st?'<b>★</b>':'★';
+  h+='<button type="button" class="day'+(cu?' cur':'')+(ms?' ms':'')+'" data-l="'+l+'" aria-label="Day '+l+': '+esc(d.t)+(ms?', milestone':'')+', '+st+' of 3 stars"><span class="dh">'+(ms?'🏅 DAY':'DAY')+'</span><span class="dn">'+l+'</span><span class="dt">'+esc(d.t)+'</span><span class="ds" aria-hidden="true">'+ss+'</span></button>'; }
  $('#days').innerHTML=h;
 }
+$$('.pg').forEach(function(b){ b.addEventListener('click',function(){ if(b.disabled) return; OA.sfx('tap'); lvPage=Math.max(0,lvPage+(+b.dataset.pg)); renderLevels(); }); });
 $('#days').addEventListener('click',function(ev){ var b=ev.target.closest('[data-l]'); if(!b) return; OA.sfx('tap'); startRound({mode:'level',level:+b.dataset.l,seed:OA.newSeed()}); });
 var colTab='hb';
 function renderCol(tab){
@@ -1278,6 +1336,7 @@ document.addEventListener('visibilitychange',function(){ if(document.hidden&&R&&
 var rzT; window.addEventListener('resize',function(){ clearTimeout(rzT); rzT=setTimeout(layout,120); });
 
 /* ---------- init ---------- */
+(function(){ var hi=OA.levels.highest(), m=Math.floor(hi/10)*10; if(m>OA.levels.lastMilestone()) OA.save('milestone',m); })();
 $('#ctl').appendChild(OA.controls());
 $('#hero').innerHTML=heroSVG();
 applyTheme(); renderTitle(); show('title');
