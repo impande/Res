@@ -338,6 +338,19 @@ button{font-family:inherit;color:inherit}
 .ty-how button:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
 .ty-sell{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;width:min(calc(100% - 24px),496px);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 14px;border-radius:16px;background:rgba(13,19,36,.94);border:1px solid rgba(251,191,36,.45);box-shadow:0 14px 30px -14px rgba(0,0,0,.9);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .ty-sell[hidden]{display:none}
+.ty-sell{flex-wrap:wrap}
+.ty-sell-ev{order:-1;flex:1 0 100%;position:relative;display:flex;align-items:center;gap:8px;min-height:52px;border:2px solid #1b2036;border-radius:12px;padding:6px 10px 8px 6px;cursor:pointer;color:var(--gold-ink);text-align:left;background:linear-gradient(180deg,#fde68a,#fbbf24 55%,#f59e0b);box-shadow:0 3px 0 #b45309;font:800 .9rem/1.15 var(--display);touch-action:manipulation;animation:ty-evpop .5s ease-out}
+.ty-sell-ev[hidden]{display:none}
+.ty-sell-ev svg{width:34px;height:34px;flex:none}
+.ty-sell-ev span{flex:1;min-width:0}
+.ty-sell-ev small{display:block;font:600 .7rem/1.2 var(--body);opacity:.85}
+.ty-sell-ev em{flex:none;font-style:normal;font:800 .8rem var(--display);background:#1b2036;color:#fde68a;border-radius:99px;padding:6px 10px}
+.ty-sell-ev i{position:absolute;left:8px;right:8px;bottom:3px;height:3px;border-radius:3px;background:rgba(59,37,6,.35);transform-origin:left;animation:ty-drain linear forwards}
+.ty-sell-ev:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.ty-sell-c small.boost{color:#86efac;text-transform:none;letter-spacing:0;font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes ty-evpop{0%{transform:scale(.92);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.ty-sell-ev{animation:none}}
+body.ty-sell-on.ty-sell-ev-on{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 body.ty-sell-on{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .ty-sell-c{min-width:0;display:flex;flex-direction:column}
 .ty-sell-c small{font-size:.58rem;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:700}
@@ -2015,17 +2028,30 @@ brewBtn.addEventListener('click',function(e){ if(e.detail===0) brew(); });
 /* sticky "Sell chai" bar: when the stall scrolls out of view (shopping in Staff / Menu / Upgrades),
    keep the cash and a big sell button at the bottom of the screen so play never stops */
 var sellBar=document.createElement('div'); sellBar.className='ty-sell'; sellBar.hidden=true;
-sellBar.innerHTML='<div class="ty-sell-c"><small>Cash in the galla</small><b id="tySellCash">₹0</b></div><button type="button" id="tySellB" aria-label="Sell a cup of chai">☕ Sell chai</button>';
+sellBar.innerHTML='<button type="button" class="ty-sell-ev" id="tySellEv" hidden></button><div class="ty-sell-c"><small id="tySellLbl">Cash in the galla</small><b id="tySellCash">₹0</b></div><button type="button" id="tySellB" aria-label="Sell a cup of chai">☕ Sell chai</button>';
 document.body.appendChild(sellBar);
 function sellTap(e){ if(mode!=='play') return; var v=tapValue(); brew(); try{ var r=$('tySellB').getBoundingClientRect(); OA.floatText(r.left+r.width/2,r.top-6,'+'+money(v)); }catch(er){} syncSell(); }
 $('tySellB').addEventListener('pointerdown',function(e){ if(e.button>0) return; e.preventDefault(); sellTap(e); });
 $('tySellB').addEventListener('click',function(e){ if(e.detail===0) sellTap(e); });
+/* live events also show in the bar, so they can be caught while shopping */
+$('tySellEv').addEventListener('click',function(e){ e.preventDefault(); if(EV.live){ collectEv(); syncSell(); } });
+function syncSellEv(on){
+  var b=$('tySellEv'), show=on&&!!EV.live;
+  if(show&&b._n!==R.evN){ var E=EVENTS[EV.live.id]; b._n=R.evN; b.setAttribute('aria-label',E.n+'. '+E.s+'. Tap to catch it.');
+    b.innerHTML=icon(E.ic)+'<span>'+esc(E.n)+'<small>'+esc(E.s)+'</small></span><em>Catch!</em><i style="animation-duration:'+Math.max(1,EV.live.t).toFixed(1)+'s"></i>'; }
+  if(!show) b._n=-1;
+  if(b.hidden===show) b.hidden=!show;
+  document.body.classList.toggle('ty-sell-ev-on',show);
+  var l=$('tySellLbl'), bt=boosts.length?boosts.map(function(x){ return x.lbl+' · '+Math.ceil(x.t)+'s'; }).join(' · '):'';
+  setT(l,bt?'⚡ '+bt:'Cash in the galla'); l.classList.toggle('boost',!!bt);
+}
 function syncSell(){
   var on=false;
   try{ if(mode==='play'&&!$('sPlay').hidden){ var r=stageEl.getBoundingClientRect(); on=r.bottom<70||r.top>innerHeight-40; } }catch(e){}
   if(sellBar.hidden===on) sellBar.hidden=!on;
   document.body.classList.toggle('ty-sell-on',on);
   if(on) setT($('tySellCash'),money(R.cash));
+  syncSellEv(on);
 }
 var sellQ=0; window.addEventListener('scroll',function(){ if(sellQ) return; sellQ=requestAnimationFrame(function(){ sellQ=0; syncSell(); }); },{passive:true});
 window.addEventListener('resize',syncSell);
