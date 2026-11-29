@@ -318,6 +318,11 @@ button{font-family:inherit;color:inherit}
 .ty-bar{display:block;height:10px;border-radius:9px;background:var(--night2);border:1px solid var(--line);margin-top:8px;overflow:hidden}
 .ty-bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,#f59e0b,#fde68a);border-radius:9px;transition:width .3s}
 .ty-gv{display:block;font:700 .78rem var(--body);color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.ty-how{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:9px 10px;border-radius:12px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.25);font:500 .8rem/1.4 var(--body);color:#e2e8f8}
+.ty-how button{flex:none;border:0;border-radius:99px;padding:8px 12px;min-height:36px;font:800 .8rem var(--display);color:#3b2506;background:linear-gradient(180deg,#fde68a,#fbbf24);cursor:pointer;touch-action:manipulation}
+.ty-how button:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+@keyframes tyFlash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px #fbbf24}}
+.ty-tab.ty-flash{animation:tyFlash .9s ease 2}
 .ty-won{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .ty-won b{font:800 1.05rem var(--display);color:#86efac}
 .ty-st span{color:#334166;font-size:1.1rem}.ty-st span.on{color:var(--gold)}
@@ -1858,14 +1863,32 @@ function renderHud(){
   setH($('boosts'),b.join(''));
 }
 function nextGoal(){ var g=city().g, order=[1,2,0]; for(var i=0;i<3;i++){ var k=order[i]; if(!R.done[k]&&goalVal(g[k])<goalNeed(g[k])) return k; } return -1; }
+/* one plain line under the goal: what to do for it, with a button to the right tab */
+function etaTxt(sec){ if(!(sec>0)||!isFinite(sec)) return ''; if(sec<90) return 'under 2 min'; if(sec<3600) return 'about '+Math.ceil(sec/300)*5+' min'; var h=sec/3600; return h<10?'about '+Math.ceil(h)+' hr':'many hours'; }
+function goalHow(g,v){
+  var need=goalNeed(g), left=Math.max(0,need-v);
+  switch(g[0]){
+    case 'served': var cr=cupsRate(); return {t:'Every tap on the stall serves 1 customer. Staff serve customers every second'+(cr>0?' — you serve '+(cr<10?cr.toFixed(1):cnt(Math.round(cr)))+'/sec now, '+etaTxt(left/cr)+' to go.':'. Hire staff to serve even while you\u2019re away.'),tab:'staff',b:'Hire staff →'};
+    case 'earn': var lr=liveRate(); return {t:'Every sale counts. Menu items and upgrades raise what each cup earns; staff keep earning while you\u2019re away'+(lr>0?' ('+etaTxt(left/lr)+' at this pace).':'.'),tab:'ups',b:'Upgrades →'};
+    case 'staff': return {t:'Open Staff and hire. Each person hired counts towards this goal.',tab:'staff',b:'Hire staff →'};
+    case 'menu': return {t:'Add '+MENU_NAME[g[1]]+' from the Menu tab — every order gets bigger.',tab:'menu',b:'Open Menu →'};
+    case 'rate': return {t:'This is what you earn every second. Hire staff and buy upgrades to raise it.',tab:'staff',b:'Hire staff →'};
+    case 'events': return {t:'When a gold event bubble pops up on the street, tap it before it fades.'};
+    case 'hyg': return {t:'When the food inspector visits, tap the spills before he walks past to earn a hygiene star.'};
+    case 'stage': return {t:'Save up cash. When “Grow your stall” appears below, tap it to build the next stage.'};
+  }
+  return null;
+}
 function renderGoal(){
   var g=city().g, k=nextGoal(), stars=R.done[0]+R.done[1]+R.done[2], h='';
   if(R.done[0]) h+='<div class="ty-won"><b>'+esc(city().n)+' conquered!</b><span class="ty-st">'+starRow(stars)+'</span></div>';
   if(k>=0){ var v=goalVal(g[k]), need=goalNeed(g[k]), p=g[k][0]==='menu'||g[k][0]==='stage'?0:Math.min(1,v/need);
-    h+='<span class="lbl">'+(k===0?'Main goal':'Next goal')+(R.done[0]?'':' · ★ '+stars+' of 3')+'</span><b class="ty-gt">'+esc(goalText(g[k]))+'</b><i class="ty-bar"><b style="width:'+(p*100).toFixed(1)+'%"></b></i><span class="ty-gv">'+goalShow(g[k],v)+'</span>'; }
+    h+='<span class="lbl">'+(k===0?'Main goal':'Next goal')+(R.done[0]?'':' · ★ '+stars+' of 3')+'</span><b class="ty-gt">'+esc(goalText(g[k]))+'</b><i class="ty-bar"><b style="width:'+(p*100).toFixed(1)+'%"></b></i><span class="ty-gv">'+goalShow(g[k],v)+'</span>';
+    var hw=goalHow(g[k],v); if(hw) h+='<div class="ty-how"><span>💡 '+esc(hw.t)+'</span>'+(hw.tab?'<button type="button" data-gotab="'+hw.tab+'">'+esc(hw.b)+'</button>':'')+'</div>'; }
   else if(!R.done[0]) h+='<b class="ty-gt">All goals done!</b>';
   if(R.done[0]) h+='<button class="oa-btn" type="button" id="tyNext">Open next city: '+esc(CD(R.c+1).n)+' →</button>';
-  var el=$('tyGoal'); if(el._h!==h){ el._h=h; el.innerHTML=h; var b=$('tyNext'); if(b) b.onclick=function(){ OA.sfx('tap'); cityCard(R.c+1); }; }
+  var el=$('tyGoal'); if(el._h!==h){ el._h=h; el.innerHTML=h; var b=$('tyNext'); if(b) b.onclick=function(){ OA.sfx('tap'); cityCard(R.c+1); };
+    var gt=el.querySelector('[data-gotab]'); if(gt) gt.onclick=function(){ OA.sfx('tap'); var tb=gt.getAttribute('data-gotab'); setTab(tb); var tl=document.querySelector('.ty-tabs'); if(tl) try{ tl.scrollIntoView({behavior:OA.reducedMotion?'auto':'smooth',block:'start'}); }catch(e){} var tt=$('tyT-'+tb); if(tt){ tt.classList.remove('ty-flash'); void tt.offsetWidth; tt.classList.add('ty-flash'); } }; }
 }
 function renderExp(){
   var ns=STAGES[R.stage+1], el=$('tyExp'), show=ns&&R.c>=ns.city&&R.cash>=ns.c*.4&&D.tut;
