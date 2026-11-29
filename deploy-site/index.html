@@ -2,6 +2,47 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+<script data-keep-inline>/* Quick reload: same tab + a local copy of the resume. Stays inline (the build only moves
+   attribute-less and id'd scripts), so it runs during parse: hides the page, skips the account
+   loaders, then after all scripts load (DOMContentLoaded) restores from this browser's copy and
+   opens the step the user was on. The signed-in cloud copy still loads quietly in the background. */
+(function(){
+  try{
+    var o=JSON.parse(sessionStorage.getItem('_r4uLastStep')||'null');
+    var fresh=o&&o.s>=1&&o.s<=8&&(Date.now()-o.t)<6*3600*1000;
+    var has=!!(localStorage.getItem('_preSignInDraft')||localStorage.getItem('_r4uResumeData'));
+    if(!(fresh&&has)) return;
+  }catch(e){ return; }
+  var q=window._r4uQuickReload={step:o.s}, H=document.documentElement;
+  H.classList.add('r4u-qr');
+  var shown=false; function show(){ if(shown) return; shown=true; H.classList.remove('r4u-qr'); }
+  setTimeout(show,4000);
+  function quick(){
+    var sl=window._showCloudLoader;
+    if(typeof sl==='function') window._showCloudLoader=function(m){ if(window._r4uQuickReload&&/account|restor|loading|signing/i.test(String(m||''))) return; return sl.apply(this,arguments); };
+    var st=window.showToast;
+    if(typeof st==='function') window.showToast=function(m){ if(window._r4uQuickReload&&/restored from cloud/i.test(String(m||''))) return; return st.apply(this,arguments); };
+    try{ if(typeof window._hideCloudLoader==='function') window._hideCloudLoader(); }catch(e){}
+    try{
+      var rd=localStorage.getItem('_r4uResumeData'), dd=localStorage.getItem('_preSignInDraft'), d=null;
+      try{ d=rd?JSON.parse(rd):null; }catch(e){ d=null; }
+      if(d&&(d.summary||(d.experience&&d.experience.length))&&typeof window._applyCloudDoc==='function'){ window._applyCloudDoc(null,d,{template:d.template}); window._r4uQuickRestored=true; }
+      else if(dd&&typeof populateFormFromParsed==='function'){ populateFormFromParsed(JSON.parse(dd)); window._r4uQuickRestored=true; }
+    }catch(e){}
+    /* open the step, and hold it briefly against late start-up resets to the landing page */
+    var n=0, ok=0;
+    (function hold(){
+      try{ if(typeof currentStep!=='undefined'&&currentStep!==q.step&&(currentStep===0||n<2)&&typeof goToStep==='function') goToStep(q.step); }catch(e){}
+      try{ if(typeof currentStep!=='undefined'&&currentStep===q.step) ok++; else ok=0; }catch(e){}
+      if(ok>=2) show();
+      if(++n<16) setTimeout(hold,150); else show();
+    })();
+    setTimeout(function(){ window._r4uQuickReload=null; },30000);
+  }
+  document.addEventListener('DOMContentLoaded',function(){ setTimeout(quick,0); });
+})();
+</script>
+<style>html.r4u-qr body{visibility:hidden}</style>
   <meta name="facebook-domain-verification" content="z75dvbk14mwrdvot8qmiqhcudibb0r" />
   <script id="_r4uLandStepJS">
 /* Remember which builder step this tab was on, so a reload returns there instead of
@@ -7479,6 +7520,7 @@ if ('serviceWorker' in navigator) {
      localStorage so a reload doesn't lose it. Runs after cloud load has had time
      to settle and only fills an empty resume area; never overrides one that loaded. */
   function _restoreLocalDraft(){
+    if(window._r4uQuickRestored) return;
     try{
       var t=parseInt(localStorage.getItem('_r4uSnapTime')||'0',10);
       if(!t||(Date.now()-t)>1800000) return;              /* ignore drafts older than 30 min */
@@ -7644,7 +7686,7 @@ if ('serviceWorker' in navigator) {
 (function(){
   var KEY='_r4uHadAccount';
   var hadAccount=false; try{ hadAccount=localStorage.getItem(KEY)==='1'; }catch(e){}
-  if(hadAccount && typeof window._showCloudLoader==='function'){
+  if(hadAccount && !window._r4uQuickReload && typeof window._showCloudLoader==='function'){
     // Runs during parse, before the app's DOMContentLoaded handler — so the
     // redirect-sign-in path still refines the message to "Signing you in…" on the
     // same reused _cloudLoader.
