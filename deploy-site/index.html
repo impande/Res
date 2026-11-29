@@ -16832,7 +16832,7 @@ html.r4u-chat-open #r4uDlHint,html.r4u-chat-open #aiChatCta,html.r4u-chat-open #
 #r4uChat .rc-acts .note{flex:1;padding:10px;text-align:center;font-size:.8rem;font-weight:600;color:#78716c}
 #r4uChat .rc-acts .note.ok{color:#166534}
 #r4uChat .rc-err{color:#b91c1c}
-#r4uChat .rc-chips{flex:none;display:grid;grid-auto-flow:column;grid-template-rows:auto auto;grid-auto-columns:max-content;gap:6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding:8px 10px 0;background:#efe7da;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+#r4uChat .rc-chips{flex:none;display:grid;grid-auto-flow:column;grid-template-rows:auto;grid-auto-columns:max-content;gap:6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding:8px 10px 0;background:#efe7da;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
 #r4uChat .rc-chips.end{-webkit-mask-image:none;mask-image:none}
 #r4uChat .rc-chips::-webkit-scrollbar{display:none}
 #r4uChat .rc-chips:empty{display:none}
@@ -16864,6 +16864,22 @@ html.r4u-fab-on #main{padding-bottom:64px}
 #r4uChat .rc-priv{padding:4px 12px 0;font-size:.68rem;color:#78716c;text-align:center}
 #r4uChat .rc-tip{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;font-size:.8rem}
 #r4uChat .rc-link{border:0;background:none;color:#b45309;font-weight:800;text-decoration:underline;cursor:pointer;padding:0;font:inherit}
+#r4uChat .rc-thread{display:flex;flex-direction:column;gap:6px}
+#r4uChat .rc-thread[hidden]{display:none}
+/* step card: what this step is, what is filled in, and one-tap actions that fit it */
+#r4uChat .rc-card{padding:10px 12px 8px}
+#r4uChat .rc-sc-hi{margin:0 0 6px;font-weight:700}
+#r4uChat .rc-sc-h{display:flex;align-items:center;gap:8px;font-size:1rem;font-weight:800;color:#7c2d12}
+#r4uChat .rc-sc-h span{flex:none;font-size:.66rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#fff;background:#b45309;border-radius:99px;padding:3px 8px}
+#r4uChat .rc-card p{margin:6px 0 0}
+#r4uChat .rc-sc-st{padding:7px 9px;border-radius:9px;background:#fff7ed;border:1px solid #fde7c8;font-size:.8rem;color:#44403c}
+#r4uChat .rc-sc-acts{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+#r4uChat .rc-sc-acts button{display:block;width:100%;text-align:left;border:1.5px solid #f3d3a5;background:#fffaf2;color:#7c2d12;border-radius:12px;padding:11px 12px;min-height:46px;font:inherit;font-size:.86rem;font-weight:700;line-height:1.3;cursor:pointer;overflow-wrap:anywhere}
+#r4uChat .rc-sc-acts button:hover{background:#fff1dc;border-color:#f59e0b}
+#r4uChat .rc-sc-acts button:disabled{opacity:.55;cursor:default}
+#r4uChat .rc-sc-f{font-size:.74rem;color:#78716c}
+.r4u-flash{animation:r4uFlash 1.8s ease-out}
+@keyframes r4uFlash{0%,40%{box-shadow:0 0 0 3px rgba(245,158,11,.75);border-radius:10px}100%{box-shadow:0 0 0 3px rgba(245,158,11,0)}}
 #r4uChat .rc-tf{display:flex;flex-direction:column;gap:8px}
 #r4uChat .rc-tf label{display:flex;flex-direction:column;gap:4px;font-size:.78rem;font-weight:700;color:#44403c}
 #r4uChat .rc-tf label i{font-weight:500;color:#78716c}
@@ -17140,7 +17156,7 @@ html.r4u-fab-on #main{padding-bottom:64px}
   }
 
   /* ── the chat window ── */
-  var root=null, body, input, sendBtn, chips, status, lastFocus=null, tgtRow=null, greetedStep=-1, greetedOnce=false;
+  var root=null, body, input, sendBtn, chips, status, lastFocus=null, tgtRow=null, greetedOnce=false;
   function build(){
     root=document.createElement('div'); root.id='r4uChat';
     root.innerHTML='<div class="rc-win" role="dialog" aria-modal="true" aria-label="Chat with Resume AI">'
@@ -17162,22 +17178,78 @@ html.r4u-fab-on #main{padding-bottom:64px}
     input.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(hover:hover)').matches){ e.preventDefault(); send(input.value); } });
     input.addEventListener('input',grow);
     document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&root.classList.contains('on')) closeChat(); });
-    chips.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; if(b.hasAttribute('data-target')){ targetForm(); return; } send(b.textContent); });
+    chips.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; if(b.hasAttribute('data-target')){ targetForm(); return; } send(b.getAttribute('data-say')||b.textContent); });
     /* fade at the right edge until the chips are scrolled to the end; mouse wheel scrolls them sideways */
     chips.addEventListener('scroll',function(){ chips.classList.toggle('end',chips.scrollLeft+chips.clientWidth>=chips.scrollWidth-4); });
     chips.addEventListener('wheel',function(e){ if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&chips.scrollWidth>chips.clientWidth){ chips.scrollLeft+=e.deltaY; e.preventDefault(); } },{passive:false});
     /* phones: keep the message bar above the on-screen keyboard */
     if(window.visualViewport){ var vv=window.visualViewport; var fit=function(){ if(!root.classList.contains('on')||window.innerWidth>=700) { root.querySelector('.rc-win').style.height=''; root.querySelector('.rc-win').style.top=''; return; } var w=root.querySelector('.rc-win'); w.style.height=vv.height+'px'; w.style.top=vv.offsetTop+'px'; body.scrollTop=body.scrollHeight; }; vv.addEventListener('resize',fit); vv.addEventListener('scroll',fit); root._fit=fit; }
-    var day=document.createElement('div'); day.className='rc-day'; day.textContent='Today'; body.appendChild(day);
+    /* one-tap actions in the step card */
+    body.addEventListener('click',function(e){ var b=e.target.closest('[data-say]'); if(!b||busy) return; send(b.getAttribute('data-say')); });
+  }
+  /* ── one short conversation per step: switching steps never mixes old messages in ── */
+  var threads={}, cur=null;
+  var SHORT={1:'Basic Info',2:'Experience',3:'Awards',4:'Key Achievements',5:'Education',6:'Skills',7:'Extras',8:'Your resume'};
+  function tkey(){ return formMode()?curStep():8; }
+  function showThread(){
+    var k=tkey(), prev=cur;
+    if(!threads[k]){ var el=document.createElement('div'); el.className='rc-thread'; var day=document.createElement('div'); day.className='rc-day'; day.textContent=k===8?'Today':'Step '+k+' · '+SHORT[k]; el.appendChild(day); body.appendChild(el); threads[k]={el:el,hist:[],card:null,msgs:0}; }
+    cur=threads[k]; hist=cur.hist;
+    /* a suggestion left on another step is not applied later by mistake (the form may have changed) */
+    if(prev&&prev!==cur) Array.prototype.forEach.call(prev.el.querySelectorAll('.rc-acts'),function(a){ if(a.querySelector('[data-a="apply"]')) a.innerHTML='<span class="note">Not applied</span>'; });
+    Object.keys(threads).forEach(function(x){ threads[x].el.hidden=threads[x]!==cur; });
+  }
+  function stepLabel(){ var k=tkey(); return k===8?'Helping with your finished resume':'Helping with Step '+k+' of 8 · '+SHORT[k]; }
+  function shortTx(t,n){ t=String(t||''); n=n||30; return t.length>n?t.slice(0,n-1).trim()+'…':t; }
+  var STEPLINE={1:'I’ll help you pick a clear professional title that recruiters search for.',2:'I’ll write or sharpen the bullet points for each job.',3:'I’ll help you decide which awards are worth listing.',4:'I’ll turn your work into key achievements.',5:'I’ll help you show your education the ATS way.',6:'I’ll pick the skills and keywords an ATS scans for.',7:'I’ll suggest extra sections that help your resume.'};
+  /* what is already filled in on this step + the actions that make sense for it (label, message sent) */
+  function stepInfo(s){
+    var d=formData(), jt=d.jobTitle, ex=d.experience.filter(function(e){ return e.title||e.co; }), A=[], st='', t=target();
+    var role=jt||(ex[0]&&ex[0].title)||'', forRole=role?' for a '+role:'';
+    var nm=function(e){ return (e.title||'Job')+(e.co?' at '+e.co:''); };
+    var withB=ex.filter(function(e){ return e.bullets.length; }).length;
+    if(s===1){
+      if(jt){ st='Your title now: <b>'+esc(jt)+'</b>'; A.push(['✨ Improve “'+shortTx(jt,26)+'”','Make my professional title “'+jt+'” stronger and ATS-friendly']); A.push(['💡 Show me 3 title options','Give me 3 professional title options that fit my experience']); }
+      else { st='You haven’t added a professional title yet.'; A.push(['✨ Suggest a title for me','Suggest a strong, ATS-friendly professional title for me'+(ex.length?' based on my experience':'')]); }
+    } else if(s===2){
+      if(!ex.length) st='Add a job first (job title and company). Then I can write its bullet points for you.';
+      else { st=ex.length===1?'1 job added.':ex.length+' jobs added. Pick the one to work on:';
+        ex.slice(0,3).forEach(function(e){ A.push(e.bullets.length?['✨ Improve bullets · '+shortTx(nm(e),34),'Improve the bullet points for my job “'+nm(e)+'”: stronger action verbs, numbers and ATS keywords']:['✍️ Write bullets · '+shortTx(nm(e),34),'Write 4 ATS-friendly bullet points for my job “'+nm(e)+'”']); });
+        if(withB>1) A.push(['🔢 Add numbers to all my bullets','Add numbers or [X] placeholders to all my bullets']); }
+    } else if(s===3){ A.push(['🏆 Award ideas from my work','Suggest awards or recognitions I could list, based on my work']); A.push(['❓ What counts as an award?','What counts as an award on a resume?']); }
+    else if(s===4){ var ka=kaList().length;
+      if(ka){ st=ka===1?'You have 1 key achievement.':'You have '+ka+' key achievements.'; A.push(['✨ Make my achievements sharper','Make my key achievements sharper, with numbers or [X] placeholders']); A.push(['➕ Suggest one more','Suggest one more key achievement from my experience']); }
+      else { st=withB?'No key achievements yet.':'Tip: fill in your Experience bullets first — I build achievements from them.'; A.push(['✨ Suggest key achievements','Suggest 3 key achievements from my experience']); } }
+    else if(s===5){ A.push(['🎓 Best way to show education','How should my education look for ATS?']); A.push(['❓ Should I add my CGPA?','Should I add my CGPA or percentage?']); }
+    else if(s===6){ var n=d.skills.length;
+      st=n?'You have <b>'+n+'</b> skill'+(n>1?'s':'')+'.':'No skills added yet.';
+      if(t) A.push(['🎯 Add keywords for '+shortTx(t.title||'my target job',24),'Add skills that match the ATS keywords of my target job, only ones that are true for me']);
+      if(!n) A.push(['✨ Suggest skills'+(role?' for '+shortTx(role,24):''),'Suggest 10 ATS-friendly skills'+forRole+' based on my experience']);
+      else { A.push(['➕ Add missing skills','Add important skills I am missing'+forRole]); A.push(['🧹 Remove weak or duplicate skills','Remove weak or duplicate skills from my list']); } }
+    else if(s===7){ A.push(['📌 Which extra sections help?','Which extra sections would help my resume pass ATS?']); A.push(['📜 Certifications for my role','Which certifications are worth adding'+forRole+'?']); }
+    return {st:st,acts:A.slice(0,4)};
+  }
+  function stepCard(){
+    var s=curStep(), I=stepInfo(s), nm=firstName();
+    var h=(greetedOnce?'':'<p class="rc-sc-hi">Hi'+(nm?' '+esc(nm):'')+' 👋 I’m Resume AI.</p>')
+      +'<div class="rc-sc-h"><span>Step '+s+'</span>'+esc(SHORT[s])+'</div><p>'+STEPLINE[s]+'</p>'
+      +(I.st?'<p class="rc-sc-st">'+I.st+'</p>':'')
+      +(I.acts.length?'<div class="rc-sc-acts">'+I.acts.map(function(a){ return '<button type="button" data-say="'+esc(a[1])+'">'+esc(a[0])+'</button>'; }).join('')+'</div>':'')
+      +'<p class="rc-sc-f">Or type your own question below, in English or Hindi. Nothing changes until you tap <b>Apply</b>.</p>';
+    greetedOnce=true;
+    if(cur.card){ cur.card.innerHTML=h; return; }
+    cur.card=bubble('rc-ai wide rc-card',h);
   }
   var STEPHELP={1:'pick a strong, ATS-friendly professional title',2:'write or sharpen the bullet points for each job',3:'decide which awards are worth adding',4:'turn your work into key achievements',5:'present your education the ATS way',6:'choose the right ATS keywords and skills',7:'pick extra sections that help',8:'polish the finished resume and check it against your target job'};
   function greet(){
-    var s=formMode()?curStep():8; if(s===greetedStep) return; greetedStep=s;
+    showThread();
+    if(formMode()){ if(!cur.msgs) stepCard(); return; }
+    if(cur.card) return;
+    var s=8;
     var nm=firstName(), t=target();
     var h=(greetedOnce?'':'Hi'+(nm?' '+nm:'')+' 👋 ')+(greetedOnce?'Now, on':'I’m Resume AI. On')+' this step I can help you '+(STEPHELP[s]||'improve your resume')+'. Tell me in any words — English or Hindi. I show the before → after, and nothing changes until you tap <b>Apply</b>.';
-    if(!t) h+='<div class="rc-tip">🎯 Tell me the job you’re applying for and I’ll tailor everything to its ATS keywords. <button type="button" class="rc-link" data-settarget>Set target job</button></div>';
     greetedOnce=true;
-    var m=aiText(h,true); var b=m.querySelector('[data-settarget]'); if(b) b.addEventListener('click',targetForm);
+    cur.card=aiText(h,true);
   }
   var STEPCHIPS={
     1:['Suggest a strong professional title','Make my title ATS-friendly','What title fits my experience?'],
@@ -17191,16 +17263,19 @@ html.r4u-fab-on #main{padding-bottom:64px}
   function paintTarget(){
     if(!tgtRow) return; var t=target(), m=atsMatch(data());
     tgtRow.innerHTML=t?('<span>🎯 Target: <b>'+esc(t.title||'Job post')+'</b>'+(m?' · ATS match <b class="'+(m.pct>=70?'ok':m.pct>=45?'mid':'low')+'">'+m.pct+'%</b>':'')+'</span><button type="button">Change</button>')
-      :('<span>🎯 No target job yet</span><button type="button">Set target job</button>');
+      :('<span>🎯 Applying for a specific job? <i>(optional)</i></span><button type="button">Add job</button>');
   }
   function grow(){ input.style.height='auto'; input.style.height=Math.min(120,input.scrollHeight)+'px'; }
   /* quick-reply chips stay under the chat at all times */
   function setChips(){
     var d=data(), role=d&&d.jobTitle?String(d.jobTitle).trim():'', list;
-    if(formMode()) list=(STEPCHIPS[curStep()]||[]).slice();
-    else { list=EXAMPLES.slice(); if(role&&role.length<40) list.splice(4,0,'Tailor it for a senior '+role+' role'); list.unshift('Do a final ATS check against my target job'); }
-    var h=(target()?'':'<button type="button" data-target>🎯 Set target job</button>')+list.map(function(x){return '<button type="button">'+esc(x)+'</button>';}).join('');
-    chips.innerHTML=h; chips.scrollLeft=0;
+    if(formMode()){
+      /* before the first message the step card already shows these actions; after it they stay handy here */
+      if(!cur||!cur.msgs){ chips.innerHTML=''; return; }
+      chips.innerHTML=stepInfo(curStep()).acts.map(function(a){ return '<button type="button" data-say="'+esc(a[1])+'">'+esc(a[0])+'</button>'; }).join(''); chips.scrollLeft=0; return;
+    }
+    list=EXAMPLES.slice(); if(role&&role.length<40) list.splice(4,0,'Tailor it for a senior '+role+' role'); list.unshift('Do a final ATS check against my target job');
+    chips.innerHTML=list.map(function(x){return '<button type="button">'+esc(x)+'</button>';}).join(''); chips.scrollLeft=0;
   }
   /* target job form inside the chat: a title and/or a pasted job post; key terms are extracted once */
   function targetForm(){
@@ -17227,12 +17302,13 @@ html.r4u-fab-on #main{padding-bottom:64px}
     setTimeout(function(){ try{ ti.focus({preventScroll:true}); }catch(e){} },80);
   }
   function scrollEnd(){ body.scrollTop=body.scrollHeight; }
-  function bubble(cls,html){ var m=document.createElement('div'); m.className='rc-m '+cls; m.innerHTML=html; body.appendChild(m); scrollEnd(); return m; }
+  function bubble(cls,html,th){ var m=document.createElement('div'); m.className='rc-m '+cls; m.innerHTML=html; ((th||cur)?(th||cur).el:body).appendChild(m); scrollEnd(); return m; }
   function aiText(html,isHtml){ return bubble('rc-ai',(isHtml?html:esc(html))+'<span class="rc-meta">'+now()+'</span>'); }
   function openChat(text){
     if(!canChat()) return;
     if(!root) build();
-    greet(); setChips(); paintTarget();
+    greet(); setChips(); paintTarget(); status.textContent=stepLabel();
+    input.placeholder=formMode()?'Ask about '+SHORT[curStep()]+'…':'Message';
     lastFocus=document.activeElement;
     root.classList.add('on'); document.documentElement.classList.add('r4u-chat-open');
     if(root._fit) root._fit();
@@ -17251,13 +17327,14 @@ html.r4u-fab-on #main{padding-bottom:64px}
     if(!d.form){ try{ if(typeof _captureResumeOutputEdits==='function') _captureResumeOutputEdits(); }catch(e){} }
     text=redact(text);
     input.value=''; grow();
+    var th=cur; th.msgs++; if(formMode()) setChips();
     var me=bubble('rc-me',esc(text)+'<span class="rc-meta">'+now()+'<span class="rc-tick">✓✓</span></span>');
-    var typing=bubble('rc-ai','<span class="rc-typing" aria-label="Resume AI is typing"><i></i><i></i><i></i></span>');
+    var typing=bubble('rc-ai','<span class="rc-typing" aria-label="Resume AI is typing"><i></i><i></i><i></i></span>',th);
     status.textContent='typing…'; busy=true; sendBtn.disabled=true;
     callAI(buildPrompt(d,text)).then(function(raw){
       done();
       var o=parse(raw);
-      if(!o){ aiText('<span class="rc-err">Sorry, I couldn’t work that out. Could you say it another way?</span>',true); return; }
+      if(!o){ bubble('rc-ai','<span class="rc-err">Sorry, I couldn’t work that out. Could you say it another way?</span><span class="rc-meta">'+now()+'</span>',th); return; }
       var steps=plan(d,o.changes);
       hist.push({u:text.slice(0,300),a:(o.reply||'').slice(0,300)+(steps.length?' [proposed '+steps.length+' change(s)]':'')}); if(hist.length>MAX_HIST) hist.shift();
       var tl=TOOL[o.tool]; var toolFn=tl&&typeof window[tl[1]]==='function'?tl[1]:null;
@@ -17266,31 +17343,43 @@ html.r4u-fab-on #main{padding-bottom:64px}
       h+=steps.map(changeHTML).join('');
       h+='<span class="rc-meta">'+now()+'</span>';
       if(steps.length||toolFn||go) h+='<div class="rc-acts">'+(steps.length?'<button type="button" class="pri" data-a="apply">✓ Apply</button><button type="button" data-a="skip">Not now</button>':'')+(toolFn&&!steps.length?'<button type="button" data-a="tool">'+tl[0]+'</button>':'')+(go&&!steps.length?'<button type="button" class="pri" data-a="go">Go to '+GO[go][1]+' →</button>':'')+'</div>';
-      var m=bubble('rc-ai'+(steps.length?' wide':''),h);
+      var m=bubble('rc-ai'+(steps.length?' wide':''),h,th);
       var acts=m.querySelector('.rc-acts'), bk=null;
       if(acts) acts.addEventListener('click',function(e){
         var b=e.target.closest('button'); if(!b) return; var a=b.getAttribute('data-a');
         if(a==='tool'&&toolFn){ openTool(toolFn); return; }
         if(a==='go'&&go){ goTo(go); return; }
         if(a==='skip'){ acts.innerHTML='<span class="note">Not applied</span>'; return; }
+        if(a==='see'){ seeIt(steps); return; }
         if(a==='apply'){
           var dd=data(); if(!dd) return; var m0=atsMatch(dd);
           bk=dd.form?applyForm(steps):apply(dd,steps);
           var m1=atsMatch(data()), gain='';
           if(m0&&m1){ var add=m1.hit.filter(function(k){ return m0.hit.indexOf(k)<0; }); gain='<span class="note ats">🎯 ATS match '+m0.pct+'% → <b>'+m1.pct+'%</b>'+(add.length?' · added: '+add.slice(0,5).map(esc).join(', '):'')+'</span>'; }
-          acts.innerHTML='<span class="note ok">✓ Applied'+(dd.form?' to this step':' to your resume')+'</span><button type="button" data-a="undo">↺ Undo</button>'+gain; paintTarget(); scrollEnd(); return; }
+          acts.innerHTML='<span class="note ok">✓ Applied'+(dd.form?'':' to your resume')+'</span>'+(dd.form?'<button type="button" class="pri" data-a="see" aria-label="See it in the form">👀 See it</button>':'')+'<button type="button" data-a="undo">↺ Undo</button>'+gain; paintTarget(); scrollEnd(); return; }
         if(a==='undo'){ if(bk){ if(bk.form) undoForm(bk); else { var d3=data(); if(d3) undo(d3,bk); } bk=null; } acts.innerHTML='<span class="note">Undone — back to how it was</span>'; paintTarget(); }
       });
     }).catch(function(){
-      done(); aiText('<span class="rc-err">I couldn’t reach the AI just now. Check your connection and send it again.</span>',true);
+      done(); bubble('rc-ai','<span class="rc-err">I couldn’t reach the AI just now. Check your connection and send it again.</span><span class="rc-meta">'+now()+'</span>',th);
     });
     function done(){
-      busy=false; sendBtn.disabled=false; status.textContent='online';
+      busy=false; sendBtn.disabled=false; status.textContent=stepLabel();
       if(typing.parentNode) typing.parentNode.removeChild(typing);
       var tk=me.querySelector('.rc-tick'); if(tk) tk.classList.add('read');
     }
   }
   window.r4uOpenAskChat=openChat;
+  /* after Apply on a form step: close the chat and show the changed field */
+  function seeIt(steps){
+    closeChat();
+    var p=steps[0]||{}, el=null, ex=formExp();
+    if(p.kind==='jobTitle') el=document.getElementById('jobTitle');
+    else if(p.kind==='bullets'||p.kind==='title'){ var c=ex[p.idx]; el=c&&(document.getElementById((p.kind==='title'?'exp-title-':'exp-desc-')+c.cid)||document.getElementById('exp-'+c.cid)); }
+    else if(p.kind==='skills') el=document.getElementById('skillTags');
+    if(!el||!el.getClientRects().length) el=document.querySelector('.step-content.active');
+    if(!el) return;
+    setTimeout(function(){ try{ el.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){ el.scrollIntoView(); } el.classList.remove('r4u-flash'); void el.offsetWidth; el.classList.add('r4u-flash'); setTimeout(function(){ el.classList.remove('r4u-flash'); },1900); },150);
+  }
 
   /* ── entry 1: box inside Refine with AI ── */
   function panelBox(){
