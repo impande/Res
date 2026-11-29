@@ -1865,6 +1865,7 @@ function renderHud(){
 function nextGoal(){ var g=city().g, order=[1,2,0]; for(var i=0;i<3;i++){ var k=order[i]; if(!R.done[k]&&goalVal(g[k])<goalNeed(g[k])) return k; } return -1; }
 /* one plain line under the goal: what to do for it, with a button to the right tab */
 function etaTxt(sec){ if(!(sec>0)||!isFinite(sec)) return ''; if(sec<90) return 'under 2 min'; if(sec<3600) return 'about '+Math.ceil(sec/300)*5+' min'; var h=sec/3600; return h<10?'about '+Math.ceil(h)+' hr':'many hours'; }
+function stageNeed(g){ if(R.stage>=g[1]) return {done:true}; var ns=STAGES[R.stage+1]; return ns?{done:false,cost:ns.c,name:ns.n,city:ns.city,ok:R.c>=ns.city}:{done:true}; }
 function goalHow(g,v){
   var need=goalNeed(g), left=Math.max(0,need-v);
   switch(g[0]){
@@ -1875,19 +1876,24 @@ function goalHow(g,v){
     case 'rate': return {t:'This is what you earn every second. Hire staff and buy upgrades to raise it.',tab:'staff',b:'Hire staff →'};
     case 'events': return {t:'When a gold event bubble pops up on the street, tap it before it fades.'};
     case 'hyg': return {t:'When the food inspector visits, tap the spills before he walks past to earn a hygiene star.'};
-    case 'stage': return {t:'Save up cash. When “Grow your stall” appears below, tap it to build the next stage.'};
+    case 'stage': var sn=stageNeed(g); if(sn.done) return null;
+      if(!sn.ok) return {t:'The '+sn.name+' unlocks in a later city. Finish the other goals and open the next city.'};
+      if(R.cash>=sn.cost) return {t:'You have enough cash! Build the '+sn.name+' for '+money(sn.cost)+'.',act:'expand',b:'Open the '+sn.name.toLowerCase()+' now →'};
+      var sr=liveRate(); return {t:'Save '+money(sn.cost)+' in the galla to open the '+sn.name.toLowerCase()+(sr>0?' ('+etaTxt((sn.cost-R.cash)/sr)+' at this pace)':'')+'. Staff and upgrades fill the galla faster.',tab:'staff',b:'Hire staff →'};
   }
   return null;
 }
 function renderGoal(){
   var g=city().g, k=nextGoal(), stars=R.done[0]+R.done[1]+R.done[2], h='';
   if(R.done[0]) h+='<div class="ty-won"><b>'+esc(city().n)+' conquered!</b><span class="ty-st">'+starRow(stars)+'</span></div>';
-  if(k>=0){ var v=goalVal(g[k]), need=goalNeed(g[k]), p=g[k][0]==='menu'||g[k][0]==='stage'?0:Math.min(1,v/need);
-    h+='<span class="lbl">'+(k===0?'Main goal':'Next goal')+(R.done[0]?'':' · ★ '+stars+' of 3')+'</span><b class="ty-gt">'+esc(goalText(g[k]))+'</b><i class="ty-bar"><b style="width:'+(p*100).toFixed(1)+'%"></b></i><span class="ty-gv">'+goalShow(g[k],v)+'</span>';
-    var hw=goalHow(g[k],v); if(hw) h+='<div class="ty-how"><span>💡 '+esc(hw.t)+'</span>'+(hw.tab?'<button type="button" data-gotab="'+hw.tab+'">'+esc(hw.b)+'</button>':'')+'</div>'; }
+  if(k>=0){ var v=goalVal(g[k]), need=goalNeed(g[k]), p=g[k][0]==='menu'||g[k][0]==='stage'?0:Math.min(1,v/need), si=g[k][0]==='stage'?stageNeed(g[k]):null;
+    if(si) p=si.done?1:Math.min(1,R.cash/si.cost);
+    h+='<span class="lbl">'+(k===0?'Main goal':'Next goal')+(R.done[0]?'':' · ★ '+stars+' of 3')+'</span><b class="ty-gt">'+esc(goalText(g[k]))+'</b><i class="ty-bar"><b style="width:'+(p*100).toFixed(1)+'%"></b></i><span class="ty-gv">'+(si&&!si.done?money(Math.min(R.cash,si.cost))+' / '+money(si.cost)+' saved':goalShow(g[k],v))+'</span>';
+    var hw=goalHow(g[k],v); if(hw) h+='<div class="ty-how"><span>💡 '+esc(hw.t)+'</span>'+(hw.act?'<button type="button" data-goact="'+hw.act+'">'+esc(hw.b)+'</button>':hw.tab?'<button type="button" data-gotab="'+hw.tab+'">'+esc(hw.b)+'</button>':'')+'</div>'; }
   else if(!R.done[0]) h+='<b class="ty-gt">All goals done!</b>';
   if(R.done[0]) h+='<button class="oa-btn" type="button" id="tyNext">Open next city: '+esc(CD(R.c+1).n)+' →</button>';
   var el=$('tyGoal'); if(el._h!==h){ el._h=h; el.innerHTML=h; var b=$('tyNext'); if(b) b.onclick=function(){ OA.sfx('tap'); cityCard(R.c+1); };
+    var ga=el.querySelector('[data-goact="expand"]'); if(ga) ga.onclick=function(){ OA.sfx('tap'); expand(); };
     var gt=el.querySelector('[data-gotab]'); if(gt) gt.onclick=function(){ OA.sfx('tap'); var tb=gt.getAttribute('data-gotab'); setTab(tb); var tl=document.querySelector('.ty-tabs'); if(tl) try{ tl.scrollIntoView({behavior:OA.reducedMotion?'auto':'smooth',block:'start'}); }catch(e){} var tt=$('tyT-'+tb); if(tt){ tt.classList.remove('ty-flash'); void tt.offsetWidth; tt.classList.add('ty-flash'); } }; }
 }
 function renderExp(){
