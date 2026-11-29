@@ -3,41 +3,63 @@
 <head>
   <meta charset="UTF-8">
 <script data-keep-inline>/* Quick reload: same tab + a local copy of the resume. Stays inline (the build only moves
-   attribute-less and id'd scripts), so it runs during parse: hides the page, skips the account
-   loaders, then after all scripts load (DOMContentLoaded) restores from this browser's copy and
-   opens the step the user was on. The signed-in cloud copy still loads quietly in the background. */
+   attribute-less and id'd scripts), so it runs during parse. It keeps the page hidden until the
+   step, the data and the sign-in state are settled, then shows it at the same scroll position;
+   the signed-in cloud copy still loads in the background without moving the page or toasting. */
 (function(){
+  /* every page: remember the scroll position for the next same-tab reload */
+  try{ window.addEventListener('pagehide',function(){ try{ sessionStorage.setItem('_r4uScrollY',String(Math.round(window.scrollY||0))); }catch(e){} }); }catch(e){}
   try{
     var o=JSON.parse(sessionStorage.getItem('_r4uLastStep')||'null');
     var fresh=o&&o.s>=1&&o.s<=8&&(Date.now()-o.t)<6*3600*1000;
     var has=!!(localStorage.getItem('_preSignInDraft')||localStorage.getItem('_r4uResumeData'));
     if(!(fresh&&has)) return;
   }catch(e){ return; }
-  var q=window._r4uQuickReload={step:o.s}, H=document.documentElement;
+  var q=window._r4uQuickReload={step:o.s}, H=document.documentElement, T0=Date.now();
+  var hadAccount=false; try{ hadAccount=localStorage.getItem('_r4uHadAccount')==='1'; }catch(e){}
+  var Y=0; try{ Y=parseInt(sessionStorage.getItem('_r4uScrollY')||'0',10)||0; }catch(e){}
+  try{ if('scrollRestoration' in history) history.scrollRestoration='manual'; }catch(e){}
   H.classList.add('r4u-qr');
-  var shown=false; function show(){ if(shown) return; shown=true; H.classList.remove('r4u-qr'); }
+  /* keep the page still: block scripted scrolling while hidden and while the cloud copy re-applies */
+  var W=window, oTo=W.scrollTo, oBy=W.scrollBy, oInto=Element.prototype.scrollIntoView, lockUntil=0;
+  function locked(){ return H.classList.contains('r4u-qr')||Date.now()<lockUntil; }
+  W._r4uScrollLocked=locked;
+  W.scrollTo=function(){ if(locked()) return; return oTo.apply(W,arguments); };
+  W.scrollBy=function(){ if(locked()) return; return oBy.apply(W,arguments); };
+  Element.prototype.scrollIntoView=function(){ if(locked()) return; return oInto.apply(this,arguments); };
+  function put(){ try{ oTo.call(W,0,Y); }catch(e){} }
+  var shown=false; function show(){ if(shown) return; shown=true; H.classList.remove('r4u-qr'); put(); requestAnimationFrame(put); }
   setTimeout(show,4000);
   function quick(){
-    var sl=window._showCloudLoader;
-    if(typeof sl==='function') window._showCloudLoader=function(m){ if(window._r4uQuickReload&&/account|restor|loading|signing/i.test(String(m||''))) return; return sl.apply(this,arguments); };
-    var st=window.showToast;
-    if(typeof st==='function') window.showToast=function(m){ if(window._r4uQuickReload&&/restored from cloud/i.test(String(m||''))) return; return st.apply(this,arguments); };
-    try{ if(typeof window._hideCloudLoader==='function') window._hideCloudLoader(); }catch(e){}
+    var sl=W._showCloudLoader;
+    if(typeof sl==='function') W._showCloudLoader=function(m){ if(W._r4uQuickReload&&/account|restor|loading|signing/i.test(String(m||''))) return; return sl.apply(this,arguments); };
+    var st=W.showToast;
+    if(typeof st==='function') W.showToast=function(m){ if(W._r4uQuickReload&&/restored from cloud|saved to cloud/i.test(String(m||''))) return; return st.apply(this,arguments); };
+    try{ if(typeof W._hideCloudLoader==='function') W._hideCloudLoader(); }catch(e){}
+    var ac=W._applyCloudDoc;
     try{
       var rd=localStorage.getItem('_r4uResumeData'), dd=localStorage.getItem('_preSignInDraft'), d=null;
       try{ d=rd?JSON.parse(rd):null; }catch(e){ d=null; }
-      if(d&&(d.summary||(d.experience&&d.experience.length))&&typeof window._applyCloudDoc==='function'){ window._applyCloudDoc(null,d,{template:d.template}); window._r4uQuickRestored=true; }
-      else if(dd&&typeof populateFormFromParsed==='function'){ populateFormFromParsed(JSON.parse(dd)); window._r4uQuickRestored=true; }
+      if(d&&(d.summary||(d.experience&&d.experience.length))&&typeof ac==='function'){ ac(null,d,{template:d.template}); W._r4uQuickRestored=true; }
+      else if(dd&&typeof populateFormFromParsed==='function'){ populateFormFromParsed(JSON.parse(dd)); W._r4uQuickRestored=true; }
     }catch(e){}
-    /* open the step, and hold it briefly against late start-up resets to the landing page */
+    /* the signed-in cloud copy arrives later: let it apply, but hold the step and the scroll position */
+    if(typeof ac==='function') W._applyCloudDoc=function(){
+      if(!W._r4uQuickReload) return ac.apply(this,arguments);
+      var y=W.scrollY||0, s=(typeof currentStep!=='undefined')?currentStep:null; lockUntil=Date.now()+1500;
+      try{ return ac.apply(this,arguments); }
+      finally{ [0,60,250,700,1600].forEach(function(ms){ setTimeout(function(){ try{ if(s!=null&&currentStep!==s&&typeof goToStep==='function') goToStep(s); }catch(e){} try{ oTo.call(W,0,y); }catch(e){} },ms); }); }
+    };
+    /* open the step; hold it against late start-up resets; show once step + sign-in state are settled */
     var n=0, ok=0;
     (function hold(){
       try{ if(typeof currentStep!=='undefined'&&currentStep!==q.step&&(currentStep===0||n<2)&&typeof goToStep==='function') goToStep(q.step); }catch(e){}
       try{ if(typeof currentStep!=='undefined'&&currentStep===q.step) ok++; else ok=0; }catch(e){}
-      if(ok>=2) show();
-      if(++n<16) setTimeout(hold,150); else show();
+      var authReady=!hadAccount||!!(W._fbUser&&W._fbUser.uid)||(Date.now()-T0)>1600;
+      if(ok>=2&&authReady){ setTimeout(show,120); }
+      if(++n<24) setTimeout(hold,120); else show();
     })();
-    setTimeout(function(){ window._r4uQuickReload=null; },30000);
+    setTimeout(function(){ W._r4uQuickReload=null; },12000);
   }
   document.addEventListener('DOMContentLoaded',function(){ setTimeout(quick,0); });
 })();
@@ -15542,6 +15564,8 @@ try{window._r4uQRlib=qrcode;}catch(e){}})();</script>
   /* On step 1: if the resume is already filled, land on the Profile Photo / form
      (skip the empty-state upload prompt); otherwise show the top. Other steps: top. */
   function go(stepId){
+    /* a same-tab quick reload holds the page still while it restores (see the inline head script) */
+    try{ if(window._r4uScrollLocked&&window._r4uScrollLocked()) return; }catch(e){}
     if(stepId==='step1' && isFilled()){
       var ps=document.getElementById('photoSection');
       if(ps){ try{ var m=document.getElementById('main'); if(m) m.scrollTop=0; }catch(e){} try{ ps.scrollIntoView({block:'start'}); return; }catch(e){} }
