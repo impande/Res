@@ -1930,17 +1930,23 @@ function goalRow(g,i,k){
   else if(si&&!si.done){ p=Math.min(1,R.cash/si.cost); val=money(Math.min(R.cash,si.cost))+' / '+money(si.cost)+' saved'; }
   else if(gi[0]==='menu'){ p=0; val='Not added yet'; }
   else { p=Math.min(1,v/need); val=goalShow(gi,v); }
-  return '<li class="tg'+(done?' tg-done':'')+(i===k?' tg-focus':'')+'"><span class="tg-ic" aria-hidden="true">'+(done?'✓':(i===0?'🏁':'★'))+'</span><div class="tg-b"><div class="tg-l"><b>'+esc(goalText(gi))+(i===0?' <em>Main</em>':'')+'</b><span class="ty-gv">'+(done?'Done':val)+'</span></div><i class="ty-bar"><b style="width:'+(p*100).toFixed(1)+'%"></b></i></div></li>';
+  return {done:done,p:p,val:done?'Done':val,h:'<li class="tg'+(done?' tg-done':'')+(i===k?' tg-focus':'')+'"><span class="tg-ic" aria-hidden="true">'+(done?'✓':(i===0?'🏁':'★'))+'</span><div class="tg-b"><div class="tg-l"><b>'+esc(goalText(gi))+(i===0?' <em>Main</em>':'')+'</b><span class="ty-gv"></span></div><i class="ty-bar"><b></b></i></div></li>'};
 }
+/* the goals card is rebuilt only when its structure changes; numbers, bars and the hint text are
+   updated in place, so its button is never replaced in the middle of a tap */
 function renderGoal(){
   var g=city().g, k=nextGoal(), nd=R.done[0]+R.done[1]+R.done[2], stars=R.done[0]?nd:0, h='';
+  var rows=[goalRow(g,0,k),goalRow(g,1,k),goalRow(g,2,k)], hw=k>=0?goalHow(g[k],goalVal(g[k])):null;
   if(R.done[0]) h+='<div class="ty-won"><b>'+esc(city().n)+' conquered!</b><span class="ty-st">'+starRow(stars)+'</span></div>';
-  h+='<span class="lbl">City goals · '+nd+'/3 done · 🏁 main wins the city</span><ul class="ty-goals">'+goalRow(g,0,k)+goalRow(g,1,k)+goalRow(g,2,k)+'</ul>';
-  if(k>=0){ var hw=goalHow(g[k],goalVal(g[k])); if(hw) h+='<div class="ty-how"><span>💡 <b class="hw-t">'+esc(goalText(g[k]))+':</b> '+esc(hw.t)+'</span>'+(hw.act?'<button type="button" data-goact="'+hw.act+'">'+esc(hw.b)+'</button>':hw.tab?'<button type="button" data-gotab="'+hw.tab+'">'+esc(hw.b)+'</button>':'')+'</div>'; }
+  h+='<span class="lbl">City goals · '+nd+'/3 done · 🏁 main wins the city</span><ul class="ty-goals">'+rows[0].h+rows[1].h+rows[2].h+'</ul>';
+  if(hw) h+='<div class="ty-how"><span>💡 <b class="hw-t">'+esc(goalText(g[k]))+':</b> <span class="hw-x"></span></span>'+(hw.act?'<button type="button" data-goact="'+hw.act+'">'+esc(hw.b)+'</button>':hw.tab?'<button type="button" data-gotab="'+hw.tab+'">'+esc(hw.b)+'</button>':'')+'</div>';
   if(R.done[0]) h+='<button class="oa-btn" type="button" id="tyNext">Open next city: '+esc(CD(R.c+1).n)+' →</button>';
   var el=$('tyGoal'); if(el._h!==h){ el._h=h; el.innerHTML=h; var b=$('tyNext'); if(b) b.onclick=function(){ OA.sfx('tap'); cityCard(R.c+1); };
     var ga=el.querySelector('[data-goact="expand"]'); if(ga) ga.onclick=function(){ OA.sfx('tap'); expand(); };
     var gt=el.querySelector('[data-gotab]'); if(gt) gt.onclick=function(){ OA.sfx('tap'); var tb=gt.getAttribute('data-gotab'); setTab(tb); var tl=document.querySelector('.ty-tabs'); if(tl) try{ tl.scrollIntoView({behavior:OA.reducedMotion?'auto':'smooth',block:'start'}); }catch(e){} var tt=$('tyT-'+tb); if(tt){ tt.classList.remove('ty-flash'); void tt.offsetWidth; tt.classList.add('ty-flash'); } }; }
+  var li=el.querySelectorAll('.ty-goals .tg');
+  rows.forEach(function(r,i){ var x=li[i]; if(!x) return; setT(x.querySelector('.ty-gv'),r.val); var bar=x.querySelector('.ty-bar b'), w=(r.p*100).toFixed(1)+'%'; if(bar._w!==w){ bar._w=w; bar.style.width=w; } });
+  var hx=el.querySelector('.hw-x'); if(hx&&hw) setT(hx,hw.t);
 }
 function renderExp(){
   var ns=STAGES[R.stage+1], el=$('tyExp'), show=ns&&R.c>=ns.city&&R.cash>=ns.c*.4&&D.tut;
@@ -2220,6 +2226,10 @@ function tick(dt){
   }
 }
 var uiT=0, saveT=0;
+/* while a finger is on the screen nothing in the shop / goals is redrawn, so taps always land */
+var PRESS=0, pressT=0;
+document.addEventListener('pointerdown',function(){ PRESS=1; clearTimeout(pressT); pressT=setTimeout(function(){ PRESS=0; },1500); },true);
+['pointerup','pointercancel'].forEach(function(t){ document.addEventListener(t,function(){ clearTimeout(pressT); pressT=setTimeout(function(){ PRESS=0; },250); },true); });
 function sceneRun(){ var C=city(), crew=[]; for(var i=0;i<STAFF.length&&crew.length<3;i++) if(R.staff[STAFF[i].id]) crew.push(STAFF[i]); return {ci:100+R.c,lm:C.lm,night:!!C.night,stage:R.stage,crew:crew,menu:R.menu}; }
 function frame(dt,tn,demo){
   if(!stageEl.hidden&&cv.width){
@@ -2227,7 +2237,7 @@ function frame(dt,tn,demo){
     sceneStep(dt,R.stage,{spawnEvery:demo?2.2:clamp(4-Math.log(1+lr)/Math.LN10*.55,.8,4)*(boosts.length?.6:1),staffEvery:demo?1.7:(staffCount()?clamp(3.2/(1+Math.log(1+cupsRate()*4)/Math.LN2),.45,3.2):0),capCol:match?'#2563eb':null});
     renderIdle(ctx,tn,dt,sceneRun(),demo?null:{rain:boosts.some(function(b){ return b.id==='rain'; }),fest:boosts.some(function(b){ return b.id==='fest'; })});
   }
-  if(mode==='play'){ renderHud(); uiT+=dt; if(uiT>.25){ uiT=0; checkGoals(); renderShop(); renderExp(); renderGoal(); tutCheck(); if(TT) tutPoint(); } }
+  if(mode==='play'){ renderHud(); uiT+=dt; if(uiT>.25&&!PRESS){ uiT=0; checkGoals(); renderShop(); renderExp(); renderGoal(); tutCheck(); if(TT) tutPoint(); } }
   saveT+=dt; if(saveT>5){ saveT=0; saveAll(); }
 }
 buildShop();
@@ -2509,6 +2519,30 @@ showScreen('title');
     m.querySelector('[data-ok]').onclick=function(){ OA.closeModal(); snd('kaching'); }; }
   saveY(); })();
 requestAnimationFrame(function(t){ lastT=t; fit(); requestAnimationFrame(frame); });
+})();
+/* Reliable taps on phones: iPhone Safari skips a tap's "click" when anything on the page changes at
+   that moment (it treats the first tap as a hover), and this game is always animating. So every button
+   acts on the finger lift itself; the late native click is then ignored so nothing runs twice.
+   Buttons that already act on finger-down (stall, Sell chai, stations, event bubble) are left alone. */
+(function(){
+  var down=null;
+  document.addEventListener('pointerdown',function(e){
+    down=null; if(e.button>0||!e.isPrimary||e.defaultPrevented) return;
+    var b=e.target.closest&&e.target.closest('button'); if(!b||b.disabled) return;
+    down={b:b,id:e.pointerId,x:e.clientX,y:e.clientY};
+  });
+  document.addEventListener('pointermove',function(e){ if(down&&e.pointerId===down.id&&Math.abs(e.clientX-down.x)+Math.abs(e.clientY-down.y)>14) down=null; },{passive:true});
+  document.addEventListener('pointercancel',function(){ down=null; });
+  document.addEventListener('pointerup',function(e){
+    var d=down; down=null; if(!d||e.pointerId!==d.id||d.b.disabled||!d.b.isConnected) return;
+    if(Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)>14) return;
+    var r=d.b.getBoundingClientRect(); if(e.clientX<r.left-8||e.clientX>r.right+8||e.clientY<r.top-8||e.clientY>r.bottom+8) return;
+    d.b._ft=Date.now(); d.b.click();
+  });
+  document.addEventListener('click',function(e){
+    if(!e.isTrusted) return; var b=e.target.closest&&e.target.closest('button');
+    if(b&&b._ft&&Date.now()-b._ft<800){ b._ft=0; e.stopImmediatePropagation(); e.preventDefault(); }
+  },true);
 })();
 </script>
 </body>
