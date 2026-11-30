@@ -17183,7 +17183,9 @@ html.r4u-fab-on #main{padding-bottom:64px}
     tgtRow=root.querySelector('.rc-tgt');
     tgtRow.addEventListener('click',function(e){ if(e.target.closest('button')) targetForm(); });
     body=root.querySelector('.rc-body'); input=root.querySelector('textarea'); sendBtn=root.querySelector('.rc-send'); chips=root.querySelector('.rc-chips'); status=root.querySelector('.rc-st');
-    root.addEventListener('click',function(e){ if(e.target===root) closeChat(); });
+    /* clicking the dimmed area closes the chat on wide screens only; on phones the chat fills the screen,
+       and a tap that lands beside it while the keyboard resizes it must never close it */
+    root.addEventListener('click',function(e){ if(e.target===root&&window.innerWidth>=700) closeChat(); });
     root.querySelector('.rc-x').addEventListener('click',closeChat);
     root.querySelector('form').addEventListener('submit',function(e){ e.preventDefault(); send(input.value); });
     input.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&window.matchMedia('(hover:hover)').matches){ e.preventDefault(); send(input.value); } });
@@ -17214,7 +17216,8 @@ html.r4u-fab-on #main{padding-bottom:64px}
     };
     var track=function(ms){ trackTo=Math.max(trackTo,performance.now()+ms); if(trackQ) return; var step=function(){ fit(); if(performance.now()<trackTo) trackQ=requestAnimationFrame(step); else trackQ=0; }; trackQ=requestAnimationFrame(step); };
     input.addEventListener('focus',function(){ if(!phone()) return; var end=nearEnd(); root.classList.add('kb');
-      if(kbH>120&&!(window.visualViewport&&window.innerHeight-window.visualViewport.height>120)){ win.style.top='0px'; win.style.height=Math.round(window.innerHeight-kbH)+'px'; }
+      /* pre-size for the keyboard only after the tap has finished (its click must still land on the box) */
+      setTimeout(function(){ if(document.activeElement!==input) return; if(kbH>120&&!(window.visualViewport&&window.innerHeight-window.visualViewport.height>120)){ win.style.top='0px'; win.style.height=Math.round(window.innerHeight-kbH)+'px'; } if(end) body.scrollTop=body.scrollHeight; },60);
       if(end) body.scrollTop=body.scrollHeight; track(900); });
     input.addEventListener('blur',function(){ if(!phone()) return; var end=nearEnd(); root.classList.remove('kb'); win.style.top='0px'; win.style.height=window.innerHeight+'px'; if(end) body.scrollTop=body.scrollHeight; track(900); });
     if(window.visualViewport){ window.visualViewport.addEventListener('resize',function(){ fit(); track(300); }); window.visualViewport.addEventListener('scroll',fit); }
