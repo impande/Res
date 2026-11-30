@@ -16788,6 +16788,17 @@ html body #s8Grid #s8Side > #_r4uNextBar{grid-row:4}
 }
 @keyframes rcIn{from{transform:translateY(18px) scale(.98);opacity:0}to{transform:none;opacity:1}}
 html.r4u-chat-open,html.r4u-chat-open body{overflow:hidden}
+/* phones, WhatsApp-style: the page behind never shows while the keyboard slides; header stays put,
+   the message bar rides on the keyboard, and only messages + input show while typing */
+@media (max-width:699px){
+  #r4uChat{background:linear-gradient(#9a3412 0 50%,#efe7da 50% 100%)}
+  #r4uChat::before,#r4uChat::after{content:"";position:absolute;left:0;right:0;height:100vh}
+  #r4uChat::before{bottom:100%;background:#9a3412}
+  #r4uChat::after{top:100%;background:#efe7da}
+  #r4uChat .rc-win{will-change:top,height}
+  #r4uChat.kb .rc-chips,#r4uChat.kb .rc-priv{display:none}
+  #r4uChat.kb .rc-tgt{padding-top:5px;padding-bottom:5px}
+}
 html.r4u-chat-open #r4uDlHint,html.r4u-chat-open #aiChatCta,html.r4u-chat-open #toastContainer,html.r4u-chat-open #toastContainerTop{display:none !important}
 #r4uChat .rc-hd{flex:none;display:flex;align-items:center;gap:10px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:linear-gradient(135deg,#7c2d12,#9a3412 55%,#b45309);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 #r4uChat .rc-x{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer}
@@ -17183,7 +17194,34 @@ html.r4u-fab-on #main{padding-bottom:64px}
     chips.addEventListener('scroll',function(){ chips.classList.toggle('end',chips.scrollLeft+chips.clientWidth>=chips.scrollWidth-4); });
     chips.addEventListener('wheel',function(e){ if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&chips.scrollWidth>chips.clientWidth){ chips.scrollLeft+=e.deltaY; e.preventDefault(); } },{passive:false});
     /* phones: keep the message bar above the on-screen keyboard */
-    if(window.visualViewport){ var vv=window.visualViewport; var fit=function(){ if(!root.classList.contains('on')||window.innerWidth>=700) { root.querySelector('.rc-win').style.height=''; root.querySelector('.rc-win').style.top=''; return; } var w=root.querySelector('.rc-win'); w.style.height=vv.height+'px'; w.style.top=vv.offsetTop+'px'; body.scrollTop=body.scrollHeight; }; vv.addEventListener('resize',fit); vv.addEventListener('scroll',fit); root._fit=fit; }
+    /* phones: WhatsApp-style keyboard. The window is sized to the visible area every frame while the
+       keyboard slides, is pre-sized from the last keyboard height so iOS barely pans, and the newest
+       message stays in view. Dragging the messages down closes the keyboard. */
+    var win=root.querySelector('.rc-win'), kbH=0, trackTo=0, trackQ=0;
+    try{ kbH=+localStorage.getItem('r4u_kbH')||0; }catch(e){}
+    var phone=function(){ return window.innerWidth<700; };
+    var nearEnd=function(){ return body.scrollHeight-body.scrollTop-body.clientHeight<60; };
+    var fit=function(){
+      if(!root.classList.contains('on')||!phone()){ win.style.height=''; win.style.top=''; root.classList.remove('kb'); return; }
+      var vv=window.visualViewport, h=vv?vv.height:window.innerHeight, top=vv?vv.offsetTop:0, kb=Math.max(0,window.innerHeight-h);
+      if(kb>120&&Math.abs(kb-kbH)>4){ kbH=kb; try{ localStorage.setItem('r4u_kbH',String(Math.round(kb))); }catch(e){} }
+      var end=nearEnd();
+      root.classList.toggle('kb',kb>120||document.activeElement===input);
+      var hs=Math.round(h)+'px', ts=Math.round(top)+'px';
+      if(win.style.height!==hs) win.style.height=hs; if(win.style.top!==ts) win.style.top=ts;
+      if(window.scrollY) window.scrollTo(0,0);
+      if(end) body.scrollTop=body.scrollHeight;
+    };
+    var track=function(ms){ trackTo=Math.max(trackTo,performance.now()+ms); if(trackQ) return; var step=function(){ fit(); if(performance.now()<trackTo) trackQ=requestAnimationFrame(step); else trackQ=0; }; trackQ=requestAnimationFrame(step); };
+    input.addEventListener('focus',function(){ if(!phone()) return; var end=nearEnd(); root.classList.add('kb');
+      if(kbH>120&&!(window.visualViewport&&window.innerHeight-window.visualViewport.height>120)){ win.style.top='0px'; win.style.height=Math.round(window.innerHeight-kbH)+'px'; }
+      if(end) body.scrollTop=body.scrollHeight; track(900); });
+    input.addEventListener('blur',function(){ if(!phone()) return; var end=nearEnd(); root.classList.remove('kb'); win.style.top='0px'; win.style.height=window.innerHeight+'px'; if(end) body.scrollTop=body.scrollHeight; track(900); });
+    if(window.visualViewport){ window.visualViewport.addEventListener('resize',function(){ fit(); track(300); }); window.visualViewport.addEventListener('scroll',fit); }
+    window.addEventListener('resize',fit);
+    var ty=null; body.addEventListener('touchstart',function(e){ ty=e.touches[0].clientY; },{passive:true});
+    body.addEventListener('touchmove',function(e){ if(ty!==null&&document.activeElement===input&&e.touches[0].clientY-ty>24){ ty=null; input.blur(); } },{passive:true});
+    root._fit=fit;
     /* one-tap actions in the step card */
     body.addEventListener('click',function(e){ var b=e.target.closest('[data-say]'); if(!b||busy) return; send(b.getAttribute('data-say')); });
   }
@@ -17311,14 +17349,18 @@ html.r4u-fab-on #main{padding-bottom:64px}
     input.placeholder=formMode()?'Ask about '+SHORT[curStep()]+'…':'Message';
     lastFocus=document.activeElement;
     root.classList.add('on'); document.documentElement.classList.add('r4u-chat-open');
+    if(window.innerWidth<700&&!root._lockY){ root._lockY=window.scrollY||0; root._lockY=root._lockY||0.0001; var bs=document.body.style; bs.position='fixed'; bs.top=(-Math.floor(root._lockY))+'px'; bs.left='0'; bs.right='0'; }
     if(root._fit) root._fit();
     scrollEnd();
-    if(text){ send(text); } else { setTimeout(function(){ try{ input.focus({preventScroll:true}); }catch(e){} },120); }
+    /* phones open on the messages, like WhatsApp: the keyboard comes up only when the box is tapped */
+    if(text){ send(text); } else if(window.innerWidth>=700){ setTimeout(function(){ try{ input.focus({preventScroll:true}); }catch(e){} },120); }
   }
   function closeChat(){
     if(!root) return;
-    root.classList.remove('on'); document.documentElement.classList.remove('r4u-chat-open');
+    root.classList.remove('on','kb'); document.documentElement.classList.remove('r4u-chat-open');
     try{ input.blur(); }catch(e){}
+    if(root._lockY){ var y=Math.floor(root._lockY), bs=document.body.style; root._lockY=0; bs.position=''; bs.top=''; bs.left=''; bs.right=''; window.scrollTo(0,y); }
+    if(root._fit) root._fit();
     if(lastFocus&&lastFocus.focus) try{ lastFocus.focus({preventScroll:true}); }catch(e){}
   }
   function send(text){
