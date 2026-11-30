@@ -112,7 +112,7 @@
 }
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/games/kit.css?v=6c91439e"><script src="/games/kit.js?v=7e7ac7f4"></script>
+<link rel="stylesheet" href="/games/kit.css?v=6c91439e"><script src="/games/kit.js?v=67ff6371"></script>
 <style>
 :root{--night:#0d1324;--night2:#141c33;--floor:#1b2542;--cell:#222d4f;--line:#2e3b63;--ink:#eef2ff;--muted:#9aa6c8;--gold:#fbbf24;--gold-ink:#3b2506;--green:#4ade80;--red:#f87171;
   --display:"Baloo 2","Segoe UI",system-ui,sans-serif;--body:"Inter",system-ui,-apple-system,sans-serif;color-scheme:dark}
@@ -173,9 +173,18 @@ canvas.sc{display:block;width:100%;aspect-ratio:36/25;height:auto;background:#1e
 .lv.locked{cursor:not-allowed;opacity:.6}
 .lv.locked .face{filter:grayscale(1) brightness(.5)}
 .lv .lk{position:absolute;left:50%;top:30px;transform:translateX(-50%);font-size:1.4rem}
+.lv.bigb{background:linear-gradient(180deg,#4a2a5a,#2a1a3f);border-color:#a855f7}
+.lv.bigb .n{background:#c084fc;color:#2e1065}
 .lv.cur{border-color:var(--gold);box-shadow:0 4px 0 #b45309,0 0 0 2px rgba(251,191,36,.25)}
+.pager{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:2px}
+.pager span{font:800 .95rem var(--display);min-width:120px;text-align:center}
+.pager .back[disabled]{opacity:.35;cursor:default}
+.mile{text-align:center;font:700 .82rem/1.2 var(--body);color:#e9d5ff;background:rgba(168,85,247,.14);border:1px solid rgba(168,85,247,.45);border-radius:99px;padding:6px 12px;margin:-2px auto 0}
+.mile[hidden]{display:none}
+.rules{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.rules span{font:700 .7rem/1 var(--body);background:#1b2036;color:#fde68a;border-radius:99px;padding:5px 8px}
 .lhead{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--muted)}
-.lhead b{color:var(--gold);font:800 1rem var(--display)}
+.lhead b{color:var(--gold);font:800 1rem var(--display);white-space:nowrap}
 /* dossier */
 .dos{position:relative;background:linear-gradient(180deg,#f8f1dc,#efe2bf);color:#2a2214;border-radius:18px;padding:14px 14px 12px;border:2px solid #1b2036;box-shadow:0 6px 0 #0a0f1e,0 20px 40px -20px #000;overflow:hidden}
 .dos::before{content:"CONFIDENTIAL";position:absolute;right:-30px;top:18px;transform:rotate(30deg);background:#b91c1c;color:#fff;font:800 .62rem/1 var(--body);letter-spacing:.18em;padding:4px 36px}
@@ -345,18 +354,18 @@ canvas.sc{display:block;width:100%;aspect-ratio:36/25;height:auto;background:#1e
 .g-more a:hover{border-color:var(--saffron,#fbbf24)}
 .g-foot{margin-top:34px}
 .g-promo{max-width:520px;margin:26px auto 0;background:linear-gradient(160deg,#1f2a4d,#141c33);color:#eef2ff;border:1px solid #3a4a7a;border-radius:20px;padding:18px;font:15px/1.55 "Inter",system-ui,sans-serif;box-shadow:0 24px 50px -30px rgba(0,0,0,.8)}
-.g-promo .pe{display:flex;align-items:center;gap:8px;font:700 .72rem "Inter",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fbbf24}
-.g-promo .pe img{width:26px;height:26px;border-radius:7px}
+.g-promo .gpe{display:flex;align-items:center;gap:8px;font:700 .72rem "Inter",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fbbf24}
+.g-promo .gpe img{width:26px;height:26px;border-radius:7px}
 .g-promo h2{font:800 1.35rem/1.2 "Baloo 2","Segoe UI",system-ui,sans-serif;margin:8px 0 6px;color:#fff}
 .g-promo p{margin:0 0 10px;color:#c7d0ee}
 .g-promo ul{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
 .g-promo li{padding-left:24px;position:relative;color:#eef2ff}
 .g-promo li::before{content:"✓";position:absolute;left:0;top:0;width:18px;height:18px;border-radius:99px;background:#4ade80;color:#052e16;font:800 .7rem/18px "Inter",sans-serif;text-align:center}
-.g-promo .pb{display:flex;flex-wrap:wrap;gap:10px}
-.g-promo .pb a{flex:1 1 180px;text-align:center;text-decoration:none;border-radius:14px;padding:13px 14px;font:800 1rem "Baloo 2","Segoe UI",system-ui,sans-serif}
-.g-promo .pb .p1{background:linear-gradient(180deg,#fde68a,#fbbf24 55%,#f59e0b);color:#3b2506;box-shadow:0 4px 0 #b45309}
-.g-promo .pb .p2{background:#1b2542;color:#eef2ff;border:1px solid #3a4a7a}
-.g-promo .pb a:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+.g-promo .gpb{display:flex;flex-wrap:wrap;gap:10px}
+.g-promo .gpb a{flex:1 1 180px;text-align:center;text-decoration:none;border-radius:14px;padding:13px 14px;font:800 1rem "Baloo 2","Segoe UI",system-ui,sans-serif}
+.g-promo .gpb .gp1{background:linear-gradient(180deg,#fde68a,#fbbf24 55%,#f59e0b);color:#3b2506;box-shadow:0 4px 0 #b45309}
+.g-promo .gpb .gp2{background:#1b2542;color:#eef2ff;border:1px solid #3a4a7a}
+.g-promo .gpb a:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
 .g-about ul.g-feat{margin:0 0 14px 20px;padding:0}
 .g-faq details{border:1px solid rgba(148,163,184,.35);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .g-faq summary{cursor:pointer;font-weight:700}
@@ -381,19 +390,21 @@ canvas.sc{display:block;width:100%;aspect-ratio:36/25;height:auto;background:#1e
     </div>
     <div class="chalwrap" id="chal"></div>
     <div class="menu">
-      <button class="oa-btn big" id="bPlay" type="button">Appraisal season<span class="bt-s" id="bPlayS">14 bosses</span></button>
+      <button class="oa-btn big" id="bPlay" type="button">Appraisal season<span class="bt-s" id="bPlayS">Start with Boss 1</span></button>
+      <div class="mile" id="mile" hidden></div>
       <div class="mrow">
         <button class="mode" id="bCareer" type="button"><span class="mi">💼</span><span><b>Career mode</b><span id="bCareerS">Endless years</span></span></button>
         <button class="mode" id="bDaily" type="button"><span class="mi" id="dailyFace"></span><span><b>Daily boss</b><span id="bDailyS">New boss daily</span></span></button>
       </div>
-      <button class="oa-btn ghost" id="bColl" type="button">👔 Wardrobe &amp; cabins</button>
+      <div class="mrow"><button class="oa-btn ghost" id="bLevels" type="button">🗂️ All bosses</button><button class="oa-btn ghost" id="bColl" type="button">👔 Wardrobe</button></div>
     </div>
-    <div class="statrow"><div><small>Stars</small><b id="stStars">0/42</b></div><div><small>Daily streak</small><b id="stStreak">0</b></div><div><small>Best career</small><b id="stCareer">—</b></div></div>
+    <div class="statrow"><div><small>Stars</small><b id="stStars">0</b></div><div><small>Daily streak</small><b id="stStreak">0</b></div><div><small>Best career</small><b id="stCareer">—</b></div></div>
   </section>
 
   <section class="scr" id="s-levels" aria-label="Choose a boss">
-    <div class="lhead"><span>Beat a boss with ★ to unlock the next cabin.</span><b id="lvStars">★ 0/42</b></div>
+    <div class="lhead"><span>Win ★ to unlock the next. Every 10th: 🏆 Big Boss</span><b id="lvStars">★ 0</b></div>
     <div class="lgrid" id="lgrid"></div>
+    <div class="pager"><button class="back" type="button" id="pgPrev" aria-label="Previous page">‹</button><span id="pgLab">Bosses 1–20</span><button class="back" type="button" id="pgNext" aria-label="Next page">›</button></div>
   </section>
 
   <section class="scr" id="s-dossier" aria-label="Boss file">
@@ -406,7 +417,7 @@ canvas.sc{display:block;width:100%;aspect-ratio:36/25;height:auto;background:#1e
   </section>
 
   <section class="scr" id="s-coll" aria-label="Wardrobe and cabins">
-    <p class="cnote">Earn ★ in Appraisal season to unlock outfits and cabins. They show up in every meeting.</p>
+    <p class="cnote">Earn ★ in Appraisal season (Big Bosses give +2 bonus) to unlock outfits and cabins. They show up in every meeting.</p>
     <div class="csec"><h3>Office outfits</h3><div class="cgrid" id="gOut"></div></div>
     <div class="csec"><h3>Cabins</h3><div class="cgrid" id="gCab"></div></div>
   </section>
@@ -447,8 +458,8 @@ canvas.sc{display:block;width:100%;aspect-ratio:36/25;height:auto;background:#1e
     <div class="lwrap" id="lwrap"></div>
   </section>
 </div>
-<section class="g-promo" aria-labelledby="promo-h"><div class="pe"><img src="/logo-mark.svg?v=4" alt="" width="26" height="26">Made by Resume For You</div><h2 id="promo-h">The biggest hikes come from switching jobs</h2><p>A sharp, ATS-friendly resume is your best negotiation tool. Build one in minutes and walk into your next interview with an offer in mind.</p><ul><li>ATS-friendly templates recruiters in India read</li><li>AI writes your summary and bullet points</li><li>Download a polished PDF in minutes</li></ul><div class="pb"><a class="p1" href="/">Build my resume free →</a><a class="p2" href="/ats-score-checker/">Check my ATS score</a></div></section>
-<section class="g-about" aria-labelledby="about-h"><h2 id="about-h">Ask for a Hike: A salary negotiation game for appraisal season</h2><p>Ask for a Hike is a free <strong>salary negotiation</strong> game that turns appraisal season into a battle of nerves. Sit across 14 different bosses, from a startup founder to a government officer, and choose your moves: show your wins, quote market data, ask for perks or bluff an outside offer. Push too hard and you walk out with no <strong>salary hike</strong> at all. Every meeting ends with a real negotiation tip you can use at work.</p><ul class="g-feat"><li>14 bosses with different personalities and tells to learn</li><li>Tactics: wins, market data, perks, silence and the outside-offer bluff</li><li>Career mode across many years with job switches</li><li>A Daily boss and friend challenges on the same meeting</li><li>Real negotiation tips after every meeting</li></ul><h2 id="howto">How to play Ask for a Hike</h2><ol><li>Each level is one appraisal meeting with a different boss. Pick your moves: show your wins, quote market data, ask for perks, stay silent or bluff an outside offer.</li><li>Watch the boss&#x27;s face and the stress gauge. Push too far and you walk out with no hike.</li><li>Tap &quot;Take the deal&quot; to lock in your hike before patience runs out. Beat the target shown before the meeting for 3 stars.</li><li>14 bosses to crack, an endless Career mode with job switches, and a Daily boss. Your boss file fills in as you learn each boss&#x27;s tells.</li></ol><p>Free to play, no download and no sign-up. Works on phones and laptops. When you finish, challenge your friends on WhatsApp.</p><h2>Ask for a Hike FAQ</h2><div class="g-faq"><details><summary>Can a game really help with salary negotiation?</summary><p>It helps you practise the basics: anchoring, reading the other side, knowing when to stop and asking for non-cash perks. Each meeting ends with a practical tip.</p></details><details><summary>What is a good salary hike in India?</summary><p>Typical annual hikes are often in the single digits, while job switches can bring much bigger jumps. A strong resume makes switching easier.</p></details><details><summary>Is Ask for a Hike free?</summary><p>Yes. It is free to play in your browser on phone or laptop.</p></details></div><h2>Career tip</h2><p>In real life, the biggest hikes usually come from switching jobs. <a href="/">Build a resume</a> that gets you offers.</p><div class="g-guides"><a href="/resume-format-for-experienced/">📄 Resume format for experienced professionals →</a><a href="/interview-prep/">📄 Free interview preparation →</a></div><h2>More free office games</h2><div class="g-more"><a href="/games/corporate-ladder/">🏢 Corporate Ladder</a><a href="/games/commute-dash/">🛵 Commute Dash</a><a href="/games/who-stole-my-tiffin/">🕵️ Who Stole My Tiffin?</a><a href="/games/chai-tapri-tycoon/">☕ Chai Tapri Tycoon</a><a href="/games/sneak-out-at-6/">🕕 Sneak Out at 6</a><a href="/games/it-helpdesk-hero/">🛠️ IT Helpdesk Hero</a><a href="/games/office-cricket/">🏏 Office Cricket</a><a href="/games/typing-race/">⌨️ Typing Race</a><a href="/games/inbox-zero/">📧 Inbox Zero</a><a href="/games/naukri-life/">🎲 Naukri Life</a><a href="/games/">🎮 All games</a></div></section>
+<section class="g-promo" aria-labelledby="promo-h"><div class="gpe"><img src="/logo-mark.svg?v=4" alt="" width="26" height="26">Made by Resume For You</div><h2 id="promo-h">The biggest hikes come from switching jobs</h2><p>A sharp, ATS-friendly resume is your best negotiation tool. Build one in minutes and walk into your next interview with an offer in mind.</p><ul><li>ATS-friendly templates recruiters in India read</li><li>AI writes your summary and bullet points</li><li>Download a polished PDF in minutes</li></ul><div class="gpb"><a class="gp1" href="/">Build my resume free →</a><a class="gp2" href="/ats-score-checker/">Check my ATS score</a></div></section>
+<section class="g-about" aria-labelledby="about-h"><h2 id="about-h">Ask for a Hike: A salary negotiation game for appraisal season</h2><p>Ask for a Hike is a free <strong>salary negotiation</strong> game that turns appraisal season into a battle of nerves. Sit across 14 different bosses, from a startup founder to a government officer, and choose your moves: show your wins, quote market data, ask for perks or bluff an outside offer. Push too hard and you walk out with no <strong>salary hike</strong> at all. Every meeting ends with a real negotiation tip you can use at work.</p><ul class="g-feat"><li>14 bosses with different personalities and tells to learn</li><li>Tactics: wins, market data, perks, silence and the outside-offer bluff</li><li>Career mode across many years with job switches</li><li>A Daily boss and friend challenges on the same meeting</li><li>Real negotiation tips after every meeting</li></ul><h2 id="howto">How to play Ask for a Hike</h2><ol><li>Each boss is one appraisal meeting. Tap Continue to resume from your next boss, and the bosses never run out.</li><li>Use moves like showing your wins, market data, silence, perks, flattery or a fake offer to push the hike up. Every move stresses the boss.</li><li>Read the boss file and the budget tell. If the stress needle hits red, it&#x27;s a 0% year. Tap &quot;Take the deal&quot; to lock in your hike.</li><li>Win stars to unlock the next boss, outfits and cabins. Every 10th boss is a Big Boss milestone that is saved forever. Try Career mode and the Daily boss too.</li></ol><p>Free to play, no download and no sign-up. Works on phones and laptops. When you finish, challenge your friends on WhatsApp.</p><h2>Ask for a Hike FAQ</h2><div class="g-faq"><details><summary>Can a game really help with salary negotiation?</summary><p>It helps you practise the basics: anchoring, reading the other side, knowing when to stop and asking for non-cash perks. Each meeting ends with a practical tip.</p></details><details><summary>What is a good salary hike in India?</summary><p>Typical annual hikes are often in the single digits, while job switches can bring much bigger jumps. A strong resume makes switching easier.</p></details><details><summary>Is Ask for a Hike free?</summary><p>Yes. It is free to play in your browser on phone or laptop.</p></details></div><h2>Career tip</h2><p>In real life, the biggest hikes usually come from switching jobs. <a href="/">Build a resume</a> that gets you offers.</p><div class="g-guides"><a href="/resume-format-for-experienced/">📄 Resume format for experienced professionals →</a><a href="/interview-prep/">📄 Free interview preparation →</a></div><h2>More free office games</h2><div class="g-more"><a href="/games/corporate-ladder/">🏢 Corporate Ladder</a><a href="/games/commute-dash/">🛵 Commute Dash</a><a href="/games/who-stole-my-tiffin/">🕵️ Who Stole My Tiffin?</a><a href="/games/chai-tapri-tycoon/">☕ Chai Tapri Tycoon</a><a href="/games/sneak-out-at-6/">🕕 Sneak Out at 6</a><a href="/games/it-helpdesk-hero/">🛠️ IT Helpdesk Hero</a><a href="/games/office-cricket/">🏏 Office Cricket</a><a href="/games/typing-race/">⌨️ Typing Race</a><a href="/games/inbox-zero/">📧 Inbox Zero</a><a href="/games/naukri-life/">🎲 Naukri Life</a><a href="/games/">🎮 All games</a></div></section>
 <div class="g-foot"><style>
 .r4u-lfoot{background:#14142a;color:#cfcfe0;padding:38px 24px;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;text-align:center;border-top:1px solid rgba(255,255,255,0.08);}
 .r4u-lfoot .r4u-lfoot-links{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;margin:0 0 14px;}
@@ -630,10 +641,92 @@ var CABS=[
  {id:'c-sea',type:'cab',name:'Sea-view office',need:23},
  {id:'c-pent',type:'cab',name:'CXO penthouse',need:32}
 ];
-OA.unlocks.define(OUTFITS.concat(CABS));
 var COS=['Bluefin Tech','Monsoon Analytics','Kite Fintech','Banyan Retail','Tiffin Express','Nimbus Cloudworks','Mango Mobility','Jugaad Robotics','Coconut Commerce','Peacock Media','Chaiwala Labs','Rocketly'];
 var NEWS=[['Company had a record quarter',3],['Hiring freeze announced',-3],['Normal year, normal drama',0],['Your project got a shout-out at the town hall',2],['A big client walked away',-2],['New CEO wants to “optimise costs”',-2],['Competitors are poaching people',2]];
 
+/*GEN-START: unlimited generated bosses after the 14 hand-made ones */
+function starPts(){ return OA.levels.total()+2*Math.floor(OA.levels.lastMilestone()/10); }
+OA.unlocks.define(OUTFITS.concat(CABS),starPts);
+var GP=[ /* persona: title, company suffix, look role, intro, prop */
+ ['Startup CTO','Labs','dev','“We’re pre-profit but post-hype. I can do {o}%.”','can'],
+ ['PSU Bank Manager','Bank','peon','“As per circular, {o}%. Sign here, here and here.”','stamp'],
+ ['Family-firm Uncle','Traders','boss','“Beta, for you, {o}%. Don’t tell your cousins.”','calc'],
+ ['Pharma Regional Head','Pharma','sales','“Targets were brutal. Still, {o}% for you.”','trophy'],
+ ['Hospital Admin Head','Hospitals','hr','“Budgets are on a drip. {o}% is what I have.”','binder'],
+ ['Ad Agency Creative Director','Studios','analyst','“Love the vibe. Hate the budget. {o}%?”','cactus'],
+ ['Logistics GM','Logistics','manager','“Trucks are late, margins are thin. {o}%.”','files'],
+ ['School Principal','Academy','aunty','“Discipline first, increments later. {o}%.”','tiffin'],
+ ['Hotel General Manager','Hotels','ceo','“Occupancy was decent. {o}% on the table.”','globe'],
+ ['Edtech Founder','Learning','intern','“We’re pivoting again! Anyway, {o}%.”','can'],
+ ['Retail Store Manager','Retail','sales','“Festive sale went okay. {o}%, final-ish.”','files'],
+ ['Plant Head','Industries','peon','“Production first. Talk fast. {o}%.”','calc'],
+ ['Newsroom Editor','Media','hr','“Deadline in ten. {o}%. Go.”','files'],
+ ['Consulting Partner','Advisory','ceo','“Let’s frame this. Baseline: {o}%.”','globe'],
+ ['Chartered Accountant Partner','& Associates','analyst','“After tax, {o}% is very generous.”','calc'],
+ ['Gaming Studio Lead','Games','dev','“Crunch is over! {o}%, and pizza.”','trophy'],
+ ['Co-op Society Secretary','Co-op Society','boss','“Committee approved {o}%. Committee decides.”','stamp'],
+ ['Insurance Zonal Head','Assurance','manager','“Claims were high this year. {o}%.”','binder']
+];
+var GNAME={m:['Mr. Iyer','Gupta ji','Mr. Reddy','Khanna sir','Mr. Joshi','Naidu garu','Mr. Bose','Sethi ji','Mr. Kulkarni','Mr. Menon','Chawla sir','Mr. Shetty','Mr. Rao','Pandey ji','Mr. Fernandes','Mr. Sandhu','Mr. Mishra','Bhatia sir','Mr. Pillay','Mr. Dutta'],
+ f:['Ms. Nair','Mrs. Desai','Ms. Bhatt','Ms. Ghosh','Mrs. Kaur','Ms. Pinto','Ms. Hegde','Mrs. Trivedi','Ms. Sen','Ms. Thomas','Ms. Rathore','Mrs. Kamath','Ms. Chopra','Ms. Banerji']};
+var GCO=['Saffron','Monsoon','Banyan','Peacock','Mango','Coconut','Neem','Tamarind','Cardamom','Jasmine','Pepper','Coral','Granite','Silverline','Comet','Rangoli','Teakwood','Firefly','Sunrise','Ironwood'];
+var GSEASON=['Monsoon appraisal','Diwali bonus talk','Year-end review','Q4 crunch','Budget-freeze week','Post-merger review','March closing','Festive quarter','Hiring-freeze Friday','New-CEO season','Audit month','Town-hall week'];
+var GPERK=[['Annual bonus',3],['ESOPs',4],['WFH 2 days',2],['Learning budget',1],['Extra leave',1],['Health cover for parents',2],['Fuel allowance',1],['Joining-anniversary bonus',2],['Gym + wellness',1],['Phone + internet',1],['Team lead title',2],['Car lease',2]];
+var GTELL=[['stares at the laptop for a long time','glance'],['checks the phone under the desk','phone'],['taps a pen on the desk, faster and faster','tap'],['starts sweating a little','sweat'],['punches numbers on the calculator','calc'],['closes the budget tab','glance'],['drums fingers on the desk','tap'],['loosens the collar and sighs','sweat']];
+var GSHIRT=['#2563eb','#0f766e','#7c3aed','#b91c1c','#334155','#f59e0b','#0891b2','#be185d','#4d7c0f','#f8fafc','#1e3a8a','#a16207'];
+var GHAIR=['#1f1712','#120c08','#3a2a20','#6b7280','#9ca3af','#2b1b12'];
+var MODS={slot:'⏱ Short meeting slot',band:'📋 Policy band shown',final:'🛑 May bluff a “final offer”',calls:'📱 Phone may ring',layoff:'📉 Layoff season (opens at 0%)',fuse:'🧨 Short fuse'};
+var AFFK=['numbers','effort','team','data','silence','bluff','flatter','perk'];
+/* worst-case plan: a no-luck strategy (perks, then strong cards, data, silence) -> guaranteed package */
+function planValue(B){
+  var P=B.pat-4-(B.calls?20:0), D=B.drain, C=Math.max(B.cap-1,B.open+1), cash=B.open, pv=0, acts=[], A=B.aff, turns=B.turns||99, used=0;
+  B.perks.forEach(function(p){ acts.push({cost:7*1.3*(A.perk>=1.3?.6:A.perk<.9?1.5:1)*D,perk:p[1]}); });
+  if(A.data>=1.2) acts.push({cost:(13+5)*D,gain:Math.max(1,Math.round(4*A.data*.85)),capUp:B.dataCap||3});
+  if(A.silence>0) acts.push({cost:0,gain:Math.max(1,Math.round(A.silence))});
+  [['numbers',4],['team',3],['effort',2]].forEach(function(t){ var m=A[t[0]]; if(m>.5) acts.push({cost:(11*1.3+5)*D,gain:Math.max(1,Math.round(t[1]*m*.85))}); });
+  if(B.turns) acts.sort(function(a,b){ return ((b.gain||0)+(b.perk||0))-((a.gain||0)+(a.perk||0)); });
+  acts.forEach(function(a){ if(used>=turns) return; if(a.gain&&cash>=C-1&&!a.capUp) return; if(P-a.cost<=2) return; P-=a.cost; used++;
+    if(a.perk) pv+=a.perk; if(a.capUp) C+=a.capUp; if(a.gain) cash=Math.min(Math.max(cash,C-1),cash+a.gain); });
+  return {pkg:cash+pv,cash:cash,perks:pv,patLeft:P};
+}
+var GEN_CACHE={};
+function genBoss(n,r,tier){
+  var big=n%10===0, ps=r.pick(GP), role=ps[2], fem=role==='hr'||role==='analyst'||role==='aunty';
+  var arch=BOSSES[r.int(BOSSES.length)], aff=Object.assign({},arch.aff);
+  r.shuffle(AFFK).slice(0,3+r.int(2)).forEach(function(k){ aff[k]=BOSSES[r.int(BOSSES.length)].aff[k]; });
+  aff.bluff=clamp(aff.bluff,.1,.85);
+  if(Math.max(aff.numbers,aff.effort,aff.team)<1.3) aff[r.pick(['numbers','effort','team'])]=1.3+r.int(4)/10;
+  if(aff.perk<.8) aff.perk=.8;
+  var mods=[], nm=Math.min(3,(tier>=4?1:0)+(tier>=16?1:0)+r.int(2)+(big?1:0)), pool=r.shuffle(['slot','band','final','calls','layoff','fuse']);
+  if(big&&pool.indexOf('final')>0){ pool.splice(pool.indexOf('final'),1); pool.unshift('final'); }
+  mods=pool.slice(0,nm);
+  var hard=Math.min(tier,60);
+  var B={id:'g'+n,gen:1,big:big,n:n,name:r.pick(fem?GNAME.f:GNAME.m),title:(big?'Big Boss · ':'')+ps[0],co:r.pick(GCO)+' '+ps[1],theme:r.pick(GSEASON),
+    look:[role,{skin:r.int(5),shirt:r.pick(GSHIRT),hairColor:r.pick(GHAIR)}],base:Math.round(8+Math.min(70,tier*.6)+r.int(8)),
+    open:2+r.int(4),cap:7+r.int(7)+Math.floor(hard/15),pat:Math.round(clamp(98-hard*.5-r()*8,64,98)),drain:Math.round(clamp(.85+hard*.008+r()*.2,.8,1.3)*100)/100,
+    aff:aff,perks:r.shuffle(GPERK).slice(0,big?3:1+r.int(3)),props:[ps[4]],tell:r.pick(GTELL),mods:mods,
+    say:{intro:[ps[3]]},dataCap:2+r.int(3),bluffCap:4+r.int(4)};
+  if(big){ B.pat=Math.max(60,B.pat-8); B.drain=Math.min(1.4,B.drain+.1); B.cap+=3; B.perks=B.perks.map(function(p){ return [p[0],p[1]+1]; }); }
+  mods.forEach(function(m){
+    if(m==='slot') B.turns=big?5:5+r.int(3);
+    if(m==='band'){ B.band=1; B.dataCap=4; B.aff.data=Math.max(B.aff.data,1.2); }
+    if(m==='final') B.final=1;
+    if(m==='calls') B.calls=1;
+    if(m==='layoff'){ B.open=0; B.cap=Math.max(4,B.cap-4); B.perks=B.perks.map(function(p){ return [p[0],p[1]+1]; }); B.betray=1; }
+    if(m==='fuse') B.pat=Math.max(58,B.pat-18);
+  });
+  B.cap=Math.max(B.cap,B.open+3);
+  var pl=planValue(B), guard=0;
+  while(pl.pkg<8&&guard++<12){ B.pat=Math.min(100,B.pat+5); B.drain=Math.max(.75,Math.round((B.drain-.05)*100)/100); if(guard>6) B.cap+=1; pl=planValue(B); }
+  var t1=Math.max(2,Math.round(pl.pkg*.5)), t3=Math.max(t1+2,Math.round(pl.pkg*1.1)), t2=Math.max(t1+1,Math.min(t3-1,Math.round(t3*.75)));
+  B.stars=[t1,t2,t3]; B.plan=pl;
+  var good=AFFK.filter(function(k){ return k==='bluff'?aff[k]>=.6:k==='silence'?aff[k]>=1.2:aff[k]>=1.3; }), bad=AFFK.filter(function(k){ return k==='bluff'?aff[k]<=.3:k==='silence'||k==='flatter'?aff[k]<0:aff[k]<=.5; });
+  var lab={numbers:'hard numbers',effort:'stories of long hours',team:'team-player stories',data:'salary benchmarks',silence:'awkward silence',bluff:'an outside offer',flatter:'flattery',perk:'perk requests'};
+  B.gossip='“'+B.name+(good.length?' is a sucker for '+lab[r.pick(good)]:' is hard to read')+(bad.length?', but '+lab[r.pick(bad)]+' won’t get you far':'')+'.”';
+  return B;
+}
+function bossDef(n){ if(n<=BOSSES.length) return BOSSES[n-1]; return GEN_CACHE[n]||(GEN_CACHE[n]=OA.levels.def(n,BOSSES,genBoss)); }
+/*GEN-END*/
 /* ---------------- save ---------------- */
 function sel(type){ var k=type==='out'?'outfit':'cabin', id=OA.load(k,null), all=OA.unlocks.all().filter(function(u){return u.type===type;}); var f=all.filter(function(u){return u.id===id&&u.unlocked;})[0]; return (f||all[0]).id; }
 function outfitO(){ var id=sel('out'); return (OUTFITS.filter(function(o){return o.id===id;})[0]||OUTFITS[0]).o; }
@@ -840,21 +933,22 @@ $('ctl').appendChild(OA.controls());
 var heroIdx=0, heroTimer=null, dailyB=null;
 function dailyBoss(seed){ var r=OA.rng(seed+':daily'); return 1+r.int(BOSSES.length-1); }
 function goTitle(){
-  var tot=OA.levels.total(), inc=OA.challenge.incoming();
-  $('stStars').textContent=tot+'/42'; $('stStreak').textContent=(OA.daily.streak()||0)+(OA.daily.streak()?' 🔥':'');
+  var tot=OA.levels.total(), inc=OA.challenge.incoming(), nx=OA.levels.next(), ms=OA.levels.lastMilestone();
+  $('stStars').textContent=tot; $('stStreak').textContent=(OA.daily.streak()||0)+(OA.daily.streak()?' 🔥':'');
   var cb=OA.best('career'); $('stCareer').textContent=cb?lpa(cb/1e5):'—';
-  $('bPlayS').textContent='14 bosses · ★ '+tot+'/42';
   $('bCareerS').textContent=cb?'Best '+lpa(cb/1e5):'Endless years, job switches';
   var di=dailyBoss(OA.daily.seed()); dailyB=BOSSES[di]; $('dailyFace').innerHTML=bossFace(dailyB,'smug');
   var db=OA.daily.best(); $('bDailyS').innerHTML=esc(dailyB.name)+(db!=null?' · <span class="dn">best +'+db+'%</span>':' · resets in '+OA.daily.resetsIn());
   $('chal').innerHTML=inc?OA.challengeBanner():'';
-  var bp=$('bPlay'); if(inc){ bp.innerHTML='⚔️ Accept challenge<span class="bt-s">'+esc(inc.m==='career'?'Career mode':inc.m==='daily'?'Daily boss':'Level '+(+inc.l||1))+' · same boss, same luck</span>'; } else bp.innerHTML='Appraisal season<span class="bt-s">14 bosses · ★ '+tot+'/42</span>';
+  var bp=$('bPlay'); if(inc){ bp.innerHTML='⚔️ Accept challenge<span class="bt-s">'+esc(inc.m==='career'?'Career mode':inc.m==='daily'?'Daily boss':'Boss '+(+inc.l||1))+' · same boss, same luck</span>'; } else bp.innerHTML=nx>1?'▶ Continue · Boss '+nx+'<span class="bt-s">'+esc(bossDef(nx).name)+' · '+esc(bossDef(nx).title)+'</span>':'Appraisal season<span class="bt-s">Start with Boss 1 · endless bosses</span>';
+  var mi=$('mile'); mi.hidden=!ms; if(ms) mi.textContent='🏅 Boss '+ms+' milestone cleared · ★ '+tot+' earned';
   hero.cabin=cabinId(); hero.setBoss(BOSSES[heroIdx]); hero.mood='smug'; hero.dirty=1;
   $('afh').querySelector('.hero').style.setProperty('--x','0');
   show('title','Ask for a Hike','Salary negotiation game');
   clearInterval(heroTimer); heroTimer=setInterval(function(){ if(cur!=='title'||document.hidden) return; heroIdx=(heroIdx+1)%BOSSES.length; hero.setBoss(BOSSES[heroIdx]); hero.mood=['smug','happy','neutral','shocked'][heroIdx%4]; hero.do('jump'); },3600);
 }
-$('bPlay').addEventListener('click',function(){ OA.sfx('tap'); var inc=OA.challenge.incoming(); if(inc){ acceptChallenge(inc); return; } goLevels(); });
+$('bPlay').addEventListener('click',function(){ OA.sfx('tap'); var inc=OA.challenge.incoming(); if(inc){ acceptChallenge(inc); return; } goDossier(OA.levels.next()); });
+$('bLevels').addEventListener('click',function(){ OA.sfx('tap'); goLevels(); });
 $('bCareer').addEventListener('click',function(){ OA.sfx('tap'); startCareer(OA.newSeed()); });
 $('bDaily').addEventListener('click',function(){ OA.sfx('tap'); startDaily(OA.daily.seed(),true); });
 $('bColl').addEventListener('click',function(){ OA.sfx('tap'); goColl(); });
@@ -862,20 +956,25 @@ $('bColl').addEventListener('click',function(){ OA.sfx('tap'); goColl(); });
 function acceptChallenge(c){
   if(c.m==='career') startCareer(c.s);
   else if(c.m==='daily') startDaily(c.s,c.s===OA.daily.seed());
-  else goDossier(clamp(+c.l||1,1,14),c.s);
+  else goDossier(Math.max(1,Math.floor(+c.l)||1),c.s);
 }
 
 /* ---------- level select ---------- */
-function goLevels(){
-  var g=$('lgrid'), h='', hi=OA.levels.highest();
-  BOSSES.forEach(function(B,i){ var n=i+1, un=OA.levels.isUnlocked(n), st=OA.levels.stars(n), s='';
+var lvPage=null;
+function goLevels(pg){
+  if(pg==null) pg=lvPage==null?OA.levels.currentPage(20):lvPage; lvPage=Math.max(0,pg);
+  var g=$('lgrid'), h='', nx=OA.levels.next(), rg=OA.levels.page(lvPage,20);
+  for(var n=rg.from;n<=rg.to;n++){ var B=bossDef(n), un=OA.levels.isUnlocked(n), st=OA.levels.stars(n), s='';
     for(var k=0;k<3;k++) s+=k<st?'<i>★</i>':'★';
-    h+='<button type="button" class="lv'+(un?'':' locked')+(un&&n===Math.min(14,hi+1)&&!st?' cur':'')+'" data-n="'+n+'" aria-label="Level '+n+': '+esc(B.name)+', '+esc(B.title)+(un?', '+st+' stars':', locked')+'"'+(un?'':' aria-disabled="true"')+'>'+
-      '<span class="n">'+n+'</span><span class="face">'+bossFace(B,un?(st===3?'happy':'neutral'):'neutral')+'</span>'+(un?'':'<span class="lk">🔒</span>')+'<b>'+esc(B.name)+'</b><small>'+esc(B.title)+'</small><div class="st">'+s+'</div></button>'; });
-  g.innerHTML=h; $('lvStars').textContent='★ '+OA.levels.total()+'/42';
-  show('levels','Appraisal season','Pick your boss',goTitle);
+    h+='<button type="button" class="lv'+(un?'':' locked')+(B.big?' bigb':'')+(n===nx?' cur':'')+'" data-n="'+n+'" aria-label="Boss '+n+': '+esc(B.name)+', '+esc(B.title)+(un?', '+st+' stars':', locked')+'"'+(un?'':' aria-disabled="true"')+'>'+
+      '<span class="n">'+n+'</span><span class="face">'+bossFace(B,un?(st===3?'happy':'neutral'):'neutral')+'</span>'+(un?'':'<span class="lk">🔒</span>')+'<b>'+esc(B.name)+'</b><small>'+esc(B.big?'🏆 Big Boss':B.title)+'</small><div class="st">'+s+'</div></button>'; }
+  g.innerHTML=h; $('lvStars').textContent='★ '+OA.levels.total();
+  $('pgLab').textContent='Bosses '+rg.from+'–'+rg.to; $('pgPrev').disabled=lvPage===0; $('pgNext').disabled=rg.to>=nx+40;
+  show('levels','Appraisal season','Next up: Boss '+nx,function(){ lvPage=null; goTitle(); });
 }
-$('lgrid').addEventListener('click',function(e){ var b=e.target.closest('.lv'); if(!b) return; var n=+b.dataset.n; if(!OA.levels.isUnlocked(n)){ OA.sfx('error'); OA.shake(b); OA.toast('Get at least ★ on level '+(n-1)+' first','bad'); return; } OA.sfx('pop'); goDossier(n); });
+$('pgPrev').addEventListener('click',function(){ OA.sfx('slide'); goLevels(lvPage-1); });
+$('pgNext').addEventListener('click',function(){ OA.sfx('slide'); goLevels(lvPage+1); });
+$('lgrid').addEventListener('click',function(e){ var b=e.target.closest('.lv'); if(!b) return; var n=+b.dataset.n; if(!OA.levels.isUnlocked(n)){ OA.sfx('error'); OA.shake(b); OA.toast('Get at least ★ on Boss '+(n-1)+' first','bad'); return; } OA.sfx('pop'); goDossier(n); });
 
 /* ---------- dossier ---------- */
 var INTEL_ROWS=[['numbers','📈 Numbers'],['effort','⏰ Effort'],['team','🤝 Team'],['perk','🎁 Perks'],['flatter','🌹 Flattery'],['data','📊 Data'],['silence','🤐 Silence'],['bluff','🃏 Bluff']];
@@ -894,6 +993,7 @@ function dossierHtml(B,opt){
   var h='<div class="dos"><div class="dos-top"><div class="pf">'+face(OA.art.person(Object.assign({},bossOpts(B),{mood:B.idle||'neutral'})),'14 0 72 84')+'</div><div><h2>'+esc(opt.name||B.name)+'</h2><div class="role">'+esc(opt.title||B.title)+'</div><span class="co">'+esc(opt.co||B.co)+'</span></div></div>'+
     '<div class="gossip"><b>Pantry gossip:</b> '+esc(B.gossip)+'</div><div class="intel">'+rows+'</div>'+
     '<div class="telltxt">🔍 <b>Budget tell:</b> '+(tellK?'when '+esc(B.name)+' '+esc(B.tell[0])+', the budget is nearly done.':'??? (watch for it in the meeting)')+'</div>';
+  if(B.gen) h+='<div class="rules"><span>📅 '+esc(B.theme)+'</span>'+(B.mods||[]).map(function(m){ return '<span>'+MODS[m]+'</span>'; }).join('')+'</div>';
   if(opt.targets) h+='<div class="targets"><div>+'+B.stars[0]+'%<small>★</small></div><div>+'+B.stars[1]+'%<small>★★</small></div><div>+'+B.stars[2]+'%<small>★★★</small></div></div>';
   h+='</div>';
   if(opt.mech){ var m=opt.mech; h+='<div class="mech"><span class="mi">'+m[0]+'</span><div><b><small>NEW</small>'+esc(m[1])+'</b><p>'+esc(m[2])+'</p></div></div>'; }
@@ -901,11 +1001,12 @@ function dossierHtml(B,opt){
 }
 var pending=null;
 function goDossier(n,seed){
-  var B=BOSSES[n-1]; var bestSt=OA.levels.stars(n);
-  $('dosBody').innerHTML=dossierHtml(B,{tacs:tacticsFor(n),targets:1,mech:MECH[n]})+(bestSt?'<p class="foot-note">Your best: '+'★'.repeat(bestSt)+' · +'+OA.levels.bestOf(n)+'%</p>':'');
-  pending=function(){ startMeeting({mode:'level',lvl:n,seed:seed||OA.newSeed(),bi:n-1}); };
+  var B=bossDef(n); var bestSt=OA.levels.stars(n);
+  var mech=MECH[n]||(B.big?['🏆','Big Boss · milestone '+n,'A tougher boss with more rules and less patience. Beat it to save your milestone and earn +2 bonus ★ toward outfits and cabins.']:null);
+  $('dosBody').innerHTML=dossierHtml(B,{tacs:tacticsFor(n),targets:1,mech:mech})+(bestSt?'<p class="foot-note">Your best: '+'★'.repeat(bestSt)+' · +'+OA.levels.bestOf(n)+'%</p>':'');
+  pending=function(){ startMeeting({mode:'level',lvl:n,seed:seed||OA.newSeed(),B:B}); };
   $('bEnter').textContent='Enter the cabin →';
-  show('dossier','Level '+n+' · '+B.name,B.title+' · '+B.co,goLevels);
+  show('dossier','Boss '+n+' · '+B.name,B.title+' · '+B.co,function(){ goLevels(); });
 }
 $('bEnter').addEventListener('click',function(){ OA.sfx('whoosh'); if(pending) pending(); });
 
@@ -918,7 +1019,7 @@ function goColl(){
     return '<button type="button" class="ci'+(u.unlocked?'':' locked')+(isSel?' sel':'')+'" data-id="'+u.id+'" data-t="'+u.type+'" aria-pressed="'+(isSel?'true':'false')+'" aria-label="'+esc(u.name)+(u.unlocked?'':', needs '+u.need+' stars')+'"><span class="pv">'+pv+'</span>'+(u.unlocked?'':'<span class="lk">★ '+u.need+'</span>')+'<b>'+esc(u.name)+'</b><small>'+(isSel?'Wearing':u.unlocked?'Tap to use':'Locked')+'</small></button>'; }
   $('gOut').innerHTML=all.filter(function(u){return u.type==='out';}).map(card).join('').replace(/Wearing/g,'Selected');
   $('gCab').innerHTML=all.filter(function(u){return u.type==='cab';}).map(card).join('').replace(/Wearing/g,'Selected');
-  show('coll','Wardrobe & cabins','★ '+OA.levels.total()+' stars earned',goTitle);
+  show('coll','Wardrobe & cabins','★ '+starPts()+' points earned',goTitle);
 }
 $('s-coll').addEventListener('click',function(e){ var b=e.target.closest('.ci'); if(!b) return; if(b.classList.contains('locked')){ OA.sfx('error'); OA.shake(b); return; } OA.sfx('pop'); OA.buzz(10); OA.save(b.dataset.t==='out'?'outfit':'cabin',b.dataset.id); goColl(); });
 
@@ -928,7 +1029,7 @@ function pickL(key,R){ var B=M.B; var arr=(B.say&&B.say[key])||L[key]; return ar
 function fill(s){ return s.replace('{o}',M.offer).replace('{c}',M.cap); }
 function pkg(){ return M.offer+M.perks.reduce(function(a,p){return a+p[1];},0); }
 function startMeeting(cfg){
-  var B0=BOSSES[cfg.bi], md=cfg.mods||{}, B=Object.assign({},B0,md.over||{}); var rs=OA.rng(cfg.seed+':setup');
+  var B0=cfg.B||BOSSES[cfg.bi], md=cfg.mods||{}, B=Object.assign({},B0,md.over||{}); var rs=OA.rng(cfg.seed+':setup');
   M={mode:cfg.mode,lvl:cfg.lvl,seed:cfg.seed,B:B,cfg:cfg,base:md.base||B.base,offer:(md.open!=null?md.open:B.open),cap:Math.max(1,B.cap+(md.capAdd||0)+rs.int(3)-1),pat:clamp(B.pat+(md.patAdd||0)+rs.int(9)-4,25,100),
     drainMul:md.drainMul||1,turn:0,used:{},perks:[],perkIdx:0,butter:1,strong:0,final:null,finalSaid:0,fakeDone:0,over:false,busy:false,tells:0,flags:{},
     tacs:cfg.mode==='level'?tacticsFor(cfg.lvl):TORDER.slice(),turnsLeft:B.turns||null,band:B.band,calls:B.calls?{turn:2+rs.int(2),good:rs()<.55}:null};
@@ -937,7 +1038,7 @@ function startMeeting(cfg){
   meet.cabin=cabinId(); meet.setBoss(B); meet.mood=B.idle||'neutral'; meet.pose='stand'; meet.fx={}; meet.parts=[]; meet.dirty=1;
   $('youAv').innerHTML=face(youSvg({mood:'neutral'}),'18 4 64 64');
   $('lwrap').className='lwrap'; $('lwrap').innerHTML=''; $('tray').hidden=true; $('tac').hidden=false; $('ybub').className='ybub';
-  var t1=cfg.mode==='career'?(cfg.yearLabel||'Career'):cfg.mode==='daily'?'Daily boss':'Level '+cfg.lvl;
+  var t1=cfg.mode==='career'?(cfg.yearLabel||'Career'):cfg.mode==='daily'?'Daily boss':'Boss '+cfg.lvl;
   show('meet',t1+' · '+(md.name||B.name),(md.title||B.title)+' · '+(md.co||B.co),function(){ leaveMeeting(); });
   renderTactics(); renderDash(true);
   $('scene').classList.remove('danger');
@@ -1079,14 +1180,14 @@ function resolve(o,id,over){
   if(o.cost>0){ tension(o.cost); if(o.cost>=25){ OA.shake($('scene')); OA.buzz([20,30,20]); } }
   else if(o.cost<0){ OA.sfx('pop'); }
   if(o.mood==='angry'&&o.react==='shake') OA.shake($('scene'));
-  status('Boss: '+fill(o.line).replace(/[“”*]/g,'')+(dir?' (He '+dir+'.)':'')+' Package +'+pkg()+'%. Stress '+Math.round(100-M.pat)+'%.');
+  status('Boss: '+fill(o.line).replace(/[“”*]/g,'')+(dir?' (Tell: the boss '+dir+'.)':'')+' Package +'+pkg()+'%. Stress '+Math.round(100-M.pat)+'%.');
   renderDash();
   if(M.turnsLeft!=null) M.turnsLeft--;
   var next=[];
   if(M.pat<=0){ setTimeout(function(){ endMeeting('bust'); },900); return; }
   /* final offer statements */
   if(B.final&&!M.final){
-    if(room<=1&&!M.finalSaid){ M.finalSaid=1; M.final='real'; next.push(function(){ say('“This is my final offer. +'+M.offer+'% cash.”','closes the laptop and leans back'); flash('neutral',2400); meet.fx.glance=0; status('The boss says this is the final offer. He closed the laptop.'); }); }
+    if(room<=1&&!M.finalSaid){ M.finalSaid=1; M.final='real'; next.push(function(){ say('“This is my final offer. +'+M.offer+'% cash.”','closes the laptop and leans back'); flash('neutral',2400); meet.fx.glance=0; status('The boss says this is the final offer and closes the laptop.'); }); }
     else if(room>=3&&!M.fakeDone&&M.turn>=2&&OA.rng(M.seed+':fake:'+M.turn)()<.35){ M.fakeDone=1; M.final='fake'; next.push(function(){ say('“This is my final offer. Take it or leave it.”','smirks and leans back in the chair'); flash('smug',2400); meet.do('lean'); status('The boss says final offer, with a smirk.'); }); }
   }
   if(M.calls&&M.turn===M.calls.turn&&!M.calls.done){ M.calls.done=1; next.push(phoneCall); }
@@ -1156,14 +1257,14 @@ function finish(bust,p){
   var tipHtml='Real hikes start with a strong resume: <a href="/">build yours free →</a>';
   if(mode==='level'){
     var st=B.stars, stars=bust?0:p>=st[2]?3:p>=st[1]?2:p>=st[0]?1:0, old=OA.levels.bestOf(lvl);
-    var res=OA.levels.complete(lvl,stars,p); var fresh=OA.unlocks.fresh();
+    var res=OA.levels.complete(lvl,stars,p); var mile=stars>0?OA.levels.milestone(lvl,'Boss'):false; var fresh=OA.unlocks.fresh();
     fresh.forEach(function(u,i){ setTimeout(function(){ OA.toast('🔓 Unlocked: '+u.name+' ('+(u.type==='out'?'outfit':'cabin')+')','gold'); OA.sfx('levelup'); },900+i*700); });
-    OA.result({emoji:bust?'😤':stars===3?'🦈':stars?'🤝':'😬',title:bust?'No hike this year':stars?'Deal at +'+p+'%!':'Deal… but too small',
-      sub:esc(B.name)+' · '+esc(B.title)+'<br>'+lpa(M.base)+' → <b style="color:#fde68a">'+lpa(M.base*(1+p/100))+'</b><br><span style="font-size:.8rem">💡 '+esc(tip)+'</span>',
+    OA.result({emoji:bust?'😤':mile?'🏆':stars===3?'🦈':stars?'🤝':'😬',title:bust?'No hike this year':mile?'Big Boss beaten! +'+p+'%':stars?'Deal at +'+p+'%!':'Deal… but too small',
+      sub:(mile?'<b style="color:#e9d5ff">🏅 Boss '+lvl+' milestone saved · +2 bonus ★</b><br>':'')+'Boss '+lvl+': '+esc(B.name)+' · '+esc(B.title)+'<br>'+lpa(M.base)+' → <b style="color:#fde68a">'+lpa(M.base*(1+p/100))+'</b><br><span style="font-size:.8rem">💡 '+esc(tip)+'</span>',
       win:stars>0,stars:stars,score:p,scoreLabel:'package hike',fmt:function(v){ return '+'+Math.round(v)+'%'; },rank:rankFor(p,bust),stats:stats,
       best:{isBest:old!=null&&p>old,best:Math.max(old||0,p)},
-      share:{text:bust?'Pushed '+B.name+' ('+B.title+') too far and got a 0% hike in Ask for a Hike 😅 Can you read the boss better?':'Got a +'+p+'% hike out of '+B.name+' ('+B.title+') in Ask for a Hike 💸 Can you out-negotiate me?',score:p,seed:seed,mode:'level',level:lvl,label:'percent hike'},
-      next:stars>0&&lvl<14?{label:'Next boss →',fn:function(){ goDossier(lvl+1); }}:null,
+      share:{text:bust?'Pushed '+B.name+' ('+B.title+') too far and got a 0% hike in Ask for a Hike 😅 Can you read the boss better?':(mile?'Beat Big Boss '+lvl+' in Ask for a Hike with a +'+p+'% hike 🏆 Your turn?':'Got a +'+p+'% hike out of '+B.name+' (Boss '+lvl+') in Ask for a Hike 💸 Can you out-negotiate me?'),score:p,seed:seed,mode:'level',level:lvl,label:'percent hike'},
+      next:stars>0?{label:'Next: Boss '+(lvl+1)+' →',fn:function(){ goDossier(lvl+1); }}:null,
       again:{label:stars?'Replay':'Try again',fn:function(){ goDossier(lvl); }},menu:{label:'Bosses',fn:goLevels},tip:tipHtml});
   } else if(mode==='daily'){
     var rec=M.cfg.record?OA.daily.record(p):null;

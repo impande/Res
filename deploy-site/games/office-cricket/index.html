@@ -112,7 +112,7 @@
 }
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/games/kit.css?v=6c91439e"><script src="/games/kit.js?v=7e7ac7f4"></script>
+<link rel="stylesheet" href="/games/kit.css?v=6c91439e"><script src="/games/kit.js?v=67ff6371"></script>
 <style>
 /* Office Cricket v2: behind-the-batter corridor cricket. One canvas stage (pre-rendered office layers + live sprites), TV-style DOM scoreboard on top, commentary lower-third, and DOM screens (title, cup, match card, kit bag, pause) layered inside the stage. */
 :root{--night:#0d1324;--night2:#141c33;--floor:#1b2542;--cell:#222d4f;--line:#2e3b63;--ink:#eef2ff;--muted:#9aa6c8;--gold:#fbbf24;--gold-ink:#3b2506;--green:#4ade80;--red:#f87171;
@@ -220,27 +220,35 @@ body{margin:0;font:15px/1.5 var(--body);color:var(--ink);background:var(--night)
 .mb small{display:block;font:600 .68rem/1.25 var(--body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sTitle .oa-chal{background:linear-gradient(135deg,rgba(251,191,36,.2),rgba(244,114,182,.16)),#141c33}
 .oa-btn.big{font-size:1.15rem;padding:14px 16px}
-.oa-btn small{display:block;font:700 .7rem/1.2 var(--body);opacity:.8}
-.oa-btn .col{display:flex;flex-direction:column;align-items:center}
+.oa-btn small{display:block;font:700 .7rem/1.2 var(--body);opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.oa-btn .col{display:flex;flex-direction:column;align-items:center;min-width:0;max-width:100%}
 
 /* cup grid */
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-.lv{position:relative;appearance:none;border:1px solid #3a4a7a;border-radius:13px;background:linear-gradient(180deg,#24315e,#18213f);color:var(--ink);padding:6px 2px 5px;cursor:pointer;
-  display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;box-shadow:0 3px 0 #0a0f1e;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.lv{position:relative;appearance:none;border:1px solid #3a4a7a;border-radius:13px;background:linear-gradient(180deg,#24315e,#18213f);color:var(--ink);padding:5px 2px 4px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:1px;font:inherit;box-shadow:0 3px 0 #0a0f1e;min-width:0}
 .lv:active{transform:translateY(2px);box-shadow:0 1px 0 #0a0f1e}
-.lv .fc{width:42px;height:42px;border-radius:50%;background:var(--c);border:2px solid #1b2036;overflow:hidden;display:block;box-shadow:0 0 0 2px rgba(255,255,255,.12)}
+.lv .fc{width:36px;height:36px;border-radius:50%;background:var(--c);border:2px solid #1b2036;overflow:hidden;display:block;box-shadow:0 0 0 2px rgba(255,255,255,.12)}
 .lv .fc svg{width:100%;height:100%;display:block}
 .lv .no{position:absolute;top:4px;left:5px;font:800 .62rem/1 var(--display);color:var(--muted)}
-.lv .nm{font:700 .56rem/1.15 var(--body);color:#cbd5f5;text-align:center;height:2.3em;overflow:hidden;padding:0 2px;display:flex;align-items:center}
-.lv .st{font-size:.8rem;line-height:1;letter-spacing:1px;color:#334166}
+.lv .nm{font:700 .54rem/1.12 var(--body);color:#cbd5f5;text-align:center;height:2.24em;overflow:hidden;padding:0 2px;display:flex;align-items:center}
+.lv .st{font-size:.7rem;line-height:1;letter-spacing:1px;color:#334166}
 .lv .st i{color:var(--gold);font-style:normal;text-shadow:0 0 8px rgba(251,191,36,.5)}
 .lv.lock{cursor:not-allowed;background:#141c33}
 .lv.lock .fc{filter:grayscale(1) brightness(.45)}
 .lv.lock .nm{color:#5b6890}
-.lv .lk{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:22px;height:22px}
+.lv .lk{position:absolute;top:16px;left:50%;transform:translateX(-50%);width:22px;height:22px}
 .lv.cur{border-color:var(--gold);box-shadow:0 3px 0 #b45309,0 0 18px -4px rgba(251,191,36,.6)}
 .lv .tag{position:absolute;top:3px;right:3px;font:800 .5rem/1 var(--body);letter-spacing:.05em;background:#f472b6;color:#3b0a26;border-radius:5px;padding:2px 4px}
-.legend{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;font-size:.7rem;color:var(--muted);margin-top:auto}
+.lv .tag{z-index:2}
+.lv .tag.gold{background:var(--gold);color:var(--gold-ink)}
+.lv.fin{border-color:rgba(251,191,36,.55)}
+.pager{flex:none;margin-top:auto;display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:8px;text-align:center}
+.pager b{display:block;font:800 .95rem/1.1 var(--display)}.pager small{display:block;font:600 .66rem/1.25 var(--body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pgb{appearance:none;height:44px;border-radius:12px;border:1px solid #3a4a7a;background:linear-gradient(180deg,#26335f,#1a2446);color:var(--ink);font:800 1.6rem/1 var(--display);cursor:pointer;box-shadow:0 3px 0 #0a0f1e}
+.pgb[disabled]{opacity:.35;cursor:default}.pgb:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.msl{display:block;width:max-content;max-width:100%;margin:7px auto 0;font:800 .74rem/1 var(--display);background:rgba(11,16,34,.88);border:1px solid rgba(251,191,36,.55);color:#fde68a;border-radius:99px;padding:5px 11px 4px}
+.mc .kind{font:700 .7rem/1.2 var(--body);color:var(--muted);margin-top:2px}
 
 /* match card */
 .mc{margin:auto 0;background:linear-gradient(180deg,#1f2a4d,#151d38);border:1px solid #3a4a7a;border-radius:20px;padding:14px 14px 12px;text-align:center;box-shadow:0 30px 60px -30px rgba(0,0,0,.9)}
@@ -320,18 +328,18 @@ body{margin:0;font:15px/1.5 var(--body);color:var(--ink);background:var(--night)
 .g-more a:hover{border-color:var(--saffron,#fbbf24)}
 .g-foot{margin-top:34px}
 .g-promo{max-width:520px;margin:26px auto 0;background:linear-gradient(160deg,#1f2a4d,#141c33);color:#eef2ff;border:1px solid #3a4a7a;border-radius:20px;padding:18px;font:15px/1.55 "Inter",system-ui,sans-serif;box-shadow:0 24px 50px -30px rgba(0,0,0,.8)}
-.g-promo .pe{display:flex;align-items:center;gap:8px;font:700 .72rem "Inter",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fbbf24}
-.g-promo .pe img{width:26px;height:26px;border-radius:7px}
+.g-promo .gpe{display:flex;align-items:center;gap:8px;font:700 .72rem "Inter",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fbbf24}
+.g-promo .gpe img{width:26px;height:26px;border-radius:7px}
 .g-promo h2{font:800 1.35rem/1.2 "Baloo 2","Segoe UI",system-ui,sans-serif;margin:8px 0 6px;color:#fff}
 .g-promo p{margin:0 0 10px;color:#c7d0ee}
 .g-promo ul{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
 .g-promo li{padding-left:24px;position:relative;color:#eef2ff}
 .g-promo li::before{content:"✓";position:absolute;left:0;top:0;width:18px;height:18px;border-radius:99px;background:#4ade80;color:#052e16;font:800 .7rem/18px "Inter",sans-serif;text-align:center}
-.g-promo .pb{display:flex;flex-wrap:wrap;gap:10px}
-.g-promo .pb a{flex:1 1 180px;text-align:center;text-decoration:none;border-radius:14px;padding:13px 14px;font:800 1rem "Baloo 2","Segoe UI",system-ui,sans-serif}
-.g-promo .pb .p1{background:linear-gradient(180deg,#fde68a,#fbbf24 55%,#f59e0b);color:#3b2506;box-shadow:0 4px 0 #b45309}
-.g-promo .pb .p2{background:#1b2542;color:#eef2ff;border:1px solid #3a4a7a}
-.g-promo .pb a:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+.g-promo .gpb{display:flex;flex-wrap:wrap;gap:10px}
+.g-promo .gpb a{flex:1 1 180px;text-align:center;text-decoration:none;border-radius:14px;padding:13px 14px;font:800 1rem "Baloo 2","Segoe UI",system-ui,sans-serif}
+.g-promo .gpb .gp1{background:linear-gradient(180deg,#fde68a,#fbbf24 55%,#f59e0b);color:#3b2506;box-shadow:0 4px 0 #b45309}
+.g-promo .gpb .gp2{background:#1b2542;color:#eef2ff;border:1px solid #3a4a7a}
+.g-promo .gpb a:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
 .g-about ul.g-feat{margin:0 0 14px 20px;padding:0}
 .g-faq details{border:1px solid rgba(148,163,184,.35);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .g-faq summary{cursor:pointer;font-weight:700}
@@ -365,8 +373,8 @@ body{margin:0;font:15px/1.5 var(--body);color:var(--ink);background:var(--night)
   </div>
   <p class="hint">Tap the pitch, the HIT button or press <kbd>Space</kbd> as the ball reaches the gold ring. Early swing goes left, late goes right.</p>
 </div>
-<section class="g-promo" aria-labelledby="promo-h"><div class="pe"><img src="/logo-mark.svg?v=4" alt="" width="26" height="26">Made by Resume For You</div><h2 id="promo-h">Score big in your next interview too</h2><p>Build a resume that gets you to the crease, then practise interview questions for your role. Both free to start.</p><ul><li>ATS-friendly templates recruiters in India read</li><li>AI writes your summary and bullet points</li><li>Download a polished PDF in minutes</li></ul><div class="pb"><a class="p1" href="/">Build my resume free →</a><a class="p2" href="/ats-score-checker/">Check my ATS score</a></div></section>
-<section class="g-about" aria-labelledby="about-h"><h2 id="about-h">Office Cricket: An online cricket batting game in the office corridor</h2><p>Office Cricket is a free <strong>cricket game</strong> you can play in your browser. Bat from behind the stumps in an office corridor while colleagues bowl paper balls at you. Time your tap for fours and sixes, swing early to hit leg side and late to hit off side, and find the gaps between fielding colleagues. Smash the water cooler for bonus runs, but break the meeting-room glass and you lose five.</p><ul class="g-feat"><li>The Corridor Cup: 16 matches against departments, ending with the Boss</li><li>Bouncers, yorkers, swing and spin to read and time</li><li>TV-style scoreboard, commentary and slow-motion sixes</li><li>Endless Super Over and a Daily match</li><li>Unlockable bats, jerseys and helmets, including a keyboard bat</li></ul><h2 id="howto">How to play Office Cricket</h2><ol><li>Tap the pitch, the HIT button or press Space as the ball reaches the gold ring. Swing early to hit left, late to hit right, and find the gaps between fielding colleagues.</li><li>Perfect timing is a SIX, good timing a FOUR. Smash the water cooler for bonus runs, but break the meeting-room glass and you lose 5.</li><li>The Corridor Cup is 16 matches against HR XI, Sales Strikers, IT Titans and more, with bouncers, swing, yorkers and spin, ending in the Appraisal Cup Final against the Boss. Win with balls to spare for 3 stars.</li><li>Play the endless Super Over or the Daily match, and unlock bats, jerseys and helmets (including a keyboard bat).</li></ol><p>Free to play, no download and no sign-up. Works on phones and laptops. When you finish, challenge your friends on WhatsApp.</p><h2>Office Cricket FAQ</h2><div class="g-faq"><details><summary>Is Office Cricket a free online cricket game?</summary><p>Yes. It is a free cricket batting game that runs in your browser on phone or laptop, with no download.</p></details><details><summary>How do I hit a six?</summary><p>Tap the pitch, the HIT button or press Space exactly when the ball reaches the gold ring. Perfect timing gives a six.</p></details><details><summary>Can I play with friends?</summary><p>Yes. After a match, challenge friends on WhatsApp to chase your score against the same deliveries.</p></details></div><h2>Career tip</h2><p>Score big in interviews too: <a href="/interview-prep/">practise interview questions</a> for your role, free.</p><div class="g-guides"><a href="/interview-prep/">📄 Free interview preparation →</a><a href="/resume-builder-india/">📄 Resume builder for India →</a></div><h2>More free office games</h2><div class="g-more"><a href="/games/corporate-ladder/">🏢 Corporate Ladder</a><a href="/games/commute-dash/">🛵 Commute Dash</a><a href="/games/who-stole-my-tiffin/">🕵️ Who Stole My Tiffin?</a><a href="/games/chai-tapri-tycoon/">☕ Chai Tapri Tycoon</a><a href="/games/ask-for-a-hike/">💸 Ask for a Hike</a><a href="/games/sneak-out-at-6/">🕕 Sneak Out at 6</a><a href="/games/it-helpdesk-hero/">🛠️ IT Helpdesk Hero</a><a href="/games/typing-race/">⌨️ Typing Race</a><a href="/games/inbox-zero/">📧 Inbox Zero</a><a href="/games/naukri-life/">🎲 Naukri Life</a><a href="/games/">🎮 All games</a></div></section>
+<section class="g-promo" aria-labelledby="promo-h"><div class="gpe"><img src="/logo-mark.svg?v=4" alt="" width="26" height="26">Made by Resume For You</div><h2 id="promo-h">Score big in your next interview too</h2><p>Build a resume that gets you to the crease, then practise interview questions for your role. Both free to start.</p><ul><li>ATS-friendly templates recruiters in India read</li><li>AI writes your summary and bullet points</li><li>Download a polished PDF in minutes</li></ul><div class="gpb"><a class="gp1" href="/">Build my resume free →</a><a class="gp2" href="/ats-score-checker/">Check my ATS score</a></div></section>
+<section class="g-about" aria-labelledby="about-h"><h2 id="about-h">Office Cricket: An online cricket batting game in the office corridor</h2><p>Office Cricket is a free <strong>cricket game</strong> you can play in your browser. Bat from behind the stumps in an office corridor while colleagues bowl paper balls at you. Time your tap for fours and sixes, swing early to hit leg side and late to hit off side, and find the gaps between fielding colleagues. Smash the water cooler for bonus runs, but break the meeting-room glass and you lose five.</p><ul class="g-feat"><li>The Corridor Cup: 16 matches against departments, ending with the Boss</li><li>Bouncers, yorkers, swing and spin to read and time</li><li>TV-style scoreboard, commentary and slow-motion sixes</li><li>Endless Super Over and a Daily match</li><li>Unlockable bats, jerseys and helmets, including a keyboard bat</li></ul><h2 id="howto">How to play Office Cricket</h2><ol><li>Tap the pitch, the HIT button or press Space as the ball reaches the gold ring. Swing early to hit left, late to hit right, and find the gaps between fielding colleagues.</li><li>Perfect timing is a SIX, good timing a FOUR. Smash the water cooler for bonus runs, but break the meeting-room glass and you lose 5.</li><li>Start with the 16-match Corridor Cup, then play new tournaments that never end (Diwali Cup, Monsoon League and more). Every 10th match is a Final and saves a milestone.</li><li>Your progress saves after every win, and Continue picks up at your next match. Play the endless Super Over or the Daily match, and unlock bats, jerseys and helmets.</li></ol><p>Free to play, no download and no sign-up. Works on phones and laptops. When you finish, challenge your friends on WhatsApp.</p><h2>Office Cricket FAQ</h2><div class="g-faq"><details><summary>Is Office Cricket a free online cricket game?</summary><p>Yes. It is a free cricket batting game that runs in your browser on phone or laptop, with no download.</p></details><details><summary>How do I hit a six?</summary><p>Tap the pitch, the HIT button or press Space exactly when the ball reaches the gold ring. Perfect timing gives a six.</p></details><details><summary>Can I play with friends?</summary><p>Yes. After a match, challenge friends on WhatsApp to chase your score against the same deliveries.</p></details></div><h2>Career tip</h2><p>Score big in interviews too: <a href="/interview-prep/">practise interview questions</a> for your role, free.</p><div class="g-guides"><a href="/interview-prep/">📄 Free interview preparation →</a><a href="/resume-builder-india/">📄 Resume builder for India →</a></div><h2>More free office games</h2><div class="g-more"><a href="/games/corporate-ladder/">🏢 Corporate Ladder</a><a href="/games/commute-dash/">🛵 Commute Dash</a><a href="/games/who-stole-my-tiffin/">🕵️ Who Stole My Tiffin?</a><a href="/games/chai-tapri-tycoon/">☕ Chai Tapri Tycoon</a><a href="/games/ask-for-a-hike/">💸 Ask for a Hike</a><a href="/games/sneak-out-at-6/">🕕 Sneak Out at 6</a><a href="/games/it-helpdesk-hero/">🛠️ IT Helpdesk Hero</a><a href="/games/typing-race/">⌨️ Typing Race</a><a href="/games/inbox-zero/">📧 Inbox Zero</a><a href="/games/naukri-life/">🎲 Naukri Life</a><a href="/games/">🎮 All games</a></div></section>
 <div class="g-foot"><style>
 .r4u-lfoot{background:#14142a;color:#cfcfe0;padding:38px 24px;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;text-align:center;border-top:1px solid rgba(255,255,255,0.08);}
 .r4u-lfoot .r4u-lfoot-links{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;margin:0 0 14px;}
@@ -439,6 +447,50 @@ var LV=[
  {t:15,k:'final',ov:3,wk:3,tg:34,mix:{pace:2,bouncer:1,yorker:1,swing:1,slow:1,spin:1},sp:1.08,ez:.95,f:5,dp:2,br:1,st:[4,8],in:'final'}
 ];
 var NLV=LV.length;
+/* ---- unlimited matches: after the Corridor Cup, seeded tournaments forever ---- */
+var NTEAM0=TEAMS.length; /* endless + daily only draw from the original 16 */
+[{n:'Ops Owls',c:'OPS',r:'manager',col:'#6d28d9',b:'Ops lead Farhan',style:'relentless line and length'},
+ {n:'Payroll Pythons',c:'PAY',r:'analyst',col:'#15803d',b:'Payroll Meenal',style:'sharp, accurate yorkers'},
+ {n:'Compliance Cobras',c:'CMP',r:'hr',col:'#9f1239',b:'Compliance Jaya',style:'by-the-book seam'},
+ {n:'Logistics Lions',c:'LOG',r:'peon',col:'#b45309',b:'Dispatch Sunil',style:'heavy, skiddy pace'},
+ {n:'Design Dolphins',c:'DSN',r:'intern',col:'#0284c7',b:'Designer Tara',style:'arty swing'},
+ {n:'Data Dragons',c:'DAT',r:'dev',col:'#4338ca',b:'Data Rahul',style:'calculated slower balls'},
+ {n:'Security Sharks',c:'SEC',r:'peon',col:'#334155',b:'Guard Bahadur',style:'short and hostile'},
+ {n:'Procurement Pumas',c:'PRC',r:'sales',col:'#a16207',b:'Buyer Naveen',style:'bargain-bin spin'},
+ {n:'Training Tigers',c:'TRN',r:'hr',col:'#ea580c',b:'Trainer Anjali',style:'patient, probing spin'},
+ {n:'Customer Care Kings',c:'CC',r:'intern',col:'#0f766e',b:'Helpline Imran',style:'calm under pressure'},
+ {n:'Research Rhinos',c:'RND',r:'analyst',col:'#57534e',b:'Dr. Iyer',style:'experimental variations'},
+ {n:'Strategy Stallions',c:'STR',r:'manager',col:'#7e22ce',b:'Consultant Kapoor',style:'big-picture bouncers'}
+].forEach(function(t){TEAMS.push(t);});
+var TOURS=['Diwali Cup','Monsoon League','Holi Bash Trophy','Navratri Nights Cup','Onam Shield','Pongal Premier','Republic Day Classic','Summer Slam Series','Winter Warmers Cup','Appraisal Season League','Quarter-End Trophy','Year-End Bonus Cup','Team Offsite Shield','Hackathon Hustle Cup','Townhall Trophy','Sprint Planning Series'];
+var ROMAN=['','II','III','IV','V','VI','VII','VIII','IX','X'];
+/* tournament + match label for match n: Corridor Cup 1-16, Super Four Series 17-20, then 10-match tournaments (match 10 = Final = milestone) */
+function tourOf(n){
+  if(n<=NLV) return {name:'Corridor Cup',m:n,of:NLV,fin:n===NLV};
+  if(n<=20) return {name:'Super Four Series',m:n-NLV,of:4,fin:n===20};
+  var k=Math.floor((n-21)/10), list=OA.rng('oc-tours').shuffle(TOURS), cyc=Math.floor(k/list.length);
+  return {name:list[k%list.length]+(cyc?' '+(ROMAN[cyc]||'Season '+(cyc+1)):''),m:(n-21)%10+1,of:10,fin:(n-21)%10===9};
+}
+function matchLabel(n){var t=tourOf(n); return t.name+' · '+(t.fin?'Final':'Match '+t.m);}
+function genLevel(n,r,tier){
+  var tr=tourOf(n), d=Math.min(1,(tier-1)/60), fin=tr.fin, k;
+  if(fin) k='final'; else {var x=r(); k=x<.5?'chase':x<.65?'power':x<.82?'thriller':'defend';}
+  var pool=[]; for(var i=0;i<TEAMS.length;i++) if(i!==15&&i!==14&&i!==13) pool.push(i);
+  var t=fin?r.pick([13,14,15]):r.pick(pool);
+  if(!fin){var tk=n<=20?'s4':Math.floor((n-21)/10); t=OA.rng('oc-tour-teams:'+tk).shuffle(pool)[(tr.m-1)%pool.length];}
+  var vary=r.shuffle(['bouncer','yorker','swing','slow','spin']), nv=Math.min(4,1+Math.floor(tier/12)+r.int(2)), mix={pace:2};
+  if(k==='defend'){mix={pace:3,bouncer:2,yorker:1}; mix[r.pick(['swing','slow'])]=1;}
+  else vary.slice(0,Math.max(1,nv)).forEach(function(v){mix[v]=1+r.int(2);});
+  var L={t:t,k:k,mix:mix,sp:Math.min(1.08,.94+.12*d+(fin?.02:0)),ez:Math.max(.95,1.1-.13*d-(fin?.02:0)),f:3+r.int(3),dp:1+r.int(2),br:1,gen:true,tier:tier};
+  if(k==='chase'){L.ov=r()<.25?3:2; L.wk=3; L.tg=Math.round(L.ov*6*(1.28+.32*d)); L.st=L.ov===3?[4,8]:[3,6];}
+  else if(k==='final'){L.ov=3; L.wk=3; L.tg=Math.round(18*(1.3+.26*d)); L.st=[4,8]; L.f=5; L.dp=2;}
+  else if(k==='power'){L.ov=2; L.wk=3; L.tg=Math.round(12*(2.15+.4*d)); L.st=[2,4]; L.dp=0; L.f=4;}
+  else if(k==='thriller'){L.ov=1; L.wk=2; L.tg=10+Math.round(4*d)+r.int(2); L.st=[1,2]; L.base=[96+r.int(60),7+r.int(2),114];}
+  else {L.ov=1.5; L.wk=1; L.tg=0; L.st=[6+Math.round(3*d),12+Math.round(3*d)]; L.sp=Math.min(L.sp,1.0); L.ez=Math.max(L.ez,1.06);}
+  return L;
+}
+var LVC={};
+function LVL(n){n=Math.max(1,Math.floor(n)||1); return LVC[n]||(LVC[n]=OA.levels.def(n,LV,genLevel));}
 var INTRO={
  timing:['Timing is everything','Tap anywhere, the HIT button or Space as the paper ball reaches the gold ring. Spot on is a SIX, close is a FOUR. Miss a straight one and you are bowled.'],
  aim:['Aim with your timing','A bit early pulls the ball left (leg side), a bit late cuts it right (off side). Colleagues now field: a FOUR hit at them is stopped, a lofted shot can be caught.'],
@@ -810,7 +862,7 @@ function shotName(a,air){return a<-11?(air?'pulled':'flicked'):a>11?(air?'upper-
 
 /* ================= match configs ================= */
 var MIXALL={pace:2,bouncer:1,yorker:1,swing:1,slow:1,spin:1};
-function levelCfg(n){var L=LV[n-1]; return {mode:'level',n:n,t:L.t,k:L.k,ov:L.ov,wk:L.wk,tg:L.tg,br:L.br,st:L.st,base:L.base,p:{mix:L.mix,sp:L.sp,ez:L.ez,f:L.f,dp:L.dp,wd:n<3?0:.05}};}
+function levelCfg(n){var L=LVL(n); return {mode:'level',n:n,t:L.t,k:L.k,ov:L.ov,wk:L.wk,tg:L.tg,br:L.br,st:L.st,base:L.base,p:{mix:L.mix,sp:L.sp,ez:L.ez,f:L.f,dp:L.dp,wd:n<3?0:.05}};}
 function endlessCfg(){return {mode:'endless',k:'endless',ov:0,wk:3,br:1,dyn:function(o){var mx=[{pace:1},{pace:2,slow:1},{pace:2,slow:1,bouncer:1},{pace:2,slow:1,bouncer:1,swing:1},{pace:2,slow:1,bouncer:1,swing:1,yorker:1},MIXALL]; return {mix:mx[Math.min(o,5)],sp:Math.min(1.2,.88+o*.035),ez:Math.max(.9,1.15-o*.03),f:Math.min(5,2+(o>>1)),dp:Math.min(2,1+(o>>2)),wd:.05};}};}
 function dailyCfg(seed){var r=OA.rng(seed+':team'); return {mode:'daily',k:'daily',ov:2,wk:2,br:1,t:r.int(16),p:{mix:MIXALL,sp:1,ez:1.06,f:4,dp:2,wd:.05}};}
 
@@ -1249,13 +1301,13 @@ function showScr(id,focus){
 function starsTxt(n){var s='';for(var i=0;i<3;i++)s+=i<n?'<i>★</i>':'★';return s;}
 function clearChal(){if(OA.challenge.incoming())OA.challenge.clear();}
 function renderTitle(){
-  var inc=OA.challenge.incoming(), tot=OA.levels.total(), hi=OA.levels.highest(), next=Math.min(NLV,hi+1), best=OA.best('endless'), st=OA.daily.streak(), db=OA.daily.best();
+  var inc=OA.challenge.incoming(), tot=OA.levels.total(), hi=OA.levels.highest(), next=OA.levels.next(), ms=OA.levels.lastMilestone(), best=OA.best('endless'), st=OA.daily.streak(), db=OA.daily.best();
   var all=OA.unlocks.all(), un=all.filter(function(u){return u.unlocked;}).length, nw=OA.load('newGear',[]).length, prim;
   if(inc){var lab=inc.m==='endless'?'Super Over':inc.m==='daily'?'Daily match':'Match '+(+inc.l||1); prim='<button class="oa-btn big" id="tPlay" type="button" data-focus><span class="col">Accept challenge<small>'+esc(lab)+' · the exact same balls</small></span></button>';}
-  else prim='<button class="oa-btn big" id="tPlay" type="button" data-focus><span class="col">'+(hi?(hi>=NLV?'Replay the Cup':'Continue the Cup'):'Play the Corridor Cup')+'<small>Match '+next+' · vs '+esc(TEAMS[LV[next-1].t].n)+'</small></span></button>';
-  $('sTitle').innerHTML='<div class="logo"><span class="l1">OFFICE</span><span class="l2">CRICKET</span><span class="tag">The Corridor Cup</span></div>'+
+  else prim='<button class="oa-btn big" id="tPlay" type="button" data-focus><span class="col">'+(hi?'Continue \u00b7 Match '+next:'Play the Corridor Cup')+'<small>'+esc(matchLabel(next))+' \u00b7 vs '+esc(TEAMS[LVL(next).t].n)+'</small></span></button>';
+  $('sTitle').innerHTML='<div class="logo"><span class="l1">OFFICE</span><span class="l2">CRICKET</span><span class="tag">The Corridor Cup</span>'+(ms?'<span class="msl">\ud83c\udfc5 Match '+ms+' milestone</span>':'')+'</div>'+
    '<div class="menu">'+(inc?OA.challengeBanner():'')+prim+
-   '<div class="mrow"><button class="mb" id="tCup" type="button"><span class="ic">'+ICON.cup+'</span><span><b>All matches</b><small>★ '+tot+'/'+NLV*3+' stars</small></span></button>'+
+   '<div class="mrow"><button class="mb" id="tCup" type="button"><span class="ic">'+ICON.cup+'</span><span><b>All matches</b><small>\u2605 '+tot+' stars</small></span></button>'+
    '<button class="mb" id="tSuper" type="button"><span class="ic">'+ICON.ball+'</span><span><b>Super Over</b><small>'+(best?'Best '+best+' runs':'Endless batting')+'</small></span></button></div>'+
    '<div class="mrow"><button class="mb" id="tDaily" type="button"><span class="ic">'+ICON.cal+'</span><span><b>Daily match</b><small>'+(db!=null?'Today '+db+' runs':'New in '+OA.daily.resetsIn())+(st?' · 🔥'+st:'')+'</small></span></button>'+
    '<button class="mb" id="tKit" type="button"><span class="ic">'+ICON.bag+(nw?'<i class="dot"></i>':'')+'</span><span><b>Kit bag</b><small>'+un+'/'+all.length+' unlocked</small></span></button></div></div>';
@@ -1269,38 +1321,50 @@ function acceptChallenge(c){
   var s=c.s>>>0;
   if(c.m==='endless') newMatch(endlessCfg(),s,true);
   else if(c.m==='daily') newMatch(dailyCfg(s),s,true);
-  else newMatch(levelCfg(clamp(+c.l||1,1,NLV)),s,true);
+  else newMatch(levelCfg(clamp(Math.floor(+c.l)||1,1,99999)),s,true);
 }
 function startLevel(n){newMatch(levelCfg(n),OA.newSeed());}
 function startEndless(){newMatch(endlessCfg(),OA.newSeed());}
 function startDaily(){var s=OA.daily.seed(); newMatch(dailyCfg(s),s);}
-function showLevels(){
-  var h='<div class="sh"><button class="back" id="lBack" type="button" aria-label="Back to title">'+ICON.back+'</button><h2>Corridor Cup</h2><span class="pill">★ '+OA.levels.total()+'/'+NLV*3+'</span></div><div class="grid">';
-  for(var n=1;n<=NLV;n++){
-    var L=LV[n-1], T=TEAMS[L.t], un=OA.levels.isUnlocked(n), st=OA.levels.stars(n), cur=un&&!OA.levels.data()[n];
-    h+='<button class="lv'+(un?'':' lock')+(cur?' cur':'')+'" type="button" data-n="'+n+'" style="--c:'+T.col+'" aria-label="Match '+n+', '+esc(T.n)+(un?', '+st+' of 3 stars':', locked')+'"><span class="no">'+n+'</span>'+(L.in&&cur?'<span class="tag">NEW</span>':'')+
+var lvPage=0;
+function showLevels(p){
+  var cur=OA.levels.currentPage(20); lvPage=p==null?cur:clamp(p,0,cur+1);
+  var pg=OA.levels.page(lvPage,20), nxt=OA.levels.next();
+  var h='<div class="sh"><button class="back" id="lBack" type="button" aria-label="Back to title">'+ICON.back+'</button><h2>Matches</h2><span class="pill">★ '+OA.levels.total()+'</span></div><div class="grid">';
+  for(var n=pg.from;n<=pg.to;n++){
+    var L=LVL(n), T=TEAMS[L.t], un=OA.levels.isUnlocked(n), st=OA.levels.stars(n), isCur=n===nxt, tr=tourOf(n);
+    h+='<button class="lv'+(un?'':' lock')+(isCur?' cur':'')+(tr.fin?' fin':'')+'" type="button" data-n="'+n+'" style="--c:'+T.col+'" aria-label="Match '+n+', '+esc(matchLabel(n))+', '+esc(T.n)+(un?', '+st+' of 3 stars':', locked')+'"><span class="no">'+n+'</span>'+(tr.fin?'<span class="tag gold">FINAL</span>':L.in&&isCur?'<span class="tag">NEW</span>':'')+
       '<span class="fc">'+faceSVG(L.t)+'</span>'+(un?'':'<span class="lk">'+ICON.lock+'</span>')+'<span class="nm">'+esc(T.n)+'</span><span class="st" aria-hidden="true">'+starsTxt(st)+'</span></button>';
   }
-  h+='</div><div class="legend"><span>Win a match to unlock the next</span><span>★ for a big winning margin</span></div>';
+  var t1=tourOf(pg.from).name, t2=tourOf(pg.to).name;
+  h+='</div><div class="pager"><button class="pgb" id="pgPrev" type="button" aria-label="Previous matches"'+(lvPage<=0?' disabled':'')+'>‹</button><span><b>Matches '+pg.from+'–'+pg.to+'</b><small>'+esc(t1===t2?t1:t1+' · '+t2)+'</small></span><button class="pgb" id="pgNext" type="button" aria-label="Next matches"'+(lvPage>=cur+1?' disabled':'')+'>›</button></div>';
   var s=$('sLevels'); s.innerHTML=h; showScr('sLevels',true);
   $('lBack').onclick=function(){OA.sfx('tap'); renderTitle(); showScr('sTitle',true);};
+  $('pgPrev').onclick=function(){OA.sfx('click'); showLevels(lvPage-1); var b=$('pgPrev'); if(b&&!b.disabled) b.focus({preventScroll:true});};
+  $('pgNext').onclick=function(){OA.sfx('click'); showLevels(lvPage+1); var b=$('pgNext'); if(b&&!b.disabled) b.focus({preventScroll:true});};
   s.querySelectorAll('.lv').forEach(function(b){b.onclick=function(){var n=+b.getAttribute('data-n'); if(!OA.levels.isUnlocked(n)){OA.sfx('error'); OA.toast('Win match '+(n-1)+' to unlock this one','bad'); return;} OA.sfx('tap'); openCard(n);};});
   var c=s.querySelector('.lv.cur'); if(c) setTimeout(function(){try{c.focus({preventScroll:true});}catch(e){}},50);
 }
+function genTip(L){
+  if(L.k==='final') return ['Milestone final','Win the final to lift the trophy and bank a milestone. Expect every trick in the book.'];
+  if(L.k!=='chase') return INTRO[L.k];
+  var order=['spin','yorker','bouncer','swing','slow']; for(var i=0;i<order.length;i++) if(L.mix[order[i]]) return INTRO[order[i]];
+  return INTRO.aim;
+}
 function openCard(n){
-  var L=LV[n-1], T=TEAMS[L.t], st=OA.levels.stars(n), best=OA.levels.bestOf(n), g=gearNow(), intro=L.in?INTRO[L.in]:null;
+  var L=LVL(n), T=TEAMS[L.t], st=OA.levels.stars(n), best=OA.levels.bestOf(n), g=gearNow(), intro=L.in?INTRO[L.in]:L.gen?genTip(L):null, tr=tourOf(n);
   var goal=L.k==='defend'?'Survive '+L.ov*6+' balls<small>One wicket. Runs earn the extra stars.</small>':
     L.k==='thriller'?L.tg+' needed off the last over<small>Score '+L.base[0]+'/'+L.base[1]+' · '+L.wk+' wickets in hand</small>':
     'Chase '+L.tg+' in '+L.ov+' overs<small>'+L.wk+' wickets'+(L.k==='power'?' · no deep fielders':'')+(L.br?' · glass + cooler in play':'')+'</small>';
   var s3=L.k==='defend'?['Survive',L.st[0]+'+ runs',L.st[1]+'+ runs']:['Win',L.st[0]+'+ balls spare',L.st[1]+'+ balls spare'];
-  var h='<div class="mc"><div class="eyebrow">Match '+n+' of '+NLV+' · '+KINDN[L.k]+'</div>'+
+  var h='<div class="mc"><div class="eyebrow">Match '+n+' \u00b7 '+esc(tr.fin?tr.name+' Final':tr.name)+'</div><div class="kind">'+(tr.fin?'\ud83c\udfc6 Milestone \u00b7 ':'')+KINDN[L.k]+'</div>'+
    '<div class="vsr"><span class="fc" style="--c:'+GM[g.jersey].c+'">'+crop(playerFront(g,{mood:'smug'}),'22 2 56 60')+'</span><b>VS</b><span class="fc" style="--c:'+T.col+'">'+faceSVG(L.t)+'</span></div>'+
    '<h2>'+esc(T.n)+'</h2><p class="by">Bowler: '+esc(T.b)+' · '+esc(T.style)+'</p>'+
    '<div class="goal">'+goal+'</div><div class="stars3">'+s3.map(function(t,i){return '<div class="'+(st>i?'got':'')+'"><b>'+'★'.repeat(i+1)+'</b>'+t+'</div>';}).join('')+'</div>'+
-   (intro?'<div class="newm"><span class="ni">NEW</span><div><b>'+esc(intro[0])+'</b><span>'+esc(intro[1])+'</span></div></div>':'')+
-   '<div class="acts"><button class="oa-btn ghost" id="cBack" type="button">Cup</button><button class="oa-btn" id="cPlay" type="button" data-focus>'+(best!=null?'Play again':'Play match')+' ▶</button></div></div>';
+   (intro?'<div class="newm"><span class="ni">'+(L.in?'NEW':'TIP')+'</span><div><b>'+esc(intro[0])+'</b><span>'+esc(intro[1])+'</span></div></div>':'')+
+   '<div class="acts"><button class="oa-btn ghost" id="cBack" type="button">Matches</button><button class="oa-btn" id="cPlay" type="button" data-focus>'+(best!=null?'Play again':'Play match')+' ▶</button></div></div>';
   $('sCard').innerHTML=h; showScr('sCard',true);
-  $('cBack').onclick=function(){OA.sfx('tap'); showLevels();};
+  $('cBack').onclick=function(){OA.sfx('tap'); showLevels(Math.floor((n-1)/20));};
   $('cPlay').onclick=function(){OA.sfx('tap'); startLevel(n);};
 }
 var gTab='bat';
@@ -1357,18 +1421,18 @@ function showResult(){
     var n=c.n, spare=Math.max(0,c.ov*6-legal), wkIn=c.wk-M.wk, stars=0, pts;
     if(c.k==='defend'){stars=won?1+(M.runs>=c.st[0]?1:0)+(M.runs>=c.st[1]?1:0):0; pts=M.runs+(won?30:0);}
     else {stars=won?1+(spare>=c.st[0]?1:0)+(spare>=c.st[1]?1:0):0; pts=M.runs+(won?spare*5+wkIn*10:0);}
-    var prev=OA.levels.bestOf(n); if(OA.levels.isUnlocked(n)) OA.levels.complete(n,stars,pts);
+    var prev=OA.levels.bestOf(n), ok=OA.levels.isUnlocked(n); if(ok) OA.levels.complete(n,stars,pts);
     var short=c.tg-M.runs;
     R.emoji=won?(stars===3?'🏆':'🏏'):'😤';
-    R.title=won?(c.k==='defend'?'Wicket intact!':n===NLV?'Corridor Cup champion!':'Match won!'):(c.k==='defend'?'Defence breached':'Lost to '+T.n);
+    R.title=won?(tourOf(n).fin?tourOf(n).name+' champions!':c.k==='defend'?'Wicket intact!':'Match won!'):(c.k==='defend'?'Defence breached':'Lost to '+T.n);
     R.sub=won?(c.k==='defend'?'You survived '+esc(T.b)+' and made '+M.runs+' runs.':'Beat '+esc(T.n)+' with '+spare+' ball'+(spare===1?'':'s')+' and '+wkIn+' wicket'+(wkIn===1?'':'s')+' to spare.'):(c.k==='defend'?'Out with '+(c.ov*6-legal)+' ball'+(c.ov*6-legal===1?'':'s')+' to go.':'Fell '+short+' run'+(short===1?'':'s')+' short of '+c.tg+'.');
     R.win=won; R.stars=stars; R.score=pts; R.scoreLabel='match points';
     R.best={isBest:prev!=null&&pts>prev,best:Math.max(prev||0,pts)};
     R.rank=won?(stars===3?'👑 Appraisal Hero':stars===2?'⭐ Star Performer':'✅ Meets Expectations'):(c.k!=='defend'&&M.runs>=c.tg*.75?'😬 So close. Try next quarter':'📉 Needs Improvement');
     R.share={text:won?(c.k==='defend'?'Survived '+T.n+'’s bowling in Office Cricket 🏏 '+M.runs+' runs, wicket intact. Your turn!':'Beat '+T.n+' with '+spare+' balls to spare in Office Cricket 🏏 '+M.runs+'/'+M.wk+'. Beat that!'):T.n+' beat me in Office Cricket 🏏 I made '+M.runs+'/'+M.wk+'. Can you do better?',score:pts,seed:seed,mode:'level',level:n,label:'points'};
-    if(won&&n<NLV) R.next={label:'Next match →',fn:function(){goTitle(true); openCard(n+1);}};
+    if(won) R.next={label:'Next match \u2192',fn:function(){goTitle(true); openCard(n+1);}};
     R.again={label:'Replay',fn:function(){startLevel(n);}};
-    R.menu={label:'Cup',fn:function(){goTitle(true); showLevels();}};
+    R.menu={label:'Matches',fn:function(){goTitle(true); showLevels();}};
   } else if(c.mode==='endless'){
     var b=OA.submitBest(M.runs,'endless');
     R.emoji=M.runs>=50?'🔥':'🏏'; R.title=M.runs>=50?'What an innings!':'All out!'; R.sub=M.runs+' runs off '+legal+' balls, '+(M.ovN+1)+' bowler'+(M.ovN?'s':'')+' faced.';
@@ -1383,6 +1447,7 @@ function showResult(){
     R.again={label:'Replay daily',fn:function(){newMatch(dailyCfg(seed),seed);}};
   }
   OA.result(R);
+  if(c.mode==='level'&&won&&ok) setTimeout(function(){OA.levels.milestone(c.n,'Match');},700);
   announce(OA.unlocks.fresh(),1400);
 }
 
