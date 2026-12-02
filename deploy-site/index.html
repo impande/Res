@@ -12516,6 +12516,17 @@ window.__novaPortfolioHTML=function(d,sections){
   #r4uCapFlash{position:fixed;inset:0;z-index:2147483647;background:#0b0b0b;display:none;align-items:center;justify-content:center;color:#fff;font-family:system-ui,-apple-system,sans-serif;font-size:1.05rem;font-weight:600;text-align:center;padding:24px;}
 </style>
 <script id="_r4uCapGuardJS">
+/* Android selects a word by long-press, which fires 'contextmenu'. The site blocks that menu everywhere,
+   so on touch screens let a long-press through inside the editable resume text only (runs first, in the
+   capture phase on window). Desktop right-click stays blocked, and copying stays blocked by the copy guard. */
+(function(){
+  var coarse=false; try{ coarse=window.matchMedia('(pointer:coarse)').matches; }catch(e){}
+  if(!coarse) return;
+  window.addEventListener('contextmenu',function(e){
+    try{ var t=e.target&&(e.target.nodeType===1?e.target:e.target.parentElement);
+      if(t&&t.closest&&t.closest('#resumeOutput [contenteditable="true"]')) e.stopImmediatePropagation(); }catch(_){}
+  },true);
+})();
 /* Screenshot deterrent — active for everyone EXCEPT the owner login. The owner
    email is matched by SHA-256 hash so the address isn't embedded in public JS.
    Applies only to the resume/portfolio OUTPUT (not the builder UI). */
