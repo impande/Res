@@ -12502,6 +12502,9 @@ window.__novaPortfolioHTML=function(d,sections){
      watermark + copy/right-click/drag blocking. The watermark is excluded from
      print and from the (paid) PDF/DOC download, which clone .resume-a4-page only. */
   .r4u-capguard{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;}
+  /* The resume's own text stays editable: iPhone Safari won't place a cursor or open the keyboard in
+     text that inherits user-select:none, so inline editing needs normal selection back. */
+  .r4u-capguard [contenteditable="true"],.r4u-capguard [contenteditable="true"] *{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important;}
   .r4u-capguard img{-webkit-user-drag:none;user-drag:none;pointer-events:none;}
   .r4u-wm{position:absolute;inset:0;z-index:45;pointer-events:none;background-repeat:repeat;}
   @media print{.r4u-wm{display:none!important;}}
@@ -12550,7 +12553,11 @@ window.__novaPortfolioHTML=function(d,sections){
     el.classList.toggle('r4u-capguard', !owner);
     if(!el.__capBound){ el.__capBound=true;
       ['contextmenu','dragstart','copy','cut','selectstart'].forEach(function(ev){
-        el.addEventListener(ev,function(e){ if(!owner){ try{e.preventDefault();}catch(_){} return false; } },true);
+        el.addEventListener(ev,function(e){ if(!owner){
+            /* inside the editable resume text the user is editing their own words: let them place the cursor,
+               select and long-press (copy/cut stay blocked, as before) */
+            if(ev==='selectstart'||ev==='contextmenu'){ try{ var t=e.target&&(e.target.nodeType===1?e.target:e.target.parentElement); if(t&&t.closest&&t.closest('[contenteditable="true"]')) return; }catch(_){} }
+            try{e.preventDefault();}catch(_){} return false; } },true);
       });
     }
   }
