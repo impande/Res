@@ -52,7 +52,7 @@
   .gate button{width:100%;border:0;background:linear-gradient(145deg,#25d366,#128c7e);color:#fff;font:inherit;font-weight:800;padding:12px;border-radius:11px;cursor:pointer;}
   .gate .err{color:#dc2626;font-size:.78rem;margin-bottom:8px;min-height:1em;}
   @media(max-width:640px){
-    .list{position:absolute;inset:0;top:52px;width:100%;max-width:100%;z-index:5;}
+    .list{width:100%;max-width:100%;border-right:0;}
     body.viewing .list{display:none;}
     .chat{display:none;}
     body.viewing .chat{display:flex;}
@@ -120,6 +120,20 @@
   .jv li .tm{color:var(--muted);font-size:.7rem;font-variant-numeric:tabular-nums;padding-top:2px;}
   .jv li .x{display:block;color:var(--muted);font-size:.7rem;overflow-wrap:anywhere;}
   .muted{color:var(--muted);font-size:.8rem;}
+  header h1,header button,header .pill{white-space:nowrap;}
+  .tabs b{display:inline-block;min-width:18px;margin-left:5px;padding:1px 6px;border-radius:999px;background:#16a34a;color:#fff;font-size:.68rem;line-height:1.4;}
+  .tabs b:empty,.tabs b[data-n="0"]{display:none;}
+  /* phones: two rows — title + actions, then full-width tabs */
+  @media(max-width:640px){
+    header{flex-wrap:wrap;row-gap:10px;padding:10px 12px 12px;padding-top:max(10px,env(safe-area-inset-top));}
+    header h1{font-size:.98rem;}
+    header .pill{display:none;}
+    header .tabs{order:5;flex:1 0 100%;}
+    header .tabs button{flex:1;padding:8px 10px;font-size:.84rem;}
+    header #refreshBtn .lbl{display:none;}
+    header button{padding:7px 10px;}
+    #track{padding:12px;}
+  }
 </style>
 </head>
 <body>
@@ -133,10 +147,10 @@
 
 <header>
   <h1>🛟 Support desk</h1>
-  <div class="tabs" role="tablist"><button id="tabSup" role="tab" aria-selected="true">💬 Support</button><button id="tabTrk" role="tab" aria-selected="false">📊 Tracking</button></div>
+  <div class="tabs" role="tablist"><button id="tabSup" role="tab" aria-selected="true">💬 Support<b id="supCount" data-n="0"></b></button><button id="tabTrk" role="tab" aria-selected="false">📊 Tracking</button></div>
   <span class="pill" id="openCount">0 open</span>
   <span class="sp"></span>
-  <button id="refreshBtn">↻ Refresh</button>
+  <button id="refreshBtn" aria-label="Refresh">↻<span class="lbl"> Refresh</span></button>
   <button id="logoutBtn">Lock</button>
 </header>
 <div class="wrap">
@@ -186,7 +200,7 @@
 var API='/.netlify/functions/support-admin';
 var TOKEN=''; var cur=null; var pollTimer=null;
 function esc(s){ return String(s==null?'':s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];}); }
-function ago(ts){ if(!ts) return ''; var s=Math.floor((Date.now()-ts)/1000); if(s<60)return s+'s ago'; if(s<3600)return Math.floor(s/60)+'m ago'; if(s<86400)return Math.floor(s/3600)+'h ago'; return Math.floor(s/86400)+'d ago'; }
+function ago(ts){ if(!ts) return ''; var s=Math.floor((Date.now()-ts)/1000); if(s<5)return 'just now'; if(s<60)return s+'s ago'; if(s<3600)return Math.floor(s/60)+'m ago'; if(s<86400)return Math.floor(s/3600)+'h ago'; return Math.floor(s/86400)+'d ago'; }
 function hhmm(ts){ try{ var d=new Date(ts); return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
 
 function api(action, extra, method){
@@ -204,6 +218,7 @@ function loadList(){
   return api('list').then(function(j){
     var el=document.getElementById('list'); var ts=(j&&j.tickets)||[];
     document.getElementById('openCount').textContent=ts.length+' open';
+    var sc=document.getElementById('supCount'); sc.textContent=ts.length?String(ts.length):''; sc.setAttribute('data-n',String(ts.length));
     if(!ts.length){ el.innerHTML='<div class="empty">No open support chats. 🎉</div>'; return; }
     el.innerHTML=ts.map(function(t){
       var sel=(cur===t.from)?' sel':'';
