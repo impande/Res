@@ -1090,6 +1090,10 @@
     #payNowBtn{width:100%;padding:14px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#000;font-size:0.95rem;font-weight:800;border:none;border-radius:14px;cursor:pointer;font-family:inherit;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:9px;letter-spacing:0.2px;}
     #payNowBtn:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(245,158,11,0.42);}
     #payNowBtn:disabled{opacity:0.6;cursor:not-allowed;transform:none;box-shadow:none;}
+    #payNowBtn.r4u-busy:disabled{opacity:1;cursor:progress;}
+    #payNowBtn .r4u-spin{width:16px;height:16px;flex:none;border-radius:50%;border:2.5px solid rgba(0,0,0,.2);border-top-color:#000;animation:r4uPaySpin .7s linear infinite}
+    @keyframes r4uPaySpin{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){#payNowBtn .r4u-spin{animation-duration:2s}}
     .pay-cancel{display:block;text-align:center;font-size:0.75rem;color:#33334a;cursor:pointer;margin-top:10px;padding:5px 0;border:none;background:none;font-family:inherit;transition:color .15s;width:100%;}
     .pay-cancel:hover{color:#7070a0;}
     @media(max-width:520px){
@@ -8404,24 +8408,57 @@ if ('serviceWorker' in navigator) {
     window.Razorpay = Wrapped;
   }
 
+  /* one shared load of checkout.js: callers that arrive while it is loading wait for the same script */
+  var _rzpWait=null;
   function _ensureRzp(cb){
     if(typeof window.Razorpay === 'function'){ cb(); return; }
+    if(_rzpWait){ _rzpWait.push(cb); return; }
+    _rzpWait=[cb];
     var s = document.createElement('script');
     s.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    s.onload = cb;
-    s.onerror = cb;   /* let the app's own path surface the load error */
+    var done = function(){ var l=_rzpWait||[]; _rzpWait=null; l.forEach(function(f){ try{ f(); }catch(e){} }); };
+    s.onload = done;
+    s.onerror = done;   /* let the app's own path surface the load error */
     document.head.appendChild(s);
   }
 
+  /* Smooth start: as soon as the payment sheet opens (while the user reads the price), create the
+     order and load Razorpay's script in parallel, so tapping Pay opens checkout almost at once.
+     An order prepared this way is used once; a later tap creates a fresh one as before. */
+  var _pre=null;   /* {key, t, p} */
+  function _amtNow(){ try{ return (typeof _getPayAmount === 'function') ? _getPayAmount() : null; }catch(e){ return null; } }
+  function _prepare(){
+    var a=_amtNow(); if(!a) return;
+    try{ _ensureRzp(function(){}); }catch(e){}
+    var key=a.amount+'|'+a.currency;
+    if(_pre && _pre.key===key && Date.now()-_pre.t<10*60*1000) return;
+    _pre={key:key,t:Date.now(),p:_createOrder(a.amount,a.currency)};
+  }
+  function _takeOrder(a){
+    var key=a.amount+'|'+a.currency, pre=_pre; _pre=null;
+    if(pre && pre.key===key && Date.now()-pre.t<10*60*1000) return pre.p.then(function(id){ return id || _createOrder(a.amount,a.currency); });
+    return _createOrder(a.amount,a.currency);
+  }
+  (function watchSheet(){
+    var ov=document.getElementById('payOverlay'); if(!ov){ setTimeout(watchSheet,800); return; }
+    var was=false;
+    var check=function(){ var on=getComputedStyle(ov).display!=='none'; if(on&&!was) _prepare(); was=on; };
+    try{ new MutationObserver(check).observe(ov,{attributes:true,attributeFilter:['style','class']}); }catch(e){}
+    check();
+    /* when checkout closes and the app re-enables the button, drop the busy look */
+    var pb=document.getElementById('payNowBtn');
+    if(pb) try{ new MutationObserver(function(){ if(!pb.disabled) pb.classList.remove('r4u-busy'); }).observe(pb,{attributes:true,attributeFilter:['disabled']}); }catch(e){}
+  })();
+
   window.startRazorpayPayment = function(){
-    var amt;
-    try{ amt = (typeof _getPayAmount === 'function') ? _getPayAmount() : null; }catch(e){ amt = null; }
+    var amt = _amtNow();
     if(!amt){ return _origStart.apply(this, arguments); }   /* can't read amount → old flow */
 
     var btn = document.getElementById('payNowBtn');
-    if(btn){ btn.disabled = true; btn.textContent = 'Processing…'; }
+    if(btn){ btn.disabled = true; btn.classList.add('r4u-busy'); btn.innerHTML = '<span class="r4u-spin" aria-hidden="true"></span>Opening secure payment…'; }
+    try{ _ensureRzp(function(){}); }catch(e){}
 
-    _createOrder(amt.amount, amt.currency).then(function(orderId){
+    _takeOrder(amt).then(function(orderId){
       window.__r4uOrderId = orderId || null;   /* null → keyless checkout (card still works) */
       _ensureRzp(function(){
         try{ _wrapRazorpay(); }catch(e){}
