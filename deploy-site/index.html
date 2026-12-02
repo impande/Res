@@ -2952,6 +2952,7 @@ html body #r4uHero .rh-sep{position:absolute;width:1px;height:1px;overflow:hidde
 @keyframes r4HeroIn{from{transform:translateY(10px)}to{transform:none}}
 @keyframes r4HeroDot{0%{box-shadow:0 0 0 0 rgba(249,115,22,.55)}80%,100%{box-shadow:0 0 0 7px rgba(249,115,22,0)}}
 </style>
+<script src="/r4t.js" defer></script>
 </head>
 <body>
 
@@ -8390,6 +8391,7 @@ if ('serviceWorker' in navigator) {
         if(options && typeof options.handler === 'function' && !options.handler.__r4uHardened){
           var _orig = options.handler;
           var hardened = function(resp){
+            try{ if(window.r4t) window.r4t('paid'); }catch(e){}
             try{ window.__r4uEdited = true; }catch(e){}
             try{ if(typeof markPaid === 'function') markPaid(); }catch(e){}
             var ok = false;
@@ -8399,8 +8401,13 @@ if ('serviceWorker' in navigator) {
           hardened.__r4uHardened = true;
           options.handler = hardened;
         }
+        /* anonymous tracking: closed checkout without paying */
+        if(options){ options.modal=options.modal||{}; var _od=options.modal.ondismiss; options.modal.ondismiss=function(){ try{ if(window.r4t) window.r4t('pay_cancel'); }catch(e){} if(typeof _od==='function') return _od.apply(this,arguments); }; }
       }catch(e){}
-      return new R(options);
+      var inst = new R(options);
+      /* anonymous tracking: Razorpay's own failure reason (e.g. payment_timeout, payment_cancelled) */
+      try{ if(inst && typeof inst.on==='function') inst.on('payment.failed', function(r){ try{ var er=(r&&r.error)||{}; if(window.r4t) window.r4t('pay_fail', String(er.reason||er.code||'unknown').replace(/_/g,' ')+(er.source?' ('+er.source+')':'')); }catch(e){} }); }catch(e){}
+      return inst;
     };
     Wrapped.prototype = R.prototype;
     try{ Object.keys(R).forEach(function(k){ try{ Wrapped[k] = R[k]; }catch(e){} }); }catch(e){}
@@ -17454,6 +17461,7 @@ html.r4u-fab-on #main{padding-bottom:64px}
         if(a==='apply'){
           var dd=data(); if(!dd) return; var m0=atsMatch(dd);
           bk=dd.form?applyForm(steps):apply(dd,steps);
+          try{ if(window.r4t) window.r4t('ai_apply', dd.form?'Step '+curStep():'Step 8'); }catch(e){}
           var m1=atsMatch(data()), gain='';
           if(m0&&m1){ var add=m1.hit.filter(function(k){ return m0.hit.indexOf(k)<0; }); gain='<span class="note ats">🎯 ATS match '+m0.pct+'% → <b>'+m1.pct+'%</b>'+(add.length?' · added: '+add.slice(0,5).map(esc).join(', '):'')+'</span>'; }
           acts.innerHTML='<span class="note ok">✓ Applied'+(dd.form?'':' to your resume')+'</span>'+(dd.form?'<button type="button" class="pri" data-a="see" aria-label="See it in the form">👀 See it</button>':'')+'<button type="button" data-a="undo">↺ Undo</button>'+gain; paintTarget(); scrollEnd(); return; }

@@ -104,5 +104,71 @@ exports.handler = async (event) => {
     return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true }) };
   }
 
+  // ── Tracking (anonymous usage from /r4t.js via track.js) ──
+  if (action === 'stats' || action === 'sessions' || action === 'session') {
+    const host = String((event.headers || {}).host || (event.headers || {}).Host || '').toLowerCase().split(':')[0];
+    const P = (host === 'resume4u.help' || host === 'www.resume4u.help') ? 'tr' : 'tru';
+    const env = P === 'tr' ? 'production' : 'test (UAT/preview)';
+
+    if (action === 'stats') {
+      const nDays = Math.max(1, Math.min(90, parseInt(body.days || q.days || '7', 10) || 7));
+      const days = [];
+      for (let i = nDays - 1; i >= 0; i--) days.push(new Date(Date.now() + 5.5 * 3600e3 - i * 86400e3).toISOString().slice(0, 10));
+      const HASH = ['pv', 'ck', 'src', 'dev', 'os', 'cc', 'pf'];
+      const STAGES = ['step1', 'step2', 'step6', 'step8', 'gen', 'ai_open', 'ai_apply', 'pay_open', 'pay_tap', 'paid', 'pdf'];
+      const cmds = [];
+      for (const d of days) { for (const h of HASH) cmds.push(['HGETALL', `${P}:d:${d}:${h}`]); cmds.push(['PFCOUNT', `${P}:d:${d}:uv`], ['PFCOUNT', `${P}:d:${d}:us`]); }
+      cmds.push(['PFCOUNT', ...days.map(d => `${P}:d:${d}:uv`)], ['PFCOUNT', ...days.map(d => `${P}:d:${d}:us`)]);
+      for (const s of STAGES) cmds.push(['PFCOUNT', ...days.map(d => `${P}:d:${d}:f:${s}`)]);
+      const res = (await pipe(cmds)) || [];
+      let i = 0; const val = () => (res[i++] || {}).result;
+      const agg = {}; HASH.forEach(h => agg[h] = {});
+      const series = [];
+      for (const d of days) {
+        let pv = 0;
+        for (const h of HASH) {
+          const arr = val() || [];
+          for (let k = 0; k < arr.length; k += 2) { const n = +arr[k + 1] || 0; agg[h][arr[k]] = (agg[h][arr[k]] || 0) + n; if (h === 'pv') pv += n; }
+        }
+        series.push({ day: d, visitors: +val() || 0, visits: +val() || 0, views: pv });
+      }
+      const visitors = +val() || 0, visits = +val() || 0;
+      const funnel = {}; for (const s of STAGES) funnel[s] = +val() || 0;
+      const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
+      return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true, env, days: nDays, visitors, visits,
+        views: series.reduce((a, s) => a + s.views, 0), series, funnel,
+        pages: top(agg.pv, 40), clicks: top(agg.ck, 60).map(([k, n]) => { const j = k.indexOf('|'); return [k.slice(0, j), k.slice(j + 1), n]; }),
+        sources: top(agg.src, 20), devices: top(agg.dev, 5), os: top(agg.os, 8), countries: top(agg.cc, 15), payFails: top(agg.pf, 15) }) };
+    }
+    if (action === 'sessions') {
+      const lim = Math.max(1, Math.min(200, parseInt(body.limit || q.limit || '60', 10) || 60));
+      const ids = (await pipe([['ZREVRANGE', `${P}:recent`, 0, lim - 1]]) || [{}])[0].result || [];
+      if (!ids.length) return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true, env, sessions: [] }) };
+      const metas = await pipe(ids.map(s => ['HGETALL', `${P}:sm:${s}`])) || [];
+      const vids = [];
+      const sessions = ids.map((s, k) => { const a = (metas[k] || {}).result || []; const m = { sid: s }; for (let j = 0; j < a.length; j += 2) m[a[j]] = a[j + 1]; if (m.v) vids.push(m.v); return m; }).filter(m => m.v);
+      const vn = vids.length ? await pipe(sessions.map(m => ['HGET', `${P}:vn`, m.v])) || [] : [];
+      sessions.forEach((m, k) => { m.visitNo = +((vn[k] || {}).result) || 1; });
+      return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true, env, sessions }) };
+    }
+    if (action === 'session') {
+      const sid = String(body.sid || q.sid || '').slice(0, 24);
+      if (!/^s[a-z0-9]{6,22}$/.test(sid)) return { statusCode: 400, headers: H, body: JSON.stringify({ error: 'bad sid' }) };
+      const r = await pipe([['LRANGE', `${P}:s:${sid}`, 0, -1], ['HGETALL', `${P}:sm:${sid}`]]) || [];
+      const evs = (((r[0] || {}).result) || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean);
+      const a = ((r[1] || {}).result) || []; const meta = {}; for (let j = 0; j < a.length; j += 2) meta[a[j]] = a[j + 1];
+      return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true, env, meta, events: evs }) };
+    }
+  }
+
   return { statusCode: 400, headers: H, body: JSON.stringify({ error: 'bad_action' }) };
 };
+
+async function pipe(cmds) {
+  const url = process.env.UPSTASH_REDIS_REST_URL, tok = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !tok) return null;
+  try {
+    const r = await fetch(url.replace(/\/$/, '') + '/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds.map(c => c.map(String))) });
+    return await r.json().catch(() => null);
+  } catch (e) { console.error('[support-admin] pipeline failed', e && e.message); return null; }
+}
