@@ -12502,6 +12502,9 @@ window.__novaPortfolioHTML=function(d,sections){
      watermark + copy/right-click/drag blocking. The watermark is excluded from
      print and from the (paid) PDF/DOC download, which clone .resume-a4-page only. */
   .r4u-capguard{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;}
+  /* The resume's own text stays editable: iPhone Safari won't place a cursor or open the keyboard in
+     text that inherits user-select:none, so inline editing needs normal selection back. */
+  .r4u-capguard [contenteditable="true"],.r4u-capguard [contenteditable="true"] *{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important;}
   .r4u-capguard img{-webkit-user-drag:none;user-drag:none;pointer-events:none;}
   .r4u-wm{position:absolute;inset:0;z-index:45;pointer-events:none;background-repeat:repeat;}
   @media print{.r4u-wm{display:none!important;}}
@@ -12513,6 +12516,17 @@ window.__novaPortfolioHTML=function(d,sections){
   #r4uCapFlash{position:fixed;inset:0;z-index:2147483647;background:#0b0b0b;display:none;align-items:center;justify-content:center;color:#fff;font-family:system-ui,-apple-system,sans-serif;font-size:1.05rem;font-weight:600;text-align:center;padding:24px;}
 </style>
 <script id="_r4uCapGuardJS">
+/* Android selects a word by long-press, which fires 'contextmenu'. The site blocks that menu everywhere,
+   so on touch screens let a long-press through inside the editable resume text only (runs first, in the
+   capture phase on window). Desktop right-click stays blocked, and copying stays blocked by the copy guard. */
+(function(){
+  var coarse=false; try{ coarse=window.matchMedia('(pointer:coarse)').matches; }catch(e){}
+  if(!coarse) return;
+  window.addEventListener('contextmenu',function(e){
+    try{ var t=e.target&&(e.target.nodeType===1?e.target:e.target.parentElement);
+      if(t&&t.closest&&t.closest('#resumeOutput [contenteditable="true"]')) e.stopImmediatePropagation(); }catch(_){}
+  },true);
+})();
 /* Screenshot deterrent — active for everyone EXCEPT the owner login. The owner
    email is matched by SHA-256 hash so the address isn't embedded in public JS.
    Applies only to the resume/portfolio OUTPUT (not the builder UI). */
@@ -12550,7 +12564,11 @@ window.__novaPortfolioHTML=function(d,sections){
     el.classList.toggle('r4u-capguard', !owner);
     if(!el.__capBound){ el.__capBound=true;
       ['contextmenu','dragstart','copy','cut','selectstart'].forEach(function(ev){
-        el.addEventListener(ev,function(e){ if(!owner){ try{e.preventDefault();}catch(_){} return false; } },true);
+        el.addEventListener(ev,function(e){ if(!owner){
+            /* inside the editable resume text the user is editing their own words: let them place the cursor,
+               select and long-press (copy/cut stay blocked, as before) */
+            if(ev==='selectstart'||ev==='contextmenu'){ try{ var t=e.target&&(e.target.nodeType===1?e.target:e.target.parentElement); if(t&&t.closest&&t.closest('[contenteditable="true"]')) return; }catch(_){} }
+            try{e.preventDefault();}catch(_){} return false; } },true);
       });
     }
   }
