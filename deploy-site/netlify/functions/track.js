@@ -11,7 +11,7 @@
  * Daily keys expire after 100 days. <P> is "tr" on the production domain and "tru" anywhere
  * else (UAT, previews), so test traffic never mixes with real numbers.
  */
-const EVENTS = new Set(['pv', 'c', 'step', 'gen', 'pay_open', 'pay_tap', 'paid', 'pay_fail', 'pay_cancel', 'pdf', 'ai_open', 'ai_apply']);
+const EVENTS = new Set(['pv', 'c', 'step', 'gen', 'pay_open', 'pay_tap', 'paid', 'pay_fail', 'pay_cancel', 'pdf', 'ai_open', 'ai_apply', 'up_pick', 'up_ok', 'up_fail']);
 const PROD = new Set(['resume4u.help', 'www.resume4u.help']);
 
 function prefixFor(host) { return PROD.has(String(host || '').toLowerCase().split(':')[0]) ? 'tr' : 'tru'; }
@@ -32,7 +32,7 @@ async function pipeline(cmds) {
     return await r.json().catch(() => null);
   } catch (e) { console.error('[track] redis failed', e && e.message); return null; }
 }
-const STAGE = { gen: 'gen', pay_open: 'pay_open', pay_tap: 'pay_tap', paid: 'paid', pdf: 'pdf', ai_open: 'ai_open', ai_apply: 'ai_apply' };
+const STAGE = { gen: 'gen', pay_open: 'pay_open', pay_tap: 'pay_tap', paid: 'paid', pdf: 'pdf', ai_open: 'ai_open', ai_apply: 'ai_apply', up_pick: 'up_pick', up_ok: 'up_ok', up_fail: 'up_fail' };
 
 exports.handler = async (event) => {
   const H = { 'cache-control': 'no-store' };
@@ -73,6 +73,7 @@ exports.handler = async (event) => {
     else if (e.e === 'step') { const m = /Step (\d)/.exec(l); if (m) { hll('f:step' + m[1], sid); flags['s' + m[1]] = 1; } }
     else if (e.e === 'pay_fail') { inc('pf', l || 'unknown'); flags.payfail = 1; }
     else if (e.e === 'pay_cancel') inc('pf', 'closed checkout');
+    else if (e.e === 'up_fail') inc('uf', l || 'file');
     if (STAGE[e.e]) { hll('f:' + STAGE[e.e], sid); flags[e.e] = 1; }
     cmds.push(['RPUSH', sk, JSON.stringify({ t, e: e.e, p, l, x })]);
   }

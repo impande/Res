@@ -15604,6 +15604,90 @@ try{window._r4uQRlib=qrcode;}catch(e){}})();</script>
   if(document.readyState!=='loading') wire(); else document.addEventListener('DOMContentLoaded',wire);
 })();
 </script>
+<script>
+/* ── Upload from a guide page: /?import=1 picks up the file the visitor chose there (kept briefly in
+   this browser's IndexedDB by /r4u-up.js), runs the builder's usual reader, and lands on Step 1.
+   /?upload=1 (handover not possible) opens the builder with the upload box ready. ── */
+(function(){
+  var qs=location.search||'';
+  var isImport=/[?&]import=1(&|$)/.test(qs), isUpload=/[?&]upload=1(&|$)/.test(qs);
+  if(!isImport&&!isUpload) return;
+  try{ history.replaceState(null,'',location.pathname+location.hash); }catch(e){}   /* a reload never imports twice */
+  window._r4uImporting=true;
+  var ov=null;
+  function showOv(name){
+    if(ov) return; ov=document.createElement('div'); ov.id='r4uImpOv'; ov.setAttribute('role','status');
+    ov.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(255,251,245,.97);font-family:inherit;';
+    ov.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;color:#431407;font-weight:800;font-size:1.05rem"><i style="width:36px;height:36px;border-radius:50%;border:4px solid #fde68a;border-top-color:#d97706;animation:r4uImpSpin .8s linear infinite"></i><span>Reading your resume…</span><small style="font-weight:600;color:#78716c;font-size:.82rem"></small><small style="font-weight:600;color:#a8a29e;font-size:.74rem">Our AI is filling in your details. This takes a few seconds.</small></div><style>@keyframes r4uImpSpin{to{transform:rotate(360deg)}}</style>';
+    ov.querySelectorAll('small')[0].textContent=name||'';
+    (document.body||document.documentElement).appendChild(ov);
+  }
+  function hideOv(){ if(ov&&ov.parentNode) ov.parentNode.removeChild(ov); ov=null; }
+  function take(){
+    return new Promise(function(res){
+      try{ var rq=indexedDB.open('r4u-up',1);
+        rq.onupgradeneeded=function(){ try{ rq.result.createObjectStore('f'); }catch(e){} };
+        rq.onerror=function(){ res(null); };
+        rq.onsuccess=function(){ var db=rq.result; try{ var tx=db.transaction('f','readwrite'), st=tx.objectStore('f'), g=st.get('pending'); g.onsuccess=function(){ var v=g.result||null; st.delete('pending'); tx.oncomplete=function(){ db.close(); res(v); }; }; g.onerror=function(){ db.close(); res(null); }; }catch(e){ db.close(); res(null); } };
+      }catch(e){ res(null); }
+    });
+  }
+  function toTop(){ try{ window.scrollTo(0,0); var m=document.getElementById('main'); if(m) m.scrollTop=0; }catch(e){} }
+  function toStep1(){ try{ if(typeof startBuild==='function') startBuild(); else if(typeof goToStep==='function') goToStep(1); }catch(e){} }
+  function toast(msg,type){ try{ if(typeof showToast==='function') showToast(msg,type||'success'); }catch(e){} }
+  function openUploadBox(){ toStep1(); setTimeout(function(){ try{ if(typeof switchUploadTab==='function') switchUploadTab('upload'); }catch(e){} try{ var z=document.getElementById('uploadDropZone'); if(z) z.scrollIntoView({block:'center'}); }catch(e){} },200); }
+  /* wait for the page to settle (sign-in / restore) so a late restore can't overwrite the import */
+  function whenSettled(cb){
+    var t0=Date.now();
+    (function tick(){
+      var ready=typeof handleResumeFile==='function'&&document.readyState==='complete';
+      var busy=false; try{ var l=document.getElementById('r4uGenLoad'); busy=!!(l&&l.classList.contains('on')); }catch(e){}
+      if(ready&&!busy&&Date.now()-t0>1200) return cb();
+      if(Date.now()-t0>12000) return cb();
+      setTimeout(tick,200);
+    })();
+  }
+  function run(rec){
+    var name=rec.name||'your resume', ext=(String(name).split('.').pop()||'').toLowerCase().slice(0,5);
+    showOv(name);
+    whenSettled(function(){
+      toStep1();
+      setTimeout(function(){
+        try{ if(typeof switchUploadTab==='function') switchUploadTab('upload'); }catch(e){}
+        var bar=document.getElementById('uploadStatusBar'), t0=Date.now(), settled=false;
+        function finish(ok,msg){
+          if(settled) return; settled=true; hideOv(); window._r4uImporting=false;
+          try{ if(window.r4t) window.r4t(ok?'up_ok':'up_fail',ext||'file'); }catch(e){}
+          /* show their own details first (the upload box sits above the fields on Step 1) */
+          if(ok){ try{ if(typeof goToStep==='function') goToStep(1); }catch(e){} toTop();
+            setTimeout(function(){ try{ var fn=document.getElementById('firstName'); if(fn) fn.scrollIntoView({block:'center'}); }catch(e){} },350);
+            toast('We filled in your details from '+name+'. Check each step and tap Next.','success'); }
+          else { try{ var z=document.getElementById('uploadStatusBar')||document.getElementById('uploadDropZone'); if(z) z.scrollIntoView({block:'center'}); }catch(e){}
+            if(msg) toast('We couldn’t read '+name+'. Try another file or paste your resume text.','error'); }
+        }
+        (function watch(){
+          var txt=''; try{ txt=bar&&bar.style.display!=='none'?String(bar.innerText||'').trim():''; }catch(e){}
+          if(/^✓/.test(txt)) return finish(true);
+          if(/^(⚠|✗)/.test(txt)) return finish(false,txt);
+          if(Date.now()-t0>90000) return finish(false,'timeout');
+          setTimeout(watch,250);
+        })();
+        try{ var f=rec.file; if(f&&!(f instanceof File)&&typeof File==='function'){ try{ f=new File([f],name,{type:rec.type||f.type||''}); }catch(e){} }
+          if(typeof handleResumeFile==='function') handleResumeFile(f); else finish(false,'no reader'); }catch(e){ finish(false,'error'); }
+      },250);
+    });
+  }
+  function start(){
+    if(isUpload&&!isImport){ whenSettled(function(){ window._r4uImporting=false; openUploadBox(); setTimeout(function(){ try{ if(typeof window.r4uStartUpload==='function') window.r4uStartUpload(); }catch(e){} },400); }); return; }
+    showOv('');
+    take().then(function(rec){
+      if(!rec||!rec.file||Date.now()-(+rec.ts||0)>15*60*1000){ hideOv(); whenSettled(function(){ window._r4uImporting=false; openUploadBox(); setTimeout(function(){ try{ if(typeof window.r4uStartUpload==='function') window.r4uStartUpload(); }catch(e){} },400); }); return; }
+      run(rec);
+    });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
+})();
+</script>
 <script id="_r4uStepScrollJS">
 /* Scroll to the top of each step on navigation. goToStep() only resets
    #main.scrollTop, but on mobile the WINDOW is the scroll container (#main is
@@ -17414,6 +17498,7 @@ html.r4u-fab-on #main{padding-bottom:64px}
     input.placeholder=formMode()?'Ask about '+SHORT[curStep()]+'…':'Message';
     lastFocus=document.activeElement;
     root.classList.add('on'); document.documentElement.classList.add('r4u-chat-open');
+    try{ if(fab) fab.classList.remove('on'); }catch(e){}   /* hide the floating button at once (phones no longer focus the box on open) */
     if(window.innerWidth<700&&!root._lockY){ root._lockY=window.scrollY||0; root._lockY=root._lockY||0.0001; var bs=document.body.style; bs.position='fixed'; bs.top=(-Math.floor(root._lockY))+'px'; bs.left='0'; bs.right='0'; }
     if(root._fit) root._fit();
     scrollEnd();
