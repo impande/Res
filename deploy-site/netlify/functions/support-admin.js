@@ -114,8 +114,8 @@ exports.handler = async (event) => {
       const nDays = Math.max(1, Math.min(90, parseInt(body.days || q.days || '7', 10) || 7));
       const days = [];
       for (let i = nDays - 1; i >= 0; i--) days.push(new Date(Date.now() + 5.5 * 3600e3 - i * 86400e3).toISOString().slice(0, 10));
-      const HASH = ['pv', 'ck', 'src', 'dev', 'os', 'cc', 'pf'];
-      const STAGES = ['step1', 'step2', 'step6', 'step8', 'gen', 'ai_open', 'ai_apply', 'pay_open', 'pay_tap', 'paid', 'pdf'];
+      const HASH = ['pv', 'ck', 'src', 'dev', 'os', 'cc', 'pf', 'uf'];
+      const STAGES = ['up_pick', 'up_ok', 'up_fail', 'step1', 'step2', 'step6', 'step8', 'gen', 'ai_open', 'ai_apply', 'pay_open', 'pay_tap', 'paid', 'pdf'];
       const cmds = [];
       for (const d of days) { for (const h of HASH) cmds.push(['HGETALL', `${P}:d:${d}:${h}`]); cmds.push(['PFCOUNT', `${P}:d:${d}:uv`], ['PFCOUNT', `${P}:d:${d}:us`]); }
       cmds.push(['PFCOUNT', ...days.map(d => `${P}:d:${d}:uv`)], ['PFCOUNT', ...days.map(d => `${P}:d:${d}:us`)]);
@@ -138,7 +138,7 @@ exports.handler = async (event) => {
       return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true, env, days: nDays, visitors, visits,
         views: series.reduce((a, s) => a + s.views, 0), series, funnel,
         pages: top(agg.pv, 40), clicks: top(agg.ck, 60).map(([k, n]) => { const j = k.indexOf('|'); return [k.slice(0, j), k.slice(j + 1), n]; }),
-        sources: top(agg.src, 20), devices: top(agg.dev, 5), os: top(agg.os, 8), countries: top(agg.cc, 15), payFails: top(agg.pf, 15) }) };
+        sources: top(agg.src, 20), devices: top(agg.dev, 5), os: top(agg.os, 8), countries: top(agg.cc, 15), payFails: top(agg.pf, 15), uploadFails: top(agg.uf, 10) }) };
     }
     if (action === 'sessions') {
       const lim = Math.max(1, Math.min(200, parseInt(body.limit || q.limit || '60', 10) || 60));
