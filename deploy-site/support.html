@@ -90,11 +90,12 @@
   .bars .b span{font-size:.6rem;color:var(--muted);white-space:nowrap;}
   .bars .b em{font-style:normal;font-size:.62rem;font-weight:700;color:#065f46;font-variant-numeric:tabular-nums;}
   .fun{display:flex;flex-direction:column;gap:7px;}
-  .fr{display:grid;grid-template-columns:170px 1fr 92px;align-items:center;gap:10px;font-size:.8rem;}
+  .fr{display:grid;grid-template-columns:170px 1fr 150px;align-items:center;gap:10px;font-size:.8rem;}
+  .fr .n em{display:block;font-style:normal;font-weight:600;font-size:.7rem;color:#0f766e;}
   .fr .tr{height:22px;background:#f1f5f4;border-radius:6px;overflow:hidden;}
   .fr .tr i{display:block;height:100%;background:linear-gradient(90deg,#10b981,#059669);border-radius:6px;}
   .fr .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;} .fr .n small{color:var(--muted);font-weight:600;}
-  @media(max-width:560px){.fr{grid-template-columns:118px 1fr 74px;font-size:.74rem;}}
+  @media(max-width:560px){.fr{grid-template-columns:110px 1fr 96px;font-size:.74rem;}}
   table.tl{width:100%;border-collapse:collapse;font-size:.78rem;}
   table.tl td{padding:6px 4px;border-top:1px solid #f0f2f4;vertical-align:top;overflow-wrap:anywhere;}
   table.tl tr:first-child td{border-top:0;}
@@ -181,7 +182,7 @@
   </div>
   <div class="kpis" id="kpis"></div>
   <div class="card" id="dailyCard"><h3>Visitors per day</h3><div class="bars" id="daily"></div></div>
-  <div class="card"><h3>Resume funnel <i>visits that reached each stage</i></h3><div class="fun" id="funnel"></div></div>
+  <div class="card"><h3>Resume funnel <i>visits that reached each stage · and how many times in total</i></h3><div class="fun" id="funnel"></div></div>
   <div class="grid2">
     <div class="card"><h3>Top pages <i>views</i></h3><table class="tl" id="pages"></table></div>
     <div class="card"><h3>What people tap <i>button / link · page</i></h3><table class="tl" id="clicks"></table></div>
@@ -280,18 +281,18 @@ function setTab(t){ var trk=t==='trk'; document.body.classList.toggle('trk',trk)
 function loadTrack(){
   return Promise.all([api('stats',{days:tDays}),api('sessions',{limit:60})]).then(function(r){ var s=r[0]||{}, ss=(r[1]||{}).sessions||[]; tLoaded=true;
     var eb=document.getElementById('envB'); eb.textContent=s.env==='production'?'Live site':'Test data (UAT)'; eb.className='envb'+(s.env==='production'?' prod':'');
-    var f=s.funnel||{}, gen=f.gen||0, paid=f.paid||0;
+    var f=s.funnel||{}, gen=f.gen||0, paid=f.paid||0, tot=s.totals||{}, times=function(k){ var n=+tot[k]||0; return n?fmt(n)+(n===1?' time':' times')+' in total':''; };
     document.getElementById('kpis').innerHTML=[
       ['Visitors',s.visitors,''],['Visits',s.visits,''],['Page views',s.views,''],
-      ['Started a resume',f.step1||0,pct(f.step1||0,s.visits)+' of visits'],['Resumes generated',gen,pct(gen,s.visits)+' of visits'],['Paid downloads',paid,pct(paid,gen)+' of generated']
-    ].map(function(k){ return '<div class="kpi"><b>'+fmt(k[1])+'</b><span>'+k[0]+'</span>'+(k[2]?'<small>'+k[2]+'</small>':'')+'</div>'; }).join('');
+      ['Started a resume',f.step1||0,pct(f.step1||0,s.visits)+' of visits',times('step1')],['Resumes generated',gen,pct(gen,s.visits)+' of visits',times('gen')],['Paid downloads',paid,pct(paid,gen)+' of generated',times('paid')]
+    ].map(function(k){ return '<div class="kpi"><b>'+fmt(k[1])+'</b><span>'+k[0]+'</span>'+(k[2]?'<small>'+k[2]+'</small>':'')+(k[3]?'<small style="color:#78716c">'+k[3]+'</small>':'')+'</div>'; }).join('');
     var ser=s.series||[], mx=Math.max.apply(null,ser.map(function(x){return x.visitors;}).concat([1]));
     document.getElementById('dailyCard').style.display=ser.length>1?'':'none';
     document.getElementById('daily').innerHTML=ser.map(function(x,i){ var lab=x.day.slice(8)+(ser.length<=14?' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+x.day.slice(5,7)-1]:''); var show=ser.length<=31||i%3===0;
       return '<div class="b" title="'+x.day+': '+x.visitors+' visitors, '+x.views+' views"><em>'+(ser.length<=31&&x.visitors?x.visitors:'')+'</em><i style="height:'+Math.round(x.visitors/mx*100)+'%"></i><span>'+(show?lab:'')+'</span></div>'; }).join('');
-    var F=[['Visits',s.visits],['Uploaded from a guide page',f.up_pick],['Upload read OK',f.up_ok],['Started builder (step 1)',f.step1],['Filled experience (step 2)',f.step2],['Reached skills (step 6)',f.step6],['Reached Generate (step 8)',f.step8],['Resume generated',f.gen],['Opened Resume AI',f.ai_open],['Opened payment',f.pay_open],['Tapped Pay',f.pay_tap],['Paid',f.paid]];
+    var F=[['Visits',s.visits,''],['Uploaded from a guide page',f.up_pick,'up_pick'],['Upload read OK',f.up_ok,'up_ok'],['Started builder (step 1)',f.step1,'step1'],['Filled experience (step 2)',f.step2,'step2'],['Reached skills (step 6)',f.step6,'step6'],['Reached Generate (step 8)',f.step8,'step8'],['Resume generated',f.gen,'gen'],['Opened Resume AI',f.ai_open,'ai_open'],['Applied an AI suggestion',f.ai_apply,'ai_apply'],['Opened payment',f.pay_open,'pay_open'],['Tapped Pay',f.pay_tap,'pay_tap'],['Paid',f.paid,'paid']];
     var top=s.visits||1;
-    document.getElementById('funnel').innerHTML=F.map(function(x){ var n=+x[1]||0; return '<div class="fr"><span>'+x[0]+'</span><span class="tr"><i style="width:'+Math.max(n?2:0,Math.round(n/top*100))+'%"></i></span><span class="n">'+fmt(n)+' <small>'+pct(n,top)+'</small></span></div>'; }).join('');
+    document.getElementById('funnel').innerHTML=F.map(function(x){ var n=+x[1]||0, t=x[2]?(+tot[x[2]]||0):0; return '<div class="fr"><span>'+x[0]+'</span><span class="tr"><i style="width:'+Math.max(n?2:0,Math.round(n/top*100))+'%"></i></span><span class="n">'+fmt(n)+' <small>'+pct(n,top)+'</small>'+(x[2]?'<em>'+fmt(t)+(t===1?' time':' times')+'</em>':'')+'</span></div>'; }).join('');
     var pm=Math.max.apply(null,(s.pages||[]).map(function(x){return x[1];}).concat([1]));
     rows(document.getElementById('pages'),s.pages,function(x){ return meterRow(esc(x[0]),x[1],pm); });
     var cm=Math.max.apply(null,(s.clicks||[]).map(function(x){return x[2];}).concat([1]));
