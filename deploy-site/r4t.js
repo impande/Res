@@ -68,6 +68,7 @@
       else if(el.id) x='#'+el.id;
       push('c',lab,x);
       if(el.id==='payNowBtn') push('pay_tap');
+      if(el.id==='generateBtn'||/^\s*(re-?)?generate\b/i.test(lab)){ window.__r4tGen=Date.now(); [2000,4000,8000,15000,30000].forEach(function(d){ setTimeout(function(){ if(window.__r4tCheck) window.__r4tCheck(); },d); }); }
     }catch(e){}
   },true);
 
@@ -80,14 +81,17 @@
     function check(){
       stepCheck();
       try{
-        if(!seenGen&&document.querySelector('#resumeOutput .resume-a4-page')){ seenGen=true; push('gen'); }
+        /* every tap on Generate that produces a resume counts; a resume already there on load counts once */
+        var has=!!document.querySelector('#resumeOutput .resume-a4-page'), ld=document.getElementById('r4uGenLoad'), busy=!!(ld&&ld.classList.contains('on'));
+        if(window.__r4tGen&&has&&!busy&&Date.now()-window.__r4tGen>1200){ window.__r4tGen=0; seenGen=true; push('gen'); }
+        else if(!seenGen&&has&&!window.__r4tGen){ seenGen=true; push('gen'); }
         var po=document.getElementById('payOverlay'), on=!!po&&getComputedStyle(po).display!=='none';
         if(on&&!payOn) push('pay_open'); payOn=on;
       }catch(e){}
     }
     try{ new MutationObserver(function(){ clearTimeout(check._t); check._t=setTimeout(check,250); }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','style'],childList:true}); }catch(e){}
     try{ var so=new MutationObserver(stepCheck); Array.prototype.forEach.call(steps,function(el){ so.observe(el,{attributes:true,attributeFilter:['class']}); }); }catch(e){}
-    check();
+    check(); window.__r4tCheck=check;
     /* Resume AI chat opened */
     var tries=0; (function wrap(){ var f=window.r4uOpenAskChat; if(typeof f==='function'&&!f.__r4t){ var w=function(){ push('ai_open'); return f.apply(this,arguments); }; w.__r4t=1; window.r4uOpenAskChat=w; } else if(tries++<20) setTimeout(wrap,1000); })();
   }

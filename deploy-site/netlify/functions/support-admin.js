@@ -114,7 +114,7 @@ exports.handler = async (event) => {
       const nDays = Math.max(1, Math.min(90, parseInt(body.days || q.days || '7', 10) || 7));
       const days = [];
       for (let i = nDays - 1; i >= 0; i--) days.push(new Date(Date.now() + 5.5 * 3600e3 - i * 86400e3).toISOString().slice(0, 10));
-      const HASH = ['pv', 'ck', 'src', 'dev', 'os', 'cc', 'pf', 'uf'];
+      const HASH = ['pv', 'ck', 'src', 'dev', 'os', 'cc', 'pf', 'uf', 'ev'];
       const STAGES = ['up_pick', 'up_ok', 'up_fail', 'step1', 'step2', 'step6', 'step8', 'gen', 'ai_open', 'ai_apply', 'pay_open', 'pay_tap', 'paid', 'pdf'];
       const cmds = [];
       for (const d of days) { for (const h of HASH) cmds.push(['HGETALL', `${P}:d:${d}:${h}`]); cmds.push(['PFCOUNT', `${P}:d:${d}:uv`], ['PFCOUNT', `${P}:d:${d}:us`]); }
@@ -125,18 +125,19 @@ exports.handler = async (event) => {
       const agg = {}; HASH.forEach(h => agg[h] = {});
       const series = [];
       for (const d of days) {
-        let pv = 0;
+        let pv = 0, entries = 0;
         for (const h of HASH) {
           const arr = val() || [];
-          for (let k = 0; k < arr.length; k += 2) { const n = +arr[k + 1] || 0; agg[h][arr[k]] = (agg[h][arr[k]] || 0) + n; if (h === 'pv') pv += n; }
+          for (let k = 0; k < arr.length; k += 2) { const n = +arr[k + 1] || 0; agg[h][arr[k]] = (agg[h][arr[k]] || 0) + n; if (h === 'pv') pv += n; if (h === 'ev' && arr[k] === 'entry') entries = n; }
         }
-        series.push({ day: d, visitors: +val() || 0, visits: +val() || 0, views: pv });
+        const visitors = +val() || 0, visits = +val() || 0;
+        series.push({ day: d, visitors, visits, views: pv, entries: entries || visits });
       }
       const visitors = +val() || 0, visits = +val() || 0;
       const funnel = {}; for (const s of STAGES) funnel[s] = +val() || 0;
       const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
       return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true, env, days: nDays, visitors, visits,
-        views: series.reduce((a, s) => a + s.views, 0), series, funnel,
+        views: series.reduce((a, s) => a + s.views, 0), series, funnel, totals: agg.ev,
         pages: top(agg.pv, 40), clicks: top(agg.ck, 60).map(([k, n]) => { const j = k.indexOf('|'); return [k.slice(0, j), k.slice(j + 1), n]; }),
         sources: top(agg.src, 20), devices: top(agg.dev, 5), os: top(agg.os, 8), countries: top(agg.cc, 15), payFails: top(agg.pf, 15), uploadFails: top(agg.uf, 10) }) };
     }
