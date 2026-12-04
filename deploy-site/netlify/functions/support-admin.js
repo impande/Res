@@ -125,12 +125,13 @@ exports.handler = async (event) => {
       const agg = {}; HASH.forEach(h => agg[h] = {});
       const series = [];
       for (const d of days) {
-        let pv = 0;
+        let pv = 0, entries = 0;
         for (const h of HASH) {
           const arr = val() || [];
-          for (let k = 0; k < arr.length; k += 2) { const n = +arr[k + 1] || 0; agg[h][arr[k]] = (agg[h][arr[k]] || 0) + n; if (h === 'pv') pv += n; }
+          for (let k = 0; k < arr.length; k += 2) { const n = +arr[k + 1] || 0; agg[h][arr[k]] = (agg[h][arr[k]] || 0) + n; if (h === 'pv') pv += n; if (h === 'ev' && arr[k] === 'entry') entries = n; }
         }
-        series.push({ day: d, visitors: +val() || 0, visits: +val() || 0, views: pv });
+        const visitors = +val() || 0, visits = +val() || 0;
+        series.push({ day: d, visitors, visits, views: pv, entries: entries || visits });
       }
       const visitors = +val() || 0, visits = +val() || 0;
       const funnel = {}; for (const s of STAGES) funnel[s] = +val() || 0;
