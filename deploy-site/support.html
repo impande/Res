@@ -181,8 +181,8 @@
     <span class="tnote">Anonymous: no names, contact details or typed text. This browser isn't counted.</span>
   </div>
   <div class="kpis" id="kpis"></div>
-  <div class="card" id="dailyCard"><h3>Visitors per day</h3><div class="bars" id="daily"></div></div>
-  <div class="card"><h3>Resume funnel <i>visits that reached each stage · and how many times in total</i></h3><div class="fun" id="funnel"></div></div>
+  <div class="card" id="dailyCard"><h3>Entries per day <i>every time someone arrives</i></h3><div class="bars" id="daily"></div></div>
+  <div class="card"><h3>Resume funnel <i>every time someone enters and does each step — repeats counted</i></h3><div class="fun" id="funnel"></div></div>
   <div class="grid2">
     <div class="card"><h3>Top pages <i>views</i></h3><table class="tl" id="pages"></table></div>
     <div class="card"><h3>What people tap <i>button / link · page</i></h3><table class="tl" id="clicks"></table></div>
@@ -281,18 +281,23 @@ function setTab(t){ var trk=t==='trk'; document.body.classList.toggle('trk',trk)
 function loadTrack(){
   return Promise.all([api('stats',{days:tDays}),api('sessions',{limit:60})]).then(function(r){ var s=r[0]||{}, ss=(r[1]||{}).sessions||[]; tLoaded=true;
     var eb=document.getElementById('envB'); eb.textContent=s.env==='production'?'Live site':'Test data (UAT)'; eb.className='envb'+(s.env==='production'?' prod':'');
-    var f=s.funnel||{}, gen=f.gen||0, paid=f.paid||0, tot=s.totals||{}, times=function(k){ var n=+tot[k]||0; return n?fmt(n)+(n===1?' time':' times')+' in total':''; };
+    /* totals (every time, repeats included) are the main numbers; unique visits are the small line.
+       Days recorded before totals existed fall back to the unique count. */
+    var f=s.funnel||{}, tot=s.totals||{};
+    var T=function(k){ var n=+tot[k]||0; return n||(+f[k]||0); }, E=(+tot.entry||0)||(+s.visits||0);
+    var inV=function(k){ var n=+f[k]||0; return 'in '+fmt(n)+(n===1?' visit':' visits'); };
     document.getElementById('kpis').innerHTML=[
-      ['Visitors',s.visitors,''],['Visits',s.visits,''],['Page views',s.views,''],
-      ['Started a resume',f.step1||0,pct(f.step1||0,s.visits)+' of visits',times('step1')],['Resumes generated',gen,pct(gen,s.visits)+' of visits',times('gen')],['Paid downloads',paid,pct(paid,gen)+' of generated',times('paid')]
-    ].map(function(k){ return '<div class="kpi"><b>'+fmt(k[1])+'</b><span>'+k[0]+'</span>'+(k[2]?'<small>'+k[2]+'</small>':'')+(k[3]?'<small style="color:#78716c">'+k[3]+'</small>':'')+'</div>'; }).join('');
-    var ser=s.series||[], mx=Math.max.apply(null,ser.map(function(x){return x.visitors;}).concat([1]));
+      ['Entered the site',E,'by '+fmt(s.visitors)+(s.visitors===1?' person':' people')],['Page views',s.views,''],['People',s.visitors,'unique browsers'],
+      ['Started a resume',T('step1'),inV('step1')],['Resumes generated',T('gen'),inV('gen')],['Paid downloads',T('paid'),inV('paid')]
+    ].map(function(k){ return '<div class="kpi"><b>'+fmt(k[1])+'</b><span>'+k[0]+'</span>'+(k[2]?'<small>'+k[2]+'</small>':'')+'</div>'; }).join('');
+    var ser=(s.series||[]).map(function(x){ x.n=+x.entries||+x.visits||0; return x; }), mx=Math.max.apply(null,ser.map(function(x){return x.n;}).concat([1]));
     document.getElementById('dailyCard').style.display=ser.length>1?'':'none';
     document.getElementById('daily').innerHTML=ser.map(function(x,i){ var lab=x.day.slice(8)+(ser.length<=14?' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+x.day.slice(5,7)-1]:''); var show=ser.length<=31||i%3===0;
-      return '<div class="b" title="'+x.day+': '+x.visitors+' visitors, '+x.views+' views"><em>'+(ser.length<=31&&x.visitors?x.visitors:'')+'</em><i style="height:'+Math.round(x.visitors/mx*100)+'%"></i><span>'+(show?lab:'')+'</span></div>'; }).join('');
-    var F=[['Visits',s.visits,''],['Uploaded from a guide page',f.up_pick,'up_pick'],['Upload read OK',f.up_ok,'up_ok'],['Started builder (step 1)',f.step1,'step1'],['Filled experience (step 2)',f.step2,'step2'],['Reached skills (step 6)',f.step6,'step6'],['Reached Generate (step 8)',f.step8,'step8'],['Resume generated',f.gen,'gen'],['Opened Resume AI',f.ai_open,'ai_open'],['Applied an AI suggestion',f.ai_apply,'ai_apply'],['Opened payment',f.pay_open,'pay_open'],['Tapped Pay',f.pay_tap,'pay_tap'],['Paid',f.paid,'paid']];
-    var top=s.visits||1;
-    document.getElementById('funnel').innerHTML=F.map(function(x){ var n=+x[1]||0, t=x[2]?(+tot[x[2]]||0):0; return '<div class="fr"><span>'+x[0]+'</span><span class="tr"><i style="width:'+Math.max(n?2:0,Math.round(n/top*100))+'%"></i></span><span class="n">'+fmt(n)+' <small>'+pct(n,top)+'</small>'+(x[2]?'<em>'+fmt(t)+(t===1?' time':' times')+'</em>':'')+'</span></div>'; }).join('');
+      return '<div class="b" title="'+x.day+': '+x.n+' entries by '+x.visitors+' people, '+x.views+' page views"><em>'+(ser.length<=31&&x.n?x.n:'')+'</em><i style="height:'+Math.round(x.n/mx*100)+'%"></i><span>'+(show?lab:'')+'</span></div>'; }).join('');
+    var F=[['Entered the site',E,'entry'],['Uploaded from a guide page',f.up_pick,'up_pick'],['Upload read OK',f.up_ok,'up_ok'],['Started builder (step 1)',f.step1,'step1'],['Filled experience (step 2)',f.step2,'step2'],['Reached skills (step 6)',f.step6,'step6'],['Reached Generate (step 8)',f.step8,'step8'],['Resume generated',f.gen,'gen'],['Opened Resume AI',f.ai_open,'ai_open'],['Applied an AI suggestion',f.ai_apply,'ai_apply'],['Opened payment',f.pay_open,'pay_open'],['Tapped Pay',f.pay_tap,'pay_tap'],['Paid',f.paid,'paid']];
+    var rowsF=F.map(function(x){ var t=x[2]==='entry'?E:T(x[2]); return {lab:x[0],t:t,sub:x[2]==='entry'?'by '+fmt(s.visitors)+(s.visitors===1?' person':' people'):inV(x[2])}; });
+    var top=Math.max.apply(null,rowsF.map(function(r){ return r.t; }).concat([1]));
+    document.getElementById('funnel').innerHTML=rowsF.map(function(r){ return '<div class="fr"><span>'+r.lab+'</span><span class="tr"><i style="width:'+Math.max(r.t?2:0,Math.round(r.t/top*100))+'%"></i></span><span class="n">'+fmt(r.t)+' <small>'+(r.t===1?'time':'times')+'</small><em>'+r.sub+'</em></span></div>'; }).join('');
     var pm=Math.max.apply(null,(s.pages||[]).map(function(x){return x[1];}).concat([1]));
     rows(document.getElementById('pages'),s.pages,function(x){ return meterRow(esc(x[0]),x[1],pm); });
     var cm=Math.max.apply(null,(s.clicks||[]).map(function(x){return x[2];}).concat([1]));

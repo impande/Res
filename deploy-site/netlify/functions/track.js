@@ -57,7 +57,7 @@ exports.handler = async (event) => {
   const sk = P + ':s:' + sid, mk = P + ':sm:' + sid;
   if (b.first) {
     const cc = country(hdr);
-    inc('src', str(b.src, 40) || 'direct'); inc('dev', dev); inc('os', os); inc('cc', cc);
+    inc('src', str(b.src, 40) || 'direct'); inc('dev', dev); inc('os', os); inc('cc', cc); inc('ev', 'entry');
     cmds.push(['HSETNX', mk, 'v', vid], ['HSETNX', mk, 'first', now], ['HSETNX', mk, 'src', str(b.src, 40) || 'direct'],
       ['HSETNX', mk, 'lp', str(b.lp, 120) || '/'], ['HSETNX', mk, 'd', dev], ['HSETNX', mk, 'o', os], ['HSETNX', mk, 'cc', cc], ['HSETNX', mk, 'w', str(b.w, 5)]);
     cmds.push(['HINCRBY', P + ':vn', vid, 1]);
