@@ -123,21 +123,34 @@ exports.handler = async (event) => {
       const res = (await pipe(cmds)) || [];
       let i = 0; const val = () => (res[i++] || {}).result;
       const agg = {}; HASH.forEach(h => agg[h] = {});
-      const series = [];
+      const series = [], evDay = {};
       for (const d of days) {
-        let pv = 0, entries = 0;
+        let pv = 0;
+        evDay[d] = {};
         for (const h of HASH) {
           const arr = val() || [];
-          for (let k = 0; k < arr.length; k += 2) { const n = +arr[k + 1] || 0; agg[h][arr[k]] = (agg[h][arr[k]] || 0) + n; if (h === 'pv') pv += n; if (h === 'ev' && arr[k] === 'entry') entries = n; }
+          for (let k = 0; k < arr.length; k += 2) { const n = +arr[k + 1] || 0; agg[h][arr[k]] = (agg[h][arr[k]] || 0) + n; if (h === 'pv') pv += n; if (h === 'ev') evDay[d][arr[k]] = n; }
         }
         const visitors = +val() || 0, visits = +val() || 0;
-        series.push({ day: d, visitors, visits, views: pv, entries: entries || visits });
+        series.push({ day: d, visitors, visits, views: pv });
       }
       const visitors = +val() || 0, visits = +val() || 0;
       const funnel = {}; for (const s of STAGES) funnel[s] = +val() || 0;
+      /* Repeat totals ('ev') began after the unique counts. Work them out day by day: days before they
+         existed, and the changeover day, use the larger of that day's total and its unique count. */
+      const hasEv = d => Object.keys(evDay[d]).some(k => k !== 'entry');
+      const firstEv = days.find(hasEv);
+      const fb = series.filter(x => x.visits > 0 && (!hasEv(x.day) || x.day === firstEv)).map(x => x.day);
+      const uDay = {};
+      if (fb.length) {
+        const r2 = (await pipe(fb.flatMap(d => STAGES.map(st => ['PFCOUNT', `${P}:d:${d}:f:${st}`])))) || [];
+        let j = 0; fb.forEach(d => { uDay[d] = {}; STAGES.forEach(st => { uDay[d][st] = +((r2[j++] || {}).result) || 0; }); });
+      }
+      const totals = {};
+      STAGES.forEach(st => { totals[st] = days.reduce((a, d) => a + (uDay[d] ? Math.max(evDay[d][st] || 0, uDay[d][st]) : (evDay[d][st] || 0)), 0); });
       const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
       return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true, env, days: nDays, visitors, visits,
-        views: series.reduce((a, s) => a + s.views, 0), series, funnel, totals: agg.ev,
+        views: series.reduce((a, s) => a + s.views, 0), series, funnel, totals,
         pages: top(agg.pv, 40), clicks: top(agg.ck, 60).map(([k, n]) => { const j = k.indexOf('|'); return [k.slice(0, j), k.slice(j + 1), n]; }),
         sources: top(agg.src, 20), devices: top(agg.dev, 5), os: top(agg.os, 8), countries: top(agg.cc, 15), payFails: top(agg.pf, 15), uploadFails: top(agg.uf, 10) }) };
     }
