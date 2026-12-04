@@ -5,6 +5,7 @@
  *   <P>:d:<day>:src/dev/os/cc  hashes of first-visit source, device, OS, country
  *   <P>:d:<day>:uv / :us  HyperLogLogs of visitors / visits (unique counts)
  *   <P>:d:<day>:f:<stage>  HyperLogLog of visits that reached a funnel stage
+ *   <P>:d:<day>:ev  hash  milestone -> every time it happened (repeats included)
  *   <P>:d:<day>:pf  hash  payment-failure reason -> count
  *   <P>:s:<sid> list of one visit's events (8 days)   <P>:sm:<sid> hash summary of that visit
  *   <P>:recent  zset of the latest visits (2000)       <P>:vn  hash visitor -> number of visits
@@ -70,11 +71,11 @@ exports.handler = async (event) => {
     n++;
     if (e.e === 'pv') { inc('pv', p); flags.pages = 1; }
     else if (e.e === 'c') inc('ck', p + '|' + (l || x || '?'));
-    else if (e.e === 'step') { const m = /Step (\d)/.exec(l); if (m) { hll('f:step' + m[1], sid); flags['s' + m[1]] = 1; } }
+    else if (e.e === 'step') { const m = /Step (\d)/.exec(l); if (m) { hll('f:step' + m[1], sid); inc('ev', 'step' + m[1]); flags['s' + m[1]] = 1; } }
     else if (e.e === 'pay_fail') { inc('pf', l || 'unknown'); flags.payfail = 1; }
     else if (e.e === 'pay_cancel') inc('pf', 'closed checkout');
     else if (e.e === 'up_fail') inc('uf', l || 'file');
-    if (STAGE[e.e]) { hll('f:' + STAGE[e.e], sid); flags[e.e] = 1; }
+    if (STAGE[e.e]) { hll('f:' + STAGE[e.e], sid); inc('ev', STAGE[e.e]); flags[e.e] = 1; }
     cmds.push(['RPUSH', sk, JSON.stringify({ t, e: e.e, p, l, x })]);
   }
   if (!n && !b.first) return { statusCode: 204, headers: H, body: '' };
