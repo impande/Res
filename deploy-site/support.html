@@ -284,13 +284,15 @@ function loadTrack(){
     /* totals (every time, repeats included) are the main numbers; unique visits are the small line.
        Days recorded before totals existed fall back to the unique count. */
     var f=s.funnel||{}, tot=s.totals||{};
-    var T=function(k){ var n=+tot[k]||0; return n||(+f[k]||0); }, E=(+tot.entry||0)||(+s.visits||0);
+    /* every arrival starts a visit, so entries = visits (recorded since tracking began).
+       Repeat totals started later than the unique counts, so a total never shows below its unique count. */
+    var T=function(k){ return Math.max(+tot[k]||0, +f[k]||0); }, E=+s.visits||0;
     var inV=function(k){ var n=+f[k]||0; return 'in '+fmt(n)+(n===1?' visit':' visits'); };
     document.getElementById('kpis').innerHTML=[
       ['Entered the site',E,'by '+fmt(s.visitors)+(s.visitors===1?' person':' people')],['Page views',s.views,''],['People',s.visitors,'unique browsers'],
       ['Started a resume',T('step1'),inV('step1')],['Resumes generated',T('gen'),inV('gen')],['Paid downloads',T('paid'),inV('paid')]
     ].map(function(k){ return '<div class="kpi"><b>'+fmt(k[1])+'</b><span>'+k[0]+'</span>'+(k[2]?'<small>'+k[2]+'</small>':'')+'</div>'; }).join('');
-    var ser=(s.series||[]).map(function(x){ x.n=+x.entries||+x.visits||0; return x; }), mx=Math.max.apply(null,ser.map(function(x){return x.n;}).concat([1]));
+    var ser=(s.series||[]).map(function(x){ x.n=+x.visits||0; return x; }), mx=Math.max.apply(null,ser.map(function(x){return x.n;}).concat([1]));
     document.getElementById('dailyCard').style.display=ser.length>1?'':'none';
     document.getElementById('daily').innerHTML=ser.map(function(x,i){ var lab=x.day.slice(8)+(ser.length<=14?' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+x.day.slice(5,7)-1]:''); var show=ser.length<=31||i%3===0;
       return '<div class="b" title="'+x.day+': '+x.n+' entries by '+x.visitors+' people, '+x.views+' page views"><em>'+(ser.length<=31&&x.n?x.n:'')+'</em><i style="height:'+Math.round(x.n/mx*100)+'%"></i><span>'+(show?lab:'')+'</span></div>'; }).join('');
