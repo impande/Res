@@ -6,17 +6,14 @@
  */
 const { runAI } = require('../lib/ai-generate.js');
 const core = require('../lib/career-core.js');
-const { aiLimit } = require('../lib/ai-limit.js');
+const { withAI } = require('../lib/ai-usage.js');
 
-exports.handler = async (event) => {
+exports.handler = withAI('builder', async (event) => {
   let body = {};
   try { body = JSON.parse(event.body || '{}'); } catch (e) {}
   const jobId = String(body.jobId || '');
   if (!core.JOB_RE.test(jobId)) return { statusCode: 400, body: JSON.stringify({ error: 'bad job id' }) };
   delete body.jobId;
-
-  const rl = await aiLimit(event, 'builder');
-  if (!rl.ok) { await core.setJob(jobId, { status: 'error', error: rl.message, code: 429 }); return { statusCode: 429, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ status: 'error', error: rl.message, code: 'rate_limited' }) }; }
 
   await core.setJob(jobId, { status: 'running', at: Date.now() });
   try {
@@ -33,4 +30,4 @@ exports.handler = async (event) => {
     await core.setJob(jobId, { status: 'error', error: 'Something went wrong. Please try again.' });
     return { statusCode: 500, body: '' };
   }
-};
+});

@@ -104,6 +104,61 @@ exports.handler = async (event) => {
     return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true }) };
   }
 
+  // ── AI usage (every Claude call, recorded by lib/ai-usage.js) ──
+  if (action === 'ai') {
+    const host = String((event.headers || {}).host || (event.headers || {}).Host || '').toLowerCase().split(':')[0];
+    const P = (host === 'resume4u.help' || host === 'www.resume4u.help') ? 'tr' : 'tru';
+    const env = P === 'tr' ? 'production' : 'test (UAT/preview)';
+    const nDays = Math.max(1, Math.min(90, parseInt(body.days || q.days || '7', 10) || 7));
+    const days = [];
+    for (let i = nDays - 1; i >= 0; i--) days.push(new Date(Date.now() + 5.5 * 3600e3 - i * 86400e3).toISOString().slice(0, 10));
+    const cmds = [];
+    for (const d of days) cmds.push(['HGETALL', `${P}:d:${d}:ai`], ['HGETALL', `${P}:d:${d}:aie`], ['HGETALL', `${P}:d:${d}:aiu`], ['HGETALL', `${P}:d:${d}:aiuk`], ['PFCOUNT', `${P}:d:${d}:aiw`]);
+    cmds.push(['PFCOUNT', ...days.map(d => `${P}:d:${d}:aiw`)], ['LRANGE', `${P}:ai:log`, 0, 79]);
+    const res = (await pipe(cmds)) || [];
+    let i = 0; const val = () => (res[i++] || {}).result;
+    const hobj = a => { const o = {}; (a || []).forEach((x, k) => { if (k % 2 === 0) o[x] = +a[k + 1] || 0; }); return o; };
+    const price = aiPrice();
+    const rows = {}, errs = {}, people = {}, peopleTok = {}, series = [];
+    const blank = () => ({ n: 0, ok: 0, err: 0, in: 0, out: 0, cr: 0, cw: 0, ms: 0, usd: 0 });
+    const tot = blank();
+    for (const d of days) {
+      const h = hobj(val()), e = hobj(val()), u = hobj(val()), uk = hobj(val()), ppl = +val() || 0;
+      const day = blank(); day.day = d; day.people = ppl;
+      for (const [f, n] of Object.entries(h)) {
+        const a = f.indexOf('|'), b = f.lastIndexOf('|'); if (a < 0 || b <= a) continue;
+        const metric = f.slice(0, a), feature = f.slice(a + 1, b), model = f.slice(b + 1), key = feature + '|' + model;
+        const r = rows[key] || (rows[key] = Object.assign(blank(), { feature, model }));
+        if (metric in r) { r[metric] += n; day[metric] += n; tot[metric] += n; }
+        const pr = price(model), ix = { in: 0, out: 1, cr: 2, cw: 3 }[metric];
+        if (pr && ix != null) day.usd += n * pr[ix] / 1e6;
+      }
+      for (const [k, n] of Object.entries(e)) errs[k] = (errs[k] || 0) + n;
+      for (const [k, n] of Object.entries(u)) people[k] = (people[k] || 0) + n;
+      for (const [k, n] of Object.entries(uk)) peopleTok[k] = (peopleTok[k] || 0) + n;
+      series.push(day);
+    }
+    const peopleAll = +val() || 0;
+    const recent = ((val() || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean));
+    const usd = (m, r) => { const p = price(m); if (!p) return null; return (r.in * p[0] + r.out * p[1] + r.cr * p[2] + r.cw * p[3]) / 1e6; };
+    const list = Object.values(rows);
+    let unpriced = 0;
+    list.forEach(r => { const c = usd(r.model, r); if (c == null) { unpriced += r.n; r.usd = null; } else { r.usd = c; tot.usd += c; } });
+    const featTotals = {}, modelTotals = {};
+    for (const r of list) {
+      for (const [bucket, k] of [[featTotals, r.feature.replace(/ \(retry\)$/, '')], [modelTotals, r.model]]) {
+        const t = bucket[k] || (bucket[k] = blank()); ['n', 'ok', 'err', 'in', 'out', 'cr', 'cw', 'ms'].forEach(m => t[m] += r[m]); t.usd += r.usd || 0;
+      }
+    }
+    const asArr = o => Object.entries(o).map(([k, v]) => Object.assign({ key: k }, v)).sort((a, b) => b.n - a.n);
+    const topPeople = Object.entries(people).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([w, n]) => ({ who: w, calls: n, tokens: peopleTok[w] || 0 }));
+    recent.forEach(r => { const p = price(r.m); r.usd = p ? (r.i * p[0] + r.o * p[1] + (r.c || 0) * p[2]) / 1e6 : null; });
+    return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true, env, days: nDays, totals: tot, people: peopleAll, unpriced,
+      series, features: asArr(featTotals), models: asArr(modelTotals), rows: list.sort((a, b) => b.n - a.n),
+      errors: Object.entries(errs).sort((a, b) => b[1] - a[1]).slice(0, 15), topPeople, recent,
+      usdInr: +process.env.USD_INR || 0, prices: price.table }) };
+  }
+
   // ── Tracking (anonymous usage from /r4t.js via track.js) ──
   if (action === 'stats' || action === 'sessions' || action === 'session') {
     const host = String((event.headers || {}).host || (event.headers || {}).Host || '').toLowerCase().split(':')[0];
@@ -211,4 +266,20 @@ async function pipe(cmds) {
     const r = await fetch(url.replace(/\/$/, '') + '/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds.map(c => c.map(String))) });
     return await r.json().catch(() => null);
   } catch (e) { console.error('[support-admin] pipeline failed', e && e.message); return null; }
+}
+
+/* Estimated price per million tokens, USD: [input, output, cache read, cache write].
+   Anthropic list prices (Nov 2026). Override any model with env AI_PRICES, e.g.
+   {"claude-sonnet-5-5":[2,10,0.1,2.5]}. Haiku 5.5 costs more on prompts over 100K tokens (not modelled). */
+function aiPrice() {
+  const T = {
+    'claude-opus-5-5':   [4, 20, 0.20, 5],
+    'claude-sonnet-5-5': [2, 10, 0.10, 2.5],
+    'claude-haiku-5-5':  [0.10, 0.50, 0.01, 0.125],
+    'claude-sonnet-4-6': [3, 15, 0.30, 3.75],
+    'claude-haiku-4-5':  [1, 5, 0.10, 1.25]
+  };
+  try { const o = JSON.parse(process.env.AI_PRICES || '{}'); for (const [k, v] of Object.entries(o)) if (Array.isArray(v) && v.length >= 2) T[k] = [+v[0], +v[1], +(v[2] ?? v[0] * 0.1), +(v[3] ?? v[0] * 1.25)]; } catch (e) {}
+  const f = m => { m = String(m || ''); if (T[m]) return T[m]; const base = m.replace(/-\d{8}$/, ''); return T[base] || null; };
+  f.table = T; return f;
 }

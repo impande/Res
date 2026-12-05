@@ -22,6 +22,7 @@
  * callback (field: "messages"), use WHATSAPP_VERIFY_TOKEN as the verify token.
  */
 
+const { aiFetch, withAI } = require('../lib/ai-usage.js');
 const GRAPH = 'https://graph.facebook.com/v21.0';
 const JOBS = require('../lib/jobs.js');
 // Base URL for the finish link. Derive it from the host the webhook was called
@@ -126,11 +127,7 @@ async function anthropicText(body, fallbackModel) {
   if (!key) return '';
   async function call(b) {
     try {
-      const r = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-        body: JSON.stringify(b)
-      });
+      const r = await aiFetch(b, { apiKey: key, feature: 'whatsapp' });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { console.error('[whatsapp] AI call failed', b.model, r.status, j.error && j.error.message); return null; }
       const blocks = Array.isArray(j.content) ? j.content : [];
@@ -472,7 +469,7 @@ async function send(to, text) {
 }
 
 /* ---- main handler ---- */
-exports.handler = async (event) => {
+exports.handler = withAI('whatsapp', async (event) => {
   // 1) Webhook verification (Meta calls this once with GET)
   if (event.httpMethod === 'GET') {
     const q = event.queryStringParameters || {};
@@ -1495,4 +1492,4 @@ exports.handler = async (event) => {
     await send(from, "Oops — something hiccuped on my end. Reply anything to continue, or \"restart\" to begin again.");
   }
   return { statusCode: 200, body: 'ok' };
-};
+});

@@ -5,8 +5,9 @@
  * GET /.netlify/functions/career-tools?job=<jobId> for the result in Redis.
  */
 const core = require('../lib/career-core.js');
+const { withAI } = require('../lib/ai-usage.js');
 
-exports.handler = async (event) => {
+exports.handler = withAI('tools', async (event) => {
   let body = {};
   try { body = JSON.parse(event.body || '{}'); } catch (e) {}
   const jobId = String(body.jobId || '');
@@ -32,4 +33,4 @@ exports.handler = async (event) => {
     await core.setJob(jobId, { status: 'error', error: 'Something went wrong. Please try again.' });
     return { statusCode: 500, body: '' };
   }
-};
+});
