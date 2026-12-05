@@ -6,6 +6,7 @@
  */
 const { runAI } = require('../lib/ai-generate.js');
 const core = require('../lib/career-core.js');
+const { aiLimit } = require('../lib/ai-limit.js');
 
 exports.handler = async (event) => {
   let body = {};
@@ -13,6 +14,9 @@ exports.handler = async (event) => {
   const jobId = String(body.jobId || '');
   if (!core.JOB_RE.test(jobId)) return { statusCode: 400, body: JSON.stringify({ error: 'bad job id' }) };
   delete body.jobId;
+
+  const rl = await aiLimit(event, 'builder');
+  if (!rl.ok) { await core.setJob(jobId, { status: 'error', error: rl.message, code: 429 }); return { statusCode: 429, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ status: 'error', error: rl.message, code: 'rate_limited' }) }; }
 
   await core.setJob(jobId, { status: 'running', at: Date.now() });
   try {

@@ -1,4 +1,5 @@
 const { runAI } = require('../lib/ai-generate.js');
+const { aiLimit } = require('../lib/ai-limit.js');
 
 exports.handler = async function(event) {
   // file:// pages send Origin: null — use * so browsers allow the response
@@ -173,6 +174,13 @@ exports.handler = async function(event) {
     // the client applies to the live portfolio. The system prompt encodes the exact
     // DOM/variables + CSS recipes so even structural asks (two-column, recolour a
     // section) produce CSS that actually takes effect.
+    // ── AI budget protection: only AI requests reach this point (orders, paid checks and PDFs
+    //    returned above), so payments are never limited ──
+    {
+      const rl = await aiLimit(event, body.action === 'customize' ? 'portfolio' : 'builder');
+      if (!rl.ok) return { statusCode: 429, headers: CORS, body: JSON.stringify({ text: '', error: rl.message, code: 'rate_limited' }) };
+    }
+
     if (body.action === 'customize') {
       const apiKey = process.env.ANTHROPIC_API_KEY;
       if (!apiKey) return { statusCode: 500, headers: CORS, body: JSON.stringify({ text: '', error: 'ANTHROPIC_API_KEY not set' }) };
