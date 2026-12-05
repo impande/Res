@@ -5,10 +5,11 @@
  *                               model/effort settings to finish inside 26s.
  */
 const core = require('../lib/career-core.js');
+const { withAI } = require('../lib/ai-usage.js');
 
 const H = { 'content-type': 'application/json', 'cache-control': 'no-store' };
 
-exports.handler = async (event) => {
+exports.handler = withAI('tools', async (event) => {
   if (event.httpMethod === 'GET') {
     const id = (event.queryStringParameters || {}).job || '';
     if (!core.JOB_RE.test(id)) return { statusCode: 400, headers: H, body: JSON.stringify({ error: 'bad job id' }) };
@@ -31,4 +32,4 @@ exports.handler = async (event) => {
     headers: H,
     body: JSON.stringify(out.ok ? { status: 'done', result: out.result } : { status: 'error', error: out.error })
   };
-};
+});

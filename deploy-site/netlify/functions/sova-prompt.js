@@ -44,7 +44,9 @@ function cors(origin) {
   };
 }
 
-exports.handler = async function (event) {
+const { aiFetch, withAI } = require('../lib/ai-usage.js');
+
+exports.handler = withAI('sova', async function (event) {
   const origin = event.headers.origin || event.headers.Origin || '';
   const CORS = cors(origin);
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: CORS, body: '' };
@@ -55,8 +57,6 @@ exports.handler = async function (event) {
 
   try {
     const body = JSON.parse(event.body || '{}');
-    const rl = await require('../lib/ai-limit.js').aiLimit(event, 'sova');
-    if (!rl.ok) return { statusCode: 429, headers: CORS, body: JSON.stringify({ error: rl.message, code: 'rate_limited' }) };
     const input = String(body.input || '').trim();
     const imageContent = String(body.imageContent || '').trim();
     const note = String(body.note || '').trim();
@@ -67,16 +67,12 @@ exports.handler = async function (event) {
       (imageContent ? `\n\nCONTENT FROM AN ATTACHED IMAGE (use as data/context):\n"""\n${imageContent}\n"""` : '') +
       (note ? `\n\nADDITIONAL DETAILS / REFINEMENTS THE USER HAS ALREADY ADDED (fold these into the prompt, and treat them as PROVIDED — do NOT ask again for anything already covered here):\n${note}` : '');
 
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-6',
-        max_tokens: 1200,
-        system: SYSTEM,
-        messages: [{ role: 'user', content: userMsg }],
-      }),
-    });
+    const response = await aiFetch({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 1200,
+      system: SYSTEM,
+      messages: [{ role: 'user', content: userMsg }],
+    }, { apiKey, feature: 'sova' });
 
     const data = await response.json();
     if (!response.ok) return { statusCode: response.status, headers: CORS, body: JSON.stringify({ error: data.error?.message || 'API error' }) };
@@ -91,4 +87,4 @@ exports.handler = async function (event) {
   } catch (err) {
     return { statusCode: 500, headers: CORS, body: JSON.stringify({ error: err.message }) };
   }
-};
+});

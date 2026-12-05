@@ -18,6 +18,7 @@
 
 const API = 'https://api.anthropic.com/v1/messages';
 const crypto = require('crypto');
+const { aiFetch } = require('./ai-usage.js');
 
 /* ------------------------------------------------------------------ redis */
 async function rcmd(cmd) {
@@ -315,15 +316,11 @@ function validate(tool, i) {
 }
 
 /* ----------------------------------------------------------- model call */
-async function callAnthropic(body) {
+async function callAnthropic(body, feature) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return { ok: false, status: 500, error: 'ANTHROPIC_API_KEY not set' };
   try {
-    const r = await fetch(API, {
-      method: 'POST',
-      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify(body)
-    });
+    const r = await aiFetch(body, { apiKey: key, feature: feature || 'tools' });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return { ok: false, status: r.status, error: (j.error && j.error.message) || ('HTTP ' + r.status) };
     return { ok: true, data: j };
@@ -356,12 +353,12 @@ async function runTool(tool, rawInput, mode) {
   };
   if (effort) body.output_config.effort = effort;
 
-  let res = await callAnthropic(body);
+  let res = await callAnthropic(body, 'tools:' + tool);
   if (!res.ok) {
     // Known-good fallback: older model, no effort setting (Haiku 4.5 rejects it).
     console.error('[career] primary failed', tool, model, res.status, res.error);
     const fb = Object.assign({}, body, { model: cfg.fallback, output_config: { format: body.output_config.format } });
-    res = await callAnthropic(fb);
+    res = await callAnthropic(fb, 'tools:' + tool + ' (retry)');
   }
   if (!res.ok) return { ok: false, status: 502, error: 'The AI service is busy right now. Please try again in a moment.' };
   const stop = res.data.stop_reason;

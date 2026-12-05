@@ -12,16 +12,14 @@
   try{ var nt=new URLSearchParams(location.search).get('notrack'); if(nt==='1') ls('r4u_notrack','1'); else if(nt==='0') ls('r4u_notrack',null); }catch(e){}
   function rid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
   var vid=lg('r4t_vid'); if(!vid){ vid='v'+rid(); ls('r4t_vid',vid); }
-  /* our own AI/function calls carry this browser's random id, so fair-use limits can tell people on a
-     shared connection apart; a 'too many requests' reply shows a friendly message */
+  /* our own function calls carry this browser's random id, so the AI usage report can tell people on a
+     shared connection apart (nothing is blocked) */
   (function(){
-    var of=window.fetch; if(typeof of!=='function'||of.__r4uV) return; var bound=of.bind(window), lastMsg=0;
+    var of=window.fetch; if(typeof of!=='function'||of.__r4uV) return; var bound=of.bind(window);
     var w=function(input,init){
       try{ if(typeof input==='string'&&/^(\/|https?:\/\/[^/]+\/)\.netlify\/functions\//.test(input)&&(input.charAt(0)==='/'||input.indexOf(location.origin+'/')===0)){
         var h=new Headers((init&&init.headers)||{}); if(!h.has('X-R4u-V')) h.set('X-R4u-V',vid); init=Object.assign({},init||{},{headers:h}); } }catch(e){}
-      var pr=bound(input,init);
-      try{ pr.then(function(r){ if(r&&r.status===429&&/\.netlify\/functions\//.test(r.url||'')){ r.clone().json().then(function(j){ if(j&&j.code==='rate_limited'&&Date.now()-lastMsg>20000){ lastMsg=Date.now(); if(typeof window.showToast==='function') window.showToast(j.error,'error'); } }).catch(function(){}); } },function(){}); }catch(e){}
-      return pr;
+      return bound(input,init);
     };
     w.__r4uV=1; window.fetch=w;
   })();

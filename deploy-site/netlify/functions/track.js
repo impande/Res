@@ -37,7 +37,7 @@ async function pipeline(cmds) {
 }
 const STAGE = { gen: 'gen', pay_open: 'pay_open', pay_tap: 'pay_tap', paid: 'paid', pdf: 'pdf', ai_open: 'ai_open', ai_apply: 'ai_apply', up_pick: 'up_pick', up_ok: 'up_ok', up_fail: 'up_fail' };
 
-const { ipHash } = require('../lib/ai-limit.js');
+const { ipHash } = require('../lib/ai-usage.js');
 const lim = (k, d) => { const v = parseInt(process.env[k] || '', 10); return v > 0 ? v : d; };
 
 /* how one event adds to the daily counts (used for normal counting and for the 'suspicious' copy) */
