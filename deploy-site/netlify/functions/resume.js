@@ -46,3 +46,6 @@ exports.handler = async (event) => {
   }
   return { statusCode: 200, headers, body: JSON.stringify({ ok: true, resume: data }) };
 };
+
+// API usage report: count this function's requests and its calls to outside services
+exports.handler = require('../lib/usage.js').wrap('resume', exports.handler);

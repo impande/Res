@@ -18,7 +18,7 @@
 
 const API = 'https://api.anthropic.com/v1/messages';
 const crypto = require('crypto');
-const { aiFetch } = require('./ai-usage.js');
+const { aiFetch } = require('./usage.js');
 
 /* ------------------------------------------------------------------ redis */
 async function rcmd(cmd) {

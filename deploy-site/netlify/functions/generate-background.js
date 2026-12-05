@@ -6,9 +6,9 @@
  */
 const { runAI } = require('../lib/ai-generate.js');
 const core = require('../lib/career-core.js');
-const { withAI } = require('../lib/ai-usage.js');
+const { wrap } = require('../lib/usage.js');
 
-exports.handler = withAI('builder', async (event) => {
+exports.handler = wrap('generate-background', async (event) => {
   let body = {};
   try { body = JSON.parse(event.body || '{}'); } catch (e) {}
   const jobId = String(body.jobId || '');

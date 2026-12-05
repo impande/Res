@@ -109,3 +109,6 @@ exports.handler = async function (event) {
     return { statusCode: 200, body: JSON.stringify({ ok: false, reason: 'handler-error' }) };
   }
 };
+
+// API usage report: count this function's requests and its calls to outside services
+exports.handler = require('../lib/usage.js').wrap('razorpay-webhook', exports.handler);

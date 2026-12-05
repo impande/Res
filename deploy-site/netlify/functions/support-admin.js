@@ -104,7 +104,55 @@ exports.handler = async (event) => {
     return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true }) };
   }
 
-  // ── AI usage (every Claude call, recorded by lib/ai-usage.js) ──
+  // ── API usage: requests into the site's functions and calls out to other services (lib/usage.js) ──
+  if (action === 'api') {
+    const host = String((event.headers || {}).host || (event.headers || {}).Host || '').toLowerCase().split(':')[0];
+    const P = (host === 'resume4u.help' || host === 'www.resume4u.help') ? 'tr' : 'tru';
+    const env = P === 'tr' ? 'production' : 'test (UAT/preview)';
+    const nDays = Math.max(1, Math.min(90, parseInt(body.days || q.days || '7', 10) || 7));
+    const days = [];
+    for (let i = nDays - 1; i >= 0; i--) days.push(new Date(Date.now() + 5.5 * 3600e3 - i * 86400e3).toISOString().slice(0, 10));
+    const cmds = [];
+    for (const d of days) cmds.push(['HGETALL', `${P}:d:${d}:api`], ['HGETALL', `${P}:d:${d}:apie`]);
+    cmds.push(['LRANGE', `${P}:api:log`, 0, 99]);
+    const res = (await pipe(cmds)) || [];
+    let i = 0; const val = () => (res[i++] || {}).result;
+    const blank = () => ({ n: 0, err: 0, c4: 0, ms: 0, u: 0 });
+    const inc = {}, out = {}, ops = {}, errs = {}, series = [];
+    const tin = blank(), tout = blank();
+    for (const d of days) {
+      const a = val() || [], e = val() || [];
+      const day = { day: d, in: 0, out: 0, inErr: 0, outErr: 0, redis: 0 };
+      for (let k = 0; k < a.length; k += 2) {
+        const f = a[k], n = +a[k + 1] || 0, parts = f.split('|');
+        const metric = parts[0], kind = parts[1];
+        if (kind === 'in' && parts.length >= 3) {
+          const ep = parts[2], r = inc[ep] || (inc[ep] = blank());
+          if (metric in r) { r[metric] += n; tin[metric] += n; }
+          if (metric === 'n') day.in += n; if (metric === 'err') day.inErr += n;
+        } else if (kind === 'out' && parts.length >= 4) {
+          const sv = parts[2], op = parts[3], r = out[sv] || (out[sv] = blank()), o = (ops[sv] || (ops[sv] = {}))[op] || (ops[sv][op] = blank());
+          if (metric in r) { r[metric] += n; o[metric] += n; tout[metric] += n; }
+          if (metric === 'n') day.out += n; if (metric === 'err') day.outErr += n;
+          if (metric === 'u' && sv === 'Upstash Redis') day.redis += n;
+        }
+      }
+      for (let k = 0; k < e.length; k += 2) errs[e[k]] = (errs[e[k]] || 0) + (+e[k + 1] || 0);
+      series.push(day);
+    }
+    const recent = (val() || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean);
+    const arr = o => Object.entries(o).map(([k, v]) => Object.assign({ key: k }, v)).sort((a, b) => b.n - a.n);
+    const services = arr(out).map(s => Object.assign(s, { ops: arr(ops[s.key] || {}).slice(0, 12) }));
+    // group site endpoints by function (generate · create-order, generate · customize … under generate)
+    const fnMap = {};
+    for (const [ep, v] of Object.entries(inc)) { const fn = ep.split(' · ')[0]; const g = fnMap[fn] || (fnMap[fn] = Object.assign(blank(), { parts: [] })); ['n', 'err', 'c4', 'ms'].forEach(m => g[m] += v[m]); g.parts.push(Object.assign({ key: ep }, v)); }
+    const endpoints = arr(fnMap).map(g => { g.parts.sort((a, b) => b.n - a.n); if (g.parts.length === 1 && g.parts[0].key === g.key) g.parts = []; return g; });
+    return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true, env, days: nDays, incoming: tin, outgoing: tout,
+      redisCommands: (out['Upstash Redis'] || {}).u || 0, series, endpoints, services,
+      errors: Object.entries(errs).sort((a, b) => b[1] - a[1]).slice(0, 25), recent }) };
+  }
+
+  // ── AI usage (every Claude call, recorded by lib/usage.js) ──
   if (action === 'ai') {
     const host = String((event.headers || {}).host || (event.headers || {}).Host || '').toLowerCase().split(':')[0];
     const P = (host === 'resume4u.help' || host === 'www.resume4u.help') ? 'tr' : 'tru';
@@ -283,3 +331,6 @@ function aiPrice() {
   const f = m => { m = String(m || ''); if (T[m]) return T[m]; const base = m.replace(/-\d{8}$/, ''); return T[base] || null; };
   f.table = T; return f;
 }
+
+// API usage report: count this function's requests and its calls to outside services
+exports.handler = require('../lib/usage.js').wrap('support-admin', exports.handler);

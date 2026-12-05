@@ -119,3 +119,6 @@ exports.handler = async (event) => {
     body: JSON.stringify({ ok: true, code: code, bot: BOT, waUrl: 'https://wa.me/' + BOT + '?text=' + waText })
   };
 };
+
+// API usage report: count this function's requests and its calls to outside services
+exports.handler = require('../lib/usage.js').wrap('wa-link', exports.handler);
