@@ -44,9 +44,9 @@ function cors(origin) {
   };
 }
 
-const { aiFetch, withAI } = require('../lib/ai-usage.js');
+const { aiFetch, wrap } = require('../lib/usage.js');
 
-exports.handler = withAI('sova', async function (event) {
+exports.handler = wrap('sova-prompt', async function (event) {
   const origin = event.headers.origin || event.headers.Origin || '';
   const CORS = cors(origin);
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: CORS, body: '' };

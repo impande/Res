@@ -13,7 +13,7 @@
  * The ATS score keeps Opus 5.5's own judgment settings.
  */
 
-const { aiFetch } = require('./ai-usage.js');
+const { aiFetch } = require('./usage.js');
 
 const SYS = {
   score:    'You are a strict ATS (Applicant Tracking System) screener and veteran recruiter. Grade resumes rigorously, consistently and honestly: reward specific, quantified, action-led achievements; penalise vagueness, filler, missing metrics, unfinished placeholder brackets and over-length. Follow the scoring rubric and exact JSON shape in the user message. Output only that JSON — no prose, no markdown, no code fences.',

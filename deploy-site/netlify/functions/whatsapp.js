@@ -22,7 +22,7 @@
  * callback (field: "messages"), use WHATSAPP_VERIFY_TOKEN as the verify token.
  */
 
-const { aiFetch, withAI } = require('../lib/ai-usage.js');
+const { aiFetch, wrap } = require('../lib/usage.js');
 const GRAPH = 'https://graph.facebook.com/v21.0';
 const JOBS = require('../lib/jobs.js');
 // Base URL for the finish link. Derive it from the host the webhook was called
@@ -469,7 +469,7 @@ async function send(to, text) {
 }
 
 /* ---- main handler ---- */
-exports.handler = withAI('whatsapp', async (event) => {
+exports.handler = wrap('whatsapp', async (event) => {
   // 1) Webhook verification (Meta calls this once with GET)
   if (event.httpMethod === 'GET') {
     const q = event.queryStringParameters || {};

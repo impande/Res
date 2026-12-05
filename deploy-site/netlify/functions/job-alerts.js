@@ -155,3 +155,6 @@ exports.handler = async (event) => {
   await redis(['SET', 'jobalerts:lastrun', JSON.stringify(report), 'EX', '604800']);
   return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify(report) };
 };
+
+// API usage report: count this function's requests and its calls to outside services
+exports.handler = require('../lib/usage.js').wrap('job-alerts', exports.handler);

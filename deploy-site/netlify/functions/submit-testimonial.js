@@ -51,3 +51,6 @@ exports.handler = async function (event) {
     return { statusCode: 500, headers: CORS, body: JSON.stringify({ error: err.message }) };
   }
 };
+
+// API usage report: count this function's requests and its calls to outside services
+exports.handler = require('../lib/usage.js').wrap('submit-testimonial', exports.handler);

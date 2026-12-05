@@ -5,9 +5,9 @@
  * GET /.netlify/functions/career-tools?job=<jobId> for the result in Redis.
  */
 const core = require('../lib/career-core.js');
-const { withAI } = require('../lib/ai-usage.js');
+const { wrap } = require('../lib/usage.js');
 
-exports.handler = withAI('tools', async (event) => {
+exports.handler = wrap('career-tools-background', async (event) => {
   let body = {};
   try { body = JSON.parse(event.body || '{}'); } catch (e) {}
   const jobId = String(body.jobId || '');

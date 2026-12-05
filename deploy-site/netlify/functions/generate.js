@@ -1,7 +1,7 @@
 const { runAI } = require('../lib/ai-generate.js');
-const { aiFetch, withAI } = require('../lib/ai-usage.js');
+const { aiFetch, wrap } = require('../lib/usage.js');
 
-exports.handler = withAI('builder', async function(event) {
+exports.handler = wrap('generate', async function(event) {
   // file:// pages send Origin: null — use * so browsers allow the response
   const reqOrigin = event.headers.origin || event.headers.Origin || '';
   const CORS = {
