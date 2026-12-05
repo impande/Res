@@ -55,6 +55,8 @@ exports.handler = async function (event) {
 
   try {
     const body = JSON.parse(event.body || '{}');
+    const rl = await require('../lib/ai-limit.js').aiLimit(event, 'sova');
+    if (!rl.ok) return { statusCode: 429, headers: CORS, body: JSON.stringify({ error: rl.message, code: 'rate_limited' }) };
     const input = String(body.input || '').trim();
     const imageContent = String(body.imageContent || '').trim();
     const note = String(body.note || '').trim();

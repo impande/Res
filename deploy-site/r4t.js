@@ -10,13 +10,26 @@
   function lg(k){ try{ return window.localStorage.getItem(k); }catch(e){ return null; } }
   function ls(k,v){ try{ if(v==null) window.localStorage.removeItem(k); else window.localStorage.setItem(k,v); }catch(e){} }
   try{ var nt=new URLSearchParams(location.search).get('notrack'); if(nt==='1') ls('r4u_notrack','1'); else if(nt==='0') ls('r4u_notrack',null); }catch(e){}
+  function rid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+  var vid=lg('r4t_vid'); if(!vid){ vid='v'+rid(); ls('r4t_vid',vid); }
+  /* our own AI/function calls carry this browser's random id, so fair-use limits can tell people on a
+     shared connection apart; a 'too many requests' reply shows a friendly message */
+  (function(){
+    var of=window.fetch; if(typeof of!=='function'||of.__r4uV) return; var bound=of.bind(window), lastMsg=0;
+    var w=function(input,init){
+      try{ if(typeof input==='string'&&/^(\/|https?:\/\/[^/]+\/)\.netlify\/functions\//.test(input)&&(input.charAt(0)==='/'||input.indexOf(location.origin+'/')===0)){
+        var h=new Headers((init&&init.headers)||{}); if(!h.has('X-R4u-V')) h.set('X-R4u-V',vid); init=Object.assign({},init||{},{headers:h}); } }catch(e){}
+      var pr=bound(input,init);
+      try{ pr.then(function(r){ if(r&&r.status===429&&/\.netlify\/functions\//.test(r.url||'')){ r.clone().json().then(function(j){ if(j&&j.code==='rate_limited'&&Date.now()-lastMsg>20000){ lastMsg=Date.now(); if(typeof window.showToast==='function') window.showToast(j.error,'error'); } }).catch(function(){}); } },function(){}); }catch(e){}
+      return pr;
+    };
+    w.__r4uV=1; window.fetch=w;
+  })();
   var noop=function(){}; window.r4t=noop;
   if(lg('r4u_notrack')==='1') return;
   var testing=lg('r4t_test')==='1';
   if(!testing && (navigator.webdriver || /bot|crawl|spider|slurp|lighthouse|headless|preview|facebookexternalhit|whatsapp\//i.test(navigator.userAgent||''))) return;
 
-  function rid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
-  var vid=lg('r4t_vid'); if(!vid){ vid='v'+rid(); ls('r4t_vid',vid); }
   var sid=null, first=false;
   try{ var ss=window.sessionStorage, last=+ss.getItem('r4t_last')||0; sid=ss.getItem('r4t_sid');
     if(!sid||Date.now()-last>30*60*1000){ sid='s'+rid(); ss.setItem('r4t_sid',sid); first=true; }
