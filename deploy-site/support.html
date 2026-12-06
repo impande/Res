@@ -283,7 +283,12 @@ function resolve(){
 }
 function autoGrow(){ var ta=document.getElementById('reply'); ta.style.height='auto'; ta.style.height=Math.min(120,ta.scrollHeight)+'px'; }
 
-function startPolling(){ if(pollTimer) clearInterval(pollTimer); pollTimer=setInterval(function(){ loadList(); if(cur) api('get',{from:cur}).then(function(j){ if(j&&j.ticket) renderMsgs(j.ticket); }); }, 8000); }
+/* check for new chats every 8 s — only while the Support tab is open and this page is on screen
+   (each check reads the database, so a desk left open in the background costs nothing) */
+function onSupport(){ return !document.body.classList.contains('trk')&&!document.body.classList.contains('ai'); }
+function pollNow(){ if(!TOKEN||document.hidden||!onSupport()) return; loadList(); if(cur) api('get',{from:cur}).then(function(j){ if(j&&j.ticket) renderMsgs(j.ticket); }); }
+function startPolling(){ if(pollTimer) clearInterval(pollTimer); pollTimer=setInterval(pollNow, 8000); }
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) pollNow(); });
 function boot(){ hideGate(); loadList(); startPolling(); try{ localStorage.setItem('r4u_notrack','1'); }catch(_){ } }
 
 /* ── Tracking tab ── */
@@ -296,7 +301,7 @@ function ccName(cc){ return /^[A-Z]{2}$/.test(cc||'')?cc:'Unknown'; }
 function devIc(d){ return d==='mobile'?'📱':d==='tablet'?'📲':'💻'; }
 function rows(el,list,fn){ el.innerHTML=list&&list.length?list.map(fn).join(''):'<tr><td class="muted">No data yet</td></tr>'; }
 function meterRow(label,n,max,sub){ return '<tr><td>'+label+(sub?'<span class="pg">'+sub+'</span>':'')+'<span class="meter"><i style="width:'+Math.max(2,Math.round(n/max*100))+'%"></i></span></td><td class="n">'+fmt(n)+'</td></tr>'; }
-function setTab(t){ var trk=t==='trk', ai=t==='ai'; document.body.classList.toggle('trk',trk); document.body.classList.toggle('ai',ai); document.getElementById('tabSup').setAttribute('aria-selected',String(!trk&&!ai)); document.getElementById('tabTrk').setAttribute('aria-selected',String(trk)); document.getElementById('tabAi').setAttribute('aria-selected',String(ai)); if(trk) loadTrack(); if(ai) loadAI(); }
+function setTab(t){ var trk=t==='trk', ai=t==='ai'; document.body.classList.toggle('trk',trk); document.body.classList.toggle('ai',ai); document.getElementById('tabSup').setAttribute('aria-selected',String(!trk&&!ai)); document.getElementById('tabTrk').setAttribute('aria-selected',String(trk)); document.getElementById('tabAi').setAttribute('aria-selected',String(ai)); if(trk) loadTrack(); if(ai) loadAI(); if(!trk&&!ai) pollNow(); }
 function loadTrack(){
   return Promise.all([api('stats',{days:tDays,hide:hideSus?1:0}),api('sessions',{limit:60})]).then(function(r){ var s=r[0]||{}, ss=(r[1]||{}).sessions||[]; tLoaded=true;
     var sx=s.suspicious||{}; document.getElementById('susN').textContent=sx.visits?'('+fmt(sx.visits)+')':'';
