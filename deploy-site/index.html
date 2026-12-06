@@ -15658,6 +15658,21 @@ try{window._r4uQRlib=qrcode;}catch(e){}})();</script>
       setTimeout(tick,200);
     })();
   }
+  /* turn the reader's message into a short, anonymous reason */
+  function why(msg,name){
+    var m=String(msg||'');
+    if(/^timeout$|too long|timed? ?out/i.test(m)) return 'took too long';
+    if(/^no reader$/.test(m)) return 'reader not ready';
+    if(/^error$/.test(m)) return 'browser error';
+    if(/password|encrypt|protected/i.test(m)) return 'password-protected';
+    if(/too (large|big)|size|\bmb\b/i.test(m)) return 'file too large';
+    if(/server|ai parsing|network|reach|connect|busy|\b5\d\d\b/i.test(m)) return 'AI/server error';
+    if(/no (readable )?text|empty|could ?n.?o?t (find|extract)|scann|image|blank/i.test(m)) return 'no readable text';
+    if(/unsupported|not supported|format|file type|corrupt|damaged|invalid/i.test(m)) return 'file damaged or unsupported';
+    m=m.replace(/^[⚠✗\s]+/,'');
+    try{ if(name) m=m.split(name).join('file'); var base=String(name||'').replace(/\.[^.]+$/,''); if(base) m=m.split(base).join('file'); }catch(e){}
+    return m.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,'').replace(/\d{4,}/g,'').replace(/\s+/g,' ').trim().slice(0,28)||'unknown';
+  }
   function run(rec){
     var name=rec.name||'your resume', ext=(String(name).split('.').pop()||'').toLowerCase().slice(0,5);
     showOv(name);
@@ -15668,7 +15683,8 @@ try{window._r4uQRlib=qrcode;}catch(e){}})();</script>
         var bar=document.getElementById('uploadStatusBar'), t0=Date.now(), settled=false;
         function finish(ok,msg){
           if(settled) return; settled=true; hideOv(); window._r4uImporting=false;
-          try{ if(window.r4t) window.r4t(ok?'up_ok':'up_fail',ext||'file'); }catch(e){}
+          /* failures also record a short reason (never the file name or the file's contents) */
+          try{ if(window.r4t) window.r4t(ok?'up_ok':'up_fail',(ext||'file')+(ok?'':' · '+why(msg,name))); }catch(e){}
           /* show their own details first (the upload box sits above the fields on Step 1) */
           if(ok){ try{ if(typeof goToStep==='function') goToStep(1); }catch(e){} toTop();
             setTimeout(function(){ try{ var fn=document.getElementById('firstName'); if(fn) fn.scrollIntoView({block:'center'}); }catch(e){} },350);
