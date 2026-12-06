@@ -104,7 +104,7 @@ exports.handler = async (event) => {
     return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true }) };
   }
 
-  // ── API usage: requests into the site's functions and calls out to other services (lib/usage.js) ──
+  // ── API usage summary: calls to each outside API and their estimated cost (lib/usage.js) ──
   if (action === 'api') {
     const host = String((event.headers || {}).host || (event.headers || {}).Host || '').toLowerCase().split(':')[0];
     const P = (host === 'resume4u.help' || host === 'www.resume4u.help') ? 'tr' : 'tru';
@@ -112,99 +112,27 @@ exports.handler = async (event) => {
     const nDays = Math.max(1, Math.min(90, parseInt(body.days || q.days || '7', 10) || 7));
     const days = [];
     for (let i = nDays - 1; i >= 0; i--) days.push(new Date(Date.now() + 5.5 * 3600e3 - i * 86400e3).toISOString().slice(0, 10));
-    const cmds = [];
-    for (const d of days) cmds.push(['HGETALL', `${P}:d:${d}:api`], ['HGETALL', `${P}:d:${d}:apie`]);
-    cmds.push(['LRANGE', `${P}:api:log`, 0, 99]);
-    const res = (await pipe(cmds)) || [];
-    let i = 0; const val = () => (res[i++] || {}).result;
-    const blank = () => ({ n: 0, err: 0, c4: 0, ms: 0, u: 0 });
-    const inc = {}, out = {}, ops = {}, errs = {}, series = [];
-    const tin = blank(), tout = blank();
-    for (const d of days) {
-      const a = val() || [], e = val() || [];
-      const day = { day: d, in: 0, out: 0, inErr: 0, outErr: 0, redis: 0 };
+    const res = (await pipe(days.map(d => ['HGETALL', `${P}:d:${d}:api`]))) || [];
+    const svc = {}, tok = {};
+    for (const r of res) {
+      const a = (r && r.result) || [];
       for (let k = 0; k < a.length; k += 2) {
-        const f = a[k], n = +a[k + 1] || 0, parts = f.split('|');
-        const metric = parts[0], kind = parts[1];
-        if (kind === 'in' && parts.length >= 3) {
-          const ep = parts[2], r = inc[ep] || (inc[ep] = blank());
-          if (metric in r) { r[metric] += n; tin[metric] += n; }
-          if (metric === 'n') day.in += n; if (metric === 'err') day.inErr += n;
-        } else if (kind === 'out' && parts.length >= 4) {
-          const sv = parts[2], op = parts[3], r = out[sv] || (out[sv] = blank()), o = (ops[sv] || (ops[sv] = {}))[op] || (ops[sv][op] = blank());
-          if (metric in r) { r[metric] += n; o[metric] += n; tout[metric] += n; }
-          if (metric === 'n') day.out += n; if (metric === 'err') day.outErr += n;
-          if (metric === 'u' && sv === 'Upstash Redis') day.redis += n;
-        }
-      }
-      for (let k = 0; k < e.length; k += 2) errs[e[k]] = (errs[e[k]] || 0) + (+e[k + 1] || 0);
-      series.push(day);
-    }
-    const recent = (val() || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean);
-    const arr = o => Object.entries(o).map(([k, v]) => Object.assign({ key: k }, v)).sort((a, b) => b.n - a.n);
-    const services = arr(out).map(s => Object.assign(s, { ops: arr(ops[s.key] || {}).slice(0, 12) }));
-    // group site endpoints by function (generate · create-order, generate · customize … under generate)
-    const fnMap = {};
-    for (const [ep, v] of Object.entries(inc)) { const fn = ep.split(' · ')[0]; const g = fnMap[fn] || (fnMap[fn] = Object.assign(blank(), { parts: [] })); ['n', 'err', 'c4', 'ms'].forEach(m => g[m] += v[m]); g.parts.push(Object.assign({ key: ep }, v)); }
-    const endpoints = arr(fnMap).map(g => { g.parts.sort((a, b) => b.n - a.n); if (g.parts.length === 1 && g.parts[0].key === g.key) g.parts = []; return g; });
-    return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true, env, days: nDays, incoming: tin, outgoing: tout,
-      redisCommands: (out['Upstash Redis'] || {}).u || 0, series, endpoints, services,
-      errors: Object.entries(errs).sort((a, b) => b[1] - a[1]).slice(0, 25), recent }) };
-  }
-
-  // ── AI usage (every Claude call, recorded by lib/usage.js) ──
-  if (action === 'ai') {
-    const host = String((event.headers || {}).host || (event.headers || {}).Host || '').toLowerCase().split(':')[0];
-    const P = (host === 'resume4u.help' || host === 'www.resume4u.help') ? 'tr' : 'tru';
-    const env = P === 'tr' ? 'production' : 'test (UAT/preview)';
-    const nDays = Math.max(1, Math.min(90, parseInt(body.days || q.days || '7', 10) || 7));
-    const days = [];
-    for (let i = nDays - 1; i >= 0; i--) days.push(new Date(Date.now() + 5.5 * 3600e3 - i * 86400e3).toISOString().slice(0, 10));
-    const cmds = [];
-    for (const d of days) cmds.push(['HGETALL', `${P}:d:${d}:ai`], ['HGETALL', `${P}:d:${d}:aie`], ['HGETALL', `${P}:d:${d}:aiu`], ['HGETALL', `${P}:d:${d}:aiuk`], ['PFCOUNT', `${P}:d:${d}:aiw`]);
-    cmds.push(['PFCOUNT', ...days.map(d => `${P}:d:${d}:aiw`)], ['LRANGE', `${P}:ai:log`, 0, 79]);
-    const res = (await pipe(cmds)) || [];
-    let i = 0; const val = () => (res[i++] || {}).result;
-    const hobj = a => { const o = {}; (a || []).forEach((x, k) => { if (k % 2 === 0) o[x] = +a[k + 1] || 0; }); return o; };
-    const price = aiPrice();
-    const rows = {}, errs = {}, people = {}, peopleTok = {}, series = [];
-    const blank = () => ({ n: 0, ok: 0, err: 0, in: 0, out: 0, cr: 0, cw: 0, ms: 0, usd: 0 });
-    const tot = blank();
-    for (const d of days) {
-      const h = hobj(val()), e = hobj(val()), u = hobj(val()), uk = hobj(val()), ppl = +val() || 0;
-      const day = blank(); day.day = d; day.people = ppl;
-      for (const [f, n] of Object.entries(h)) {
-        const a = f.indexOf('|'), b = f.lastIndexOf('|'); if (a < 0 || b <= a) continue;
-        const metric = f.slice(0, a), feature = f.slice(a + 1, b), model = f.slice(b + 1), key = feature + '|' + model;
-        const r = rows[key] || (rows[key] = Object.assign(blank(), { feature, model }));
-        if (metric in r) { r[metric] += n; day[metric] += n; tot[metric] += n; }
-        const pr = price(model), ix = { in: 0, out: 1, cr: 2, cw: 3 }[metric];
-        if (pr && ix != null) day.usd += n * pr[ix] / 1e6;
-      }
-      for (const [k, n] of Object.entries(e)) errs[k] = (errs[k] || 0) + n;
-      for (const [k, n] of Object.entries(u)) people[k] = (people[k] || 0) + n;
-      for (const [k, n] of Object.entries(uk)) peopleTok[k] = (peopleTok[k] || 0) + n;
-      series.push(day);
-    }
-    const peopleAll = +val() || 0;
-    const recent = ((val() || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean));
-    const usd = (m, r) => { const p = price(m); if (!p) return null; return (r.in * p[0] + r.out * p[1] + r.cr * p[2] + r.cw * p[3]) / 1e6; };
-    const list = Object.values(rows);
-    let unpriced = 0;
-    list.forEach(r => { const c = usd(r.model, r); if (c == null) { unpriced += r.n; r.usd = null; } else { r.usd = c; tot.usd += c; } });
-    const featTotals = {}, modelTotals = {};
-    for (const r of list) {
-      for (const [bucket, k] of [[featTotals, r.feature.replace(/ \(retry\)$/, '')], [modelTotals, r.model]]) {
-        const t = bucket[k] || (bucket[k] = blank()); ['n', 'ok', 'err', 'in', 'out', 'cr', 'cw', 'ms'].forEach(m => t[m] += r[m]); t.usd += r.usd || 0;
+        const parts = String(a[k]).split('|'), n = +a[k + 1] || 0;
+        if (parts.length === 2 && ['n', 'err', 'u'].includes(parts[0])) { const o = svc[parts[1]] || (svc[parts[1]] = { n: 0, err: 0, u: 0 }); o[parts[0]] += n; }
+        else if (parts.length === 3 && parts[0] === 'tok') { const o = tok[parts[1]] || (tok[parts[1]] = { in: 0, out: 0, cr: 0, cw: 0 }); if (parts[2] in o) o[parts[2]] += n; }
       }
     }
-    const asArr = o => Object.entries(o).map(([k, v]) => Object.assign({ key: k }, v)).sort((a, b) => b.n - a.n);
-    const topPeople = Object.entries(people).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([w, n]) => ({ who: w, calls: n, tokens: peopleTok[w] || 0 }));
-    recent.forEach(r => { const p = price(r.m); r.usd = p ? (r.i * p[0] + r.o * p[1] + (r.c || 0) * p[2]) / 1e6 : null; });
-    return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true, env, days: nDays, totals: tot, people: peopleAll, unpriced,
-      series, features: asArr(featTotals), models: asArr(modelTotals), rows: list.sort((a, b) => b.n - a.n),
-      errors: Object.entries(errs).sort((a, b) => b[1] - a[1]).slice(0, 15), topPeople, recent,
-      usdInr: +process.env.USD_INR || 0, prices: price.table }) };
+    const price = aiPrice(), extra = apiCost();
+    let aiUsd = 0, aiUnpriced = false;
+    for (const [m, t] of Object.entries(tok)) { const p = price(m); if (!p) { aiUnpriced = true; continue; } aiUsd += (t.in * p[0] + t.out * p[1] + t.cr * p[2] + t.cw * p[3]) / 1e6; }
+    const list = Object.entries(svc).map(([name, v]) => {
+      let usd = null, basis = '';
+      if (/^Anthropic/.test(name)) { usd = aiUsd; basis = 'tokens × list price' + (aiUnpriced ? ' (some models unpriced)' : ''); }
+      else if (extra[name]) { const c = extra[name]; usd = (c.perCall || 0) * v.n + (c.perUnit || 0) * v.u; basis = 'your rate (API_COST)'; }
+      return { name, calls: v.n, failed: v.err, units: v.u, usd, basis };
+    }).sort((x, y) => (y.usd || 0) - (x.usd || 0) || y.calls - x.calls);
+    const totalUsd = list.reduce((s, x) => s + (x.usd || 0), 0);
+    return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true, env, days: nDays, apis: list, totalCalls: list.reduce((s, x) => s + x.calls, 0), totalUsd, usdInr: +process.env.USD_INR || 0 }) };
   }
 
   // ── Tracking (anonymous usage from /r4t.js via track.js) ──
@@ -334,3 +262,11 @@ function aiPrice() {
 
 // API usage report: count this function's requests and its calls to outside services
 exports.handler = require('../lib/usage.js').wrap('support-admin', exports.handler);
+
+/* Cost for services other than Anthropic, set by you in the Netlify variable API_COST (USD), e.g.
+   {"Upstash Redis":{"perUnit":0.000002},"PDFShift (PDF)":{"perCall":0.01},"WhatsApp (Meta)":{"perCall":0}}
+   perCall = per API call, perUnit = per Redis command / AI token. Without a rate the cost shows "–". */
+function apiCost() {
+  try { const o = JSON.parse(process.env.API_COST || '{}'); const out = {}; for (const [k, v] of Object.entries(o)) out[k] = typeof v === 'number' ? { perCall: v } : { perCall: +v.perCall || 0, perUnit: +v.perUnit || 0 }; return out; }
+  catch (e) { return {}; }
+}
