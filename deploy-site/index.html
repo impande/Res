@@ -18956,6 +18956,11 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
      like the download. Edit text = the larger reflowed layout for comfortable tapping and typing.
      Screen only — print / PDF copies are built separately and are not affected. */
   #r4uViewBar{display:none;}
+  /* Tablets, laptops, desktops: always the true A4 page, scaled down only when the space is narrower than A4
+     (tablets), and shown as a full A4 sheet — so every screen looks exactly like the PDF. */
+  @media screen and (min-width:769px){
+    body:not(.pdf-printing):not(.ios-print-mode) #step8 #resumeOutput .resume-a4-page{width:210mm !important;max-width:none !important;min-height:297mm !important;zoom:var(--r4uZ,1);}
+  }
   @media (max-width:768px){
     body:not(.pdf-printing):not(.ios-print-mode) #step8 #r4uViewBar.on{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;padding:10px 10px 8px 16px;
       background:#f8f2ea;border-radius:18px 18px 0 0;box-shadow:inset 0 1px 0 #ebdfcf,inset 1px 0 0 #ebdfcf,inset -1px 0 0 #ebdfcf;}
@@ -19159,7 +19164,8 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
   function view(){ try{ return localStorage.getItem(KEY)==='edit'?'edit':'pdf'; }catch(e){ return 'pdf'; } }
   function fit(){
     var o=$('resumeOutput'); if(!o) return;
-    if(o.getAttribute('data-view')!=='pdf'){ o.style.removeProperty('--r4uZ'); return; }
+    var phone=window.matchMedia&&window.matchMedia('(max-width:768px)').matches;
+    if(phone&&o.getAttribute('data-view')!=='pdf'){ o.style.removeProperty('--r4uZ'); return; }
     var cs=getComputedStyle(o), w=o.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0);
     var a4=793.7; if(w>0&&w<a4) o.style.setProperty('--r4uZ',(Math.floor(w/a4*1000)/1000).toString()); else o.style.setProperty('--r4uZ','1');
   }
@@ -19181,6 +19187,7 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
     bar.addEventListener('click',function(e){ var b=e.target.closest('button[data-v]'); if(b) set(b.getAttribute('data-v')); });
     var t=0; try{ new MutationObserver(function(){ clearTimeout(t); t=setTimeout(paint,60); }).observe(o,{childList:true}); }catch(e){}
     try{ new ResizeObserver(function(){ fit(); }).observe(o); }catch(e){ window.addEventListener('resize',fit); }
+    try{ var mq=window.matchMedia('(max-width:768px)'); (mq.addEventListener?mq.addEventListener('change',paint):mq.addListener(paint)); }catch(e){}
     paint();
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
