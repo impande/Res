@@ -6,8 +6,9 @@
  */
 const { runAI } = require('../lib/ai-generate.js');
 const core = require('../lib/career-core.js');
+const { wrap } = require('../lib/usage.js');
 
-exports.handler = async (event) => {
+exports.handler = wrap('generate-background', async (event) => {
   let body = {};
   try { body = JSON.parse(event.body || '{}'); } catch (e) {}
   const jobId = String(body.jobId || '');
@@ -29,4 +30,4 @@ exports.handler = async (event) => {
     await core.setJob(jobId, { status: 'error', error: 'Something went wrong. Please try again.' });
     return { statusCode: 500, body: '' };
   }
-};
+});

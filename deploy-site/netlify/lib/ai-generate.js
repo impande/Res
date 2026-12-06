@@ -13,6 +13,8 @@
  * The ATS score keeps Opus 5.5's own judgment settings.
  */
 
+const { aiFetch } = require('./usage.js');
+
 const SYS = {
   score:    'You are a strict ATS (Applicant Tracking System) screener and veteran recruiter. Grade resumes rigorously, consistently and honestly: reward specific, quantified, action-led achievements; penalise vagueness, filler, missing metrics, unfinished placeholder brackets and over-length. Follow the scoring rubric and exact JSON shape in the user message. Output only that JSON — no prose, no markdown, no code fences.',
   parse:    'You are a precise resume data-extraction assistant. Extract every field faithfully into the requested JSON structure. Never invent, infer or omit data. Output valid JSON only.',
@@ -64,16 +66,11 @@ function speedFields(model, task, mode) {
   return {};
 }
 
-async function callClaude(apiKey, reqBody, ms) {
+async function callClaude(apiKey, reqBody, ms, feature) {
   const ac = new AbortController();
   const timer = ms ? setTimeout(() => ac.abort(), ms) : null;
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify(reqBody),
-      signal: ac.signal
-    });
+    const r = await aiFetch(reqBody, { apiKey, feature }, { signal: ac.signal });
     const j = await r.json().catch(() => ({}));
     return { ok: r.ok, status: r.status, data: j };
   } catch (e) {
@@ -131,14 +128,15 @@ async function runAI(body, opts) {
   const primaryMs = mode === 'bg' ? 120000 : (primaryModel !== fallbackModel ? 17000 : 24000);
   const fallbackMs = mode === 'bg' ? 120000 : 8500;
 
-  let res = await callClaude(apiKey, primary, primaryMs);
+  const feat = 'builder:' + (hasImages ? 'parse-scan' : task);
+  let res = await callClaude(apiKey, primary, primaryMs, feat);
   // On any error, retry once on the known-good model with a plain request: no
   // thinking/effort/schema fields (older models reject some of them), so the
   // feature never hard-fails on a key without Claude 5 or a transient issue.
   if (!res.ok) console.warn('[ai] primary failed', task, mode, primaryModel, res.status, res.data && res.data.error && res.data.error.message);
   if (!res.ok && primaryModel !== fallbackModel) {
     const fb = Object.assign({ model: fallbackModel }, base);
-    res = await callClaude(apiKey, fb, fallbackMs);
+    res = await callClaude(apiKey, fb, fallbackMs, feat + ' (retry)');
   }
   if (!res.ok) {
     return { status: res.status, payload: { text: '', error: (res.data && res.data.error && res.data.error.message) || 'API error' } };

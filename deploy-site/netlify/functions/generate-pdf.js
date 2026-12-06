@@ -1,4 +1,5 @@
-export async function handler(event) {
+import usage from '../lib/usage.js';
+async function _handler(event) {
   if (event.httpMethod === 'OPTIONS') {
     return {
       statusCode: 204,
@@ -72,3 +73,5 @@ export async function handler(event) {
     };
   }
 }
+
+export const handler = usage.wrap('generate-pdf', _handler);

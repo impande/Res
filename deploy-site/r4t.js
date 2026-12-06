@@ -10,13 +10,13 @@
   function lg(k){ try{ return window.localStorage.getItem(k); }catch(e){ return null; } }
   function ls(k,v){ try{ if(v==null) window.localStorage.removeItem(k); else window.localStorage.setItem(k,v); }catch(e){} }
   try{ var nt=new URLSearchParams(location.search).get('notrack'); if(nt==='1') ls('r4u_notrack','1'); else if(nt==='0') ls('r4u_notrack',null); }catch(e){}
+  function rid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+  var vid=lg('r4t_vid'); if(!vid){ vid='v'+rid(); ls('r4t_vid',vid); }
   var noop=function(){}; window.r4t=noop;
   if(lg('r4u_notrack')==='1') return;
   var testing=lg('r4t_test')==='1';
   if(!testing && (navigator.webdriver || /bot|crawl|spider|slurp|lighthouse|headless|preview|facebookexternalhit|whatsapp\//i.test(navigator.userAgent||''))) return;
 
-  function rid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
-  var vid=lg('r4t_vid'); if(!vid){ vid='v'+rid(); ls('r4t_vid',vid); }
   var sid=null, first=false;
   try{ var ss=window.sessionStorage, last=+ss.getItem('r4t_last')||0; sid=ss.getItem('r4t_sid');
     if(!sid||Date.now()-last>30*60*1000){ sid='s'+rid(); ss.setItem('r4t_sid',sid); first=true; }

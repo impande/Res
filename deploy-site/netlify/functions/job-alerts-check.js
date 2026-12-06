@@ -13,3 +13,6 @@ exports.handler = async (event, context) => {
   const ev = Object.assign({}, event, { body: '' });
   return run(ev, context);
 };
+
+// API usage report: count this function's requests and its calls to outside services
+exports.handler = require('../lib/usage.js').wrap('job-alerts-check', exports.handler);

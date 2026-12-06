@@ -147,3 +147,6 @@ function notFound() {
 }
 
 exports.withLiveTestimonials = withLiveTestimonials;
+
+// API usage report: count this function's requests and its calls to outside services
+exports.handler = require('../lib/usage.js').wrap('share-portfolio', exports.handler);

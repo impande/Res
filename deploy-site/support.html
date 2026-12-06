@@ -63,10 +63,12 @@
   .tabs{display:flex;gap:4px;background:rgba(0,0,0,.14);padding:3px;border-radius:11px;}
   header .tabs button{background:transparent;padding:6px 12px;}
   header .tabs button[aria-selected="true"]{background:#fff;color:#0f5132;}
-  body.trk .wrap{display:none;} body:not(.trk) #track{display:none;}
-  body.trk #openCount{display:none;}
+  body.trk .wrap,body.ai .wrap{display:none;} body:not(.trk) #track{display:none;} body:not(.ai) #aiu{display:none;}
+  body.trk #openCount,body.ai #openCount{display:none;}
   /* tracking */
-  #track{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;}
+  #track,#aiu{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;}
+  table.tl.cols td{white-space:nowrap;} table.tl.cols td:first-child{white-space:normal;min-width:140px;overflow-wrap:break-word;} table.tl.cols tr.h td{color:var(--muted);font-weight:700;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;}
+  table.tl tr.tot td{border-top:2px solid var(--border);font-weight:800;}
   .tbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
   .seg{display:inline-flex;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px;}
   .seg button{border:0;background:transparent;font:inherit;font-size:.8rem;font-weight:700;color:var(--muted);padding:6px 11px;border-radius:8px;cursor:pointer;}
@@ -121,6 +123,11 @@
   .jv li .tm{color:var(--muted);font-size:.7rem;font-variant-numeric:tabular-nums;padding-top:2px;}
   .jv li .x{display:block;color:var(--muted);font-size:.7rem;overflow-wrap:anywhere;}
   .muted{color:var(--muted);font-size:.8rem;}
+  .hidesus{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:10px;padding:6px 10px;cursor:pointer;}
+  .hidesus input{width:16px;height:16px;accent-color:#16a34a;}
+  .hidesus em{font-style:normal;font-weight:800;color:#991b1b;}
+  .srow.sus{opacity:.6;} .tag.x{background:#fee2e2;color:#991b1b;}
+  .jsus{margin-top:4px;color:#991b1b;font-weight:700;font-size:.76rem;}
   header h1,header button,header .pill{white-space:nowrap;}
   .tabs b{display:inline-block;min-width:18px;margin-left:5px;padding:1px 6px;border-radius:999px;background:#16a34a;color:#fff;font-size:.68rem;line-height:1.4;}
   .tabs b:empty,.tabs b[data-n="0"]{display:none;}
@@ -133,7 +140,8 @@
     header .tabs button{flex:1;padding:8px 10px;font-size:.84rem;}
     header #refreshBtn .lbl{display:none;}
     header button{padding:7px 10px;}
-    #track{padding:12px;}
+    #track,#aiu{padding:12px;}
+    .tblw{overflow-x:auto;margin:0 -4px;} table.tl.cols td{padding:6px 3px;} .card h3{flex-wrap:wrap;}
   }
 </style>
 </head>
@@ -148,7 +156,7 @@
 
 <header>
   <h1>🛟 Support desk</h1>
-  <div class="tabs" role="tablist"><button id="tabSup" role="tab" aria-selected="true">💬 Support<b id="supCount" data-n="0"></b></button><button id="tabTrk" role="tab" aria-selected="false">📊 Tracking</button></div>
+  <div class="tabs" role="tablist"><button id="tabSup" role="tab" aria-selected="true">💬 Support<b id="supCount" data-n="0"></b></button><button id="tabTrk" role="tab" aria-selected="false">📊 Tracking</button><button id="tabAi" role="tab" aria-selected="false">📡 API usage</button></div>
   <span class="pill" id="openCount">0 open</span>
   <span class="sp"></span>
   <button id="refreshBtn" aria-label="Refresh">↻<span class="lbl"> Refresh</span></button>
@@ -178,6 +186,7 @@
   <div class="tbar">
     <div class="seg" id="range"><button data-d="1">Today</button><button data-d="7" aria-pressed="true">7 days</button><button data-d="30">30 days</button><button data-d="90">90 days</button></div>
     <span class="envb" id="envB">…</span>
+    <label class="hidesus"><input type="checkbox" id="hideSus" checked> Hide suspicious visits <em id="susN"></em></label>
     <span class="tnote">Anonymous: no names, contact details or typed text. This browser isn't counted.</span>
   </div>
   <div class="kpis" id="kpis"></div>
@@ -192,8 +201,17 @@
     <div class="card"><h3>Devices &amp; systems</h3><table class="tl" id="devices"></table></div>
     <div class="card"><h3>Countries</h3><table class="tl" id="countries"></table></div>
   </div>
+  <div class="card"><h3>Spam &amp; suspicious <i>visits that looked automated, and tracking data ignored by fair-use limits</i></h3><table class="tl" id="spam"></table><p class="muted" style="margin-top:8px">Suspicious visits stay in “Recent visits” (marked) so you can check them; the switch above hides them from every number. AI is never blocked.</p></div>
   <div class="card"><h3>Problems <i>failed payments (Razorpay reason), closed checkouts, uploads that couldn’t be read</i></h3><table class="tl" id="payfails"></table></div>
   <div class="card"><h3>Recent visits <i>tap one to see the journey</i></h3><div class="sess" id="sessions"></div></div>
+</section>
+<section id="aiu" aria-label="API usage">
+  <div class="tbar">
+    <div class="seg" id="aiRange"><button data-d="1">Today</button><button data-d="7" aria-pressed="true">7 days</button><button data-d="30">30 days</button><button data-d="90">90 days</button></div>
+    <span class="envb" id="aiEnv">…</span>
+  </div>
+  <div class="card"><h3>API usage <i>calls your site made to each outside API, and the estimated cost</i></h3><div class="tblw"><table class="tl cols" id="apiSum"></table></div>
+    <p class="muted" id="apiNote" style="margin-top:8px"></p></div>
 </section>
 <div class="jv" id="jv"><div class="pan"><div class="ph"><div><b id="jvT">Visit</b><div id="jvM"></div></div><button id="jvX">Close</button></div><ol id="jvL"></ol></div></div>
 
@@ -269,17 +287,22 @@ function startPolling(){ if(pollTimer) clearInterval(pollTimer); pollTimer=setIn
 function boot(){ hideGate(); loadList(); startPolling(); try{ localStorage.setItem('r4u_notrack','1'); }catch(_){ } }
 
 /* ── Tracking tab ── */
-var tDays=7, tLoaded=false;
-function fmt(n){ n=+n||0; return n>=100000?(n/1000).toFixed(0)+'k':n>=10000?(n/1000).toFixed(1)+'k':n.toLocaleString('en-IN'); }
+var tDays=7, tLoaded=false, hideSus=true;
+try{ hideSus=localStorage.getItem('r4u_hideSus')!=='0'; }catch(_){ }
+function fmt(n){ n=+n||0; return n>=1e7?(n/1e6).toFixed(1)+'M':n>=100000?(n/1000).toFixed(0)+'k':n>=10000?(n/1000).toFixed(1)+'k':n.toLocaleString('en-IN'); }
 function pct(a,b){ return b?Math.round(a/b*100)+'%':'–'; }
 function flag(cc){ if(!/^[A-Z]{2}$/.test(cc||'')) return '🌐'; return String.fromCodePoint(127397+cc.charCodeAt(0),127397+cc.charCodeAt(1)); }
 function ccName(cc){ return /^[A-Z]{2}$/.test(cc||'')?cc:'Unknown'; }
 function devIc(d){ return d==='mobile'?'📱':d==='tablet'?'📲':'💻'; }
 function rows(el,list,fn){ el.innerHTML=list&&list.length?list.map(fn).join(''):'<tr><td class="muted">No data yet</td></tr>'; }
 function meterRow(label,n,max,sub){ return '<tr><td>'+label+(sub?'<span class="pg">'+sub+'</span>':'')+'<span class="meter"><i style="width:'+Math.max(2,Math.round(n/max*100))+'%"></i></span></td><td class="n">'+fmt(n)+'</td></tr>'; }
-function setTab(t){ var trk=t==='trk'; document.body.classList.toggle('trk',trk); document.getElementById('tabSup').setAttribute('aria-selected',String(!trk)); document.getElementById('tabTrk').setAttribute('aria-selected',String(trk)); if(trk) loadTrack(); }
+function setTab(t){ var trk=t==='trk', ai=t==='ai'; document.body.classList.toggle('trk',trk); document.body.classList.toggle('ai',ai); document.getElementById('tabSup').setAttribute('aria-selected',String(!trk&&!ai)); document.getElementById('tabTrk').setAttribute('aria-selected',String(trk)); document.getElementById('tabAi').setAttribute('aria-selected',String(ai)); if(trk) loadTrack(); if(ai) loadAI(); }
 function loadTrack(){
-  return Promise.all([api('stats',{days:tDays}),api('sessions',{limit:60})]).then(function(r){ var s=r[0]||{}, ss=(r[1]||{}).sessions||[]; tLoaded=true;
+  return Promise.all([api('stats',{days:tDays,hide:hideSus?1:0}),api('sessions',{limit:60})]).then(function(r){ var s=r[0]||{}, ss=(r[1]||{}).sessions||[]; tLoaded=true;
+    var sx=s.suspicious||{}; document.getElementById('susN').textContent=sx.visits?'('+fmt(sx.visits)+')':'';
+    var sp=(sx.reasons||[]).map(function(x){ return ['⚠ Suspicious: '+x[0],x[1]]; }).concat((sx.blocked||[]).map(function(x){ return ['⛔ '+x[0],x[1]]; }));
+    var spm=Math.max.apply(null,sp.map(function(x){return x[1];}).concat([1]));
+    rows(document.getElementById('spam'),sp,function(x){ return meterRow(esc(x[0]),x[1],spm); });
     var eb=document.getElementById('envB'); eb.textContent=s.env==='production'?'Live site':'Test data (UAT)'; eb.className='envb'+(s.env==='production'?' prod':'');
     /* totals (every time, repeats included) are the main numbers; unique visits are the small line.
        Days recorded before totals existed fall back to the unique count. */
@@ -315,8 +338,8 @@ function loadTrack(){
     var pf=(s.payFails||[]).concat((s.uploadFails||[]).map(function(x){ return ['Upload not read ('+x[0]+')',x[1]]; }));
     rows(document.getElementById('payfails'),pf,function(x){ return meterRow(esc(x[0]),x[1],Math.max(fm,x[1])); });
     var el=document.getElementById('sessions');
-    el.innerHTML=ss.length?ss.map(function(m){ var tg=[]; if(m.f_gen) tg.push('<span class="tag g">Generated</span>'); if(m.f_paid) tg.push('<span class="tag p">Paid</span>'); if(m.f_payfail) tg.push('<span class="tag f">Pay failed</span>'); if(m.f_ai_open) tg.push('<span class="tag a">Resume AI</span>');
-      return '<div class="srow" data-sid="'+esc(m.sid)+'"><span class="ic">'+devIc(m.d)+'</span><span class="m"><b>'+flag(m.cc)+' '+esc(m.o||'')+' · from '+esc(m.src||'direct')+'</b><span>Landed on '+esc(m.lp||'/')+' · '+(+m.n||0)+' actions · visit #'+(m.visitNo||1)+' · visitor '+esc(String(m.v||'').slice(-5))+'</span></span><span class="tags">'+tg.join('')+'<span class="tag">'+ago(+m.last)+'</span></span></div>'; }).join(''):'<div class="muted" style="padding:8px">No visits recorded yet.</div>';
+    el.innerHTML=ss.length?ss.map(function(m){ var tg=[]; if(m.f_gen) tg.push('<span class="tag g">Generated</span>'); if(m.f_paid) tg.push('<span class="tag p">Paid</span>'); if(m.f_payfail) tg.push('<span class="tag f">Pay failed</span>'); if(m.f_ai_open) tg.push('<span class="tag a">Resume AI</span>'); if(m.sus) tg.unshift('<span class="tag x" title="'+esc(m.sus)+'">Suspicious</span>');
+      return '<div class="srow'+(m.sus?' sus':'')+'" data-sid="'+esc(m.sid)+'"><span class="ic">'+devIc(m.d)+'</span><span class="m"><b>'+flag(m.cc)+' '+esc(m.o||'')+' · from '+esc(m.src||'direct')+'</b><span>Landed on '+esc(m.lp||'/')+' · '+(+m.n||0)+' actions · visit #'+(m.visitNo||1)+' · visitor '+esc(String(m.v||'').slice(-5))+'</span></span><span class="tags">'+tg.join('')+'<span class="tag">'+ago(+m.last)+'</span></span></div>'; }).join(''):'<div class="muted" style="padding:8px">No visits recorded yet.</div>';
     Array.prototype.forEach.call(el.querySelectorAll('.srow'),function(r){ r.addEventListener('click',function(){ openJourney(r.getAttribute('data-sid')); }); });
   }).catch(function(e){ if((''+e.message).indexOf('unauthorized')>=0) showGate('Token rejected.'); });
 }
@@ -326,6 +349,7 @@ function openJourney(sid){
     document.getElementById('jvT').textContent=devIc(m.d)+' '+(m.o||'')+' visitor '+String(m.v||'').slice(-5);
     var dur=ev.length?Math.round((ev[ev.length-1].t-ev[0].t)/60000):0;
     document.getElementById('jvM').textContent=flag(m.cc)+' '+ccName(m.cc)+' · from '+(m.src||'direct')+' · '+ev.length+' actions over '+dur+' min · '+(m.first?new Date(+m.first).toLocaleString():'');
+    if(m.sus){ var js=document.createElement('div'); js.className='jsus'; js.textContent='⚠ Marked suspicious: '+m.sus; document.getElementById('jvM').appendChild(js); }
     document.getElementById('jvL').innerHTML=ev.map(function(e){ var d=EVT[e.e]||['•',e.e], txt;
       if(e.e==='pv') txt='Opened <b>'+esc(e.p)+'</b>'+(e.l?'<span class="x">'+esc(e.l)+'</span>':'');
       else if(e.e==='c') txt='Tapped “<b>'+esc(e.l||'?')+'</b>”<span class="x">'+esc(e.p)+(e.x?' → '+esc(e.x):'')+'</span>';
@@ -337,6 +361,26 @@ function openJourney(sid){
 }
 document.getElementById('tabSup').addEventListener('click',function(){ setTab('sup'); });
 document.getElementById('tabTrk').addEventListener('click',function(){ setTab('trk'); });
+document.getElementById('tabAi').addEventListener('click',function(){ setTab('ai'); });
+
+/* ── API usage tab: one line per outside API — calls and estimated cost ── */
+var aDays=7;
+function money(u,inrRate){ if(u==null) return '–'; u=+u||0; var d=u===0?'$0':u<0.01?'$'+u.toFixed(4):u<10?'$'+u.toFixed(3):'$'+u.toFixed(2); return d+(inrRate&&u?' <small class="pg">≈ ₹'+(u*inrRate).toLocaleString('en-IN',{maximumFractionDigits:u*inrRate<10?2:0})+'</small>':''); }
+function loadAI(){
+  return api('api',{days:aDays}).then(function(s){ s=s||{}; var R=+s.usdInr||0, L=s.apis||[];
+    var eb=document.getElementById('aiEnv'); eb.textContent=s.env==='production'?'Live site':'Test data (UAT)'; eb.className='envb'+(s.env==='production'?' prod':'');
+    var el=document.getElementById('apiSum');
+    if(!L.length){ el.innerHTML='<tr><td class="muted">No API calls recorded yet.</td></tr>'; document.getElementById('apiNote').textContent=''; return; }
+    el.innerHTML='<tr class="h"><td>API</td><td class="n">Calls</td><td class="n">Cost</td></tr>'+
+      L.map(function(x){ return '<tr><td>'+esc(x.name)+(x.failed?' <span class="pg">'+fmt(x.failed)+' failed</span>':'')+'</td><td class="n">'+fmt(x.calls)+'</td><td class="n">'+money(x.usd,R)+'</td></tr>'; }).join('')+
+      '<tr class="tot"><td><b>Total</b></td><td class="n">'+fmt(s.totalCalls)+'</td><td class="n">'+money(s.totalUsd,R)+'</td></tr>';
+    var unpriced=L.filter(function(x){ return x.usd==null; }).map(function(x){ return x.name; });
+    document.getElementById('apiNote').textContent='Anthropic cost is estimated from tokens at list prices (exact bill: Anthropic Console).'+(unpriced.length?' No rate set for: '+unpriced.join(', ')+' — the total leaves these out.':'');
+  }).catch(function(e){ if((''+e.message).indexOf('unauthorized')>=0) showGate('Token rejected.'); });
+}
+document.getElementById('aiRange').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; aDays=+b.getAttribute('data-d'); Array.prototype.forEach.call(this.querySelectorAll('button'),function(x){ x.setAttribute('aria-pressed',String(x===b)); }); loadAI(); });
+document.getElementById('hideSus').checked=hideSus;
+document.getElementById('hideSus').addEventListener('change',function(){ hideSus=this.checked; try{ localStorage.setItem('r4u_hideSus',hideSus?'1':'0'); }catch(_){ } loadTrack(); });
 document.getElementById('range').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; tDays=+b.getAttribute('data-d'); Array.prototype.forEach.call(this.querySelectorAll('button'),function(x){ x.setAttribute('aria-pressed',String(x===b)); }); loadTrack(); });
 document.getElementById('jvX').addEventListener('click',function(){ document.getElementById('jv').classList.remove('on'); });
 document.getElementById('jv').addEventListener('click',function(e){ if(e.target===this) this.classList.remove('on'); });
@@ -348,7 +392,7 @@ document.getElementById('tokGo').addEventListener('click',function(){
     .catch(function(){ showGate('Token rejected.'); });
 });
 document.getElementById('tokIn').addEventListener('keydown',function(e){ if(e.key==='Enter') document.getElementById('tokGo').click(); });
-document.getElementById('refreshBtn').addEventListener('click',function(){ if(document.body.classList.contains('trk')) { loadTrack(); return; } loadList(); if(cur) openTicket(cur); });
+document.getElementById('refreshBtn').addEventListener('click',function(){ if(document.body.classList.contains('trk')) { loadTrack(); return; } if(document.body.classList.contains('ai')) { loadAI(); return; } loadList(); if(cur) openTicket(cur); });
 document.getElementById('logoutBtn').addEventListener('click',function(){ TOKEN=''; try{localStorage.removeItem('_supTok');}catch(_){ } cur=null; if(pollTimer)clearInterval(pollTimer); showGate(''); });
 document.getElementById('backBtn').addEventListener('click',function(){ document.body.classList.remove('viewing'); });
 document.getElementById('resolveBtn').addEventListener('click',resolve);

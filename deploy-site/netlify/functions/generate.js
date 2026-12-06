@@ -1,6 +1,7 @@
 const { runAI } = require('../lib/ai-generate.js');
+const { aiFetch, wrap } = require('../lib/usage.js');
 
-exports.handler = async function(event) {
+exports.handler = wrap('generate', async function(event) {
   // file:// pages send Origin: null — use * so browsers allow the response
   const reqOrigin = event.headers.origin || event.headers.Origin || '';
   const CORS = {
@@ -233,11 +234,7 @@ exports.handler = async function(event) {
         system: sys,
         messages: [{ role: 'user', content: 'Current customization JSON:\n' + JSON.stringify(current) + '\n\nRequest: ' + message }]
       };
-      const cr = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-        body: JSON.stringify(reqBody)
-      });
+      const cr = await aiFetch(reqBody, { apiKey, feature: 'portfolio' });
       const cd = await cr.json();
       if (!cr.ok) return { statusCode: cr.status, headers: CORS, body: JSON.stringify({ text: '', error: cd.error?.message || 'API error' }) };
       return { statusCode: 200, headers: { ...CORS, 'Content-Type': 'application/json' }, body: JSON.stringify({ text: cd.content?.[0]?.text || '' }) };
@@ -249,4 +246,4 @@ exports.handler = async function(event) {
   } catch (err) {
     return { statusCode: 500, headers: CORS, body: JSON.stringify({ text: '', error: err.message }) };
   }
-}
+});

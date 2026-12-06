@@ -104,6 +104,37 @@ exports.handler = async (event) => {
     return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true }) };
   }
 
+  // ── API usage summary: calls to each outside API and their estimated cost (lib/usage.js) ──
+  if (action === 'api') {
+    const host = String((event.headers || {}).host || (event.headers || {}).Host || '').toLowerCase().split(':')[0];
+    const P = (host === 'resume4u.help' || host === 'www.resume4u.help') ? 'tr' : 'tru';
+    const env = P === 'tr' ? 'production' : 'test (UAT/preview)';
+    const nDays = Math.max(1, Math.min(90, parseInt(body.days || q.days || '7', 10) || 7));
+    const days = [];
+    for (let i = nDays - 1; i >= 0; i--) days.push(new Date(Date.now() + 5.5 * 3600e3 - i * 86400e3).toISOString().slice(0, 10));
+    const res = (await pipe(days.map(d => ['HGETALL', `${P}:d:${d}:api`]))) || [];
+    const svc = {}, tok = {};
+    for (const r of res) {
+      const a = (r && r.result) || [];
+      for (let k = 0; k < a.length; k += 2) {
+        const parts = String(a[k]).split('|'), n = +a[k + 1] || 0;
+        if (parts.length === 2 && ['n', 'err', 'u'].includes(parts[0])) { const o = svc[parts[1]] || (svc[parts[1]] = { n: 0, err: 0, u: 0 }); o[parts[0]] += n; }
+        else if (parts.length === 3 && parts[0] === 'tok') { const o = tok[parts[1]] || (tok[parts[1]] = { in: 0, out: 0, cr: 0, cw: 0 }); if (parts[2] in o) o[parts[2]] += n; }
+      }
+    }
+    const price = aiPrice(), extra = apiCost();
+    let aiUsd = 0, aiUnpriced = false;
+    for (const [m, t] of Object.entries(tok)) { const p = price(m); if (!p) { aiUnpriced = true; continue; } aiUsd += (t.in * p[0] + t.out * p[1] + t.cr * p[2] + t.cw * p[3]) / 1e6; }
+    const list = Object.entries(svc).map(([name, v]) => {
+      let usd = null, basis = '';
+      if (/^Anthropic/.test(name)) { usd = aiUsd; basis = 'tokens × list price' + (aiUnpriced ? ' (some models unpriced)' : ''); }
+      else if (extra[name]) { const c = extra[name]; usd = (c.perCall || 0) * v.n + (c.perUnit || 0) * v.u; basis = 'your rate (API_COST)'; }
+      return { name, calls: v.n, failed: v.err, units: v.u, usd, basis };
+    }).sort((x, y) => (y.usd || 0) - (x.usd || 0) || y.calls - x.calls);
+    const totalUsd = list.reduce((s, x) => s + (x.usd || 0), 0);
+    return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true, env, days: nDays, apis: list, totalCalls: list.reduce((s, x) => s + x.calls, 0), totalUsd, usdInr: +process.env.USD_INR || 0 }) };
+  }
+
   // ── Tracking (anonymous usage from /r4t.js via track.js) ──
   if (action === 'stats' || action === 'sessions' || action === 'session') {
     const host = String((event.headers || {}).host || (event.headers || {}).Host || '').toLowerCase().split(':')[0];
@@ -114,10 +145,11 @@ exports.handler = async (event) => {
       const nDays = Math.max(1, Math.min(90, parseInt(body.days || q.days || '7', 10) || 7));
       const days = [];
       for (let i = nDays - 1; i >= 0; i--) days.push(new Date(Date.now() + 5.5 * 3600e3 - i * 86400e3).toISOString().slice(0, 10));
-      const HASH = ['pv', 'ck', 'src', 'dev', 'os', 'cc', 'pf', 'uf', 'ev'];
+      const HASH = ['pv', 'ck', 'src', 'dev', 'os', 'cc', 'pf', 'uf', 'ev', 'sr', 'rl'];
+      const hide = String(body.hide || q.hide || '') === '1';
       const STAGES = ['up_pick', 'up_ok', 'up_fail', 'step1', 'step2', 'step6', 'step8', 'gen', 'ai_open', 'ai_apply', 'pay_open', 'pay_tap', 'paid', 'pdf'];
       const cmds = [];
-      for (const d of days) { for (const h of HASH) cmds.push(['HGETALL', `${P}:d:${d}:${h}`]); cmds.push(['PFCOUNT', `${P}:d:${d}:uv`], ['PFCOUNT', `${P}:d:${d}:us`]); }
+      for (const d of days) { for (const h of HASH) cmds.push(['HGETALL', `${P}:d:${d}:${h}`]); cmds.push(['PFCOUNT', `${P}:d:${d}:uv`], ['PFCOUNT', `${P}:d:${d}:us`], ['PFCOUNT', `${P}:d:${d}:x:us`]); }
       cmds.push(['PFCOUNT', ...days.map(d => `${P}:d:${d}:uv`)], ['PFCOUNT', ...days.map(d => `${P}:d:${d}:us`)]);
       for (const s of STAGES) cmds.push(['PFCOUNT', ...days.map(d => `${P}:d:${d}:f:${s}`)]);
       const res = (await pipe(cmds)) || [];
@@ -131,8 +163,8 @@ exports.handler = async (event) => {
           const arr = val() || [];
           for (let k = 0; k < arr.length; k += 2) { const n = +arr[k + 1] || 0; agg[h][arr[k]] = (agg[h][arr[k]] || 0) + n; if (h === 'pv') pv += n; if (h === 'ev') evDay[d][arr[k]] = n; }
         }
-        const visitors = +val() || 0, visits = +val() || 0;
-        series.push({ day: d, visitors, visits, views: pv });
+        const visitors = +val() || 0, visits = +val() || 0, susVisits = +val() || 0;
+        series.push({ day: d, visitors, visits, views: pv, susVisits });
       }
       const visitors = +val() || 0, visits = +val() || 0;
       const funnel = {}; for (const s of STAGES) funnel[s] = +val() || 0;
@@ -148,8 +180,33 @@ exports.handler = async (event) => {
       }
       const totals = {};
       STAGES.forEach(st => { totals[st] = days.reduce((a, d) => a + (uDay[d] ? Math.max(evDay[d][st] || 0, uDay[d][st]) : (evDay[d][st] || 0)), 0); });
+      /* suspicious visits keep a separate copy of their counts ('x:'); hiding them subtracts that copy */
+      const xDays = series.filter(x => x.susVisits > 0).map(x => x.day);
+      const XH = ['pv', 'ck', 'src', 'dev', 'os', 'cc', 'ev'];
+      let susTotalVisits = 0, xv = { visitors: 0, visits: 0 };
+      const xagg = {}; XH.forEach(h => xagg[h] = {}); const xfun = {}; const xday = {};
+      if (xDays.length) {
+        const c3 = [];
+        for (const d of xDays) { for (const h of XH) c3.push(['HGETALL', `${P}:d:${d}:x:${h}`]); c3.push(['PFCOUNT', `${P}:d:${d}:x:uv`]); }
+        c3.push(['PFCOUNT', ...xDays.map(d => `${P}:d:${d}:x:uv`)], ['PFCOUNT', ...xDays.map(d => `${P}:d:${d}:x:us`)]);
+        for (const st of STAGES) c3.push(['PFCOUNT', ...xDays.map(d => `${P}:d:${d}:x:f:${st}`)]);
+        const r3 = (await pipe(c3)) || []; let m = 0; const v3 = () => (r3[m++] || {}).result;
+        for (const d of xDays) { xday[d] = { pv: 0 }; for (const h of XH) { const arr = v3() || []; for (let k = 0; k < arr.length; k += 2) { const n = +arr[k + 1] || 0; xagg[h][arr[k]] = (xagg[h][arr[k]] || 0) + n; if (h === 'pv') xday[d].pv += n; } } xday[d].uv = +v3() || 0; }
+        xv.visitors = +v3() || 0; xv.visits = +v3() || 0; susTotalVisits = xv.visits;
+        for (const st of STAGES) xfun[st] = +v3() || 0;
+      }
+      let outVisitors = visitors, outVisits = visits;
+      if (hide && xDays.length) {
+        const sub = (a, b) => Math.max(0, (a || 0) - (b || 0));
+        outVisitors = sub(visitors, xv.visitors); outVisits = sub(visits, xv.visits);
+        series.forEach(x => { const xd = xday[x.day]; if (xd) { x.visitors = sub(x.visitors, xd.uv); x.visits = sub(x.visits, x.susVisits); x.views = sub(x.views, xd.pv); } });
+        ['pv', 'ck', 'src', 'dev', 'os', 'cc'].forEach(h => { for (const k of Object.keys(xagg[h])) { agg[h][k] = sub(agg[h][k], xagg[h][k]); if (!agg[h][k]) delete agg[h][k]; } });
+        STAGES.forEach(st => { funnel[st] = sub(funnel[st], xfun[st]); totals[st] = sub(totals[st], xagg.ev[st]); });
+      }
       const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
-      return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true, env, days: nDays, visitors, visits,
+      const visitors_ = outVisitors, visits_ = outVisits;
+      return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true, env, days: nDays, visitors: visitors_, visits: visits_,
+        suspicious: { visits: susTotalVisits, hidden: hide && xDays.length > 0, reasons: top(agg.sr, 10), blocked: top(agg.rl, 10) },
         views: series.reduce((a, s) => a + s.views, 0), series, funnel, totals,
         pages: top(agg.pv, 40), clicks: top(agg.ck, 60).map(([k, n]) => { const j = k.indexOf('|'); return [k.slice(0, j), k.slice(j + 1), n]; }),
         sources: top(agg.src, 20), devices: top(agg.dev, 5), os: top(agg.os, 8), countries: top(agg.cc, 15), payFails: top(agg.pf, 15), uploadFails: top(agg.uf, 10) }) };
@@ -185,4 +242,31 @@ async function pipe(cmds) {
     const r = await fetch(url.replace(/\/$/, '') + '/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds.map(c => c.map(String))) });
     return await r.json().catch(() => null);
   } catch (e) { console.error('[support-admin] pipeline failed', e && e.message); return null; }
+}
+
+/* Estimated price per million tokens, USD: [input, output, cache read, cache write].
+   Anthropic list prices (Nov 2026). Override any model with env AI_PRICES, e.g.
+   {"claude-sonnet-5-5":[2,10,0.1,2.5]}. Haiku 5.5 costs more on prompts over 100K tokens (not modelled). */
+function aiPrice() {
+  const T = {
+    'claude-opus-5-5':   [4, 20, 0.20, 5],
+    'claude-sonnet-5-5': [2, 10, 0.10, 2.5],
+    'claude-haiku-5-5':  [0.10, 0.50, 0.01, 0.125],
+    'claude-sonnet-4-6': [3, 15, 0.30, 3.75],
+    'claude-haiku-4-5':  [1, 5, 0.10, 1.25]
+  };
+  try { const o = JSON.parse(process.env.AI_PRICES || '{}'); for (const [k, v] of Object.entries(o)) if (Array.isArray(v) && v.length >= 2) T[k] = [+v[0], +v[1], +(v[2] ?? v[0] * 0.1), +(v[3] ?? v[0] * 1.25)]; } catch (e) {}
+  const f = m => { m = String(m || ''); if (T[m]) return T[m]; const base = m.replace(/-\d{8}$/, ''); return T[base] || null; };
+  f.table = T; return f;
+}
+
+// API usage report: count this function's requests and its calls to outside services
+exports.handler = require('../lib/usage.js').wrap('support-admin', exports.handler);
+
+/* Cost for services other than Anthropic, set by you in the Netlify variable API_COST (USD), e.g.
+   {"Upstash Redis":{"perUnit":0.000002},"PDFShift (PDF)":{"perCall":0.01},"WhatsApp (Meta)":{"perCall":0}}
+   perCall = per API call, perUnit = per Redis command / AI token. Without a rate the cost shows "–". */
+function apiCost() {
+  try { const o = JSON.parse(process.env.API_COST || '{}'); const out = {}; for (const [k, v] of Object.entries(o)) out[k] = typeof v === 'number' ? { perCall: v } : { perCall: +v.perCall || 0, perUnit: +v.perUnit || 0 }; return out; }
+  catch (e) { return {}; }
 }

@@ -76,3 +76,6 @@ function formatPrice(currency, amountInSmallest) {
   const n = amountInSmallest / 100;
   return sym + (Number.isInteger(n) ? n : n.toFixed(2));
 }
+
+// API usage report: count this function's requests and its calls to outside services
+exports.handler = require('../lib/usage.js').wrap('create-order', exports.handler);
