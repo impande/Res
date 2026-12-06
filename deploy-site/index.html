@@ -3524,9 +3524,14 @@ html body #r4uHero .rh-sep{position:absolute;width:1px;height:1px;overflow:hidde
     </div>
     <!-- Professional summary: easy edit / write with AI (shown once a resume exists) -->
     <div id="sumCard" class="sumc" style="display:none">
-      <div class="sumc-top"><span class="sumc-h">📝 Professional summary</span>
-        <span class="sumc-btns"><button type="button" class="sumc-b" id="sumEditBtn" data-track="Summary: Edit">✏️ Edit</button><button type="button" class="sumc-b sumc-ai" id="sumAiBtn" data-track="Summary: Write with AI">✨ Write with AI</button></span></div>
-      <p class="sumc-t" id="sumCardText"></p>
+      <div class="sumc-top">
+        <div class="sumc-hd"><span class="sumc-h"><span class="sumc-long">Professional </span>summary</span><span class="sumc-wc" id="sumCardWc"></span></div>
+        <div class="sumc-btns">
+          <button type="button" class="sumc-b" id="sumEditBtn" data-track="Summary: Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span id="sumEditLbl">Edit</span></button>
+          <button type="button" class="sumc-b sumc-ai" id="sumAiBtn" data-track="Summary: Write with AI"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>AI rewrite</button>
+        </div>
+      </div>
+      <p class="sumc-t" id="sumCardText" title="Tap to edit"></p>
     </div>
     <div style="position:relative;">
       <div class="resume-output-card" id="resumeOutput">
@@ -18920,15 +18925,22 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
 </script>
 <style>
   /* summary card + editor */
-  .sumc{margin:0 0 12px;padding:11px 13px;background:var(--card,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px;}
-  .sumc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
-  .sumc-h{font-size:.82rem;font-weight:800;color:var(--text,#111);}
-  .sumc-btns{display:flex;gap:6px;}
-  .sumc-b{font:inherit;font-size:.78rem;font-weight:700;padding:7px 12px;border-radius:999px;border:1px solid var(--border,#e5e7eb);background:#fff;color:var(--text,#111);cursor:pointer;min-height:34px;}
-  .sumc-b:hover{border-color:var(--accent,#d97706);}
-  .sumc-ai{background:rgba(217,119,6,.1);border-color:rgba(217,119,6,.35);color:#92400e;}
-  .sumc-t{margin:8px 0 0;font-size:.8rem;line-height:1.55;color:var(--muted,#555);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;}
-  .sumc-t.empty{font-style:italic;}
+  .sumc{margin:0 0 12px;padding:12px 14px 13px;background:#fff;border:1px solid var(--border,#e7e5e4);border-radius:12px;box-shadow:0 1px 2px rgba(28,25,23,.04);}
+  .sumc-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .sumc-hd{display:flex;align-items:baseline;gap:8px;min-width:0;}
+  .sumc-h{font-size:.68rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#57534e;white-space:nowrap;}
+  .sumc-wc{font-size:.68rem;font-weight:600;color:#a8a29e;white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .sumc-btns{display:flex;gap:6px;flex-shrink:0;}
+  .sumc-b{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:.74rem;font-weight:700;line-height:1;padding:0 10px;height:32px;border-radius:8px;border:1px solid #e7e5e4;background:#fff;color:#292524;cursor:pointer;transition:border-color .15s,background .15s;}
+  .sumc-b svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
+  .sumc-b:hover{border-color:#d6d3d1;background:#fafaf9;}
+  .sumc-b:focus-visible{outline:2px solid var(--accent,#d97706);outline-offset:2px;}
+  .sumc-ai{border-color:rgba(217,119,6,.35);background:#fffbeb;color:#92400e;}
+  .sumc-ai:hover{background:#fef3c7;border-color:rgba(217,119,6,.55);}
+  .sumc-t{margin:10px 0 0;padding-top:10px;border-top:1px solid #f5f5f4;font-size:.84rem;line-height:1.6;color:#292524;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:text;text-wrap:pretty;}
+  .sumc-t.empty{color:#a8a29e;}
+  @media(max-width:520px){ .sumc-long{display:none;} }
+  @media(max-width:360px){ .sumc-b{padding:0 8px;} .sumc-wc{display:none;} }
   #sumSheet{position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.5);display:none;align-items:flex-end;justify-content:center;}
   #sumSheet.on{display:flex;}
   #sumSheet .ss-pan{width:min(560px,100%);background:#fff;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.25);max-height:92vh;overflow-y:auto;}
@@ -18940,7 +18952,8 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
   #sumSheet .ss-meta{display:flex;justify-content:space-between;font-size:.72rem;color:#888;margin:5px 2px 10px;}
   #sumSheet .ss-meta .warn{color:#b45309;font-weight:700;}
   #sumSheet .ss-ai{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
-  #sumSheet .ss-ai button{font:inherit;font-size:.78rem;font-weight:700;padding:8px 12px;border-radius:999px;border:1px solid rgba(217,119,6,.35);background:rgba(217,119,6,.08);color:#92400e;cursor:pointer;min-height:36px;}
+  #sumSheet .ss-ai button{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:.78rem;font-weight:700;padding:8px 12px;border-radius:999px;border:1px solid rgba(217,119,6,.35);background:rgba(217,119,6,.08);color:#92400e;cursor:pointer;min-height:36px;}
+  #sumSheet .ss-ai button svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;}
   #sumSheet .ss-ai button:disabled{opacity:.5;cursor:default;}
   #sumSheet .ss-st{font-size:.76rem;min-height:1.2em;margin:-4px 2px 10px;color:#92400e;}
   #sumSheet .ss-st.err{color:#b91c1c;}
@@ -18955,8 +18968,8 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
   <textarea id="ssText" placeholder="e.g. Sales executive with 3 years of experience in B2B software, consistently exceeding targets…"></textarea>
   <div class="ss-meta"><span id="ssCount">0 words</span><span>Best: 30–60 words</span></div>
   <div class="ss-ai">
-    <button type="button" data-m="write" data-track="Summary AI: Write for me">✨ Write for me</button>
-    <button type="button" data-m="improve" data-track="Summary AI: Improve my text">✨ Improve my text</button>
+    <button type="button" data-m="write" data-track="Summary AI: Write for me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg>Write for me</button>
+    <button type="button" data-m="improve" data-track="Summary AI: Improve my text"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg>Improve my text</button>
     <button type="button" data-m="shorter" data-track="Summary AI: Make shorter">Make shorter</button>
   </div>
   <div class="ss-st" id="ssStatus" aria-live="polite"></div>
@@ -18982,9 +18995,10 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
     if(!hasResume()){ c.style.display='none'; return; }
     c.style.display='';
     var t=current(), p=$('sumCardText');
-    p.textContent=t||'No summary yet — tap ✨ Write with AI, or ✏️ Edit to write your own.';
+    p.textContent=t||'No summary yet. Tap AI rewrite to have one written, or Add to write your own.';
     p.classList.toggle('empty',!t);
-    $('sumEditBtn').textContent=t?'✏️ Edit':'✏️ Add';
+    var n=words(t); $('sumCardWc').textContent=t?(n+(n===1?' word':' words')):'';
+    $('sumEditLbl').textContent=t?'Edit':'Add';
   }
   /* put the summary on the resume and in the data */
   function apply(text){
@@ -19043,8 +19057,8 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
   function runAi(mode){
     if(busy) return;
     var draft=$('ssText').value.trim();
-    if((mode==='improve'||mode==='shorter')&&!draft){ status('Type a summary first, or tap ✨ Write for me.',true); return; }
-    setBusy(true); status(mode==='write'?'✨ Writing your summary…':mode==='improve'?'✨ Polishing your text…':'✨ Making it shorter…');
+    if((mode==='improve'||mode==='shorter')&&!draft){ status('Type a summary first, or tap Write for me.',true); return; }
+    setBusy(true); status(mode==='write'?'Writing your summary…':mode==='improve'?'Polishing your text…':'Making it shorter…');
     ai(mode,draft).then(function(t){
       if(!t) throw new Error('empty');
       $('ssText').value=t; setCount(); status('✓ Done — edit it if you like, then tap Save summary.');
