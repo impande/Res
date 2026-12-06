@@ -12,17 +12,6 @@
   try{ var nt=new URLSearchParams(location.search).get('notrack'); if(nt==='1') ls('r4u_notrack','1'); else if(nt==='0') ls('r4u_notrack',null); }catch(e){}
   function rid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
   var vid=lg('r4t_vid'); if(!vid){ vid='v'+rid(); ls('r4t_vid',vid); }
-  /* our own function calls carry this browser's random id, so the AI usage report can tell people on a
-     shared connection apart (nothing is blocked) */
-  (function(){
-    var of=window.fetch; if(typeof of!=='function'||of.__r4uV) return; var bound=of.bind(window);
-    var w=function(input,init){
-      try{ if(typeof input==='string'&&/^(\/|https?:\/\/[^/]+\/)\.netlify\/functions\//.test(input)&&(input.charAt(0)==='/'||input.indexOf(location.origin+'/')===0)){
-        var h=new Headers((init&&init.headers)||{}); if(!h.has('X-R4u-V')) h.set('X-R4u-V',vid); init=Object.assign({},init||{},{headers:h}); } }catch(e){}
-      return bound(input,init);
-    };
-    w.__r4uV=1; window.fetch=w;
-  })();
   var noop=function(){}; window.r4t=noop;
   if(lg('r4u_notrack')==='1') return;
   var testing=lg('r4t_test')==='1';

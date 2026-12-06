@@ -67,12 +67,8 @@
   body.trk #openCount,body.ai #openCount{display:none;}
   /* tracking */
   #track,#aiu{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;}
-  .bars.cost .b i{background:linear-gradient(180deg,#a78bfa,#7c3aed);} .bars.cost .b em{color:#5b21b6;}
-  table.tl.cols td{white-space:nowrap;} table.tl.cols td:first-child{white-space:normal;min-width:140px;overflow-wrap:break-word;} table.tl.cols tr.sub td:first-child{overflow-wrap:anywhere;} table.tl.cols tr.h td{color:var(--muted);font-weight:700;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;}
-  .ok0{color:#991b1b;font-weight:800;} .c4{color:#92400e;font-weight:700;}
-  .sech{font-size:.95rem;font-weight:800;margin-top:10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;} .sech i{font-style:normal;font-weight:600;color:var(--muted);font-size:.74rem;}
-  tr.grp{cursor:pointer;} tr.grp:hover td{background:#f0fdf4;} tr.grp td:first-child::before{content:'▸ ';color:var(--muted);} tr.grp.open td:first-child::before{content:'▾ ';}
-  tr.sub td{font-size:.72rem;color:#475569;background:#fafbfc;} tr.sub td:first-child{padding-left:20px;font-family:ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;white-space:normal;} tr.sub.hid{display:none;}
+  table.tl.cols td{white-space:nowrap;} table.tl.cols td:first-child{white-space:normal;min-width:140px;overflow-wrap:break-word;} table.tl.cols tr.h td{color:var(--muted);font-weight:700;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;}
+  table.tl tr.tot td{border-top:2px solid var(--border);font-weight:800;}
   .tbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
   .seg{display:inline-flex;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px;}
   .seg button{border:0;background:transparent;font:inherit;font-size:.8rem;font-weight:700;color:var(--muted);padding:6px 11px;border-radius:8px;cursor:pointer;}
@@ -205,7 +201,7 @@
     <div class="card"><h3>Devices &amp; systems</h3><table class="tl" id="devices"></table></div>
     <div class="card"><h3>Countries</h3><table class="tl" id="countries"></table></div>
   </div>
-  <div class="card"><h3>Spam &amp; suspicious <i>visits that looked automated, and tracking data ignored by fair-use limits</i></h3><table class="tl" id="spam"></table><p class="muted" style="margin-top:8px">Suspicious visits stay in “Recent visits” (marked) so you can check them; the switch above hides them from every number. AI is never blocked — see the 📡 API usage tab.</p></div>
+  <div class="card"><h3>Spam &amp; suspicious <i>visits that looked automated, and tracking data ignored by fair-use limits</i></h3><table class="tl" id="spam"></table><p class="muted" style="margin-top:8px">Suspicious visits stay in “Recent visits” (marked) so you can check them; the switch above hides them from every number. AI is never blocked.</p></div>
   <div class="card"><h3>Problems <i>failed payments (Razorpay reason), closed checkouts, uploads that couldn’t be read</i></h3><table class="tl" id="payfails"></table></div>
   <div class="card"><h3>Recent visits <i>tap one to see the journey</i></h3><div class="sess" id="sessions"></div></div>
 </section>
@@ -213,24 +209,9 @@
   <div class="tbar">
     <div class="seg" id="aiRange"><button data-d="1">Today</button><button data-d="7" aria-pressed="true">7 days</button><button data-d="30">30 days</button><button data-d="90">90 days</button></div>
     <span class="envb" id="aiEnv">…</span>
-    <span class="tnote">Every request to the site’s functions and every call they make to outside services. No message text, phone numbers or keys are kept.</span>
   </div>
-  <div class="kpis" id="apiKpis"></div>
-  <div class="card" id="apiDailyCard"><h3>Requests per day <i>site requests · hover for outside calls and failures</i></h3><div class="bars" id="apiDaily"></div></div>
-  <div class="card"><h3>Outside services <i>APIs your site calls — tap a row for its operations</i></h3><div class="tblw"><table class="tl cols" id="apiOut"></table></div></div>
-  <div class="card"><h3>Your site’s functions <i>requests coming in — tap a row for its actions</i></h3><div class="tblw"><table class="tl cols" id="apiIn"></table></div></div>
-  <div class="card"><h3>Failures <i>where · status · reason</i></h3><table class="tl" id="apiErr"></table></div>
-  <div class="card"><h3>Latest outside calls <i>Redis left out (too many)</i></h3><div class="tblw"><table class="tl cols" id="apiRecent"></table></div></div>
-  <h2 class="sech">🤖 AI (Claude) in detail <i>cost is an estimate at Anthropic list prices — your exact bill is in the Anthropic Console</i></h2>
-  <div class="kpis" id="aiKpis"></div>
-  <div class="card" id="aiDailyCard"><h3>Estimated cost per day <i>hover a bar for calls and tokens</i></h3><div class="bars cost" id="aiDaily"></div></div>
-  <div class="card"><h3>By feature <i>what the AI was used for</i></h3><div class="tblw"><table class="tl cols" id="aiFeat"></table></div></div>
-  <div class="grid2">
-    <div class="card"><h3>By model</h3><div class="tblw"><table class="tl cols" id="aiModel"></table></div></div>
-    <div class="card"><h3>Heaviest users <i>anonymous browser id · calls · tokens</i></h3><table class="tl" id="aiPeople"></table></div>
-  </div>
-  <div class="card"><h3>Failed AI calls <i>status · reason from Anthropic</i></h3><table class="tl" id="aiErr"></table></div>
-  <div class="card"><h3>Latest AI calls</h3><div class="tblw"><table class="tl cols" id="aiRecent"></table></div></div>
+  <div class="card"><h3>API usage <i>calls your site made to each outside API, and the estimated cost</i></h3><div class="tblw"><table class="tl cols" id="apiSum"></table></div>
+    <p class="muted" id="apiNote" style="margin-top:8px"></p></div>
 </section>
 <div class="jv" id="jv"><div class="pan"><div class="ph"><div><b id="jvT">Visit</b><div id="jvM"></div></div><button id="jvX">Close</button></div><ol id="jvL"></ol></div></div>
 
@@ -382,69 +363,19 @@ document.getElementById('tabSup').addEventListener('click',function(){ setTab('s
 document.getElementById('tabTrk').addEventListener('click',function(){ setTab('trk'); });
 document.getElementById('tabAi').addEventListener('click',function(){ setTab('ai'); });
 
-/* ── AI usage tab ── */
+/* ── API usage tab: one line per outside API — calls and estimated cost ── */
 var aDays=7;
-var FEAT={'builder:generate':'Resume builder · writing','builder:rewrite':'Resume builder · rewrite / Resume AI','builder:score':'Resume builder · ATS score','builder:parse':'Reading an uploaded resume','builder:parse-scan':'Reading a scanned resume (image)','builder:skills':'Skill suggestions',
-  'portfolio':'Portfolio · customise with AI','sova':'Sova prompt tool','whatsapp':'WhatsApp bot','tools:ats_check':'Free ATS checker','tools:linkedin':'LinkedIn optimizer','tools:interview':'Interview prep','tools:regional':'Regional-language resume','tools:biodata':'Govt-job biodata'};
-function featName(k){ var r=/ \(retry\)$/.test(k), b=k.replace(/ \(retry\)$/,''); return esc(FEAT[b]||b)+(r?' <span class="tag">retry</span>':''); }
-function modelName(m){ return esc(String(m||'').replace(/^claude-/,'').replace(/-(\d{8})$/,'').replace(/-(\d)-(\d)$/,' $1.$2').replace(/^(\w)/,function(c){return c.toUpperCase();})); }
-var usdInr=0;
-function money(u){ if(u==null) return '–'; u=+u||0; var d=u===0?'$0':u<0.01?'$'+u.toFixed(4):u<10?'$'+u.toFixed(3):'$'+u.toFixed(2); return d; }
-function inr(u){ return usdInr&&u?'≈ ₹'+(u*usdInr).toLocaleString('en-IN',{maximumFractionDigits:u*usdInr<10?2:0}):''; }
-function secs(ms){ ms=Math.round(+ms||0); return ms<1000?ms+' ms':(ms/1000).toFixed(ms<10000?1:0)+' s'; }
-function unitsOf(sv,u){ if(!u) return '–'; return fmt(u)+(/Redis/.test(sv)?' commands':/Anthropic|Groq/.test(sv)?' tokens':''); }
-function grpTable(id,list,first,unitCol,subs){ var el=document.getElementById(id); if(!list||!list.length){ el.innerHTML='<tr><td class="muted">Nothing recorded yet</td></tr>'; return; }
-  var h='<tr class="h"><td>'+first+'</td><td class="n">Calls</td><td class="n">Failed</td>'+(unitCol?'<td class="n">Usage</td>':'<td class="n">Refused</td>')+'<td class="n">Avg time</td></tr>';
-  el.innerHTML=h+list.map(function(r,i){ var kids=(r[subs]||[]); var row=function(x,cls,lab){ return '<tr class="'+cls+'"'+(cls.indexOf('grp')>=0?' data-g="'+id+i+'"':' data-p="'+id+i+'"')+'><td>'+lab+'</td><td class="n">'+fmt(x.n)+'</td><td class="n">'+(x.err?'<span class="ok0">'+fmt(x.err)+'</span>':'0')+'</td>'+(unitCol?'<td class="n">'+unitsOf(r.key,x.u)+'</td>':'<td class="n">'+(x.c4?'<span class="c4">'+fmt(x.c4)+'</span>':'0')+'</td>')+'<td class="n">'+secs(x.n?x.ms/x.n:0)+'</td></tr>'; };
-    return row(r,kids.length?'grp':'',esc(r.key))+kids.map(function(k){ return row(k,'sub hid',esc(k.key)); }).join(''); }).join('');
-  Array.prototype.forEach.call(el.querySelectorAll('tr.grp'),function(g){ g.addEventListener('click',function(){ var o=!g.classList.contains('open'); g.classList.toggle('open',o); Array.prototype.forEach.call(el.querySelectorAll('tr[data-p="'+g.getAttribute('data-g')+'"]'),function(x){ x.classList.toggle('hid',!o); }); }); }); }
-function loadAPI(){
-  return api('api',{days:aDays}).then(function(s){ s=s||{}; var I=s.incoming||{}, O=s.outgoing||{};
-    var eb=document.getElementById('aiEnv'); eb.textContent=s.env==='production'?'Live site':'Test data (UAT)'; eb.className='envb'+(s.env==='production'?' prod':'');
-    var svc=(s.services||[]).filter(function(x){ return x.key!=='Upstash Redis'; });
-    document.getElementById('apiKpis').innerHTML=[
-      ['Requests to your site',fmt(I.n),(+I.err?fmt(I.err)+' failed':'none failed')+(+I.c4?' · '+fmt(I.c4)+' refused':'')],
-      ['Calls to outside services',fmt(svc.reduce(function(a,x){return a+x.n;},0)),svc.length+(svc.length===1?' service':' services')+' · '+fmt(svc.reduce(function(a,x){return a+x.err;},0))+' failed'],
-      ['Redis commands',fmt(s.redisCommands),'Upstash database'],
-      ['Avg site response',I.n?secs(I.ms/I.n):'–','per request']
-    ].map(function(k){ return '<div class="kpi"><b>'+k[1]+'</b><span>'+k[0]+'</span>'+(k[2]?'<small>'+k[2]+'</small>':'')+'</div>'; }).join('');
-    var ser=s.series||[], mx=Math.max.apply(null,ser.map(function(x){return x.in;}).concat([1]));
-    document.getElementById('apiDailyCard').style.display=ser.length>1?'':'none';
-    document.getElementById('apiDaily').innerHTML=ser.map(function(x,i){ var lab=x.day.slice(8)+(ser.length<=14?' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+x.day.slice(5,7)-1]:''), show=ser.length<=31||i%3===0;
-      return '<div class="b" title="'+x.day+': '+x.in+' site requests ('+x.inErr+' failed) · '+x.out+' outside calls ('+x.outErr+' failed) · '+x.redis+' Redis commands"><em>'+(ser.length<=31&&x.in?fmt(x.in):'')+'</em><i style="height:'+Math.round(x.in/mx*100)+'%"></i><span>'+(show?lab:'')+'</span></div>'; }).join('');
-    grpTable('apiOut',s.services,'Service',true,'ops'); grpTable('apiIn',s.endpoints,'Function',false,'parts');
-    var em=Math.max.apply(null,(s.errors||[]).map(function(x){return x[1];}).concat([1]));
-    rows(document.getElementById('apiErr'),s.errors,function(x){ return meterRow(esc(x[0]),x[1],em); });
-    var rc=s.recent||[];
-    document.getElementById('apiRecent').innerHTML=rc.length?'<tr class="h"><td>When · service · operation</td><td class="n">Status</td><td class="n">Time</td><td class="n">From</td></tr>'+rc.map(function(r){ return '<tr><td><b>'+esc(r.s)+'</b> '+esc(r.o)+(r.ok?'':' <span class="ok0">'+esc(r.e||'failed')+'</span>')+'<span class="pg">'+ago(r.t)+(r.u?' · '+unitsOf(r.s,r.u):'')+'</span></td><td class="n">'+(r.ok?r.st:'<span class="ok0">'+(r.st||'—')+'</span>')+'</td><td class="n">'+secs(r.ms)+'</td><td class="n">'+esc(r.by||'')+'</td></tr>'; }).join(''):'<tr><td class="muted">Nothing recorded yet.</td></tr>';
-  }).catch(function(e){ if((''+e.message).indexOf('unauthorized')>=0) showGate('Token rejected.'); });
-}
+function money(u,inrRate){ if(u==null) return '–'; u=+u||0; var d=u===0?'$0':u<0.01?'$'+u.toFixed(4):u<10?'$'+u.toFixed(3):'$'+u.toFixed(2); return d+(inrRate&&u?' <small class="pg">≈ ₹'+(u*inrRate).toLocaleString('en-IN',{maximumFractionDigits:u*inrRate<10?2:0})+'</small>':''); }
 function loadAI(){
-  loadAPI();
-  return api('ai',{days:aDays}).then(function(s){ s=s||{}; usdInr=+s.usdInr||0; var t=s.totals||{};
-    var n=+t.n||0;
-    document.getElementById('aiKpis').innerHTML=[
-      ['AI calls',fmt(n),(+t.err?fmt(t.err)+' failed':'none failed')],
-      ['Estimated cost',money(t.usd),inr(t.usd)||(s.unpriced?fmt(s.unpriced)+' calls on unpriced models':'')],
-      ['People using AI',fmt(s.people),n&&s.people?(n/s.people).toFixed(1)+' calls each':''],
-      ['Tokens sent',fmt((+t.in||0)+(+t.cr||0)+(+t.cw||0)),(+t.cr?fmt(t.cr)+' from cache':'prompt + resume text')],
-      ['Tokens written',fmt(t.out),'AI answers (incl. thinking)'],
-      ['Avg time per call',n?secs(t.ms/n):'–',n?money(t.usd/n)+' per call':'']
-    ].map(function(k){ return '<div class="kpi"><b>'+k[1]+'</b><span>'+k[0]+'</span>'+(k[2]?'<small>'+k[2]+'</small>':'')+'</div>'; }).join('');
-    var ser=s.series||[], mx=Math.max.apply(null,ser.map(function(x){return +x.usd||0;}).concat([1e-9]));
-    document.getElementById('aiDailyCard').style.display=ser.length>1?'':'none';
-    document.getElementById('aiDaily').innerHTML=ser.map(function(x,i){ var lab=x.day.slice(8)+(ser.length<=14?' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+x.day.slice(5,7)-1]:''), show=ser.length<=31||i%3===0;
-      return '<div class="b" title="'+x.day+': '+x.n+' calls by '+x.people+' people · '+fmt(x.in+x.cr+x.cw)+' tokens in, '+fmt(x.out)+' out · '+money(x.usd)+'"><em>'+(ser.length<=14&&x.n?money(x.usd):'')+'</em><i style="height:'+Math.round((+x.usd||0)/mx*100)+'%"></i><span>'+(show?lab:'')+'</span></div>'; }).join('');
-    var head='<tr class="h"><td>%</td><td class="n">Calls</td><td class="n">Tokens in</td><td class="n">Tokens out</td><td class="n">Avg time</td><td class="n">Cost</td></tr>';
-    function tbl(id,list,name,first){ var el=document.getElementById(id); if(!list||!list.length){ el.innerHTML='<tr><td class="muted">No AI calls yet</td></tr>'; return; }
-      el.innerHTML=head.replace('%',first)+list.map(function(r){ return '<tr><td>'+name(r.key)+(r.err?' <span class="ok0">· '+fmt(r.err)+' failed</span>':'')+'</td><td class="n">'+fmt(r.n)+'</td><td class="n">'+fmt(r.in+r.cr+r.cw)+'</td><td class="n">'+fmt(r.out)+'</td><td class="n">'+secs(r.n?r.ms/r.n:0)+'</td><td class="n">'+money(r.usd)+'</td></tr>'; }).join(''); }
-    tbl('aiFeat',s.features,featName,'Feature'); tbl('aiModel',s.models,modelName,'Model');
-    var pm=Math.max.apply(null,(s.topPeople||[]).map(function(x){return x.calls;}).concat([1]));
-    rows(document.getElementById('aiPeople'),s.topPeople,function(x){ var w=String(x.who); var lab=w.indexOf('ip:')===0?'connection '+esc(w.slice(-5)):w==='server'?'server / unknown':'visitor '+esc(w.slice(-5)); return meterRow(lab,x.calls,pm,fmt(x.tokens)+' tokens'); });
-    var em=Math.max.apply(null,(s.errors||[]).map(function(x){return x[1];}).concat([1]));
-    rows(document.getElementById('aiErr'),s.errors,function(x){ return meterRow(esc(x[0]),x[1],em); });
-    var rc=s.recent||[], el=document.getElementById('aiRecent');
-    el.innerHTML=rc.length?'<tr class="h"><td>When · feature</td><td class="n">Model</td><td class="n">In</td><td class="n">Out</td><td class="n">Time</td><td class="n">Cost</td></tr>'+rc.map(function(r){ var w=String(r.w||''); return '<tr><td>'+featName(r.f)+(r.ok?'':' <span class="ok0">failed'+(r.e?': '+esc(r.e):'')+'</span>')+'<span class="pg">'+ago(r.t)+' · '+(w.indexOf('ip:')===0?'connection ':w==='server'?'':'visitor ')+esc(w==='server'?'server':w.slice(-5))+'</span></td><td class="n">'+modelName(r.m)+'</td><td class="n">'+fmt((r.i||0)+(r.c||0))+'</td><td class="n">'+fmt(r.o)+'</td><td class="n">'+secs(r.ms)+'</td><td class="n">'+money(r.usd)+'</td></tr>'; }).join(''):'<tr><td class="muted">No AI calls recorded yet.</td></tr>';
+  return api('api',{days:aDays}).then(function(s){ s=s||{}; var R=+s.usdInr||0, L=s.apis||[];
+    var eb=document.getElementById('aiEnv'); eb.textContent=s.env==='production'?'Live site':'Test data (UAT)'; eb.className='envb'+(s.env==='production'?' prod':'');
+    var el=document.getElementById('apiSum');
+    if(!L.length){ el.innerHTML='<tr><td class="muted">No API calls recorded yet.</td></tr>'; document.getElementById('apiNote').textContent=''; return; }
+    el.innerHTML='<tr class="h"><td>API</td><td class="n">Calls</td><td class="n">Cost</td></tr>'+
+      L.map(function(x){ return '<tr><td>'+esc(x.name)+(x.failed?' <span class="pg">'+fmt(x.failed)+' failed</span>':'')+'</td><td class="n">'+fmt(x.calls)+'</td><td class="n">'+money(x.usd,R)+'</td></tr>'; }).join('')+
+      '<tr class="tot"><td><b>Total</b></td><td class="n">'+fmt(s.totalCalls)+'</td><td class="n">'+money(s.totalUsd,R)+'</td></tr>';
+    var unpriced=L.filter(function(x){ return x.usd==null; }).map(function(x){ return x.name; });
+    document.getElementById('apiNote').textContent='Anthropic cost is estimated from tokens at list prices (exact bill: Anthropic Console).'+(unpriced.length?' No rate set for: '+unpriced.join(', ')+' — the total leaves these out.':'');
   }).catch(function(e){ if((''+e.message).indexOf('unauthorized')>=0) showGate('Token rejected.'); });
 }
 document.getElementById('aiRange').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; aDays=+b.getAttribute('data-d'); Array.prototype.forEach.call(this.querySelectorAll('button'),function(x){ x.setAttribute('aria-pressed',String(x===b)); }); loadAI(); });
