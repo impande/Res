@@ -3522,6 +3522,12 @@ html body #r4uHero .rh-sep{position:absolute;width:1px;height:1px;overflow:hidde
       <span style="font-size:1rem;flex-shrink:0;">✏️</span>
       <span><strong>Tip:</strong> tap any text in your resume below to edit it directly — no need to regenerate.</span>
     </div>
+    <!-- Professional summary: easy edit / write with AI (shown once a resume exists) -->
+    <div id="sumCard" class="sumc" style="display:none">
+      <div class="sumc-top"><span class="sumc-h">📝 Professional summary</span>
+        <span class="sumc-btns"><button type="button" class="sumc-b" id="sumEditBtn" data-track="Summary: Edit">✏️ Edit</button><button type="button" class="sumc-b sumc-ai" id="sumAiBtn" data-track="Summary: Write with AI">✨ Write with AI</button></span></div>
+      <p class="sumc-t" id="sumCardText"></p>
+    </div>
     <div style="position:relative;">
       <div class="resume-output-card" id="resumeOutput">
         <div class="resume-placeholder">Click <strong>Generate Resume</strong> to create your resume</div>
@@ -18910,6 +18916,164 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
   setInterval(check,1500);
   (function watchToasts(n){ var tc=document.getElementById('toastContainerTop'); if(!tc){ if(n<40) setTimeout(function(){ watchToasts(n+1); },500); return; }
     try{ new MutationObserver(function(){ [30,300,700,1200].forEach(function(d){ setTimeout(check,d); }); }).observe(tc,{childList:true,subtree:true}); }catch(e){} })(0);
+})();
+</script>
+<style>
+  /* summary card + editor */
+  .sumc{margin:0 0 12px;padding:11px 13px;background:var(--card,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px;}
+  .sumc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+  .sumc-h{font-size:.82rem;font-weight:800;color:var(--text,#111);}
+  .sumc-btns{display:flex;gap:6px;}
+  .sumc-b{font:inherit;font-size:.78rem;font-weight:700;padding:7px 12px;border-radius:999px;border:1px solid var(--border,#e5e7eb);background:#fff;color:var(--text,#111);cursor:pointer;min-height:34px;}
+  .sumc-b:hover{border-color:var(--accent,#d97706);}
+  .sumc-ai{background:rgba(217,119,6,.1);border-color:rgba(217,119,6,.35);color:#92400e;}
+  .sumc-t{margin:8px 0 0;font-size:.8rem;line-height:1.55;color:var(--muted,#555);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;}
+  .sumc-t.empty{font-style:italic;}
+  #sumSheet{position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.5);display:none;align-items:flex-end;justify-content:center;}
+  #sumSheet.on{display:flex;}
+  #sumSheet .ss-pan{width:min(560px,100%);background:#fff;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.25);max-height:92vh;overflow-y:auto;}
+  @media(min-width:700px){#sumSheet{align-items:center;} #sumSheet .ss-pan{border-radius:18px;}}
+  #sumSheet h3{font-size:1rem;font-weight:800;margin:0 0 4px;color:#111;}
+  #sumSheet .ss-sub{font-size:.78rem;color:#666;margin:0 0 10px;line-height:1.45;}
+  #sumSheet textarea{width:100%;box-sizing:border-box;min-height:140px;font:inherit;font-size:16px;line-height:1.5;padding:11px 12px;border:1.5px solid #e5e7eb;border-radius:12px;resize:vertical;color:#111;}
+  #sumSheet textarea:focus{outline:none;border-color:var(--accent,#d97706);}
+  #sumSheet .ss-meta{display:flex;justify-content:space-between;font-size:.72rem;color:#888;margin:5px 2px 10px;}
+  #sumSheet .ss-meta .warn{color:#b45309;font-weight:700;}
+  #sumSheet .ss-ai{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+  #sumSheet .ss-ai button{font:inherit;font-size:.78rem;font-weight:700;padding:8px 12px;border-radius:999px;border:1px solid rgba(217,119,6,.35);background:rgba(217,119,6,.08);color:#92400e;cursor:pointer;min-height:36px;}
+  #sumSheet .ss-ai button:disabled{opacity:.5;cursor:default;}
+  #sumSheet .ss-st{font-size:.76rem;min-height:1.2em;margin:-4px 2px 10px;color:#92400e;}
+  #sumSheet .ss-st.err{color:#b91c1c;}
+  #sumSheet .ss-act{display:flex;gap:8px;justify-content:flex-end;}
+  #sumSheet .ss-act button{font:inherit;font-size:.88rem;font-weight:800;padding:11px 18px;border-radius:12px;cursor:pointer;min-height:44px;}
+  #sumSheet .ss-cancel{background:#f3f4f6;border:0;color:#111;}
+  #sumSheet .ss-save{background:var(--accent,#d97706);border:0;color:#fff;flex:1;max-width:220px;}
+</style>
+<div id="sumSheet" role="dialog" aria-modal="true" aria-labelledby="ssTitle"><div class="ss-pan">
+  <h3 id="ssTitle">Edit your professional summary</h3>
+  <p class="ss-sub">2–3 short sentences about who you are and what you're good at. Type your own, or let AI write or polish it.</p>
+  <textarea id="ssText" placeholder="e.g. Sales executive with 3 years of experience in B2B software, consistently exceeding targets…"></textarea>
+  <div class="ss-meta"><span id="ssCount">0 words</span><span>Best: 30–60 words</span></div>
+  <div class="ss-ai">
+    <button type="button" data-m="write" data-track="Summary AI: Write for me">✨ Write for me</button>
+    <button type="button" data-m="improve" data-track="Summary AI: Improve my text">✨ Improve my text</button>
+    <button type="button" data-m="shorter" data-track="Summary AI: Make shorter">Make shorter</button>
+  </div>
+  <div class="ss-st" id="ssStatus" aria-live="polite"></div>
+  <div class="ss-act"><button type="button" class="ss-cancel" id="ssCancel">Cancel</button><button type="button" class="ss-save" id="ssSave" data-track="Summary: Save">Save summary</button></div>
+</div></div>
+<script>
+/* Professional summary: a clear place to edit it, or have AI write / polish / shorten it.
+   Updates the resume on screen and the resume data, so the change is kept and goes into the PDF. */
+(function(){
+  'use strict';
+  function $(id){ return document.getElementById(id); }
+  function data(){ try{ return (typeof lastResumeData!=='undefined'&&lastResumeData)?lastResumeData:null; }catch(e){ return null; } }
+  function out(){ return $('resumeOutput'); }
+  function hasResume(){ var o=out(); return !!(o&&o.querySelector('.resume-a4-page')&&data()); }
+  function sumEls(){ var o=out(); return o?Array.prototype.slice.call(o.querySelectorAll('.r-sum')):[]; }
+  function current(){
+    var els=sumEls(); if(els.length){ var t=String(els[0].innerText||els[0].textContent||'').trim(); if(t) return t; }
+    var d=data(); return d&&d.summary?String(d.summary).trim():'';
+  }
+  function words(t){ t=String(t||'').trim(); return t?t.split(/\s+/).length:0; }
+  function refreshCard(){
+    var c=$('sumCard'); if(!c) return;
+    if(!hasResume()){ c.style.display='none'; return; }
+    c.style.display='';
+    var t=current(), p=$('sumCardText');
+    p.textContent=t||'No summary yet — tap ✨ Write with AI, or ✏️ Edit to write your own.';
+    p.classList.toggle('empty',!t);
+    $('sumEditBtn').textContent=t?'✏️ Edit':'✏️ Add';
+  }
+  /* put the summary on the resume and in the data */
+  function apply(text){
+    text=String(text||'').replace(/\s+/g,' ').trim();
+    var d=data(); if(!d) return false;
+    d.summary=text;
+    var els=sumEls();
+    if(els.length&&text){
+      els.forEach(function(el){ el.textContent=text; try{ el.dispatchEvent(new Event('input',{bubbles:true})); }catch(e){} });
+    } else {
+      var snap=(window._snapResumeStyles?window._snapResumeStyles():null);
+      if(typeof renderOutput==='function') renderOutput(d);
+      if(window._applyResumeStyles) window._applyResumeStyles(snap);
+    }
+    try{ window.manuallyEdited=true; manuallyEdited=true; }catch(e){}
+    try{ if(typeof _updPageBadge==='function') _updPageBadge(); }catch(e){}
+    try{ if(typeof window._collectCloudData==='function'){ var cd=window._collectCloudData(); if(cd&&(cd.summary||(cd.experience&&cd.experience.length))) localStorage.setItem('_r4uResumeData',JSON.stringify(cd)); }
+         var pg=out()&&out().querySelector('.resume-a4-page'); if(pg){ localStorage.setItem('_lastResumeOutput',pg.outerHTML); localStorage.setItem('_r4uSnapTime',''+Date.now()); } }catch(e){}
+    refreshCard();
+    return true;
+  }
+  /* what the AI knows about the candidate (only what they entered) */
+  function facts(){
+    var d=data()||{}, L=[];
+    if(d.jobTitle) L.push('Target role / title: '+d.jobTitle);
+    var ex=(d.experience||[]).slice(0,4).map(function(e){ var b=(e.bullets||[]).slice(0,3).join(' '); return '- '+(e.title||e.role||'')+((e.co||e.company)?' at '+(e.co||e.company):'')+((e.start||e.dates)?' ('+(e.dates||((e.start||'')+(e.end?' – '+e.end:'')))+')':'')+(b?': '+b:''); });
+    if(ex.length) L.push('Experience:\n'+ex.join('\n')); else L.push('Experience: none listed (likely a fresher / student)');
+    var ed=(d.education||[]).slice(0,2).map(function(e){ return '- '+[e.degree||e.name,e.field,e.school||e.institution||e.org,e.year||e.end].filter(Boolean).join(', '); });
+    if(ed.length) L.push('Education:\n'+ed.join('\n'));
+    if(d.skills&&d.skills.length) L.push('Skills: '+d.skills.slice(0,15).join(', '));
+    return L.join('\n');
+  }
+  var RULES='Rules: 2-3 sentences, 30-60 words. No first-person pronouns (no I, me, my). Use ONLY facts given below — never invent employers, years, numbers or tools. Plain, confident, ATS-friendly English. Output ONLY the summary text, no heading, no quotes, no preamble.';
+  function prompt(mode,draft){
+    if(mode==='write') return 'Write a professional resume summary for this candidate.\n'+RULES+'\n\n'+facts();
+    if(mode==='improve') return 'Polish this resume summary the candidate wrote: fix grammar, make it clear and professional, keep their meaning and every fact, do not add new facts.\n'+RULES+'\n\nTheir summary:\n"""'+draft+'"""\n\nBackground for context only:\n'+facts();
+    return 'Make this resume summary shorter and punchier: at most 2 sentences and 35 words, keep the most important facts, add nothing new. No first-person pronouns. Output ONLY the summary text.\n\nSummary:\n"""'+draft+'"""';
+  }
+  function ai(mode,draft){
+    return fetch('/.netlify/functions/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:prompt(mode,draft),task:'rewrite'})})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||!j||!j.text) throw new Error((j&&j.error)||'AI error'); return j.text; }); })
+      .then(function(t){ return String(t).replace(/^\s*(professional\s+)?summary\s*:\s*/i,'').replace(/^["'“‘\s]+|["'”’\s]+$/g,'').trim(); });
+  }
+  var busy=false;
+  function setCount(){ var n=words($('ssText').value), el=$('ssCount'); el.textContent=n+(n===1?' word':' words'); el.className=(n>80?'warn':''); }
+  function status(t,err){ var s=$('ssStatus'); s.textContent=t||''; s.className='ss-st'+(err?' err':''); }
+  function setBusy(b){ busy=b; Array.prototype.forEach.call(document.querySelectorAll('#sumSheet .ss-ai button,#ssSave'),function(x){ x.disabled=b; }); }
+  function openSheet(autoMode){
+    if(!hasResume()){ if(typeof window.showToast==='function') window.showToast('Generate your resume first.','error'); return; }
+    try{ if(typeof _captureResumeOutputEdits==='function') _captureResumeOutputEdits(); }catch(e){}
+    var ta=$('ssText'); ta.value=current(); setCount(); status(''); setBusy(false);
+    $('sumSheet').classList.add('on'); document.documentElement.style.overflow='hidden';
+    if(autoMode) runAi(autoMode); else if(window.matchMedia&&!window.matchMedia('(pointer:coarse)').matches) setTimeout(function(){ ta.focus(); },60);
+  }
+  function closeSheet(){ $('sumSheet').classList.remove('on'); document.documentElement.style.overflow=''; }
+  function runAi(mode){
+    if(busy) return;
+    var draft=$('ssText').value.trim();
+    if((mode==='improve'||mode==='shorter')&&!draft){ status('Type a summary first, or tap ✨ Write for me.',true); return; }
+    setBusy(true); status(mode==='write'?'✨ Writing your summary…':mode==='improve'?'✨ Polishing your text…':'✨ Making it shorter…');
+    ai(mode,draft).then(function(t){
+      if(!t) throw new Error('empty');
+      $('ssText').value=t; setCount(); status('✓ Done — edit it if you like, then tap Save summary.');
+      try{ if(typeof window.r4t==='function') window.r4t('ai_apply','summary '+mode); }catch(e){}
+    }).catch(function(){ status('Couldn\'t reach the AI just now. Please try again.',true); })
+      .then(function(){ setBusy(false); });
+  }
+  function save(){
+    if(busy) return;
+    var t=$('ssText').value.trim();
+    if(apply(t)){ closeSheet(); if(typeof window.showToast==='function') window.showToast(t?'Summary updated on your resume ✓':'Summary removed','success'); }
+  }
+  function init(){
+    if(!$('sumCard')||!$('sumSheet')) return;
+    $('sumEditBtn').addEventListener('click',function(){ openSheet(); });
+    $('sumCardText').addEventListener('click',function(){ openSheet(); });
+    $('sumAiBtn').addEventListener('click',function(){ openSheet('write'); });
+    $('ssCancel').addEventListener('click',closeSheet);
+    $('ssSave').addEventListener('click',save);
+    $('ssText').addEventListener('input',setCount);
+    $('sumSheet').addEventListener('click',function(e){ if(e.target===this) closeSheet(); });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&$('sumSheet').classList.contains('on')) closeSheet(); });
+    Array.prototype.forEach.call(document.querySelectorAll('#sumSheet .ss-ai button'),function(b){ b.addEventListener('click',function(){ runAi(b.getAttribute('data-m')); }); });
+    var o=out(), t=0;
+    if(o){ var mo=new MutationObserver(function(){ clearTimeout(t); t=setTimeout(refreshCard,200); }); mo.observe(o,{childList:true,subtree:true,characterData:true}); o.addEventListener('input',function(){ clearTimeout(t); t=setTimeout(refreshCard,300); }); }
+    refreshCard();
+    window.r4uOpenSummaryEditor=openSheet;
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();
 </script>
 </body>
