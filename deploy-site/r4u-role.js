@@ -130,8 +130,99 @@
       title:String(title||'').trim(), years:years, templates:tpl, order:order,
       skills:f?f.skills.slice():[], bullets:f?f.bullets.slice():[], add:f?f.add.slice():[],
       pages:(lv==='senior'||lv==='experienced')?'2 pages are fine':'Keep it to 1 page',
-      summaryKind:lv==='fresher'?'career objective':'professional summary'
+      summaryKind:lv==='fresher'?'career objective':'professional summary',
+      bp:blueprint(f?f.id:'general',lv,title)
     };
+  }
+
+  /* ── role blueprints: the sections each kind of job needs, in the order recruiters read them,
+       plus what the chat asks for each. Section kinds:
+         list  – one or more tap questions (q) → a custom section of "Label: a, b" lines
+         text  – one typed answer → a custom section line
+         items – named entries (projects, case studies) → AI writes the bullets
+         skills– taps that go straight into Skills
+         link  – a URL into the GitHub or LinkedIn/Portfolio field ── */
+  var LANGS=['English','Hindi','Marathi','Tamil','Telugu','Kannada','Bengali','Gujarati','Malayalam','Punjabi','Urdu'];
+  var S={
+    lang:{id:'lang',title:'Languages',kind:'list',q:[{q:'Which <b>languages</b> can you work in?',chips:LANGS}]},
+    proj:{id:'proj',title:'Projects',kind:'items',q:[{q:'Project <b>name</b>?',ph:'e.g. Smart Attendance App'},{q:'What did it do, and what did you use? (one line)',ph:'e.g. face-recognition attendance in Python + OpenCV'}]},
+    gh:{id:'gh',title:'GitHub link',kind:'link',field:'github',q:[{q:'Your <b>GitHub</b> link? Recruiters for tech roles open it.',ph:'github.com/yourname'}]},
+    act:{id:'act',title:'Activities & Leadership',kind:'list',q:[{q:'Anything you <b>led or took part in</b>?',chips:['Class representative','Club / society lead','College fest organiser','NSS / NCC','Sports team','Volunteering','Hackathon','Debate / Quiz']}]}
+  };
+  function certs(chips){ return {id:'cert',title:'Certifications',kind:'list',q:[{q:'Any <b>certifications</b>? Tap any you have, or type others.',chips:chips}]}; }
+  var BP={
+    teach:{tag:'Teaching details',degrees:['B.Ed','M.Ed','D.El.Ed','B.A.','B.Sc','M.A.','M.Sc','Ph.D.'],pairDeg:/^(b\.?\s?ed|m\.?\s?ed|d\.?\s?el\.?\s?ed)/i,
+      chat:['you','edu','exp','role','skills','summary','contact'],cards:['edu','extras','skills','awards','ka'],
+      sec:[{id:'subj',title:'Subjects & Classes',kind:'list',rec:1,q:[{label:'Subjects',q:'Which <b>subjects</b> do you teach?',chips:['Mathematics','Science','English','Hindi','Social Science','Computer Science','Physics','Chemistry','Biology','Commerce','EVS','Sanskrit']},
+          {label:'Classes',q:'Which <b>classes</b>?',chips:['Pre-primary','Primary (1–5)','Middle (6–8)','Secondary (9–10)','Senior Secondary (11–12)','Undergraduate']},
+          {label:'Boards',q:'Which <b>boards</b>?',chips:['CBSE','ICSE','State Board','IB','Cambridge (IGCSE)'],skip:1}]},
+        {id:'elig',title:'Teaching Eligibility',kind:'list',rec:1,q:[{q:'Which <b>teaching exams</b> have you cleared?',chips:['CTET','State TET','UGC NET','SET / SLET','JRF']}]},
+        {id:'cocur',title:'Co-curricular Activities',kind:'list',q:[{q:'Activities you <b>led or organised</b> at school?',chips:['Class teacher','House in-charge','Annual Day','Science exhibition','Sports Day','Olympiad coaching','Debate / Quiz','Educational trips']}]},
+        {id:'pub',title:'Publications & Research',kind:'text',q:[{q:'Any <b>papers or research</b>? One per line.',ph:'e.g. “Activity-based learning in Class 6 maths”, IJERT 2023'}],when:/lecturer|professor|faculty|research|phd/i},
+        S.lang]},
+    health:{tag:'Clinical details',degrees:['GNM','B.Sc Nursing','Post Basic B.Sc Nursing','M.Sc Nursing','ANM','MBBS','B.Pharm','D.Pharm','BPT','DMLT'],
+      chat:['you','edu','exp','role','skills','summary','contact'],cards:['edu','extras','skills','awards','ka'],
+      sec:[{id:'reg',title:'Registration & Licence',kind:'text',rec:1,q:[{q:'Your <b>council registration</b>? Hospitals check this first.',ph:'e.g. Maharashtra Nursing Council, Reg. No. 12345'}]},
+        {id:'dept',title:'Clinical Exposure',kind:'list',rec:1,q:[{label:'Departments',q:'Which <b>departments</b> have you worked in?',chips:['ICU','Emergency','Operation Theatre','General Ward','Paediatrics','Gynaecology','Cardiology','Oncology','Dialysis','OPD']}]},
+        certs(['BLS','ACLS','PALS','NABH training','Infection control','IV cannulation']),S.lang]},
+    tech:{tag:'Projects & links',degrees:['B.Tech / B.E.','MCA','BCA','B.Sc Computer Science','M.Tech','M.Sc IT','Diploma'],
+      chat:['you','exp','skills','role','edu','summary','contact'],cards:['skills','extras','edu','awards','ka'],
+      sec:[S.proj,S.gh,certs(['AWS Cloud Practitioner','AWS Solutions Architect','Azure Fundamentals (AZ-900)','Google Cloud Associate','Oracle Java (OCP)','Kubernetes (CKA)','Scrum Master (PSM I)'])],rec:['proj','gh']},
+    data:{tag:'Projects & certifications',degrees:['B.Tech / B.E.','B.Sc Statistics','B.Sc Mathematics','M.Sc Data Science','MBA (Analytics)','BCA','B.Com'],
+      chat:['you','exp','skills','role','edu','summary','contact'],cards:['skills','extras','edu','awards','ka'],
+      sec:[S.proj,certs(['Google Data Analytics','Power BI (PL-300)','Tableau Desktop Specialist','IBM Data Science','AWS Machine Learning','Azure Data Fundamentals']),S.gh],rec:['proj','cert']},
+    product:{tag:'Certifications',degrees:['B.Tech / B.E.','MBA','PGDM','BBA','B.Com'],
+      chat:['you','exp','skills','edu','role','summary','contact'],cards:['skills','edu','extras','awards','ka'],
+      sec:[certs(['Certified ScrumMaster (CSM)','CSPO','PSPO','PMP','PRINCE2','Pragmatic Institute']),S.lang],rec:['cert']},
+    design:{tag:'Portfolio & case studies',degrees:['B.Des','M.Des','BFA','Diploma in Design','B.Arch','BMM'],
+      chat:['you','exp','role','skills','edu','summary','contact'],cards:['extras','skills','edu','awards','ka'],
+      sec:[{id:'port',title:'Portfolio link',kind:'link',field:'linkedin',rec:1,q:[{q:'Your <b>portfolio</b> link? (Behance, Dribbble or your site) — design recruiters open this first.',ph:'behance.net/yourname'}]},
+        {id:'case',title:'Case Studies',kind:'items',rec:1,q:[{q:'A <b>project or case study</b> you’re proud of — its name?',ph:'e.g. Swiggy-style food app redesign'},{q:'What was the problem and what did you design? (one line)',ph:'e.g. cut checkout from 5 steps to 2; tested with 8 users'}]},
+        certs(['Google UX Design','Adobe Certified Professional','Interaction Design Foundation','NID / NIFT course'])]},
+    sales:{tag:'Languages & certifications',degrees:['BBA','MBA (Marketing)','PGDM','B.Com','BA','BMS'],
+      chat:['you','exp','skills','role','edu','summary','contact'],cards:['skills','extras','edu','awards','ka'],
+      sec:[S.lang,certs(['Google Ads','HubSpot Inbound','Meta Blueprint','Salesforce Admin','Google Digital Marketing'])],rec:['lang']},
+    finance:{tag:'Qualifications & software',degrees:['B.Com','M.Com','BBA','MBA (Finance)','B.Com (Hons)','CA','CMA'],
+      chat:['you','exp','role','skills','edu','summary','contact'],cards:['extras','skills','edu','awards','ka'],
+      sec:[{id:'qual',title:'Professional Qualifications',kind:'list',rec:1,q:[{q:'Any <b>professional qualifications</b>?',chips:['CA (ICAI)','CA Inter','CA Foundation','CMA','CFA Level I','CFA Level II','ACCA','CS','CPA']}]},
+        {id:'soft',title:'Accounting software',kind:'skills',rec:1,q:[{q:'Which <b>software</b> do you use?',chips:['Tally Prime','SAP FICO','QuickBooks','Zoho Books','Oracle Financials','Excel (Advanced)','Busy']}]},
+        {id:'artc',title:'Articleship',kind:'text',q:[{q:'Your <b>articleship</b> — firm and years?',ph:'e.g. S.R. Batliboi & Co., 2019–2022 — statutory audit, GST'}],when:/\bca\b|chartered|audit/i}]},
+    hr:{tag:'Certifications & languages',degrees:['MBA (HR)','PGDM (HR)','BBA','MSW','MA Psychology','BA','B.Com'],
+      chat:['you','exp','skills','edu','role','summary','contact'],cards:['skills','edu','extras','awards','ka'],
+      sec:[certs(['SHRM-CP','HRCI (PHR)','POSH certification','XLRI HRM','Payroll (Keka / greytHR)']),S.lang]},
+    ops:{tag:'Certifications',degrees:['B.Tech / B.E.','MBA (Operations)','B.Com','BBA','Diploma'],
+      chat:['you','exp','skills','edu','role','summary','contact'],cards:['skills','edu','extras','awards','ka'],
+      sec:[certs(['Six Sigma Green Belt','Lean','APICS CSCP','PMP','SAP MM']),S.lang]},
+    legal:{tag:'Bar & practice areas',degrees:['LLB','BA LLB','BBA LLB','LLM','CS'],
+      chat:['you','edu','exp','role','skills','summary','contact'],cards:['edu','extras','skills','awards','ka'],
+      sec:[{id:'bar',title:'Bar Enrolment',kind:'text',rec:1,q:[{q:'Your <b>Bar Council enrolment</b>?',ph:'e.g. Bar Council of Delhi, D/1234/2021'}]},
+        {id:'prac',title:'Practice Areas',kind:'list',rec:1,q:[{q:'Your <b>practice areas</b>?',chips:['Corporate','Civil Litigation','Criminal','Intellectual Property','Taxation','Family','Labour & Employment','Real Estate','Arbitration','Banking']}]},
+        {id:'moot',title:'Moot Courts & Internships',kind:'text',q:[{q:'<b>Moot courts or law-firm internships</b>? One per line.',ph:'e.g. NLSIU Moot 2023 — semi-finalist'}],fresher:1},S.lang]},
+    core:{tag:'Projects & certifications',degrees:['B.Tech / B.E.','Diploma','M.Tech','ITI','B.Sc'],
+      chat:['you','exp','skills','role','edu','summary','contact'],cards:['skills','extras','edu','awards','ka'],
+      sec:[S.proj,certs(['AutoCAD','SolidWorks','Six Sigma Green Belt','NEBOSH / Safety','PMP','STAAD Pro','PLC / SCADA'])],rec:['proj','cert']},
+    govt:{tag:'Personal details & languages',degrees:['BA','B.Com','B.Sc','MA','12th','10th','ITI','Diploma'],
+      chat:['you','edu','exp','skills','role','summary','contact'],cards:['edu','skills','extras','awards','ka'],
+      sec:[S.lang,{id:'comp',title:'Computer skills',kind:'skills',rec:1,q:[{q:'<b>Computer skills</b>? Government forms often ask.',chips:['CCC','O Level','MS Office','Hindi Typing','English Typing','Tally']}]},
+        {id:'pers',title:'Personal Details',kind:'list',q:[{label:'Date of Birth',q:'Your <b>date of birth</b>? (Government resumes usually include it)',text:1,ph:'e.g. 14 March 1998'},{label:'Nationality',q:'<b>Nationality</b>?',chips:['Indian']}]}],rec:['lang','comp']},
+    service:{tag:'Languages & certifications',degrees:['12th','BA','B.Com','BBA','BHM (Hotel Management)','Diploma','10th'],
+      chat:['you','exp','skills','role','edu','summary','contact'],cards:['skills','extras','edu','awards','ka'],
+      sec:[S.lang,certs(['FSSAI Food Safety','Hotel Management diploma','Customer service course','Driving licence'])],rec:['lang']},
+    general:{tag:'Extra sections',degrees:['B.Tech','B.Com','BBA','B.Sc','BA','MBA','Diploma','12th'],
+      chat:['you','exp','edu','skills','role','summary','contact'],cards:['edu','skills','extras','awards','ka'],
+      sec:[certs(['Google certificate','Coursera','NPTEL','Udemy','LinkedIn Learning']),S.lang,S.proj]}
+  };
+  /* a fresher's resume leads with education and projects, whatever the field */
+  function blueprint(fid,lv,title){
+    var b=BP[fid]||BP.general, fr=lv==='fresher', t=String(title||'');
+    var sec=b.sec.filter(function(s){ return (!s.when||s.when.test(t))&&(!s.fresher||fr); });
+    if(fr){ if(!sec.some(function(s){ return s.id==='proj'||s.id==='case'; })&&fid!=='teach'&&fid!=='health'&&fid!=='legal') sec.push(S.proj); sec.push(S.act); }
+    var rec={}; (b.rec||[]).forEach(function(k){ rec[k]=1; }); sec.forEach(function(s){ if(s.rec) rec[s.id]=1; });
+    if(fr){ rec.act=1; if(sec.some(function(s){ return s.id==='proj'; })) rec.proj=1; }
+    var chat=fr?['you','edu','exp','skills','role','summary','contact']:b.chat.slice();
+    var cards=fr?['edu','extras','skills','awards','ka']:b.cards.slice();
+    return { family:fid, tag:b.tag, degrees:b.degrees.slice(), pairDeg:b.pairDeg||null, chat:chat, cards:cards,
+      sections:sec.map(function(s){ return {id:s.id,title:s.title,kind:s.kind,field:s.field||'',rec:!!rec[s.id],q:s.q}; }) };
   }
 
   /* current profile from the form */
@@ -148,7 +239,7 @@
     cachedKey=key; cached=profile(t,y); return cached;
   }
 
-  window.R4U_ROLE={ families:FAM, family:family, profile:profile, current:current, yearsOf:yearsOf, levelLabels:LEVEL_LABEL };
+  window.R4U_ROLE={ families:FAM, family:family, profile:profile, blueprint:blueprint, current:current, yearsOf:yearsOf, levelLabels:LEVEL_LABEL };
 
   /* ── 1) AI requests carry the role (server writes in that role's style) ── */
   (function(){
