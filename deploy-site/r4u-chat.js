@@ -1,347 +1,592 @@
-/* r4u-chat.js — build your resume by chatting: one question at a time.
-   An option alongside the 8-step form (chat is the default for new users on phones).
-   Every answer is written straight into the same builder form (via populateFormFromParsed),
-   so the form, the preview and the PDF always match. Step chips at the top jump back to
-   any section; tapping one of your answers lets you change it. Uses window.R4U_ROLE for
-   role-aware chips, skills and AI bullet writing. */
+/* r4u-chat.js — "Build it by chatting": the resume builds itself on screen while you answer.
+   • Live mini resume above the chat (beside it on wide screens) — every answer appears in it, glowing
+   • Mostly taps: role-specific achievements to tick, numbers picked from chips; 🎤 voice where supported
+   • Strength meter + progress, a little celebration at the end, then Generate
+   • Section chips at the top jump to any part; tap one of your answers to change that part
+   Writes into the same builder form (only the fields the chat changed), so the form, preview and PDF match.
+   An option alongside the 8-step form; the default for brand-new users on phones. Uses window.R4U_ROLE. */
 (function(){
   'use strict';
-  if(window.__r4uChat) return; window.__r4uChat=1;
+  if(window.__r4uChat2) return; window.__r4uChat2=1;
 
-  function $(id){ return document.getElementById(id); }
+  var $=function(id){ return document.getElementById(id); };
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function lg(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function ls(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
   function track(l){ try{ if(window.r4t) window.r4t('c','Chat: '+l); }catch(e){} }
   function stepEvent(n){ try{ if(window.r4t) window.r4t('step','Step '+n); }catch(e){} }
-  var isPhone=function(){ return window.matchMedia&&window.matchMedia('(max-width:768px)').matches; };
+  var wide=function(){ return window.matchMedia&&window.matchMedia('(min-width:900px)').matches; };
+  var phone=function(){ return window.matchMedia&&window.matchMedia('(max-width:768px)').matches; };
+  var reduced=function(){ return window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  var YEAR=new Date().getFullYear();
 
-  /* ── data: read the form, write the form ── */
+  /* ── role achievements: tap what's true, pick a number, get a bullet ── */
+  var ACH={
+    sales:[['Met or beat my sales target','What % of your target did you reach?',['100%','110%','120%','150%+'],'Achieved {n} of the annual sales target'],
+      ['Brought in new clients','How many new clients?',['5+','10+','25+','50+'],'Brought in {n} new clients through prospecting and follow-ups'],
+      ['Grew revenue','By how much did revenue grow?',['10%','20%','30%','50%+'],'Grew revenue from assigned accounts by {n}'],
+      ['Managed key accounts','How many accounts?',['5+','10+','20+','50+'],'Managed {n} key accounts, building long-term relationships'],
+      ['Ran campaigns or promotions','How many people did they reach?',['1,000+','10,000+','50,000+','1 lakh+'],'Ran campaigns that reached {n} people'],
+      ['Trained new team members','How many people?',['2+','5+','10+'],'Trained {n} new team members on the sales process']],
+    tech:[['Built features or apps','How many people use them?',['1,000+','10,000+','1 lakh+','10 lakh+'],'Built and shipped features used by {n} users'],
+      ['Made the product faster','How much faster?',['20%','40%','2x','5x'],'Improved performance by {n} through code and query optimisation'],
+      ['Automated manual work','Hours saved every week?',['5+','10+','20+','40+'],'Automated manual processes, saving {n} hours a week'],
+      ['Fixed bugs and improved quality','How many issues?',['20+','50+','100+','200+'],'Resolved {n} bugs and production issues'],
+      ['Worked with cloud / DevOps','Which one?',['AWS','Azure','Google Cloud','Docker / Kubernetes'],'Deployed and maintained services on {n}'],
+      ['Mentored juniors or reviewed code','How many people?',['2+','5+','10+'],'Mentored {n} developers and reviewed code for quality']],
+    data:[['Built dashboards or reports','Who used them?',['My team','Managers','Leadership','Clients'],'Built dashboards and reports used by {n} for weekly decisions'],
+      ['Worked with large data','How big?',['1 lakh+ rows','10 lakh+ rows','1 crore+ rows','Big data'],'Analysed {n} to find trends and opportunities'],
+      ['Saved time with automation','Hours saved every week?',['5+','10+','20+'],'Automated reporting in Python/SQL, saving {n} hours a week'],
+      ['Built a prediction model','How accurate?',['75%+','85%+','90%+','95%+'],'Built a model that predicts outcomes with {n} accuracy'],
+      ['Insights that changed results','Which metric improved, and by how much?',['5%','10%','20%','30%+'],'Shared insights that improved a key metric by {n}']],
+    product:[['Launched a product or feature','How many users?',['1,000+','10,000+','1 lakh+','10 lakh+'],'Launched a product feature from idea to release, reaching {n} users'],
+      ['Grew a key metric','By how much?',['10%','20%','30%','50%+'],'Grew a key product metric by {n} through data-driven changes'],
+      ['Led a cross-functional team','Team size?',['3-5','5-10','10-20','20+'],'Led a cross-functional team of {n} across engineering, design and business'],
+      ['Delivered faster','How much faster?',['20%','30%','50%'],'Cut delivery time by {n} by improving sprint planning'],
+      ['Did user research','How many users did you talk to?',['10+','25+','50+','100+'],'Ran research with {n} users to shape the roadmap']],
+    design:[['Redesigned something that worked better','What improved, and by how much?',['10%','20%','30%','50%+'],'Redesigned key screens, lifting conversion/engagement by {n}'],
+      ['Created campaign creatives','How many?',['10+','25+','50+','100+'],'Created {n} campaign creatives for digital and print'],
+      ['Built a design system','How many components?',['20+','50+','100+'],'Built a design system of {n} reusable components'],
+      ['Ran user tests','How many?',['5+','10+','25+'],'Ran {n} user tests that shaped product decisions'],
+      ['Worked with known brands / clients','How many?',['3+','5+','10+','20+'],'Delivered design work for {n} brands and clients']],
+    finance:[['Closed books faster','How many days faster?',['2 days','3 days','5 days','a week'],'Closed monthly books {n} faster by streamlining reconciliations'],
+      ['Handled GST / tax filings','For what turnover?',['₹1 crore+','₹10 crore+','₹50 crore+','₹100 crore+'],'Managed GST and tax filings for {n} turnover with zero penalties'],
+      ['Reconciled accounts','How many a month?',['20+','50+','100+','500+'],'Reconciled {n} accounts a month, clearing old mismatches'],
+      ['Saved costs','How much?',['5%','10%','15%','20%+'],'Cut costs by {n} through budgeting and vendor reviews'],
+      ['Cleared audits','How many?',['1','2-3','5+'],'Supported {n} audits with zero major findings']],
+    hr:[['Hired people','How many per quarter?',['10+','25+','50+','100+'],'Hired {n} people a quarter across roles'],
+      ['Cut time-to-hire','By how much?',['10%','20%','30%','50%'],'Cut time-to-hire by {n} by improving sourcing and screening'],
+      ['Onboarded new joiners','How many?',['20+','50+','100+'],'Onboarded {n} new joiners with a structured first-week plan'],
+      ['Ran payroll','For how many employees?',['50+','100+','500+','1,000+'],'Ran payroll for {n} employees with zero errors'],
+      ['Improved engagement / retention','By how much?',['5%','10%','20%'],'Improved employee retention by {n} through engagement programmes']],
+    ops:[['Cut costs','By how much?',['5%','10%','20%','30%+'],'Cut operating costs by {n} through process improvements'],
+      ['Managed vendors','How many?',['10+','25+','50+','100+'],'Managed {n} vendors, improving rates and delivery'],
+      ['Improved on-time delivery','To what %?',['90%','95%','98%','99%+'],'Raised on-time delivery to {n}'],
+      ['Kept inventory accurate','Accuracy?',['95%','98%','99%+'],'Maintained {n} inventory accuracy across locations'],
+      ['Led a team','Team size?',['5+','10+','25+','50+'],'Led a team of {n}, raising daily output']],
+    health:[['Cared for patients','How many a day?',['10+','20+','40+','60+'],'Cared for {n} patients a day with accurate records'],
+      ['Reduced waiting time','By how much?',['10%','20%','30%'],'Reduced patient waiting time by {n}'],
+      ['Trained staff','How many?',['3+','5+','10+','20+'],'Trained {n} staff on clinical protocols'],
+      ['Followed strict protocols','Which?',['Infection control','BLS / ACLS','NABH standards','Medication safety'],'Followed {n} protocols with zero incidents']],
+    teach:[['Taught students','How many?',['30+','100+','200+','500+'],'Taught {n} students with engaging, activity-based lessons'],
+      ['Improved results','Pass rate reached?',['80%','90%','95%','100%'],'Raised the class pass rate to {n}'],
+      ['Created lesson plans / material','How many?',['20+','50+','100+'],'Created {n} lesson plans and learning materials'],
+      ['Mentored students for exams or competitions','How many?',['5+','10+','25+'],'Mentored {n} students for exams and competitions']],
+    legal:[['Drafted and reviewed contracts','How many a month?',['10+','25+','50+'],'Drafted and reviewed {n} contracts a month'],
+      ['Handled cases','How many?',['10+','25+','50+','100+'],'Handled {n} cases end to end'],
+      ['Kept the company compliant','Audits with zero findings?',['1','2-3','5+'],'Led compliance work through {n} audits with zero findings'],
+      ['Cut turnaround time','By how much?',['20%','30%','50%'],'Cut contract turnaround time by {n}']],
+    core:[['Delivered projects','Project value?',['₹10 lakh+','₹1 crore+','₹10 crore+','₹50 crore+'],'Delivered projects worth {n} on time and within budget'],
+      ['Reduced downtime','By how much?',['10%','20%','30%','50%'],'Reduced machine downtime by {n} with preventive maintenance'],
+      ['Improved quality','Rejection rate cut by?',['10%','20%','30%','50%'],'Cut the rejection rate by {n} through quality checks'],
+      ['Supervised workers / site','How many people?',['10+','25+','50+','100+'],'Supervised {n} workers with a strong safety record'],
+      ['Worked with design tools','Which?',['AutoCAD','SolidWorks','CATIA','STAAD Pro'],'Prepared drawings and designs in {n}']],
+    govt:[['Handled files and records','How many a month?',['50+','100+','500+'],'Handled {n} files a month with no pending cases'],
+      ['Served the public','How many people?',['100+','1,000+','10,000+'],'Served {n} citizens with timely, courteous help'],
+      ['Worked on a scheme / drive','People covered?',['500+','5,000+','50,000+'],'Coordinated a scheme covering {n} people'],
+      ['Trained colleagues','How many?',['5+','10+','25+'],'Trained {n} colleagues on new systems']],
+    service:[['Handled customers daily','How many a day?',['20+','50+','100+','200+'],'Handled {n} customer calls/chats a day'],
+      ['Kept customers happy','Satisfaction score?',['85%','90%','95%','98%+'],'Maintained a {n} customer satisfaction score'],
+      ['Solved issues first time','First-contact resolution?',['70%','80%','90%'],'Resolved {n} of issues on first contact'],
+      ['Upsold products','Extra sales a month?',['₹10,000+','₹50,000+','₹1 lakh+'],'Upsold products worth {n} a month'],
+      ['Trained new joiners','How many?',['2+','5+','10+'],'Trained {n} new team members']],
+    general:[['Improved a process','By how much?',['10%','20%','30%','50%'],'Improved a key process, saving {n} of time'],
+      ['Worked with customers / clients','How many?',['10+','50+','100+','500+'],'Worked with {n} customers and clients'],
+      ['Led or coordinated a team','Team size?',['3+','5+','10+','25+'],'Coordinated a team of {n} to deliver on time'],
+      ['Trained others','How many?',['2+','5+','10+'],'Trained {n} colleagues'],
+      ['Won an award or recognition','Which?',['Employee of the month','Best performer','Spot award','Client appreciation'],'Received {n} for outstanding work']]
+  };
+  var FRESH=[['Internship','intern'],['College project','project'],['Certification / course','cert'],['Competition / award','award'],['Led a club or event','lead'],['Part-time job','part']];
+  var LEVELS=[['Fresher / student',0],['Under 1 year',0.5],['1–3 years',2],['3–5 years',4],['5–10 years',7],['10+ years',12]];
+  var POPULAR=['Software Engineer','Sales Executive','Data Analyst','Accountant','HR Executive','Teacher','Civil Engineer','Customer Support','Product Manager','Graphic Designer','Nurse','Marketing Executive'];
+
+  /* ── data: read the form, write only what the chat changed ── */
   function read(){
     var d={}; try{ if(typeof window._collectCloudData==='function') d=window._collectCloudData()||{}; }catch(e){}
-    return {
-      firstName:d.firstName||'', lastName:d.lastName||'', jobTitle:d.jobTitle||'', email:d.email||'', phone:d.phone||'', location:d.location||'',
+    return { firstName:d.firstName||'', lastName:d.lastName||'', jobTitle:d.jobTitle||'', email:d.email||'', phone:d.phone||'', location:d.location||'',
       linkedin:d.linkedin||'', github:d.github||'', summary:d.summary||'',
-      experience:(d.experience||[]).filter(function(e){ return e&&(e.title||e.co); }).map(function(e){ return {title:e.title||'',co:e.co||'',start:e.start||'',end:e.end||'',bullets:(e.bullets&&e.bullets.length)?e.bullets.slice():[],desc:e.desc||''}; }),
+      experience:(d.experience||[]).filter(function(e){ return e&&(e.title||e.co); }).map(function(e){ return {title:e.title||'',co:e.co||'',start:e.start||'',end:e.end||'',bullets:(e.bullets&&e.bullets.length)?e.bullets.slice():(e.desc?String(e.desc).split(/•/).map(function(x){ return x.trim(); }).filter(Boolean):[])}; }),
       education:(d.education||[]).filter(function(e){ return e&&(e.deg||e.sch||e.degree); }).map(function(e){ return {degree:e.deg||e.degree||'',school:e.sch||e.school||'',year:e.yr||e.year||'',gpa:e.gpa||''}; }),
-      skills:(d.skills||[]).slice(), awards:(d.awards||[]).slice(), customSections:(d.customSections||[]).slice()
-    };
+      skills:(d.skills||[]).slice(), awards:(d.awards||[]).slice(), customSections:(d.customSections||[]).slice() };
   }
-  var touched={};
-  var TOUCH={name:['firstName','lastName'],title:['jobTitle'],email:['email'],phone:['phone'],city:['location'],
-    hasExp:[],expTitle:['experience'],expCo:['experience'],expDates:['experience'],expWork:['experience'],expMore:[],
-    degree:['education'],school:['education'],eduYear:['education'],skills:['skills']};
-  function write(C){
+  var D=null, touched={};
+  function touch(){ for(var i=0;i<arguments.length;i++) touched[arguments[i]]=1; }
+  function write(){
     try{
       if(typeof populateFormFromParsed!=='function') return;
-      var D=read(); for(var k in touched) if(touched[k]) D[k]=C[k];   /* only what the chat changed; everything else stays as the form has it */
-      populateFormFromParsed({firstName:D.firstName,lastName:D.lastName,jobTitle:D.jobTitle,email:D.email,phone:D.phone,location:D.location,linkedin:D.linkedin,github:D.github,summary:D.summary,
-        experience:D.experience.map(function(e){ return {title:e.title,co:e.co,start:e.start,end:e.end,bullets:e.bullets&&e.bullets.length?e.bullets:undefined,desc:e.bullets&&e.bullets.length?'':e.desc}; }),
-        education:D.education, skills:D.skills, awards:D.awards, customSections:D.customSections});
+      var F=read(); for(var k in touched) F[k]=D[k];
+      populateFormFromParsed({firstName:F.firstName,lastName:F.lastName,jobTitle:F.jobTitle,email:F.email,phone:F.phone,location:F.location,linkedin:F.linkedin,github:F.github,summary:F.summary,
+        experience:F.experience.map(function(e){ return {title:e.title,co:e.co,start:e.start,end:e.end,bullets:e.bullets&&e.bullets.length?e.bullets:undefined}; }),
+        education:F.education, skills:F.skills, awards:F.awards, customSections:F.customSections});
       try{ var jt=$('jobTitle'); if(jt) jt.dispatchEvent(new Event('input',{bubbles:true})); }catch(e){}
       try{ if(typeof markNeedsRegen==='function') markNeedsRegen(); }catch(e){}
     }catch(e){ console.warn('[chat] write failed',e); }
   }
-  function touch(qid){ (TOUCH[qid]||[]).forEach(function(k){ touched[k]=1; }); }
+  function prof(){ return window.R4U_ROLE?window.R4U_ROLE.profile(D.jobTitle,window.__r4uChatYears):null; }
+  function fam(){ var p=prof(); return p&&ACH[p.family]?p.family:'general'; }
+  function fresher(){ return window.__r4uChatYears===0; }
+  function first(){ return (D.firstName||'').split(' ')[0]; }
 
-  /* ── AI: rough notes → 3 resume bullets (role-aware; the role is attached by r4u-role.js) ── */
+  /* ── AI: notes → bullets (role is attached by r4u-role.js) ── */
   function aiBullets(notes,title,co){
-    var p='Turn these rough notes into 3 strong resume bullet points for a "'+(title||'professional')+'"'+(co?' at '+co:'')+'. Start each with an action verb, keep each under 25 words, '
+    var p='Turn these rough notes into 2-3 strong resume bullet points for a "'+(title||'professional')+'"'+(co?' at '+co:'')+'. Start each with an action verb, under 25 words each, '
       +'and use ONLY facts from the notes — never invent numbers, tools or employers; where a number would clearly help, use a [X] placeholder. '
-      +'Output exactly 3 lines, each starting with "- ", nothing else.\n\nNotes:\n"""'+String(notes).slice(0,1500)+'"""';
+      +'Output only the lines, each starting with "- ".\n\nNotes:\n"""'+String(notes).slice(0,1500)+'"""';
     return fetch('/.netlify/functions/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p,task:'rewrite'})})
       .then(function(r){ return r.json().then(function(j){ if(!r.ok||!j||!j.text) throw new Error('ai'); return j.text; }); })
-      .then(function(t){ return String(t).split('\n').map(function(l){ return l.replace(/^[\s•\-*\d.)]+/,'').trim(); }).filter(function(l){ return l.length>3; }).slice(0,4); });
+      .then(function(t){ return String(t).split('\n').map(function(l){ return l.replace(/^[\s•\-*\d.)]+/,'').trim(); }).filter(function(l){ return l.length>3; }).slice(0,3); });
   }
 
-  /* ── the conversation ── */
-  var SECTIONS=[{id:'basics',label:'Basics'},{id:'role',label:'Role'},{id:'exp',label:'Experience'},{id:'edu',label:'Education'},{id:'skills',label:'Skills'},{id:'finish',label:'Finish'}];
-  var YEARS=[['Fresher',0],['Under 1 year',0.5],['1–3 years',2],['3–5 years',4],['5–10 years',7],['10+ years',12]];
-  var POPULAR=['Software Engineer','Data Analyst','Sales Executive','Accountant','HR Executive','Teacher','Civil Engineer','Customer Support','Product Manager','Graphic Designer','Nurse','Fresher / Student'];
-  var DEGREES={fresher:['B.Tech','B.Com','BBA','B.Sc','BA','BCA','Diploma','12th'],other:['B.Tech','MBA','B.Com','M.Tech','B.Sc','MCA','BBA','CA']};
-
-  var D=null, Q=null, cur=null, edits=0, expIdx=-1, pending=null;
-  function role(){ return window.R4U_ROLE?window.R4U_ROLE.profile(D.jobTitle,window.__r4uChatYears):null; }
-  function first(){ return (D.firstName||'').split(' ')[0]; }
-  function isFresher(){ return window.__r4uChatYears===0; }
-
-  var QUESTIONS=[
-    {id:'name',sec:'basics',ask:function(){ return 'Hi! 👋 I’ll build your resume with you — one quick question at a time. You can jump back to any part using the steps above.<br><br>First, what’s your <b>full name</b>?'; },
-      type:'text',ph:'e.g. Priya Sharma',val:function(){ return (D.firstName+' '+D.lastName).trim(); },
-      check:function(v){ return v.trim().length>=2?'':'Please type your name.'; },
-      save:function(v){ var p=v.trim().replace(/\s+/g,' ').split(' '); D.firstName=p.shift()||''; D.lastName=p.join(' '); }},
-    {id:'title',sec:'role',ask:function(){ return 'Nice to meet you, '+esc(first())+'! Which <b>job</b> are you applying for?'; },
-      type:'text',ph:'e.g. Sales Executive',chips:function(){ return POPULAR; },val:function(){ return D.jobTitle; },
-      check:function(v){ return v.trim().length>=2?'':'Please type the job title you want.'; },
-      save:function(v){ D.jobTitle=v.trim().replace(/^fresher \/ student$/i,'Fresher'); },
-      after:function(){ var p=role(); return p&&p.family!=='general'?'Great — I’ll tailor your resume for <b>'+esc(p.label)+'</b>: the template, the wording and the skills recruiters look for. 🎯':''; }},
-    {id:'years',sec:'role',ask:function(){ return 'How much <b>work experience</b> do you have?'; },
-      type:'chips',chips:function(){ return YEARS.map(function(y){ return y[0]; }); },
-      val:function(){ var y=window.__r4uChatYears; if(y==null) return ''; var m=YEARS.filter(function(x){ return x[1]===y; })[0]; return m?m[0]:''; },
-      save:function(v){ var m=YEARS.filter(function(x){ return x[0]===v; })[0]; window.__r4uChatYears=m?m[1]:null; try{ sessionStorage.setItem('r4uChatYears',String(window.__r4uChatYears)); }catch(e){} }},
-    {id:'email',sec:'basics',ask:function(){ return 'What <b>email</b> should recruiters use?'; },type:'email',ph:'name@example.com',val:function(){ return D.email; },
-      check:function(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim())?'':'That doesn’t look like an email — please check it.'; },save:function(v){ D.email=v.trim(); }},
-    {id:'phone',sec:'basics',ask:function(){ return 'Your <b>phone number</b>? (optional)'; },type:'tel',ph:'+91 98765 43210',skip:true,val:function(){ return D.phone; },
-      check:function(v){ return !v.trim()||/\d{8,}/.test(v.replace(/\D/g,''))?'':'Please type a valid phone number, or tap Skip.'; },save:function(v){ D.phone=v.trim(); }},
-    {id:'city',sec:'basics',ask:function(){ return 'Which <b>city</b> are you in?'; },type:'text',ph:'e.g. Pune, India',skip:true,
-      chips:function(){ return ['Bengaluru','Mumbai','Delhi NCR','Pune','Hyderabad','Chennai','Kolkata']; },val:function(){ return D.location; },save:function(v){ D.location=v.trim(); }},
-    /* experience loop */
-    {id:'hasExp',sec:'exp',when:function(){ return isFresher()&&!D.experience.length; },ask:function(){ return 'Have you done any <b>internship or part-time work</b>?'; },
-      type:'chips',chips:function(){ return ['Yes','No']; },save:function(v){ pending={hasExp:v==='Yes'}; }},
-    {id:'expTitle',sec:'exp',when:function(){ return !(pending&&pending.hasExp===false); },
-      ask:function(){ return expIdx>0?'What was your <b>job title</b> there?':isFresher()?'What was your <b>role</b>? (e.g. Marketing Intern)':'What is your <b>current or latest job title</b>?'; },
-      type:'text',ph:'e.g. Sales Executive',chips:function(){ return D.jobTitle&&!isFresher()?[D.jobTitle]:[]; },
-      val:function(){ var e=D.experience[expIdx]; return e?e.title:''; },
-      check:function(v){ return v.trim()?'':'Please type the job title.'; },
-      save:function(v){ if(expIdx<0||!D.experience[expIdx]){ D.experience.unshift({title:'',co:'',start:'',end:'',bullets:[]}); expIdx=0; } D.experience[expIdx].title=v.trim(); }},
-    {id:'expCo',sec:'exp',when:function(){ return expIdx>=0; },ask:function(){ return 'Which <b>company</b>?'; },type:'text',ph:'e.g. Infosys',
-      val:function(){ var e=D.experience[expIdx]; return e?e.co:''; },check:function(v){ return v.trim()?'':'Please type the company name.'; },save:function(v){ D.experience[expIdx].co=v.trim(); }},
-    {id:'expDates',sec:'exp',when:function(){ return expIdx>=0; },ask:function(){ return 'When did you work there? Type it like <b>Jan 2022 – Present</b>.'; },type:'text',ph:'Jan 2022 – Present',
-      chips:function(){ var y=new Date().getFullYear(); return [(y-1)+' – Present',(y-2)+' – Present',(y-3)+' – '+(y-1)]; },
-      val:function(){ var e=D.experience[expIdx]; return e&&(e.start||e.end)?(e.start+' – '+e.end):''; },
-      check:function(v){ return /\d{4}/.test(v)?'':'Please include the year, e.g. Jan 2022 – Present.'; },
-      save:function(v){ var p=v.split(/\s*(?:–|—|-|to)\s*/i); D.experience[expIdx].start=(p[0]||'').trim(); D.experience[expIdx].end=(p[1]||'Present').trim(); }},
-    {id:'expWork',sec:'exp',when:function(){ return expIdx>=0; },
-      ask:function(){ return 'In a few words, <b>what did you do there</b>? Rough notes are fine — I’ll turn them into strong bullet points.'; },
-      type:'textarea',ph:'e.g. handled 40 clients, made weekly sales reports, trained 2 new joiners',
-      val:function(){ var e=D.experience[expIdx]; return e&&e.bullets&&e.bullets.length?e.bullets.join('\n'):''; },
-      check:function(v){ return v.trim().length>=8?'':'Tell me a little more — a few words is enough.'; },
-      save:function(v){ D.experience[expIdx].bullets=v.split(/\n+/).map(function(s){ return s.replace(/^[\s•\-*]+/,'').trim(); }).filter(Boolean); },
-      polish:true},
-    {id:'expMore',sec:'exp',when:function(){ return expIdx>=0; },ask:function(){ return 'Got it ✅ Do you want to add <b>another job</b>?'; },type:'chips',
-      chips:function(){ return ['Add another job','No, continue']; },save:function(v){ pending={more:v==='Add another job'}; }},
-    /* education */
-    {id:'degree',sec:'edu',ask:function(){ return 'Now your <b>education</b>. What is your highest qualification?'; },type:'text',ph:'e.g. B.Tech Computer Science',
-      chips:function(){ return isFresher()?DEGREES.fresher:DEGREES.other; },val:function(){ var e=D.education[0]; return e?e.degree:''; },
-      check:function(v){ return v.trim()?'':'Please type your qualification.'; },
-      save:function(v){ if(!D.education[0]) D.education.unshift({degree:'',school:'',year:'',gpa:''}); D.education[0].degree=v.trim(); }},
-    {id:'school',sec:'edu',ask:function(){ return 'From which <b>college or school</b>?'; },type:'text',ph:'e.g. Pune University',val:function(){ var e=D.education[0]; return e?e.school:''; },
-      check:function(v){ return v.trim()?'':'Please type the college or school name.'; },save:function(v){ D.education[0].school=v.trim(); }},
-    {id:'eduYear',sec:'edu',ask:function(){ return 'Year of passing? (or expected year)'; },type:'text',ph:'e.g. 2024',skip:true,
-      chips:function(){ var y=new Date().getFullYear(); return [String(y+1),String(y),String(y-1),String(y-2)]; },val:function(){ var e=D.education[0]; return e?e.year:''; },
-      check:function(v){ return !v.trim()||/\d{4}/.test(v)?'':'Please type a year like 2024.'; },save:function(v){ D.education[0].year=v.trim(); }},
-    /* skills */
-    {id:'skills',sec:'skills',ask:function(){ var p=role(); return 'Last part — your <b>skills</b>. Tap the ones you have'+(p&&p.skills.length?' (these are what recruiters for '+esc(p.label)+' look for)':'')+', and type any others.'; },
-      type:'multi',ph:'Type more, separated by commas',
-      chips:function(){ var p=role(); var base=(p&&p.skills.length?p.skills:['Communication','MS Office','Team Work','Problem Solving','Time Management','Leadership','Excel','English']); return base.concat(D.skills.filter(function(s){ return base.indexOf(s)<0; })); },
-      val:function(){ return D.skills.join(', '); },
-      check:function(v){ return v.trim()?'':'Pick at least one skill.'; },
-      save:function(v){ var seen={}; D.skills=v.split(/\s*,\s*/).map(function(s){ return s.trim(); }).filter(function(s){ var k=s.toLowerCase(); if(!s||seen[k]) return false; seen[k]=1; return true; }); }},
-    {id:'finish',sec:'finish',ask:function(){ var p=role(); return 'All set, '+esc(first())+'! 🎉 I’ve filled in your resume'+(p&&p.family!=='general'?' for <b>'+esc(p.label)+'</b>':'')+'. Tap <b>Generate my resume</b> — the AI will write your summary and polish everything. You can still change anything after.'; },
-      type:'final'}
-  ];
-  var ORDER=QUESTIONS.map(function(q){ return q.id; });
-  function qById(id){ return QUESTIONS.filter(function(q){ return q.id===id; })[0]; }
-
-  /* ── UI ── */
-  function css(){
-    var s=document.createElement('style'); s.textContent=''
-    +'#r4uChat{position:fixed;inset:0;z-index:8500;display:none;align-items:stretch;justify-content:center;background:rgba(28,25,23,.45)}'
-    +'#r4uChat.on{display:flex!important;justify-content:center!important}'
-    +'#r4uChat .r4x-pan{position:relative;display:flex;flex-direction:column;width:100%;max-width:620px;height:100%;margin:0 auto;background:#faf7f2;overflow:hidden}'
-    +'@media(min-width:769px){#r4uChat{align-items:center;padding:24px}#r4uChat .r4x-pan{height:min(820px,92vh);border-radius:20px;box-shadow:0 30px 80px -20px rgba(0,0,0,.45)}}'
-    +'#r4uChat .r4x-top{background:#fff;border-bottom:1px solid #eee6da;padding:10px 12px 8px;padding-top:max(10px,env(safe-area-inset-top))}'
-    +'#r4uChat .r4x-bar{display:flex;align-items:center;gap:10px}'
-    +'#r4uChat .r4x-av{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#fbbf24,#ea580c);color:#fff;font-weight:900;display:grid;place-items:center;font-size:.8rem;flex:0 0 34px}'
-    +'#r4uChat .r4x-ttl{flex:1;min-width:0}#r4uChat .r4x-ttl b{display:block;font-size:.95rem;color:#1c1917}#r4uChat .r4x-ttl span{font-size:.72rem;color:#78716c}'
-    +'#r4uChat .r4x-x{flex:0 0 auto;font:inherit;font-size:.78rem;font-weight:700;border:1px solid #e7e5e4;background:#fff;color:#44403c;border-radius:9px;padding:7px 10px;cursor:pointer;white-space:nowrap}'
-    +'#r4uChat .r4x-steps{display:flex;gap:6px;overflow-x:auto;margin-top:9px;padding-bottom:2px;scrollbar-width:none}#r4uChat .r4x-steps::-webkit-scrollbar{display:none}'
-    +'#r4uChat .r4x-st{flex:0 0 auto;font:inherit;font-size:.72rem;font-weight:700;padding:5px 10px;border-radius:999px;border:1px solid #e7e5e4;background:#fafaf9;color:#78716c;cursor:pointer;white-space:nowrap}'
-    +'#r4uChat .r4x-st.done{background:#ecfdf5;border-color:#a7f3d0;color:#047857}#r4uChat .r4x-st.cur{background:#fff7ed;border-color:#fb923c;color:#9a3412}'
-    +'#r4uChat .r4x-msgs{flex:1;overflow-y:auto;padding:14px 12px 8px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}'
-    +'#r4uChat .r4x-m{max-width:86%;padding:9px 12px;border-radius:14px;font-size:.9rem;line-height:1.45;color:#1c1917;word-wrap:break-word}'
-    +'#r4uChat .r4x-b{align-self:flex-start;background:#fff;border:1px solid #eee6da;border-top-left-radius:4px}'
-    +'#r4uChat .r4x-u{align-self:flex-end;background:#fde7c8;border-top-right-radius:4px;cursor:pointer;white-space:pre-wrap}'
-    +'#r4uChat .r4x-u:after{content:" ✎";font-size:.7rem;color:#b45309;opacity:.7}'
-    +'#r4uChat .r4x-b ul{margin:6px 0 2px 18px;padding:0}#r4uChat .r4x-b li{margin:3px 0}'
-    +'#r4uChat .r4x-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}'
-    +'#r4uChat .r4x-acts button{font:inherit;font-size:.78rem;font-weight:700;padding:7px 11px;border-radius:9px;border:1px solid #fdba74;background:#fff7ed;color:#9a3412;cursor:pointer}'
-    +'#r4uChat .r4x-acts button.pri{background:linear-gradient(135deg,#fbbf24,#f59e0b);border-color:#f59e0b;color:#431407}'
-    +'#r4uChat .r4x-typing{align-self:flex-start;color:#a8a29e;font-size:.8rem;padding:4px 8px}'
-    +'#r4uChat .r4x-in{background:#fff;border-top:1px solid #eee6da;padding:8px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom))}'
-    +'#r4uChat .r4x-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}#r4uChat .r4x-chips::-webkit-scrollbar{display:none}'
-    +'#r4uChat .r4x-chips.wrap{flex-wrap:wrap;overflow:visible;max-height:150px;overflow-y:auto}'
-    +'#r4uChat .r4x-chip{flex:0 0 auto;font:inherit;font-size:.8rem;font-weight:600;padding:7px 11px;border-radius:999px;border:1px solid #e7e5e4;background:#fafaf9;color:#292524;cursor:pointer;white-space:nowrap}'
-    +'#r4uChat .r4x-chip.sel{background:#fff7ed;border-color:#fb923c;color:#9a3412}'
-    +'#r4uChat .r4x-row{display:flex;gap:8px;align-items:flex-end}'
-    +'#r4uChat .r4x-row textarea{flex:1;min-width:0;font:inherit;font-size:16px;line-height:1.4;padding:10px 12px;border:1.5px solid #e7e5e4;border-radius:14px;resize:none;max-height:120px;color:#1c1917;background:#fff}'
-    +'#r4uChat .r4x-row textarea:focus{outline:none;border-color:#f59e0b}'
-    +'#r4uChat .r4x-send{flex:0 0 44px;height:44px;border-radius:50%;border:0;background:linear-gradient(135deg,#fbbf24,#ea580c);color:#fff;font-size:1.1rem;cursor:pointer}'
-    +'#r4uChat .r4x-skip{font:inherit;font-size:.78rem;font-weight:700;border:0;background:none;color:#78716c;padding:6px 4px;cursor:pointer}'
-    +'#r4uChat .r4x-err{color:#b91c1c;font-size:.76rem;margin:0 0 6px 4px;min-height:0}'
-    +'#r4uChat .r4x-final{display:flex;flex-direction:column;gap:8px}'
-    +'#r4uChat .r4x-final .pri{font:inherit;font-size:1rem;font-weight:800;padding:13px;border-radius:14px;border:0;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#431407;cursor:pointer}'
-    +'#r4uChat .r4x-final .sec{font:inherit;font-size:.84rem;font-weight:700;padding:10px;border-radius:12px;border:1px solid #e7e5e4;background:#fff;color:#44403c;cursor:pointer}'
-    +'.r4c-entry{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:11px 13px;border-radius:14px;background:linear-gradient(135deg,#fff7ed,#fffbeb);border:1px solid #fed7aa}'
-    +'.r4c-entry .t{flex:1;min-width:0;font-size:.82rem;color:#7c2d12;line-height:1.35}.r4c-entry .t b{display:block;font-size:.9rem;color:#431407}'
-    +'.r4c-entry button{font:inherit;font-size:.82rem;font-weight:800;padding:9px 13px;border-radius:11px;border:0;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#431407;cursor:pointer;white-space:nowrap}';
-    document.head.appendChild(s);
+  /* ── strength + progress ── */
+  function strength(){
+    var s=0, ex=D.experience, num=/\d/;
+    if(D.firstName) s+=8; if(D.jobTitle) s+=10; if(D.email) s+=8; if(D.phone) s+=4; if(D.location) s+=3;
+    if(ex.length||D.customSections.length||D.awards.length) s+=14;
+    var bl=[]; ex.forEach(function(e){ bl=bl.concat(e.bullets||[]); });
+    if(bl.length>=2) s+=10; if(bl.filter(function(b){ return num.test(b); }).length>=2) s+=13;
+    if(D.education.length&&D.education[0].degree) s+=10;
+    if(D.skills.length>=3) s+=6; if(D.skills.length>=6) s+=6;
+    if(ex.length>=2||D.customSections.length||D.awards.length) s+=8;
+    return Math.min(100,s);
   }
-  var root, msgs, chipsEl, ta, errEl, stepsEl, skipBtn, sendBtn, rowEl;
-  var cssDone=false;
+  var SECS=[['you','You'],['exp','Experience'],['edu','Education'],['skills','Skills'],['contact','Contact'],['finish','Finish']];
+  function done(sec){
+    if(sec==='you') return !!(D.firstName&&D.jobTitle&&window.__r4uChatYears!=null);
+    if(sec==='exp') return D.experience.length>0||D.customSections.length>0||D.awards.length>0||fresherDone;
+    if(sec==='edu') return !!(D.education.length&&D.education[0].degree);
+    if(sec==='skills') return D.skills.length>0;
+    if(sec==='contact') return !!D.email;
+    return false;
+  }
+  var fresherDone=false;
+
+  /* ── live mini resume ── */
+  function li(b,k){ return '<li data-k="'+k+'">'+esc(b)+'</li>'; }
+  function renderLive(changed){
+    var L=$('r4yLive'); if(!L) return;
+    var name=(D.firstName+' '+D.lastName).trim(), contact=[D.email,D.phone,D.location].filter(Boolean);
+    var h='<div class="lv-name" data-k="name">'+(name?esc(name):'<span class="lv-ph">Your name</span>')+'</div>'
+      +'<div class="lv-title" data-k="title">'+(D.jobTitle?esc(D.jobTitle):'<span class="lv-ph">Job you want</span>')+'</div>'
+      +'<div class="lv-contact" data-k="contact">'+(contact.length?contact.map(esc).join(' · '):'<span class="lv-ph">email · phone · city</span>')+'</div>'
+      +'<div class="lv-sec"><div class="lv-h">'+(fresher()?'Career objective':'Professional summary')+'</div><div class="lv-ph">✨ The AI writes this for you when you generate</div></div>';
+    h+='<div class="lv-sec" data-k="exp"><div class="lv-h">Experience</div>';
+    if(D.experience.length) D.experience.forEach(function(e,i){
+      h+='<div class="lv-job" data-k="job'+i+'"><div class="lv-jt"><b>'+esc(e.title||'Job title')+'</b>'+(e.co?' · '+esc(e.co):'')+'<span>'+esc([e.start,e.end].filter(Boolean).join(' – '))+'</span></div>'
+        +(e.bullets&&e.bullets.length?'<ul>'+e.bullets.map(function(b,j){ return li(b,'b'+i+'_'+j); }).join('')+'</ul>':'')+'</div>'; });
+    else h+='<div class="lv-ph">Your experience will appear here</div>';
+    h+='</div>';
+    D.customSections.forEach(function(c,i){ if(c.includeInResume===false) return; h+='<div class="lv-sec" data-k="cs'+i+'"><div class="lv-h">'+esc(c.title||'Projects')+'</div><div class="lv-job"><div class="lv-jt"><b>'+esc(c.projectTitle||'')+'</b></div><div class="lv-txt">'+esc(String(c.content||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim())+'</div></div></div>'; });
+    h+='<div class="lv-sec" data-k="edu"><div class="lv-h">Education</div>'+(D.education.length&&D.education[0].degree?D.education.map(function(e){ return '<div class="lv-jt"><b>'+esc(e.degree)+'</b>'+(e.school?' · '+esc(e.school):'')+'<span>'+esc(e.year||'')+'</span></div>'; }).join(''):'<div class="lv-ph">Your education will appear here</div>')+'</div>';
+    if(D.awards.length) h+='<div class="lv-sec" data-k="awards"><div class="lv-h">Awards & certifications</div><ul>'+D.awards.map(function(a,i){ return li((a.name||'')+(a.org?' — '+a.org:''),'a'+i); }).join('')+'</ul></div>';
+    h+='<div class="lv-sec" data-k="skills"><div class="lv-h">Skills</div>'+(D.skills.length?'<div class="lv-sk">'+D.skills.map(function(s){ return '<span>'+esc(s)+'</span>'; }).join('')+'</div>':'<div class="lv-ph">Your skills will appear here</div>')+'</div>';
+    L.innerHTML='<div class="lv-page">'+h+'</div>';
+    (changed||[]).forEach(function(k){ var el=L.querySelector('[data-k="'+k+'"]'); if(el){ el.classList.add('lv-new'); try{ var top=el.offsetTop-30; L.scrollTo?L.scrollTo({top:top,behavior:reduced()?'auto':'smooth'}):(L.scrollTop=top); }catch(e){ L.scrollTop=el.offsetTop-30; } } });
+    meter();
+  }
+  function meter(){
+    var s=strength(), m=$('r4yMeter'), t=$('r4yMeterT'); if(!m) return;
+    m.style.width=s+'%'; m.className=s>=75?'hi':s>=45?'mid':'lo';
+    t.textContent='Resume strength '+s+'%';
+    var left=SECS.filter(function(x){ return x[0]!=='finish'&&!done(x[0]); }).length;
+    $('r4yLeft').textContent=left?('~'+Math.max(1,Math.round(left*0.7))+' min left'):'Ready!';
+    secChips();
+  }
+
+  /* ── UI shell ── */
+  var root,msgs,dock,ta,errEl,rowEl,micBtn,cur=null,cssDone=false;
+  function css(){ if(cssDone) return; cssDone=true; var s=document.createElement('style'); s.textContent=''
+    +'#r4yChat{position:fixed;inset:0;z-index:8500;display:none;background:rgba(28,25,23,.5)}#r4yChat.on{display:flex!important;justify-content:center!important;align-items:stretch}'
+    +'#r4yChat *{box-sizing:border-box}'
+    +'#r4yChat .y-pan{display:flex;flex-direction:column;width:100%;max-width:1060px;height:100%;background:#f6f1ea;overflow:hidden;margin:0 auto;position:relative}'
+    +'@media(min-width:769px){#r4yChat.on{align-items:center;padding:20px}#r4yChat .y-pan{height:min(860px,94vh);border-radius:22px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5)}}'
+    +'#r4yChat .y-top{background:#fff;padding:10px 12px 8px;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid #ece3d6}'
+    +'#r4yChat .y-bar{display:flex;align-items:center;gap:10px}'
+    +'#r4yChat .y-av{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#fbbf24,#ea580c);color:#fff;font-weight:900;font-size:.78rem;display:grid;place-items:center;flex:0 0 36px;box-shadow:0 4px 10px -4px rgba(234,88,12,.6)}'
+    +'#r4yChat .y-ttl{flex:1;min-width:0;line-height:1.2}#r4yChat .y-ttl b{display:block;font-size:.95rem;color:#1c1917}#r4yChat .y-ttl small{font-size:.72rem;color:#78716c}'
+    +'#r4yChat .y-btn{flex:0 0 auto;font:inherit;font-size:.76rem;font-weight:700;border:1px solid #e7e5e4;background:#fff;color:#44403c;border-radius:9px;padding:7px 10px;cursor:pointer;white-space:nowrap}'
+    +'#r4yChat .y-prog{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.72rem;font-weight:700;color:#57534e}'
+    +'#r4yChat .y-track{flex:1;height:7px;border-radius:99px;background:#f1ebe3;overflow:hidden}'
+    +'#r4yChat .y-track i{display:block;height:100%;width:0;border-radius:99px;transition:width .6s cubic-bezier(.3,1.4,.5,1),background .4s}'
+    +'#r4yChat .y-track i.lo{background:#f59e0b}#r4yChat .y-track i.mid{background:linear-gradient(90deg,#f59e0b,#84cc16)}#r4yChat .y-track i.hi{background:linear-gradient(90deg,#22c55e,#16a34a)}'
+    +'#r4yChat .y-left{color:#a8a29e;font-weight:600}'
+    +'#r4yChat .y-secs{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}#r4yChat .y-secs::-webkit-scrollbar{display:none}'
+    +'#r4yChat .y-sec{flex:0 0 auto;font:inherit;font-size:.72rem;font-weight:700;padding:5px 10px;border-radius:999px;border:1px solid #e7e5e4;background:#fafaf9;color:#78716c;cursor:pointer;white-space:nowrap}'
+    +'#r4yChat .y-sec.done{background:#ecfdf5;border-color:#a7f3d0;color:#047857}#r4yChat .y-sec.cur{background:#fff7ed;border-color:#fb923c;color:#9a3412}'
+    +'#r4yChat .y-body{flex:1;min-height:0;display:flex;flex-direction:column}'
+    +'#r4yChat .y-live{position:relative;flex:0 0 auto;height:36vh;max-height:320px;background:linear-gradient(180deg,#efe6da,#e9dfd1);padding:0 12px;overflow:hidden;border-bottom:1px solid #e3d8c9;transition:height .3s;display:flex;flex-direction:column}'
+    +'#r4yChat .y-live.min{height:34px}#r4yChat .y-live.min #r4yLive{display:none}'
+    +'#r4yChat .y-livehd{flex:0 0 34px;display:flex;align-items:center;justify-content:space-between}'+'#r4yChat .y-livebar{font:inherit;font-size:.68rem;font-weight:800;border:0;border-radius:99px;background:rgba(255,255,255,.85);color:#7c2d12;padding:4px 10px;cursor:pointer}'
+    +'#r4yChat .y-livelbl{font-size:.62rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8a6a45;display:flex;align-items:center;gap:6px}'+'#r4yChat .y-livelbl:before{content:"";width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.2)}'
+    +'#r4yLive{flex:1;min-height:0;overflow-y:auto;padding:0 0 10px;scrollbar-width:none}#r4yLive::-webkit-scrollbar{display:none}'
+    +'#r4yChat .lv-page{background:#fff;border-radius:6px;box-shadow:0 1px 2px rgba(80,55,25,.08),0 14px 30px -14px rgba(80,55,25,.45);padding:16px 16px 18px;font-size:11px;line-height:1.45;color:#292524;min-height:100%;font-family:Georgia,"Times New Roman",serif}'
+    +'#r4yChat .lv-name{font-size:19px;font-weight:700;letter-spacing:-.01em;color:#1c1917}'
+    +'#r4yChat .lv-title{font-size:12px;color:#b45309;font-weight:600;margin-top:1px}'
+    +'#r4yChat .lv-contact{font-size:10px;color:#78716c;margin-top:4px;font-family:system-ui,sans-serif}'
+    +'#r4yChat .lv-sec{margin-top:11px}#r4yChat .lv-h{font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#7c2d12;border-bottom:1px solid #f1e4d4;padding-bottom:2px;margin-bottom:5px;font-family:system-ui,sans-serif}'
+    +'#r4yChat .lv-jt{display:flex;gap:4px;flex-wrap:wrap}#r4yChat .lv-jt span{margin-left:auto;color:#a8a29e;font-size:10px}'
+    +'#r4yChat .lv-job+.lv-job{margin-top:7px}#r4yChat .lv-page ul{margin:3px 0 0 14px;padding:0}#r4yChat .lv-page li{margin:2px 0}'
+    +'#r4yChat .lv-sk{display:flex;flex-wrap:wrap;gap:4px}#r4yChat .lv-sk span{font-family:system-ui,sans-serif;font-size:9.5px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:99px;padding:1px 7px}'
+    +'#r4yChat .lv-ph{color:#c5bcb1;font-style:italic;font-family:system-ui,sans-serif;font-size:10px}'
+    +'#r4yChat .lv-txt{color:#44403c}'
+    +'#r4yChat .lv-new{animation:lvGlow 2.2s ease-out}@keyframes lvGlow{0%{background:#fde68a;box-shadow:0 0 0 4px #fde68a}100%{background:transparent;box-shadow:0 0 0 4px transparent}}'
+    +'#r4yChat .y-chat{flex:1;min-height:0;display:flex;flex-direction:column}'
+    +'#r4yChat .y-msgs{flex:1;min-height:0;overflow-y:auto;padding:12px 12px 6px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}'
+    +'#r4yChat .y-m{max-width:88%;padding:9px 12px;border-radius:15px;font-size:.9rem;line-height:1.45;color:#1c1917;word-wrap:break-word;animation:yIn .25s ease-out}'
+    +'@keyframes yIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}'
+    +'#r4yChat .y-b{align-self:flex-start;background:#fff;border:1px solid #ece3d6;border-top-left-radius:4px}'
+    +'#r4yChat .y-u{align-self:flex-end;background:linear-gradient(135deg,#fde4bf,#fcd9a8);border-top-right-radius:4px;cursor:pointer;white-space:pre-wrap}'
+    +'#r4yChat .y-u:after{content:" ✎";font-size:.7rem;color:#b45309;opacity:.75}'
+    +'#r4yChat .y-b ul{margin:6px 0 2px 18px;padding:0}#r4yChat .y-b li{margin:3px 0}'
+    +'#r4yChat .y-typing{display:inline-flex;gap:4px;padding:2px 0}#r4yChat .y-typing i{width:6px;height:6px;border-radius:50%;background:#d6c7b4;animation:yDot 1s infinite}#r4yChat .y-typing i:nth-child(2){animation-delay:.15s}#r4yChat .y-typing i:nth-child(3){animation-delay:.3s}'
+    +'@keyframes yDot{0%,80%,100%{opacity:.3;transform:none}40%{opacity:1;transform:translateY(-3px)}}'
+    +'#r4yChat .y-dock{background:#fff;border-top:1px solid #ece3d6;padding:8px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom))}'
+    +'#r4yChat .y-err{color:#b91c1c;font-size:.76rem;margin:0 0 6px 4px}#r4yChat .y-err:empty{display:none}'
+    +'#r4yChat .y-chips{display:flex;flex-wrap:wrap;gap:7px;max-height:190px;overflow-y:auto;padding:2px 0 8px}'
+    +'#r4yChat .y-chip{font:inherit;font-size:.84rem;font-weight:600;padding:8px 13px;border-radius:999px;border:1.5px solid #e7e5e4;background:#fff;color:#292524;cursor:pointer;transition:transform .1s,background .15s,border-color .15s}'
+    +'#r4yChat .y-chip:active{transform:scale(.96)}#r4yChat .y-chip.sel{background:#fff7ed;border-color:#f97316;color:#9a3412}#r4yChat .y-chip.sel:before{content:"✓ "}'
+    +'#r4yChat .y-chip.go{background:linear-gradient(135deg,#fbbf24,#f59e0b);border-color:#f59e0b;color:#431407;font-weight:800}#r4yChat .y-chip.go:before{content:none}'
+    +'#r4yChat .y-chip.ghost{border-style:dashed;color:#78716c}'
+    +'#r4yChat .y-row{display:flex;gap:8px;align-items:flex-end}'
+    +'#r4yChat .y-row textarea{flex:1;min-width:0;font:inherit;font-size:16px;line-height:1.4;padding:10px 12px;border:1.5px solid #e7e5e4;border-radius:14px;resize:none;min-height:44px!important;height:44px;max-height:120px;color:#1c1917;background:#fff;box-shadow:none}'
+    +'#r4yChat .y-row textarea:focus{outline:none;border-color:#f59e0b}'
+    +'#r4yChat .y-send,#r4yChat .y-mic{flex:0 0 44px;height:44px;border-radius:50%;border:0;cursor:pointer;font-size:1.05rem}'
+    +'#r4yChat .y-send{background:linear-gradient(135deg,#fbbf24,#ea580c);color:#fff}'
+    +'#r4yChat .y-mic{background:#f5f0e9;color:#7c2d12}#r4yChat .y-mic.on{background:#ef4444;color:#fff;animation:yPulse 1s infinite}'
+    +'@keyframes yPulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}100%{box-shadow:0 0 0 12px rgba(239,68,68,0)}}'
+    +'#r4yChat .y-skip{font:inherit;font-size:.78rem;font-weight:700;border:0;background:none;color:#78716c;padding:6px 2px;cursor:pointer}'
+    +'#r4yChat .y-final{display:flex;flex-direction:column;gap:8px;align-self:stretch}'
+    +'#r4yChat .y-final .pri{font:inherit;font-size:1rem;font-weight:800;padding:14px;border-radius:14px;border:0;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#431407;cursor:pointer;box-shadow:0 10px 22px -12px rgba(234,88,12,.8)}'
+    +'#r4yChat .y-final .sec{font:inherit;font-size:.84rem;font-weight:700;padding:10px;border-radius:12px;border:1px solid #e7e5e4;background:#fff;color:#44403c;cursor:pointer}'
+    +'#r4yChat canvas.y-conf{position:absolute;inset:0;pointer-events:none;z-index:5}'
+    +'@media(min-width:900px){#r4yChat .y-body{flex-direction:row}#r4yChat .y-live{height:auto;max-height:none;flex:0 0 46%;border-bottom:0;border-right:1px solid #e3d8c9;padding:14px 16px 0}#r4yChat .y-live.min{height:auto}#r4yChat .y-livebar{display:none}#r4yChat .lv-page{font-size:12px;padding:22px}#r4yChat .lv-name{font-size:24px}}'
+    /* entry card */
+    +'.r4y-entry{position:relative;display:flex;align-items:center;gap:14px;margin:0 0 16px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#fff7ed 0%,#ffedd5 55%,#fef3c7 100%);border:1px solid #fdba74;box-shadow:0 12px 26px -18px rgba(234,88,12,.7);cursor:pointer;overflow:hidden}'
+    +'.r4y-mini{flex:0 0 74px;height:96px;background:#fff;border-radius:7px;box-shadow:0 8px 18px -10px rgba(120,53,15,.6);padding:9px 8px;display:flex;flex-direction:column;gap:5px;transform:rotate(-4deg)}'
+    +'.r4y-mini i{display:block;height:5px;border-radius:3px;background:#e7e5e4;transform-origin:left;animation:r4yLine 3.2s ease-in-out infinite}'
+    +'.r4y-mini i:nth-child(1){width:70%;height:8px;background:#1c1917;animation-delay:0s}.r4y-mini i:nth-child(2){width:45%;background:#f59e0b;animation-delay:.25s}'
+    +'.r4y-mini i:nth-child(3){width:90%;animation-delay:.5s}.r4y-mini i:nth-child(4){width:80%;animation-delay:.75s}.r4y-mini i:nth-child(5){width:85%;background:#fde68a;animation-delay:1s}.r4y-mini i:nth-child(6){width:60%;animation-delay:1.25s}.r4y-mini i:nth-child(7){width:75%;animation-delay:1.5s}'
+    +'@keyframes r4yLine{0%{transform:scaleX(0)}25%,85%{transform:scaleX(1)}100%{transform:scaleX(1);opacity:.6}}'
+    +'@media(prefers-reduced-motion:reduce){.r4y-mini i{animation:none}}'
+    +'.r4y-txt{flex:1;min-width:0}.r4y-txt b{display:block;font-size:1.02rem;color:#431407;line-height:1.25;letter-spacing:-.01em}'
+    +'.r4y-txt span{display:block;font-size:.8rem;color:#7c2d12;margin-top:4px;line-height:1.4}'
+    +'.r4y-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.r4y-tags em{font-style:normal;font-size:.66rem;font-weight:800;color:#9a3412;background:rgba(255,255,255,.75);border:1px solid #fed7aa;border-radius:99px;padding:2px 7px}'
+    +'.r4y-go{flex:0 0 auto;font:inherit;font-size:.86rem;font-weight:800;padding:11px 15px;border-radius:12px;border:0;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#431407;cursor:pointer;box-shadow:0 8px 16px -10px rgba(234,88,12,.9)}'
+    +'@media(max-width:520px){.r4y-entry{flex-wrap:wrap}.r4y-mini{flex-basis:58px;height:76px}.r4y-go{width:100%}}';
+    document.head.appendChild(s); }
+
   function build(){
-    if(!cssDone){ css(); cssDone=true; }
-    root=document.createElement('div'); root.id='r4uChat'; root.setAttribute('role','dialog'); root.setAttribute('aria-modal','true'); root.setAttribute('aria-label','Build your resume by chat');
-    root.innerHTML='<div class="r4x-pan"><div class="r4x-top"><div class="r4x-bar"><span class="r4x-av">R4u</span><span class="r4x-ttl"><b>Resume chat</b><span>One question at a time</span></span>'
-      +'<button type="button" class="r4x-x" id="r4xForm" data-track="Chat: switch to form">📝 Form view</button></div><div class="r4x-steps" id="r4xSteps"></div></div>'
-      +'<div class="r4x-msgs" id="r4xMsgs" aria-live="polite"></div>'
-      +'<div class="r4x-in"><div class="r4x-err" id="r4xErr"></div><div class="r4x-chips" id="r4xChips"></div>'
-      +'<div class="r4x-row" id="r4xRow"><textarea id="r4xText" rows="1" placeholder="Type your answer…"></textarea><button type="button" class="r4x-send" id="r4xSend" aria-label="Send">➤</button></div>'
-      +'<div style="display:flex;justify-content:space-between;align-items:center"><button type="button" class="r4x-skip" id="r4xSkip">Skip</button><button type="button" class="r4x-skip" id="r4xPrev">↩ Previous question</button></div></div></div>';
+    css();
+    root=document.createElement('div'); root.id='r4yChat'; root.setAttribute('role','dialog'); root.setAttribute('aria-modal','true'); root.setAttribute('aria-label','Build your resume by chatting');
+    root.innerHTML='<div class="y-pan"><div class="y-top"><div class="y-bar"><span class="y-av">R4u</span><span class="y-ttl"><b>Build it by chatting</b><small>Tap answers · watch it build</small></span>'
+      +'<button type="button" class="y-btn" id="r4yForm" data-track="Chat: switch to form">📝 Form view</button></div>'
+      +'<div class="y-prog"><span id="r4yMeterT">Resume strength 0%</span><span class="y-track"><i id="r4yMeter"></i></span><span class="y-left" id="r4yLeft"></span></div>'
+      +'<div class="y-secs" id="r4ySecs"></div></div>'
+      +'<div class="y-body"><div class="y-live" id="r4yLiveWrap"><div class="y-livehd"><span class="y-livelbl">Your resume · live</span><button type="button" class="y-livebar" id="r4yLiveTg">Hide</button></div><div id="r4yLive"></div></div>'
+      +'<div class="y-chat"><div class="y-msgs" id="r4yMsgs" aria-live="polite"></div>'
+      +'<div class="y-dock" id="r4yDock"><div class="y-err" id="r4yErr"></div><div class="y-chips" id="r4yChips"></div>'
+      +'<div class="y-row" id="r4yRow"><button type="button" class="y-mic" id="r4yMic" aria-label="Speak your answer" hidden>🎤</button><textarea id="r4yText" rows="1" placeholder="Type your answer…"></textarea><button type="button" class="y-send" id="r4ySend" aria-label="Send">➤</button></div>'
+      +'<div style="display:flex;justify-content:space-between;align-items:center"><button type="button" class="y-skip" id="r4ySkip">Skip</button><button type="button" class="y-skip" id="r4yBack">↩ Back</button></div></div></div></div></div>';
     document.body.appendChild(root);
-    msgs=$('r4xMsgs'); chipsEl=$('r4xChips'); ta=$('r4xText'); errEl=$('r4xErr'); stepsEl=$('r4xSteps'); skipBtn=$('r4xSkip'); sendBtn=$('r4xSend'); rowEl=$('r4xRow');
-    $('r4xForm').addEventListener('click',function(){ close(); track('switch to form'); });
-    sendBtn.addEventListener('click',function(){ submit(ta.value); });
-    ta.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey&&cur&&cur.type!=='textarea'){ e.preventDefault(); submit(ta.value); } });
-    ta.addEventListener('input',function(){ ta.style.height='auto'; ta.style.height=Math.min(120,ta.scrollHeight)+'px'; errEl.textContent=''; });
-    skipBtn.addEventListener('click',function(){ if(cur&&cur.skip) submit('',true); });
-    $('r4xPrev').addEventListener('click',prev);
+    msgs=$('r4yMsgs'); dock=$('r4yChips'); ta=$('r4yText'); errEl=$('r4yErr'); rowEl=$('r4yRow'); micBtn=$('r4yMic');
+    $('r4yForm').addEventListener('click',function(){ close(); track('switch to form'); });
+    $('r4yLiveTg').addEventListener('click',function(){ var w=$('r4yLiveWrap'); w.classList.toggle('min'); this.textContent=w.classList.contains('min')?'Show':'Hide'; });
+    $('r4ySend').addEventListener('click',function(){ if(cur&&cur.onText) cur.onText(ta.value); });
+    ta.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey&&cur&&!cur.multiline){ e.preventDefault(); if(cur.onText) cur.onText(ta.value); } });
+    ta.addEventListener('input',function(){ ta.style.height='44px'; ta.style.height=Math.min(120,Math.max(44,ta.scrollHeight))+'px'; errEl.textContent=''; });
+    $('r4ySkip').addEventListener('click',function(){ if(cur&&cur.onSkip) cur.onSkip(); });
+    $('r4yBack').addEventListener('click',function(){ if(cur&&cur.sec) jump(cur.sec==='you'?'you':prevSec(cur.sec)); });
     document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&root.classList.contains('on')) close(); });
-    /* keep the input above the phone keyboard */
-    if(window.visualViewport){ var fit=function(){ if(!root.classList.contains('on')) return; var vv=window.visualViewport; root.style.height=vv.height+'px'; root.style.top=vv.offsetTop+'px'; msgs.scrollTop=msgs.scrollHeight; };
+    voice();
+    if(window.visualViewport){ var fit=function(){ if(!root.classList.contains('on')||!phone()) return; var vv=window.visualViewport; root.style.height=vv.height+'px'; root.style.top=vv.offsetTop+'px'; var kb=vv.height<window.innerHeight*0.75; $('r4yLiveWrap').style.display=kb?'none':''; scroll(); };
       window.visualViewport.addEventListener('resize',fit); window.visualViewport.addEventListener('scroll',fit); }
   }
-  function scroll(){ setTimeout(function(){ msgs.scrollTop=msgs.scrollHeight; },30); }
-  function bot(html){ if(!html) return null; var m=document.createElement('div'); m.className='r4x-m r4x-b'; m.innerHTML=html; msgs.appendChild(m); scroll(); return m; }
-  function me(text,qid){ var m=document.createElement('div'); m.className='r4x-m r4x-u'; m.textContent=text||'(skipped)'; m.title='Tap to change'; m.setAttribute('data-q',qid); m.setAttribute('data-x',String(expIdx));
-    m.addEventListener('click',function(){ var x=+m.getAttribute('data-x'); if(!isNaN(x)) expIdx=x; ask(qById(qid),true); track('edit answer'); }); msgs.appendChild(m); scroll(); }
-  function stepsUi(){
-    var done={basics:!!(D.firstName&&D.email),role:!!(D.jobTitle&&window.__r4uChatYears!=null),exp:D.experience.length>0||(pending&&pending.hasExp===false),edu:D.education.length>0&&!!D.education[0].degree,skills:D.skills.length>0,finish:false};
-    stepsEl.innerHTML=SECTIONS.map(function(s){ return '<button type="button" class="r4x-st'+(cur&&cur.sec===s.id?' cur':done[s.id]?' done':'')+'" data-s="'+s.id+'">'+(done[s.id]&&!(cur&&cur.sec===s.id)?'✓ ':'')+s.label+'</button>'; }).join('');
-    Array.prototype.forEach.call(stepsEl.querySelectorAll('.r4x-st'),function(b){ b.addEventListener('click',function(){ jump(b.getAttribute('data-s')); }); });
-    var c=stepsEl.querySelector('.cur'); if(c) try{ stepsEl.scrollLeft=Math.max(0,c.offsetLeft-(stepsEl.clientWidth-c.offsetWidth)/2); }catch(e){}
+  function prevSec(s){ var i=SECS.map(function(x){ return x[0]; }).indexOf(s); return SECS[Math.max(0,i-1)][0]; }
+  function secChips(){
+    var el=$('r4ySecs'); if(!el) return;
+    el.innerHTML=SECS.map(function(s){ var c=cur&&cur.sec===s[0]?' cur':done(s[0])?' done':''; return '<button type="button" class="y-sec'+c+'" data-s="'+s[0]+'">'+(c===' done'?'✓ ':'')+s[1]+'</button>'; }).join('');
+    Array.prototype.forEach.call(el.querySelectorAll('.y-sec'),function(b){ b.addEventListener('click',function(){ jump(b.getAttribute('data-s')); }); });
+    var c=el.querySelector('.cur'); if(c) try{ el.scrollLeft=Math.max(0,c.offsetLeft-(el.clientWidth-c.offsetWidth)/2); }catch(e){}
   }
-  function jump(sec){
-    track('jump '+sec);
-    if(sec==='exp'){ expIdx=D.experience.length?0:-1; pending=null; }
-    var q=QUESTIONS.filter(function(x){ return x.sec===sec&&(!x.when||x.when()); })[0]||QUESTIONS.filter(function(x){ return x.sec===sec; })[0];
-    if(sec==='exp'&&D.experience.length){ bot('Your experience so far: '+D.experience.map(function(e,i){ return '<b>'+esc(e.title||'?')+'</b>'+(e.co?' at '+esc(e.co):''); }).join(', ')+'. Let’s review your latest job — keep any answer by tapping it.'); }
-    ask(q,true);
+  function scroll(){ setTimeout(function(){ if(msgs) msgs.scrollTop=msgs.scrollHeight; },40); }
+  function bot(html){ var m=document.createElement('div'); m.className='y-m y-b'; m.innerHTML=html; msgs.appendChild(m); scroll(); return m; }
+  function typing(){ var m=document.createElement('div'); m.className='y-m y-b'; m.innerHTML='<span class="y-typing"><i></i><i></i><i></i></span>'; msgs.appendChild(m); scroll(); return m; }
+  function say(html,ms){ return new Promise(function(res){ var t=typing(); setTimeout(function(){ t.remove(); bot(html); res(); },reduced()?0:(ms||380)); }); }
+  function me(text,sec){ var m=document.createElement('div'); m.className='y-m y-u'; m.textContent=text; m.title='Tap to change'; m.addEventListener('click',function(){ track('edit answer'); jump(sec); }); msgs.appendChild(m); scroll(); }
+
+  /* ── ask primitives (Promise-based; a jump cancels the open question) ── */
+  var ABORT={abort:1}, pendingReject=null;
+  function clearDock(){ dock.innerHTML=''; ta.value=''; errEl.textContent=''; ta.style.height='44px'; }
+  function setDock(o){
+    cur=o; secChips(); clearDock();
+    rowEl.style.display=o.text?'flex':'none';
+    $('r4ySkip').style.visibility=o.onSkip?'visible':'hidden';
+    ta.placeholder=o.ph||'Type your answer…'; if(o.prefill) ta.value=o.prefill;
+    micBtn.hidden=!(o.text&&SR);
+    if(o.text&&!phone()) setTimeout(function(){ try{ ta.focus(); }catch(e){} },60);
+  }
+  function chipBtn(label,cls,fn){ var b=document.createElement('button'); b.type='button'; b.className='y-chip'+(cls?' '+cls:''); b.textContent=label; b.addEventListener('click',fn); dock.appendChild(b); return b; }
+  function askText(sec,html,o){
+    o=o||{};
+    return say(html).then(function(){ return new Promise(function(res,rej){
+      pendingReject=rej;
+      var keep=o.val&&o.val();
+      setDock({sec:sec,text:true,ph:o.ph,multiline:!!o.multi,
+        onText:function(v){ v=String(v||'').trim(); var e=o.check?o.check(v):(v?'':'Please type an answer.'); if(e){ errEl.textContent=e; return; } pendingReject=null; me(v,sec); clearDock(); res(v); },
+        onSkip:o.skip?function(){ pendingReject=null; me('Skip',sec); clearDock(); res(''); }:null});
+      if(keep) chipBtn('Keep: '+keep,'sel',function(){ pendingReject=null; me(keep,sec); clearDock(); res(keep); });
+      (o.chips||[]).forEach(function(c){ if(c!==keep) chipBtn(c,'',function(){ pendingReject=null; me(c,sec); clearDock(); res(c); }); });
+    }); });
+  }
+  function askChips(sec,html,chips,o){
+    o=o||{};
+    return say(html).then(function(){ return new Promise(function(res,rej){
+      pendingReject=rej; setDock({sec:sec,text:false,onSkip:o.skip?function(){ pendingReject=null; me('Skip',sec); clearDock(); res(''); }:null});
+      chips.forEach(function(c){ var lab=Array.isArray(c)?c[0]:c; chipBtn(lab,(o.cur&&o.cur===lab?'sel':'')+(o.go&&o.go===lab?' go':''),function(){ pendingReject=null; me(lab,sec); clearDock(); res(lab); }); });
+    }); });
+  }
+  function askMulti(sec,html,chips,o){
+    o=o||{};
+    return say(html).then(function(){ return new Promise(function(res,rej){
+      pendingReject=rej; setDock({sec:sec,text:!!o.typeMore,ph:o.ph||'Type more, separated by commas',
+        onText:function(){ finish(); }, onSkip:o.skip?function(){ pendingReject=null; me('Skip',sec); clearDock(); res([]); }:null});
+      var pre={}; (o.pre||[]).forEach(function(x){ pre[String(x).toLowerCase()]=1; });
+      chips.forEach(function(c){ var b=chipBtn(c,pre[c.toLowerCase()]?'sel':'',function(){ b.classList.toggle('sel'); }); });
+      var doneBtn=chipBtn(o.doneLabel||'Done →','go',function(){ finish(); });
+      function finish(){
+        var picked=Array.prototype.filter.call(dock.querySelectorAll('.y-chip.sel'),function(b){ return b!==doneBtn; }).map(function(b){ return b.textContent; });
+        var extra=String(ta.value||'').split(/\s*,\s*/).map(function(s){ return s.trim(); }).filter(Boolean);
+        var all=picked.concat(extra);
+        if(!all.length&&!o.allowNone){ errEl.textContent=o.need||'Tap at least one, or type your own.'; return; }
+        pendingReject=null; me(all.length?all.join(', '):(o.noneLabel||'None'),sec); clearDock(); res(all);
+      }
+    }); });
   }
 
-  var revisitMode=false;
-  function firstGap(){
-    for(var k=0;k<ORDER.length;k++){ var q=qById(ORDER[k]); if(q.type==='final') return null; if(q.when&&!q.when()) continue;
-      if(q.id==='hasExp'||q.id==='expMore') continue; if(q.type==='chips'&&q.id!=='years') continue;
-      var v=q.val?q.val():''; if(!v&&!q.skip) return q; }
-    return null;
+  /* ── voice input (where the browser supports it) ── */
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition||null, rec=null;
+  function voice(){
+    if(!SR) return;
+    micBtn.addEventListener('click',function(){
+      if(rec){ try{ rec.stop(); }catch(e){} return; }
+      try{ rec=new SR(); rec.lang='en-IN'; rec.interimResults=true; rec.maxAlternatives=1; }catch(e){ rec=null; return; }
+      var base=ta.value?ta.value+' ':''; micBtn.classList.add('on'); track('voice');
+      rec.onresult=function(ev){ var t=''; for(var i=0;i<ev.results.length;i++) t+=ev.results[i][0].transcript; ta.value=base+t; ta.dispatchEvent(new Event('input')); };
+      rec.onend=rec.onerror=function(){ micBtn.classList.remove('on'); rec=null; };
+      try{ rec.start(); }catch(e){ micBtn.classList.remove('on'); rec=null; }
+    });
   }
-  function ask(q,revisit){
-    if(!q) return;
-    if(revisit) revisitMode=true;
-    Array.prototype.forEach.call(msgs.querySelectorAll('.r4x-final'),function(f){ f.remove(); });   /* an older 'Generate' block is out of date */
-    cur=q; errEl.textContent=''; stepsUi();
-    var secStep={basics:1,role:1,exp:2,edu:5,skills:6,finish:8}[q.sec]; if(secStep) stepEvent(secStep);
-    if(q.type==='final'){ finalUi(); return; }
-    bot(q.ask());
-    var v=q.val?q.val():'';
-    chipsEl.innerHTML=''; chipsEl.className='r4x-chips'+(q.type==='multi'?' wrap':'');
-    var chips=q.chips?q.chips():[];
-    if(q.type==='multi'){
-      var sel={}; String(v||'').split(/\s*,\s*/).filter(Boolean).forEach(function(s){ sel[s.toLowerCase()]=1; });
-      chips.forEach(function(c){ var b=document.createElement('button'); b.type='button'; b.className='r4x-chip'+(sel[c.toLowerCase()]?' sel':''); b.textContent=c; b.addEventListener('click',function(){ b.classList.toggle('sel'); }); chipsEl.appendChild(b); });
-      ta.value=''; ta.placeholder=q.ph||'';
-    } else {
-      if(v&&revisit) chips=[v].concat(chips.filter(function(c){ return c!==v; }));
-      chips.forEach(function(c,i){ var b=document.createElement('button'); b.type='button'; b.className='r4x-chip'+(revisit&&v&&i===0?' sel':''); b.textContent=(revisit&&v&&i===0&&q.type!=='chips'?'Keep: ':'')+c; b.addEventListener('click',function(){ submit(c); }); chipsEl.appendChild(b); });
-      ta.value=q.type==='chips'?'':(revisit&&v&&q.type==='textarea'?v:''); ta.placeholder=q.ph||'Type your answer…';
+
+  /* ── confetti ── */
+  function confetti(){
+    if(reduced()) return; var pan=root.querySelector('.y-pan'), c=document.createElement('canvas'); c.className='y-conf'; pan.appendChild(c);
+    var w=c.width=pan.clientWidth, h=c.height=pan.clientHeight, x=c.getContext('2d'), cols=['#f59e0b','#ea580c','#22c55e','#3b82f6','#ec4899','#fde047'], P=[];
+    for(var i=0;i<140;i++) P.push({x:w/2+(Math.random()-.5)*w*.3,y:h*.35,vx:(Math.random()-.5)*9,vy:-Math.random()*9-3,r:Math.random()*6+3,c:cols[i%cols.length],a:Math.random()*6});
+    var t0=performance.now();
+    (function f(t){ var k=(t-t0)/1000; x.clearRect(0,0,w,h); P.forEach(function(p){ p.vy+=.25; p.x+=p.vx; p.y+=p.vy; p.a+=.2; x.save(); x.translate(p.x,p.y); x.rotate(p.a); x.fillStyle=p.c; x.globalAlpha=Math.max(0,1-k/2.6); x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2); x.restore(); });
+      if(k<2.6) requestAnimationFrame(f); else c.remove(); })(t0);
+  }
+
+  /* ── sections ── */
+  function upd(keys){ write(); renderLive(keys); }
+  function you(){
+    stepEvent(1);
+    var greet=D.firstName?'Let’s check your basics.':'Hi! 👋 Let’s build your resume together — just tap your answers and watch it come alive on the left'.replace(' on the left',wide()?' on the left':' above')+'. It takes about 3 minutes.';
+    return say(greet,300).then(function(){
+      return askText('you','What’s your <b>name</b>?',{ph:'e.g. Priya Sharma',val:function(){ return (D.firstName+' '+D.lastName).trim(); },check:function(v){ return v.length>=2?'':'Please type your name.'; }});
+    }).then(function(v){ var p=v.replace(/\s+/g,' ').split(' '); D.firstName=p.shift()||''; D.lastName=p.join(' '); touch('firstName','lastName'); upd(['name']);
+      return askText('you','Hi '+esc(first())+'! Which <b>job</b> are you going for?',{ph:'Or type any job title',chips:POPULAR,val:function(){ return D.jobTitle; },check:function(v){ return v.length>=2?'':'Please type a job title.'; }});
+    }).then(function(v){ D.jobTitle=v; touch('jobTitle'); upd(['title']); var p=prof();
+      return (p&&p.family!=='general'?say('Nice — I’ll tailor everything for <b>'+esc(p.label)+'</b> 🎯 the template, the wording and the skills recruiters look for.'):Promise.resolve()).then(function(){
+        var curL=LEVELS.filter(function(l){ return l[1]===window.__r4uChatYears; })[0];
+        return askChips('you','How much <b>work experience</b> do you have?',LEVELS,{cur:curL&&curL[0]}); });
+    }).then(function(v){ var m=LEVELS.filter(function(l){ return l[0]===v; })[0]; window.__r4uChatYears=m?m[1]:null; try{ sessionStorage.setItem('r4uChatYears',String(window.__r4uChatYears)); }catch(e){} meter(); });
+  }
+  function exp(){
+    stepEvent(2);
+    if(fresher()) return fresherFlow();
+    if(D.experience.length) return say('Your experience: '+D.experience.map(function(e){ return '<b>'+esc(e.title||'?')+'</b>'+(e.co?' at '+esc(e.co):''); }).join(', ')+'.').then(function(){
+        return askChips('exp','What would you like to do?',['Add another job','Redo my latest job','Looks good →'],{go:'Looks good →'}); })
+      .then(function(v){ if(v==='Add another job'){ D.experience.push({title:'',co:'',start:'',end:'',bullets:[]}); return job(D.experience.length-1).then(more); }
+        if(v==='Redo my latest job') return job(0).then(more); });
+    D.experience.unshift({title:'',co:'',start:'',end:'',bullets:[]}); touch('experience');
+    return job(0).then(more);
+  }
+  function more(){
+    return askChips('exp','Add <b>another job</b>?',['Add another job','No, that’s all']).then(function(v){
+      if(v!=='Add another job') return; D.experience.push({title:'',co:'',start:'',end:'',bullets:[]}); return say('Okay — tell me about the one before.').then(function(){ return job(D.experience.length-1); }).then(more); });
+  }
+  function job(i){
+    var e=D.experience[i], p=prof(), base=D.jobTitle||'';
+    var tChips=[base,'Senior '+base,'Assistant '+base,'Trainee '+base].filter(function(x,k,a){ return x.trim()&&a.indexOf(x)===k; }).slice(0,3);
+    touch('experience');
+    return askText('exp',i?'What was your <b>job title</b> there?':'Your <b>current or latest job title</b>?',{ph:'e.g. '+(base||'Sales Executive'),chips:tChips,val:function(){ return e.title; }})
+    .then(function(v){ e.title=v; upd(['job'+i]); return askText('exp','Which <b>company</b>?',{ph:'e.g. Infosys',val:function(){ return e.co; }}); })
+    .then(function(v){ e.co=v; upd(['job'+i]);
+      var ys=[]; for(var y=YEAR;y>YEAR-8;y--) ys.push(String(y)); ys.push('Earlier');
+      return askChips('exp','When did you <b>start</b> there?',ys,{cur:(String(e.start).match(/\d{4}/)||[])[0]}); })
+    .then(function(v){ e.start=v==='Earlier'?String(YEAR-9):v;
+      var ys=['Still working here']; for(var y=YEAR;y>=+e.start&&ys.length<8;y--) ys.push(String(y));
+      return askChips('exp','And until?',ys,{cur:/present/i.test(e.end)?'Still working here':e.end}); })
+    .then(function(v){ e.end=v==='Still working here'?'Present':v; upd(['job'+i]);
+      var list=ACH[fam()]||ACH.general;
+      return askMulti('exp','What did you achieve there? <b>Tap everything that’s true</b> — these are what recruiters for '+esc((p&&p.family!=='general')?p.label:'this role')+' look for.',list.map(function(a){ return a[0]; }),
+        {doneLabel:'Next →',allowNone:true,noneLabel:'None of these'}); })
+    .then(function(picked){
+      var list=ACH[fam()]||ACH.general, chosen=list.filter(function(a){ return picked.indexOf(a[0])>=0; });
+      var got=[];
+      return chosen.reduce(function(pr,a){ return pr.then(function(){
+        return askChips('exp',a[1],a[2],{skip:true}).then(function(n){
+          var b=a[3].replace('{n}',n||'[X]');   /* skipped → a [X] to fill in later, like the builder's other placeholders */
+          if(!e.bullets.some(function(x){ return x===b; })){ e.bullets.push(b); got.push(e.bullets.length-1); upd(['b'+i+'_'+(e.bullets.length-1)]); }
+        }); }); },Promise.resolve()).then(function(){
+          if(got.length) track('achievements '+got.length);
+          return askText('exp',(got.length?'Looking strong 💪 ':'')+'Anything else you did there? Type a few words or 🎤 speak — I’ll write it up. (or Skip)',{ph:'e.g. handled 40 clients, made weekly reports',skip:true,multi:true,check:function(v){ return v.length>=4?'':'A few words is enough.'; }});
+        });
+    })
+    .then(function(notes){
+      if(!notes) return;
+      var t=typing();
+      return aiBullets(notes,e.title,e.co).then(function(lines){ t.remove(); if(!lines.length) throw 0;
+        lines.forEach(function(l){ e.bullets.push(l); }); var ks=lines.map(function(_,k){ return 'b'+i+'_'+(e.bullets.length-lines.length+k); }); upd(ks);
+        return say('Added to your resume ✨<ul>'+lines.map(function(l){ return '<li>'+esc(l)+'</li>'; }).join('')+'</ul>',150);
+      }).catch(function(){ t.remove(); e.bullets.push(notes); upd(['b'+i+'_'+(e.bullets.length-1)]); return say('I added your words as they are — you can polish them later.'); });
+    });
+  }
+  function fresherFlow(){
+    var have={intern:0,part:0}; D.experience.forEach(function(e){ if(/intern/i.test(e.title)) have.intern=1; });
+    return askMulti('exp','As a fresher, these make your resume stand out. <b>Which have you done?</b>',FRESH.map(function(f){ return f[0]; }),{doneLabel:'Next →',allowNone:true,noneLabel:'None yet'})
+    .then(function(picked){
+      var keys=FRESH.filter(function(f){ return picked.indexOf(f[0])>=0; }).map(function(f){ return f[1]; });
+      return keys.reduce(function(pr,k){ return pr.then(function(){ return freshItem(k); }); },Promise.resolve());
+    }).then(function(){ fresherDone=true; meter(); });
+  }
+  function freshItem(k){
+    var p=prof(), role=(D.jobTitle&&!/fresher|student/i.test(D.jobTitle))?D.jobTitle:'';
+    if(k==='intern'||k==='part'){
+      var e={title:k==='intern'?(role?role+' Intern':'Intern'):(role?'Part-time '+role:'Part-time'),co:'',start:'',end:'',bullets:[]}; D.experience.push(e); var i=D.experience.length-1; touch('experience');
+      return askText('exp',(k==='intern'?'Internship':'Part-time job')+' — at which <b>company</b>?',{ph:'e.g. Tata Motors'}).then(function(v){ e.co=v; upd(['job'+i]);
+        return askChips('exp','How long?',['1 month','2 months','3 months','6 months','1 year']); }).then(function(v){
+        e.start=String(YEAR-(v==='1 year'?1:0)); e.end=String(YEAR);
+        e.bullets.push((k==='intern'?'Completed a ':'Worked ')+v+(k==='intern'?' internship':' part-time')+(e.co?' at '+e.co:'')); upd(['b'+i+'_0']);
+        return askText('exp','What did you work on there? (a few words, or Skip)',{ph:'e.g. made social media posts, analysed survey data',skip:true,multi:true,check:function(v){ return v.length>=4?'':'A few words is enough.'; }}); })
+      .then(function(notes){ if(!notes) return; var t=typing(); return aiBullets(notes,e.title,e.co).then(function(lines){ t.remove(); lines.forEach(function(l){ e.bullets.push(l); }); upd(lines.map(function(_,x){ return 'b'+i+'_'+(e.bullets.length-lines.length+x); })); })
+        .catch(function(){ t.remove(); e.bullets.push(notes); upd([]); }); });
     }
-    rowEl.style.display=q.type==='chips'?'none':'flex';
-    skipBtn.style.visibility=q.skip?'visible':'hidden';
-    ta.style.height='auto';
-    if(q.type!=='chips'&&!isPhone()) setTimeout(function(){ try{ ta.focus(); }catch(e){} },80);
-  }
-  function submit(raw,skipped){
-    var q=cur; if(!q||q.type==='final') return;
-    var v=String(raw==null?'':raw);
-    if(q.type==='multi'){ var picked=Array.prototype.map.call(chipsEl.querySelectorAll('.r4x-chip.sel'),function(b){ return b.textContent; }); v=picked.concat(v.split(/\s*,\s*/).filter(Boolean)).join(', '); }
-    if(!skipped&&q.check){ var e=q.check(v); if(e){ errEl.textContent=e; return; } }
-    me(skipped?'':(q.type==='multi'?v:v.trim()),q.id);
-    q.save(v); touch(q.id); write(D); edits++;
-    chipsEl.innerHTML=''; ta.value='';
-    if(q.polish&&!skipped){ polish(q); return; }
-    var after=q.after?q.after():''; if(after) bot(after);
-    next(q);
-  }
-  function polish(q){
-    var e=D.experience[expIdx]; if(!e) return next(q);
-    var notes=(e.bullets||[]).join('\n'); var typing=bot('<span class="r4x-typing">✨ Writing strong bullet points…</span>');
-    rowEl.style.display='none'; skipBtn.style.visibility='hidden';
-    aiBullets(notes,e.title,e.co).then(function(lines){
-      if(typing) typing.remove(); if(!lines.length) throw new Error('empty');
-      var m=bot('Here’s how that reads on a resume:<ul>'+lines.map(function(l){ return '<li>'+esc(l)+'</li>'; }).join('')+'</ul><div class="r4x-acts"><button type="button" class="pri" data-a="use">✓ Use these</button><button type="button" data-a="again">↻ Try again</button><button type="button" data-a="mine">Keep my words</button></div>');
-      m.querySelector('[data-a="use"]').addEventListener('click',function(){ disable(m); e.bullets=lines; touch('expWork'); write(D); me('Use these','expWork'); track('bullets used'); try{ if(window.r4t) window.r4t('ai_apply','chat bullets'); }catch(_){} next(q); });
-      m.querySelector('[data-a="again"]').addEventListener('click',function(){ disable(m); polish(q); });
-      m.querySelector('[data-a="mine"]').addEventListener('click',function(){ disable(m); me('Keep my words','expWork'); next(q); });
-    }).catch(function(){ if(typing) typing.remove(); bot('I couldn’t reach the AI just now, so I kept your words — you can polish them later with “Generate Bullets”.'); next(q); });
-  }
-  function disable(m){ Array.prototype.forEach.call(m.querySelectorAll('button'),function(b){ b.disabled=true; b.style.opacity='.55'; }); }
-  function next(q){
-    var i=ORDER.indexOf(q.id), id;
-    /* after changing an earlier answer: finish that section, then go back to where they left off */
-    if(revisitMode&&q.sec!=='exp'){
-      for(var r=i+1;r<ORDER.length;r++){ var rq=qById(ORDER[r]); if(rq.sec!==q.sec) break; if(!rq.when||rq.when()) return ask(rq,true); }
-      revisitMode=false; var g=firstGap(); if(g){ bot('Updated ✅ Let’s carry on.'); return ask(g); } bot('Updated ✅'); return ask(qById('finish'));
+    if(k==='project'){
+      var c={title:'Projects',projectTitle:'',start:'',end:'',content:'',includeInResume:true}; D.customSections.push(c); var ci=D.customSections.length-1; touch('customSections');
+      return askText('exp','Project <b>name</b>?',{ph:'e.g. Smart Attendance App'}).then(function(v){ c.projectTitle=v; upd(['cs'+ci]);
+        return askText('exp','What did it do, and what did you use? (one line)',{ph:'e.g. face-recognition attendance in Python + OpenCV',multi:true,check:function(v){ return v.length>=4?'':'A few words is enough.'; }}); })
+      .then(function(v){ var t=typing(); return aiBullets(v,'project: '+c.projectTitle,'').then(function(lines){ t.remove(); c.content=lines.map(function(l){ return '<div>• '+esc(l)+'</div>'; }).join(''); upd(['cs'+ci]); })
+        .catch(function(){ t.remove(); c.content='<div>• '+esc(v)+'</div>'; upd(['cs'+ci]); }); });
     }
-    if(q.id==='hasExp'){ if(pending&&pending.hasExp===false){ return ask(qById('degree')); } expIdx=-1; }
-    if(q.id==='expMore'){ var more=pending&&pending.more; pending=null; if(more){ D.experience.push({title:'',co:'',start:'',end:'',bullets:[]}); expIdx=D.experience.length-1; bot('Okay, tell me about the previous job.'); return ask(qById('expTitle')); }
-      if(revisitMode){ revisitMode=false; var g2=firstGap(); return ask(g2||qById('finish')); } return ask(qById('degree')); }
-    for(var k=i+1;k<ORDER.length;k++){ var nq=qById(ORDER[k]); if(!nq.when||nq.when()){ id=nq.id; break; } }
-    ask(qById(id||'finish'));
+    var label={cert:'Certification / course name?',award:'Which competition or award?',lead:'Which club or event did you lead?'}[k];
+    var ph={cert:'e.g. Google Data Analytics',award:'e.g. Smart India Hackathon — finalist',lead:'e.g. Coding Club, annual tech fest'}[k];
+    return askText('exp',label,{ph:ph}).then(function(v){
+      var a={name:k==='lead'?'Led '+v:v,year:String(YEAR),org:'',desc:''};
+      if(k==='cert') return askChips('exp','From where?',['Coursera','Google','NPTEL','Udemy','LinkedIn Learning','Other'],{skip:true}).then(function(o){ if(o&&o!=='Other') a.org=o; D.awards.push(a); touch('awards'); upd(['awards']); });
+      D.awards.push(a); touch('awards'); upd(['awards']);
+    });
   }
-  function prev(){
-    if(!cur) return; var i=ORDER.indexOf(cur.id);
-    for(var k=i-1;k>=0;k--){ var pq=qById(ORDER[k]); if(!pq.when||pq.when()){ track('previous'); return ask(pq,true); } }
+  function edu(){
+    stepEvent(5);
+    var e=D.education[0]||(D.education[0]={degree:'',school:'',year:'',gpa:''});
+    var degs=fresher()?['B.Tech','B.Com','BBA','B.Sc','BA','BCA','Diploma','12th']:['B.Tech','MBA','B.Com','B.Sc','M.Tech','MCA','BBA','CA'];
+    touch('education');
+    return askText('edu','Now <b>education</b> — your highest qualification?',{ph:'e.g. B.Tech Computer Science',chips:degs,val:function(){ return e.degree; }})
+      .then(function(v){ e.degree=v; upd(['edu']); return askText('edu','From which <b>college</b>?',{ph:'e.g. Pune University',val:function(){ return e.school; }}); })
+      .then(function(v){ e.school=v; upd(['edu']); var ys=[]; for(var y=YEAR+1;y>YEAR-6;y--) ys.push(String(y)); ys.push('Earlier');
+        return askChips('edu','Year of passing?',ys,{skip:true,cur:e.year}); })
+      .then(function(v){ if(v&&v!=='Earlier') e.year=v; upd(['edu']); });
   }
-  function finalUi(){
-    bot(cur.ask()); chipsEl.innerHTML=''; rowEl.style.display='none'; skipBtn.style.visibility='hidden';
-    var m=document.createElement('div'); m.className='r4x-final';
-    m.innerHTML='<button type="button" class="pri" data-track="Chat: generate">✨ Generate my resume</button><button type="button" class="sec" data-track="Chat: add more in form">Add more (awards, projects) in the form</button>';
-    msgs.appendChild(m); scroll();
-    m.querySelector('.pri').addEventListener('click',function(){ write(D); close(true); try{ goToStep(8); }catch(e){} setTimeout(function(){ try{ if(typeof generateResume==='function') generateResume(); }catch(e){} },350); });
-    m.querySelector('.sec').addEventListener('click',function(){ write(D); close(true); try{ goToStep(3); }catch(e){} });
+  function skills(){
+    stepEvent(6);
+    var p=prof(), base=(p&&p.skills.length?p.skills:['Communication','MS Office','Team Work','Problem Solving','Time Management','Excel','Leadership','English']);
+    var chips=base.concat(D.skills.filter(function(s){ return base.indexOf(s)<0; }));
+    return askMulti('skills','Your <b>skills</b> — tap all you have'+(p&&p.family!=='general'?' (picked for '+esc(p.label)+')':'')+'. Type any others below.',chips,
+      {pre:D.skills,typeMore:true,need:'Tap at least one skill, or type yours.'})
+      .then(function(all){ var seen={}; D.skills=all.filter(function(s){ var k=s.toLowerCase(); if(seen[k]) return false; seen[k]=1; return true; }); touch('skills'); upd(['skills']); });
+  }
+  function contact(){
+    return askText('contact','Almost done! Which <b>email</b> should recruiters use?',{ph:'name@example.com',val:function(){ return D.email; },check:function(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)?'':'That doesn’t look like an email — please check it.'; }})
+      .then(function(v){ D.email=v; touch('email'); upd(['contact']); return askText('contact','Phone number? (optional)',{ph:'+91 98765 43210',skip:true,val:function(){ return D.phone; },check:function(v){ return /\d{8,}/.test(v.replace(/\D/g,''))?'':'Please type a valid number, or tap Skip.'; }}); })
+      .then(function(v){ if(v) { D.phone=v; touch('phone'); } upd(['contact']); return askText('contact','Your <b>city</b>?',{ph:'e.g. Pune',skip:true,chips:['Bengaluru','Mumbai','Delhi NCR','Pune','Hyderabad','Chennai','Kolkata'],val:function(){ return D.location; }}); })
+      .then(function(v){ if(v){ D.location=v; touch('location'); } upd(['contact']); });
+  }
+  function finish(){
+    stepEvent(8); cur={sec:'finish'}; secChips(); clearDock(); rowEl.style.display='none'; $('r4ySkip').style.visibility='hidden';
+    Array.prototype.forEach.call(msgs.querySelectorAll('.y-final'),function(f){ f.remove(); });
+    var s=strength();
+    return say('🎉 <b>Your resume is ready, '+esc(first())+'!</b> Strength <b>'+s+'%</b>. Tap <b>Generate</b> — the AI writes your summary, polishes every line and applies the best template for you.',500).then(function(){
+      confetti();
+      var m=document.createElement('div'); m.className='y-final';
+      m.innerHTML='<button type="button" class="pri" data-track="Chat: generate">✨ Generate my resume</button><button type="button" class="sec" data-track="Chat: add more in form">Add more details in the form</button>';
+      msgs.appendChild(m); scroll();
+      m.querySelector('.pri').addEventListener('click',function(){ write(); close(true); try{ goToStep(8); }catch(e){} setTimeout(function(){ try{ if(typeof generateResume==='function') generateResume(); }catch(e){} },350); });
+      m.querySelector('.sec').addEventListener('click',function(){ write(); close(true); try{ goToStep(7); }catch(e){} });
+    });
+  }
+  var SECT={you:you,exp:exp,edu:edu,skills:skills,contact:contact};
+  function nextGap(){ for(var i=0;i<SECS.length;i++){ var s=SECS[i][0]; if(s==='finish') return 'finish'; if(!done(s)) return s; } return 'finish'; }
+
+  /* run a section; afterwards go to the first unfinished one (or Finish) */
+  var runId=0;
+  function run(sec){
+    var id=++runId;
+    if(sec==='finish') return finish();
+    Promise.resolve().then(function(){ return SECT[sec](); }).then(function(){
+      if(id!==runId) return; run(nextGap());
+    }).catch(function(e){ if(e!==ABORT) console.warn('[chat]',e); });
+  }
+  function jump(sec){
+    if(!sec) return; track('jump '+sec);
+    if(pendingReject){ var r=pendingReject; pendingReject=null; r(ABORT); }
+    if(sec==='exp') fresherDone=false;
+    run(sec);
   }
 
   /* ── open / close ── */
   function open(){
     if(!root) build();
-    D=read(); touched={}; pending=null; expIdx=D.experience.length?0:-1;
+    D=read(); touched={}; fresherDone=false;
     try{ var y=sessionStorage.getItem('r4uChatYears'); if(y!==null&&y!=='null'&&y!=='') window.__r4uChatYears=+y; }catch(e){}
     if(window.__r4uChatYears==null&&D.experience.length&&window.R4U_ROLE){ var yy=window.R4U_ROLE.yearsOf(D.experience); if(yy!=null) window.__r4uChatYears=yy<1?0.5:yy<3?2:yy<5?4:yy<10?7:12; }
     msgs.innerHTML=''; root.classList.add('on'); document.documentElement.style.overflow='hidden';
-    ls('r4u_mode','chat'); track('open');
-    /* continue where the form left off */
-    revisitMode=false; var gap=firstGap();
-    if(D.firstName&&gap&&gap.id!=='name'){ bot('Welcome back, '+esc(first())+'! I’ve kept everything you’ve filled in. Let’s continue — tap any step above to change something.'); ask(gap); }
-    else if(D.firstName&&!gap){ bot('Welcome back, '+esc(first())+'! Your resume details are all filled in. Tap any step above to change something, or generate now.'); ask(qById('finish')); }
-    else ask(qById('name'));
+    ls('r4u_mode','chat'); track('open'); renderLive([]);
+    var g=nextGap();
+    if(D.firstName&&g!=='you'){ say('Welcome back, '+esc(first())+'! I kept everything you filled in'+(g==='finish'?' — it’s all there.':'. Let’s continue.')+' Tap any step above to change something.',200).then(function(){ run(g); }); }
+    else run('you');
   }
   function close(keep){
-    if(!root) return; root.classList.remove('on'); document.documentElement.style.overflow=''; root.style.height=''; root.style.top='';
+    if(!root) return;
+    if(pendingReject){ var r=pendingReject; pendingReject=null; r(ABORT); } runId++;
+    root.classList.remove('on'); document.documentElement.style.overflow=''; root.style.height=''; root.style.top='';
     if(!keep) ls('r4u_mode','form');
     try{ if(typeof updatePreview==='function') updatePreview(); }catch(e){}
   }
   window.r4uOpenChat=open;
 
-  /* ── entry points: a card on Step 1, and chat by default for new users on phones ── */
+  /* ── entry: an inviting card on Step 1; chat by default for brand-new users on phones ── */
   function entry(){
-    var s1=$('step1'); if(!s1||$('r4cEntry')) return;
-    if(!cssDone){ css(); cssDone=true; }
-    var c=document.createElement('div'); c.id='r4cEntry'; c.className='r4c-entry';
-    c.innerHTML='<span class="t"><b>💬 Prefer to chat?</b>Answer one question at a time — I’ll fill this form and tailor it to your role.</span><button type="button" data-track="Chat: start from step 1">Start chat</button>';
-    var title=s1.querySelector('.step-title'); if(title&&title.nextSibling) s1.insertBefore(c,title.nextSibling); else s1.insertBefore(c,s1.firstChild);
-    c.querySelector('button').addEventListener('click',open);
+    var s1=$('step1'); if(!s1||$('r4yEntry')) return; css();
+    var c=document.createElement('div'); c.id='r4yEntry'; c.className='r4y-entry'; c.setAttribute('role','button'); c.setAttribute('tabindex','0'); c.setAttribute('data-track','Chat: start from step 1');
+    c.innerHTML='<span class="r4y-mini" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>'
+      +'<span class="r4y-txt"><b>Skip the form — build it by chatting</b><span>Tap your answers and watch your resume write itself, tailored to your job.</span>'
+      +'<span class="r4y-tags"><em>⏱ ~3 min</em><em>👆 Mostly taps</em>'+(SR?'<em>🎤 Speak answers</em>':'')+'<em>🎯 Role-tailored</em></span></span>'
+      +'<button type="button" class="r4y-go" tabindex="-1">Start chat →</button>';
+    var t=s1.querySelector('.step-title'); if(t&&t.nextSibling) s1.insertBefore(c,t.nextSibling); else s1.insertBefore(c,s1.firstChild);
+    c.addEventListener('click',open); c.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } });
+    var old=$('r4cEntry'); if(old) old.remove();
   }
   var autoTried=false;
   function maybeAuto(){
     if(autoTried) return; var s1=$('step1'); if(!s1||!s1.classList.contains('active')) return;
     autoTried=true;
-    if(!isPhone()||lg('r4u_mode')) return;
+    if(!phone()||lg('r4u_mode')) return;
     if(lg('_r4uHadAccount')==='1'||lg('_r4uResumeData')||lg('_preSignInDraft')) return;   /* returning users: their saved resume may still be loading */
-    var fn=$('firstName'); if(fn&&fn.value.trim()) return;               /* already has data (restored / uploaded) */
+    var fn=$('firstName'); if(fn&&fn.value.trim()) return;
     if(window._r4uImporting) return;
     try{ if(new URLSearchParams(location.search).get('import')) return; }catch(e){}
-    setTimeout(function(){ var fn2=$('firstName'); if(fn2&&fn2.value.trim()) return; if(s1.classList.contains('active')) open(); },500);
+    setTimeout(function(){ var f2=$('firstName'); if(f2&&f2.value.trim()) return; if(s1.classList.contains('active')) open(); },500);
   }
   function init(){
     entry();
