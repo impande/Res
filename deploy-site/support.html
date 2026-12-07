@@ -111,7 +111,7 @@
   .srow .m{min-width:0;font-size:.8rem;} .srow .m b{font-weight:700;} .srow .m span{display:block;color:var(--muted);font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;}
   .tag{font-size:.64rem;font-weight:800;padding:2px 7px;border-radius:999px;background:#f1f5f9;color:#475569;white-space:nowrap;}
-  .tag.g{background:#dcfce7;color:#166534;} .tag.p{background:#dbeafe;color:#1e40af;} .tag.f{background:#fee2e2;color:#991b1b;} .tag.a{background:#fef3c7;color:#92400e;}
+  .tag.g{background:#dcfce7;color:#166534;} .tag.s{background:#ede9fe;color:#5b21b6;} .tag.p{background:#dbeafe;color:#1e40af;} .tag.f{background:#fee2e2;color:#991b1b;} .tag.a{background:#fef3c7;color:#92400e;}
   .jv{position:fixed;inset:0;z-index:40;background:rgba(15,23,42,.45);display:none;align-items:stretch;justify-content:flex-end;}
   .jv.on{display:flex;}
   .jv .pan{width:min(520px,100%);background:var(--card);display:flex;flex-direction:column;box-shadow:-20px 0 50px -20px rgba(0,0,0,.4);}
@@ -192,6 +192,7 @@
   <div class="kpis" id="kpis"></div>
   <div class="card" id="dailyCard"><h3>Entries per day <i>every time someone arrives</i></h3><div class="bars" id="daily"></div></div>
   <div class="card"><h3>Resume funnel <i>every time someone enters and does each step — repeats counted</i></h3><div class="fun" id="funnel"></div></div>
+  <div class="card"><h3>Signed in vs not signed in <i>visits that reached each step · signed in = signed in to a Resume For You account</i></h3><div class="tblw"><table class="tl cols" id="siTable"></table></div><p class="muted" style="margin-top:8px">Counted from 7 Dec 2026, when sign-in tracking started. A visit counts as signed in once the person is signed in.</p></div>
   <div class="grid2">
     <div class="card"><h3>Top pages <i>views</i></h3><table class="tl" id="pages"></table></div>
     <div class="card"><h3>What people tap <i>button / link · page</i></h3><table class="tl" id="clicks"></table></div>
@@ -315,10 +316,12 @@ function loadTrack(){
     /* every arrival starts a visit, so entries = visits (recorded since tracking began).
        Repeat totals started later than the unique counts, so a total never shows below its unique count. */
     var T=function(k){ return Math.max(+tot[k]||0, +f[k]||0); }, E=+s.visits||0;
+    var SI=s.signedIn||{visits:0,people:0,f:{}}, SIv=Math.min(+SI.visits||0,E), NSv=Math.max(0,E-SIv);
     var inV=function(k){ var n=+f[k]||0; return 'in '+fmt(n)+(n===1?' visit':' visits'); };
     document.getElementById('kpis').innerHTML=[
       ['Entered the site',E,'by '+fmt(s.visitors)+(s.visitors===1?' person':' people')],['Page views',s.views,''],['People',s.visitors,'unique browsers'],
-      ['Started a resume',T('step1'),inV('step1')],['Resumes generated',T('gen'),inV('gen')],['Paid downloads',T('paid'),inV('paid')]
+      ['Started a resume',T('step1'),inV('step1')],['Resumes generated',T('gen'),inV('gen')],['Paid downloads',T('paid'),inV('paid')],
+      ['Signed in',SIv,(E?pct(SIv,E)+' of visits · ':'')+fmt(SI.people||0)+((SI.people||0)===1?' person':' people')],['Not signed in',NSv,E?pct(NSv,E)+' of visits':'']
     ].map(function(k){ return '<div class="kpi"><b>'+fmt(k[1])+'</b><span>'+k[0]+'</span>'+(k[2]?'<small>'+k[2]+'</small>':'')+'</div>'; }).join('');
     var ser=(s.series||[]).map(function(x){ x.n=+x.visits||0; return x; }), mx=Math.max.apply(null,ser.map(function(x){return x.n;}).concat([1]));
     document.getElementById('dailyCard').style.display=ser.length>1?'':'none';
@@ -328,6 +331,9 @@ function loadTrack(){
     var rowsF=F.map(function(x){ var t=x[2]==='entry'?E:T(x[2]); return {lab:x[0],t:t,sub:x[2]==='entry'?'by '+fmt(s.visitors)+(s.visitors===1?' person':' people'):inV(x[2])}; });
     var top=Math.max.apply(null,rowsF.map(function(r){ return r.t; }).concat([1]));
     document.getElementById('funnel').innerHTML=rowsF.map(function(r){ return '<div class="fr"><span>'+r.lab+'</span><span class="tr"><i style="width:'+Math.max(r.t?2:0,Math.round(r.t/top*100))+'%"></i></span><span class="n">'+fmt(r.t)+' <small>'+(r.t===1?'time':'times')+'</small><em>'+r.sub+'</em></span></div>'; }).join('');
+    var sf=SI.f||{}, rowsSI=[['Visits',SIv,NSv],['Started a resume',sf.step1,(+f.step1||0)-(+sf.step1||0)],['Resume generated',sf.gen,(+f.gen||0)-(+sf.gen||0)],['Opened Resume AI',sf.ai_open,(+f.ai_open||0)-(+sf.ai_open||0)],['Opened payment',sf.pay_open,(+f.pay_open||0)-(+sf.pay_open||0)],['Paid',sf.paid,(+f.paid||0)-(+sf.paid||0)]];
+    document.getElementById('siTable').innerHTML='<tr class="h"><td></td><td class="n">Signed in</td><td class="n">Not signed in</td></tr>'+rowsSI.map(function(r,i){ var a=Math.max(0,+r[1]||0), b=Math.max(0,+r[2]||0);
+      var sub=i?'<span class="pg">'+pct(a,SIv)+' · '+pct(b,NSv)+' of visits</span>':''; return '<tr><td>'+r[0]+sub+'</td><td class="n">'+fmt(a)+'</td><td class="n">'+fmt(b)+'</td></tr>'; }).join('');
     var pm=Math.max.apply(null,(s.pages||[]).map(function(x){return x[1];}).concat([1]));
     rows(document.getElementById('pages'),s.pages,function(x){ return meterRow(esc(x[0]),x[1],pm); });
     var cm=Math.max.apply(null,(s.clicks||[]).map(function(x){return x[2];}).concat([1]));
@@ -343,12 +349,12 @@ function loadTrack(){
     var pf=(s.payFails||[]).concat((s.uploadFails||[]).map(function(x){ return ['Upload not read ('+x[0]+')',x[1]]; }));
     rows(document.getElementById('payfails'),pf,function(x){ return meterRow(esc(x[0]),x[1],Math.max(fm,x[1])); });
     var el=document.getElementById('sessions');
-    el.innerHTML=ss.length?ss.map(function(m){ var tg=[]; if(m.f_gen) tg.push('<span class="tag g">Generated</span>'); if(m.f_paid) tg.push('<span class="tag p">Paid</span>'); if(m.f_payfail) tg.push('<span class="tag f">Pay failed</span>'); if(m.f_ai_open) tg.push('<span class="tag a">Resume AI</span>'); if(m.sus) tg.unshift('<span class="tag x" title="'+esc(m.sus)+'">Suspicious</span>');
+    el.innerHTML=ss.length?ss.map(function(m){ var tg=[]; if(m.f_gen) tg.push('<span class="tag g">Generated</span>'); if(m.f_paid) tg.push('<span class="tag p">Paid</span>'); if(m.f_payfail) tg.push('<span class="tag f">Pay failed</span>'); if(m.f_ai_open) tg.push('<span class="tag a">Resume AI</span>'); if(m.si) tg.push('<span class="tag s">Signed in</span>'); if(m.sus) tg.unshift('<span class="tag x" title="'+esc(m.sus)+'">Suspicious</span>');
       return '<div class="srow'+(m.sus?' sus':'')+'" data-sid="'+esc(m.sid)+'"><span class="ic">'+devIc(m.d)+'</span><span class="m"><b>'+flag(m.cc)+' '+esc(m.o||'')+' · from '+esc(m.src||'direct')+'</b><span>Landed on '+esc(m.lp||'/')+' · '+(+m.n||0)+' actions · visit #'+(m.visitNo||1)+' · visitor '+esc(String(m.v||'').slice(-5))+'</span></span><span class="tags">'+tg.join('')+'<span class="tag">'+ago(+m.last)+'</span></span></div>'; }).join(''):'<div class="muted" style="padding:8px">No visits recorded yet.</div>';
     Array.prototype.forEach.call(el.querySelectorAll('.srow'),function(r){ r.addEventListener('click',function(){ openJourney(r.getAttribute('data-sid')); }); });
   }).catch(function(e){ if((''+e.message).indexOf('unauthorized')>=0) showGate('Token rejected.'); });
 }
-var EVT={pv:['📄','Opened'],c:['👆','Tapped'],step:['🧭',''],gen:['✨','Resume generated'],pay_open:['💳','Opened payment sheet'],pay_tap:['👉','Tapped Pay'],paid:['✅','Payment successful'],pay_fail:['⚠️','Payment failed'],pay_cancel:['↩️','Closed Razorpay'],pdf:['⬇️','Downloaded PDF'],ai_open:['🤖','Opened Resume AI'],ai_apply:['🤖','Applied an AI suggestion']};
+var EVT={pv:['📄','Opened'],c:['👆','Tapped'],step:['🧭',''],gen:['✨','Resume generated'],pay_open:['💳','Opened payment sheet'],pay_tap:['👉','Tapped Pay'],paid:['✅','Payment successful'],pay_fail:['⚠️','Payment failed'],pay_cancel:['↩️','Closed Razorpay'],pdf:['⬇️','Downloaded PDF'],ai_open:['🤖','Opened Resume AI'],signin:['🔑','Signed in'],signout:['🚪','Signed out'],ai_apply:['🤖','Applied an AI suggestion']};
 function openJourney(sid){
   api('session',{sid:sid}).then(function(j){ var m=j.meta||{}, ev=j.events||[];
     document.getElementById('jvT').textContent=devIc(m.d)+' '+(m.o||'')+' visitor '+String(m.v||'').slice(-5);

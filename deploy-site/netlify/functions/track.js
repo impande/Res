@@ -11,10 +11,12 @@
  *   <P>:recent  zset of the latest visits (2000)       <P>:vn  hash visitor -> number of visits
  *   <P>:d:<day>:x:*  the same counts for suspicious visits only (so the desk can hide them)
  *   <P>:d:<day>:sr / :rl  suspicious visits by reason / requests blocked by fair-use limits
+ *   <P>:d:<day>:si:us / si:uv / si:f:<stage>  visits / browsers / funnel stages while signed in
+ *     (signed in = the browser's 'has an account' flag; no account details are sent or stored)
  * Daily keys expire after 100 days. <P> is "tr" on the production domain and "tru" anywhere
  * else (UAT, previews), so test traffic never mixes with real numbers.
  */
-const EVENTS = new Set(['pv', 'c', 'step', 'gen', 'pay_open', 'pay_tap', 'paid', 'pay_fail', 'pay_cancel', 'pdf', 'ai_open', 'ai_apply', 'up_pick', 'up_ok', 'up_fail']);
+const EVENTS = new Set(['pv', 'c', 'step', 'gen', 'pay_open', 'pay_tap', 'paid', 'pay_fail', 'pay_cancel', 'pdf', 'ai_open', 'ai_apply', 'up_pick', 'up_ok', 'up_fail', 'signin', 'signout']);
 const PROD = new Set(['resume4u.help', 'www.resume4u.help']);
 
 function prefixFor(host) { return PROD.has(String(host || '').toLowerCase().split(':')[0]) ? 'tr' : 'tru'; }
@@ -35,7 +37,7 @@ async function pipeline(cmds) {
     return await r.json().catch(() => null);
   } catch (e) { console.error('[track] redis failed', e && e.message); return null; }
 }
-const STAGE = { gen: 'gen', pay_open: 'pay_open', pay_tap: 'pay_tap', paid: 'paid', pdf: 'pdf', ai_open: 'ai_open', ai_apply: 'ai_apply', up_pick: 'up_pick', up_ok: 'up_ok', up_fail: 'up_fail' };
+const STAGE = { signin: 'signin', gen: 'gen', pay_open: 'pay_open', pay_tap: 'pay_tap', paid: 'paid', pdf: 'pdf', ai_open: 'ai_open', ai_apply: 'ai_apply', up_pick: 'up_pick', up_ok: 'up_ok', up_fail: 'up_fail' };
 
 const { ipHash } = require('../lib/usage.js');
 const lim = (k, d) => { const v = parseInt(process.env[k] || '', 10); return v > 0 ? v : d; };
@@ -127,6 +129,14 @@ exports.handler = async (event) => {
 
   const flags = {};
   for (const e of evs) { countEvent(e, sid, inc, hll, flags); cmds.push(['RPUSH', sk, JSON.stringify(e)]); }
+  /* signed-in visits: who was signed in while sending this batch, and the steps they reached */
+  if (b.a === 1 || b.a === '1') {
+    addH('', 'si:us', sid); addH('', 'si:uv', vid); cmds.push(['HSET', mk, 'si', 1]);
+    for (const e of evs) {
+      if (STAGE[e.e]) addH('', 'si:f:' + STAGE[e.e], sid);
+      else if (e.e === 'step') { const m = /Step (\d)/.exec(e.l); if (m) addH('', 'si:f:step' + m[1], sid); }
+    }
+  }
   if (evs.length) cmds.push(['LTRIM', sk, -400, -1], ['EXPIRE', sk, STTL]);
   cmds.push(['HSET', mk, 'last', now], ['HINCRBY', mk, 'n', evs.length], ['EXPIRE', mk, STTL]);
   for (const f of Object.keys(flags)) cmds.push(['HSET', mk, 'f_' + f, 1]);

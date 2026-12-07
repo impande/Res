@@ -39,11 +39,13 @@
   /* labels only: emails, long numbers and extra spaces removed, kept short */
   function clean(s){ return String(s||'').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,'[email]').replace(/\+?\d[\d\s-]{4,}\d/g,'#').replace(/\s+/g,' ').trim().slice(0,48); }
 
+  /* signed in? the builder keeps this flag in step with the account (no account details are read) */
+  function signedIn(){ return lg('_r4uHadAccount')==='1'; }
   var q=[], timer=0;
   function push(e,l,x){ q.push({e:e,p:path(),l:l?clean(l):'',x:x?String(x).slice(0,60):'',t:Date.now()}); if(q.length>=25) flush(); else if(!timer) timer=setTimeout(flush,4000); }
   function flush(beacon){
     clearTimeout(timer); timer=0; if(!q.length) return;
-    var batch=q.splice(0,40), body={v:vid,s:sid,d:DEV,o:OS,ev:batch};
+    var batch=q.splice(0,40), body={v:vid,s:sid,d:DEV,o:OS,a:signedIn()?1:0,ev:batch};
     if(first){ body.first=1; body.src=source(); body.lp=path(); body.w=Math.round(window.innerWidth||0); first=false; }
     var json=JSON.stringify(body);
     try{ if((beacon||document.visibilityState==='hidden') && navigator.sendBeacon && navigator.sendBeacon(EP,new Blob([json],{type:'text/plain'}))) { if(q.length) flush(beacon); return; } }catch(e){}
@@ -55,6 +57,9 @@
   window.addEventListener('pagehide',function(){ flush(true); });
 
   push('pv',document.title);
+
+  /* signing in / out during a visit */
+  (function(){ var was=signedIn(); setInterval(function(){ var now=signedIn(); if(now!==was){ was=now; push(now?'signin':'signout'); flush(); } },3000); })();
 
   /* taps on buttons and links: the visible label only; typing inside the resume is never read */
   var SEL='a,button,[role="button"],[data-track],summary,select,input[type="checkbox"],input[type="radio"],input[type="submit"],input[type="button"]';
