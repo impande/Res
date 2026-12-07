@@ -147,7 +147,7 @@ exports.handler = async (event) => {
       for (let i = nDays - 1; i >= 0; i--) days.push(new Date(Date.now() + 5.5 * 3600e3 - i * 86400e3).toISOString().slice(0, 10));
       const HASH = ['pv', 'ck', 'src', 'dev', 'os', 'cc', 'pf', 'uf', 'ev', 'sr', 'rl'];
       const hide = String(body.hide || q.hide || '') === '1';
-      const STAGES = ['up_pick', 'up_ok', 'up_fail', 'step1', 'step2', 'step6', 'step8', 'gen', 'ai_open', 'ai_apply', 'pay_open', 'pay_tap', 'paid', 'pdf'];
+      const STAGES = ['up_pick', 'up_ok', 'up_fail', 'signin', 'step1', 'step2', 'step6', 'step8', 'gen', 'ai_open', 'ai_apply', 'pay_open', 'pay_tap', 'paid', 'pdf'];
       const cmds = [];
       for (const d of days) { for (const h of HASH) cmds.push(['HGETALL', `${P}:d:${d}:${h}`]); cmds.push(['PFCOUNT', `${P}:d:${d}:uv`], ['PFCOUNT', `${P}:d:${d}:us`], ['PFCOUNT', `${P}:d:${d}:x:us`]); }
       cmds.push(['PFCOUNT', ...days.map(d => `${P}:d:${d}:uv`)], ['PFCOUNT', ...days.map(d => `${P}:d:${d}:us`)]);
@@ -203,9 +203,16 @@ exports.handler = async (event) => {
         ['pv', 'ck', 'src', 'dev', 'os', 'cc'].forEach(h => { for (const k of Object.keys(xagg[h])) { agg[h][k] = sub(agg[h][k], xagg[h][k]); if (!agg[h][k]) delete agg[h][k]; } });
         STAGES.forEach(st => { funnel[st] = sub(funnel[st], xfun[st]); totals[st] = sub(totals[st], xagg.ev[st]); });
       }
+      /* signed in vs not signed in (unique visits; recorded from the sign-in tracking change onwards) */
+      const SI = ['step1', 'gen', 'ai_open', 'pay_open', 'paid'];
+      const rs = (await pipe([['PFCOUNT', ...days.map(d => `${P}:d:${d}:si:us`)], ['PFCOUNT', ...days.map(d => `${P}:d:${d}:si:uv`)],
+        ...SI.map(st => ['PFCOUNT', ...days.map(d => `${P}:d:${d}:si:f:${st}`)])])) || [];
+      const sv = i => +((rs[i] || {}).result) || 0;
+      const signedIn = { visits: sv(0), people: sv(1), f: {} }; SI.forEach((st, k) => { signedIn.f[st] = sv(2 + k); });
       const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
       const visitors_ = outVisitors, visits_ = outVisits;
       return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true, env, days: nDays, visitors: visitors_, visits: visits_,
+        signedIn,
         suspicious: { visits: susTotalVisits, hidden: hide && xDays.length > 0, reasons: top(agg.sr, 10), blocked: top(agg.rl, 10) },
         views: series.reduce((a, s) => a + s.views, 0), series, funnel, totals,
         pages: top(agg.pv, 40), clicks: top(agg.ck, 60).map(([k, n]) => { const j = k.indexOf('|'); return [k.slice(0, j), k.slice(j + 1), n]; }),
