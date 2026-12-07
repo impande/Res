@@ -2955,7 +2955,7 @@ html body #r4uHero .rh-sep{position:absolute;width:1px;height:1px;overflow:hidde
 <script src="/r4t.js" defer></script>
 <script src="/r4u-role.js" defer></script>
 <script src="/r4u-steps.js" defer></script>
-<script src="/r4u-chat.js" defer></script>
+<script src="/r4u-flow.js" defer></script>
 </head>
 <body>
 
@@ -19073,7 +19073,13 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
   function data(){ try{ return (typeof lastResumeData!=='undefined'&&lastResumeData)?lastResumeData:null; }catch(e){ return null; } }
   function out(){ return $('resumeOutput'); }
   function hasResume(){ var o=out(); return !!(o&&o.querySelector('.resume-a4-page')&&data()); }
-  function sumEls(){ var o=out(); return o?Array.prototype.slice.call(o.querySelectorAll('.r-sum')):[]; }
+  /* only the summary itself — some designs also use .r-sum for skills or extra sections */
+  function sumEls(){
+    var o=out(); if(!o) return [];
+    var all=Array.prototype.slice.call(o.querySelectorAll('.r-sum'));
+    var mine=all.filter(function(el){ var sec=el.closest('.r-sec'), t=sec&&sec.querySelector('.r-sec-t'); return !sec||!t||/summary|objective|profile|about/i.test(t.textContent||''); });
+    return mine.length?mine:all.slice(0,1);
+  }
   function current(){
     var els=sumEls(); if(els.length){ var t=String(els[0].innerText||els[0].textContent||'').trim(); if(t) return t; }
     var d=data(); return d&&d.summary?String(d.summary).trim():'';
