@@ -90,6 +90,16 @@
     +'#r4pTabs .r4s-tab i{font-style:normal}'
     +'#r4pCount{font-size:.78rem;font-weight:700;color:var(--muted,#6b7280);margin:0 0 10px}'
     +'#step1 .r4p-gh{margin-top:14px}'
+    +'#r4lBox{margin-top:6px;padding-top:14px;border-top:1px dashed var(--border,#e5e5e0)}'
+    +'#r4lBox .r4l-h{font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#6b7280)}'
+    +'#r4lBox .r4l-h span{text-transform:none;letter-spacing:0;font-weight:500}'
+    +'#r4lBox .r4l-p{font-size:.8rem;color:var(--muted,#6b7280);margin:4px 0 10px;line-height:1.4}'
+    +'#r4lRows{display:grid;gap:8px}'
+    +'.r4l-row{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 40px;gap:8px;align-items:center}'
+    +'.r4l-row select,.r4l-row input{width:100%;font:inherit;font-size:16px;padding:11px 12px;border-radius:10px;border:1.5px solid var(--input-border,#d5d5cf);background:var(--input-bg,#fff);color:var(--text,#1a1a1a);min-height:46px}'
+    +'.r4l-x{width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.05);color:var(--muted,#6b7280);font-size:1rem;cursor:pointer}'
+    +'.r4l-add{margin-top:10px;font:inherit;font-size:.9rem;font-weight:700;color:var(--accent,#b45309);background:transparent;border:1.5px dashed rgba(180,83,9,.45);border-radius:12px;padding:10px 14px;cursor:pointer;width:100%}'
+    +'@media(max-width:480px){.r4l-row{grid-template-columns:minmax(0,1fr) 40px;background:var(--surface,#f4f4ef);border-radius:14px;padding:10px}.r4l-row select{grid-column:1/-1}.r4l-row input{grid-column:1}}'
     +'#r4pNav{margin-top:16px}@media(max-width:768px){#r4pNav{margin-bottom:84px}}'
     /* the same Back / Next buttons on every step */
     +'.r4n{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;align-items:stretch}'
@@ -664,7 +674,7 @@
   function s1done(k){
     if(k==='you') return !!(s1val('firstName')&&s1val('lastName')&&s1val('jobTitle'));
     if(k==='contact') return !!s1val('email');
-    if(k==='links') return !!(s1val('linkedin')||s1val('github'));
+    if(k==='links') return !!(s1val('linkedin')||s1val('github')||lkRead().length);
     return false;
   }
   function s1build(){
@@ -683,7 +693,7 @@
     var jt=$('jobTitle'), jg=jt&&jt.closest('.form-group'); mv(jg,'you');
     mv(grp('email'),'contact');
     var li=$('linkedin'), lig=li&&li.closest('.form-group'), loc=grp('location'); mv(loc,'contact'); if(lig) W.links.appendChild(lig);
-    var gh=$('github'); mv(gh&&gh.closest('.form-group'),'links');
+    var gh=$('github'); mv(gh&&gh.closest('.form-group'),'links'); lkBuild(W.links);
     /* GitHub import fills in your details, so it sits with the resume upload (it's an import, not a link) */
     var pf=st.querySelector(':scope > .prefill-section'); mv(pf,'start');
     if(pf){ var pt=pf.querySelector('.prefill-title'), pd=pf.querySelector('.prefill-desc'); if(pt) pt.textContent='Developer? Import from GitHub'; if(pd) pd.textContent='Fills in your name, location and links from your public GitHub profile.'; pf.classList.add('r4p-gh'); }
@@ -707,7 +717,7 @@
       for(var i=0;i<req.length;i++){ if(!s1val(req[i][0])){ s1show(req[i][1]); var f=$(req[i][0]); setTimeout(function(){ try{ f.focus(); }catch(e){} },300); return; } }
     },80);
   }
-  function s1show(k,noScroll){ S1.on=k; s1tabs(); if(!noScroll) s1top(); track('basic '+k); }
+  function s1show(k,noScroll){ S1.on=k; if(k==='links') lkRefresh(); s1tabs(); if(!noScroll) s1top(); track('basic '+k); }
   function s1tabs(){
     var box=$('r4pTabs'); if(!box) return; var i=S1O.indexOf(S1.on);
     box.innerHTML=S1O.map(function(k){ var d=s1done(k)&&k!==S1.on; return '<button type="button" role="tab" data-k="'+k+'" class="r4s-tab'+(k===S1.on?' on':'')+(d?' done':'')+'" aria-selected="'+(k===S1.on)+'"><i>'+(d?'✓':S1T[k][0])+'</i>'+S1T[k][1]+'</button>'; }).join('');
@@ -729,6 +739,49 @@
       var r=t.getBoundingClientRect(); if(r.top<off+4||r.top>window.innerHeight*0.5) window.scrollTo({top:Math.max(0,window.scrollY+r.top-off-12),behavior:'smooth'});
     }catch(e){}
   }
+
+
+  /* ── other links (portfolio, website, Behance…) — kept in a "Links" section, so every design shows them ── */
+  var LTYPES=['Portfolio','Personal website','Behance','Dribbble','Medium','Kaggle','Stack Overflow','YouTube','Other'];
+  function lkCard(){ var hit=null; Array.prototype.forEach.call(document.querySelectorAll('#customSectionEntries .entry-card[id^="custom-"]'),function(c){ var n=c.id.slice(7), t=$('custom-title-'+n); if(t&&/^links$/i.test(String(t.value||'').trim())) hit=c; }); return hit; }
+  function lkRead(){
+    var c=lkCard(); if(!c) return [];
+    var el=$('custom-content-'+c.id.slice(7)); if(!el) return [];
+    /* read line by line from the markup (the section is usually hidden, where innerText loses the line breaks) */
+    var lines=el.children.length?Array.prototype.map.call(el.children,function(c){ return c.textContent||''; }):String(el.textContent||'').split(/\n+|(?=•)/);
+    return lines.map(function(l){ l=l.replace(/^[\s•\-*]+/,'').trim(); if(!l) return null;
+      var m=l.match(/^([^:]{2,24}):\s*(\S.*)$/); return m&&!/^https?$/i.test(m[1])?{t:m[1].trim(),u:m[2].trim()}:{t:'Other',u:l}; }).filter(Boolean);
+  }
+  function lkWrite(list){
+    list=list.filter(function(x){ return x.u; });
+    var html=list.map(function(x){ return '<div>• '+esc(x.t)+': '+esc(x.u)+'</div>'; }).join(''), c=lkCard();
+    if(!c){ if(!list.length) return; try{ addCustomSection('Links',html); }catch(e){} return; }
+    var n=c.id.slice(7), el=$('custom-content-'+n);
+    if(!list.length){ var rm=c.querySelector('.entry-remove'); if(rm) rm.click(); else c.remove(); return; }
+    if(el&&el.innerHTML!==html){ el.innerHTML=html; try{ el.dispatchEvent(new Event('input',{bubbles:true})); }catch(e){} }
+    try{ if(typeof markNeedsRegen==='function') markNeedsRegen(); }catch(e){}
+  }
+  var lkT=0;
+  function lkSave(){ clearTimeout(lkT); lkT=setTimeout(function(){ var box=$('r4lRows'); if(!box) return;
+    lkWrite(Array.prototype.map.call(box.querySelectorAll('.r4l-row'),function(r){ return {t:r.querySelector('select').value,u:String(r.querySelector('input').value||'').trim().replace(/^https?:\/\//i,'')}; })); },400); }
+  function lkRow(box,x){
+    var r=document.createElement('div'); r.className='r4l-row';
+    r.innerHTML='<select aria-label="Link type">'+LTYPES.map(function(t){ return '<option'+(x&&x.t===t?' selected':'')+'>'+t+'</option>'; }).join('')+(x&&LTYPES.indexOf(x.t)<0?'<option selected>'+esc(x.t)+'</option>':'')+'</select>'
+      +'<input type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. behance.net/yourname" value="'+esc(x?x.u:'')+'">'
+      +'<button type="button" class="r4l-x" aria-label="Remove link">✕</button>';
+    r.querySelector('input').addEventListener('input',lkSave); r.querySelector('select').addEventListener('change',lkSave);
+    r.querySelector('.r4l-x').onclick=function(){ r.remove(); lkSave(); track('link remove'); };
+    box.appendChild(r); return r;
+  }
+  function lkBuild(sec){
+    if($('r4lBox')) return;
+    var w=document.createElement('div'); w.id='r4lBox';
+    w.innerHTML='<div class="r4l-h">Other links <span>(optional)</span></div><p class="r4l-p">Portfolio, personal website, Behance, Kaggle… They appear in a “Links” section on your resume.</p><div id="r4lRows"></div><button type="button" class="r4l-add">+ Add another link</button>';
+    sec.appendChild(w);
+    var box=$('r4lRows'); lkRead().forEach(function(x){ lkRow(box,x); });
+    w.querySelector('.r4l-add').onclick=function(){ var r=lkRow(box,null); try{ r.querySelector('input').focus(); }catch(e){} track('link add'); };
+  }
+  function lkRefresh(){ var box=$('r4lRows'); if(!box) return; if(box.contains(document.activeElement)) return; box.innerHTML=''; lkRead().forEach(function(x){ lkRow(box,x); }); }
 
   function init(){
     if(!build()) return false;
