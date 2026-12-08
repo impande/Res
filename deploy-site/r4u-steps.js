@@ -304,11 +304,16 @@
     if($('r4jCss')) return; var s=document.createElement('style'); s.id='r4jCss'; s.textContent=''
     +'#step2.r4j-mode>.add-entry-btn:not(#r4jMore),#step2.r4j-mode>.nav-buttons:not(#r4jNav){display:none!important}'
     +'#r4jMore{margin:12px 0 0}'
-    +'#r4jPop{position:fixed;left:50%;bottom:max(96px,calc(env(safe-area-inset-bottom) + 96px));z-index:100001;transform:translate(-50%,16px);opacity:0;pointer-events:none;width:min(420px,calc(100vw - 32px));display:flex;gap:10px;align-items:flex-start;background:#1c1917;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 14px 34px -12px rgba(0,0,0,.45);font-size:.86rem;line-height:1.45;transition:opacity .25s,transform .25s;cursor:pointer}'
+    +'#r4jPop{position:fixed;left:50%;top:var(--r4jTop,16px);z-index:100001;transform:translate(-50%,-12px);opacity:0;pointer-events:none;width:min(440px,calc(100vw - 24px));display:flex;gap:12px;align-items:flex-start;background:#fffbeb;color:#1c1917;border:1.5px solid #f59e0b;border-radius:16px;padding:14px 12px 14px 14px;box-shadow:0 18px 40px -14px rgba(120,53,15,.45);transition:opacity .25s,transform .25s}'
     +'#r4jPop.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}'
-    +'#r4jPop i{font-style:normal;font-size:1.1rem;line-height:1.2}'
-    +'#r4jPop b{display:block;font-weight:750}'
-    +'#r4jPop span{flex:1}#r4jPop small{color:#d6d3d1;font-size:.78rem}'
+    +'#r4jPop .pi{flex:0 0 40px;height:40px;border-radius:12px;background:#fde68a;display:grid;place-items:center;font-size:1.25rem;font-style:normal}'
+    +'#r4jPop .pt{flex:1;min-width:0}'
+    +'#r4jPop .pt b{display:block;font-size:1.02rem;font-weight:800;line-height:1.3;margin:1px 0 3px}'
+    +'#r4jPop .pt span{display:block;font-size:.92rem;line-height:1.5;color:#44403c}'
+    +'#r4jPop .pok{margin-top:10px;font:inherit;font-size:.86rem;font-weight:800;padding:8px 16px;border-radius:99px;border:0;background:#1c1917;color:#fff;cursor:pointer}'
+    +'#r4jPop .px{flex:0 0 36px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.06);color:#44403c;font-size:1.15rem;line-height:1;cursor:pointer;display:grid;place-items:center}'
+    +'#r4jPop .px:hover{background:rgba(0,0,0,.1)}'
+    +'@media(min-width:769px){#r4jPop{left:auto;right:24px;transform:translate(0,-12px)}#r4jPop.on{transform:none}}'
     +'@media(prefers-reduced-motion:reduce){#r4jPop{transition:none}}'
     +'#experienceEntries.r4j>.entry-card{display:none}'
     +'#experienceEntries.r4j>.entry-card.r4j-on{display:block;animation:r4sIn .25s ease-out}'
@@ -367,17 +372,23 @@
     return true;
   }
   var popT=0;
-  function jpop(ico,title,text){
-    var el=$('r4jPop'); if(!el){ el=document.createElement('div'); el.id='r4jPop'; el.setAttribute('role','status'); el.setAttribute('aria-live','polite'); document.body.appendChild(el); el.onclick=function(){ el.classList.remove('on'); }; }
-    el.innerHTML='<i aria-hidden="true">'+ico+'</i><span><b>'+esc(title)+'</b>'+(text?'<small>'+esc(text)+'</small>':'')+'</span>';
-    clearTimeout(popT); requestAnimationFrame(function(){ el.classList.add('on'); }); popT=setTimeout(function(){ el.classList.remove('on'); },5000);
+  /* a notice that stays until the person closes it (sticky), or fades after a few seconds;
+     it sits at the top, under the phone header, so it never covers the fields being filled */
+  function jpop(ico,title,text,sticky){
+    var el=$('r4jPop'); if(!el){ el=document.createElement('div'); el.id='r4jPop'; el.setAttribute('role','status'); el.setAttribute('aria-live','polite'); document.body.appendChild(el); }
+    try{ var hdr=$('mobileHeader'), off=hdr&&getComputedStyle(hdr).display!=='none'?Math.max(0,hdr.getBoundingClientRect().bottom):0; el.style.setProperty('--r4jTop',(off+10)+'px'); }catch(e){}
+    el.innerHTML='<i class="pi" aria-hidden="true">'+ico+'</i><div class="pt"><b>'+esc(title)+'</b>'+(text?'<span>'+esc(text)+'</span>':'')+(sticky?'<button type="button" class="pok">Got it</button>':'')+'</div><button type="button" class="px" aria-label="Close">✕</button>';
+    var close=function(){ el.classList.remove('on'); clearTimeout(popT); };
+    el.querySelector('.px').onclick=close; var okb=el.querySelector('.pok'); if(okb) okb.onclick=function(){ close(); track('dates tip got it'); };
+    clearTimeout(popT); requestAnimationFrame(function(){ el.classList.add('on'); });
+    if(!sticky) popT=setTimeout(close,4500);
   }
   function jadd(){
     try{ addExperience(true); }catch(e){ return; }
     setTimeout(function(){ var L=jobs(), hi=null, n=-1; L.forEach(function(c){ var k=+c.id.replace('exp-',''); if(k>n){ n=k; hi=c; } });
       if(hi){ var ent=$('experienceEntries'); if(ent&&ent.lastElementChild!==hi) ent.appendChild(hi);   /* added at the end; its dates will sort it */
         jshow(hi); var t=hi.querySelector('[id^="exp-title-"]'); if(t) try{ t.focus({preventScroll:true}); }catch(e){}
-        if(jobs().length>1) jpop('📅','Added at the end for now','Type this job’s dates and it will move into the right place — newest job first.'); }
+        if(jobs().length>1) jpop('📅','New job added at the end','Type its start and end dates — it will then move into the right place, with your newest job first.',true); }
       track('job add'); },60);
   }
   /* "Jan 2021" / "2021" / "Present" → a sortable number */
