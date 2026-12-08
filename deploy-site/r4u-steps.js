@@ -274,7 +274,7 @@
   var target=null, prevGroup=0;
   function sync(){
     if(JB.built) setTimeout(jfab,0);
-    try{ var n0=curStep(); document.documentElement.classList.toggle('r4s-exp',n0===2); }catch(e){}
+    try{ var n0=curStep(); document.documentElement.classList.toggle('r4s-exp',n0===1||n0===2);   /* no floating Resume AI on Basic info and Experience */ }catch(e){}
     var n=curStep(); if(!n) return; var g=group(n);
     document.body.classList.toggle('r4s-g3',g===3);
     if(detLi){ detLi.classList.toggle('active',g===3); detLi.classList.toggle('completed',g===4); }
