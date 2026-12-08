@@ -273,6 +273,7 @@
   /* ── keep everything in step with the active internal step ── */
   var target=null, prevGroup=0;
   function sync(){
+    if(JB.built) setTimeout(jfab,0);
     var n=curStep(); if(!n) return; var g=group(n);
     document.body.classList.toggle('r4s-g3',g===3);
     if(detLi){ detLi.classList.toggle('active',g===3); detLi.classList.toggle('completed',g===4); }
@@ -335,6 +336,7 @@
     +'#experienceEntries [id^="gen-bullets-btn-"],#experienceEntries .r4u-ibc-panel,#experienceEntries .r4j-id,#experienceEntries .field-tip{display:none!important}'
     +'.r4a-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.r4a-line small{font-size:.78rem;color:#78716c;line-height:1.35;flex:1;min-width:160px}'
     +'#r4jEmpty[hidden],.r4a [hidden]{display:none!important}'
+    +'html.r4a-open #r4uFab{display:none!important}'
     +'.r4a{margin-top:12px}'
     +'.r4a-btn{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:.9rem;font-weight:800;padding:10px 18px;border-radius:99px;border:0;background:linear-gradient(135deg,#1c1917,#44403c);color:#fff;cursor:pointer;box-shadow:0 8px 18px -10px rgba(0,0,0,.5)}'
     +'.r4a-btn span{font-size:1rem}'
@@ -452,7 +454,7 @@
     L.forEach(function(c){ jideas(c,false); });
     jtabs();
   }
-  function jshow(card,noScroll){ JB.on=card; jtabs(); if(!noScroll) jtop(); track('job tab'); }
+  function jshow(card,noScroll){ JB.on=card; jtabs(); jfab(); if(!noScroll) jtop(); track('job tab'); }
   function jtabs(){
     var box=$('r4jTabs'); if(!box) return; var L=jobs(), i=L.indexOf(JB.on);
     box.innerHTML=L.map(function(c,k){ var l=jlabel(c); return '<button type="button" role="tab" data-k="'+k+'" class="'+(c===JB.on?'on':'')+'" aria-selected="'+(c===JB.on)+'"><b>'+esc(l.t)+'</b><small>'+esc(l.s)+'</small></button>'; }).join('')
@@ -519,8 +521,8 @@
       w=document.createElement('div'); w.className='r4a';
       var gb=$('gen-bullets-btn-'+n), anchor=gb||($('exp-desc-'+n)&&$('exp-desc-'+n).closest('.rte-wrap'));
       if(anchor&&anchor.parentNode) anchor.parentNode.insertBefore(w,anchor.nextSibling); else card.appendChild(w);
-      w.innerHTML='<div class="r4a-line"><button type="button" class="r4a-btn" aria-expanded="false"><span aria-hidden="true">✨</span> Ask AI</button><small class="r4a-msg"></small></div>'
-        +'<div class="r4a-p" hidden><div class="r4a-hd"><b>✨ Ask AI about this job</b><button type="button" class="r4a-x" aria-label="Close">✕</button></div>'
+      w.innerHTML='<div class="r4a-line"><button type="button" class="r4a-btn" aria-expanded="false"><span aria-hidden="true">✨</span> Ask Resume AI</button><small class="r4a-msg"></small></div>'
+        +'<div class="r4a-p" hidden><div class="r4a-hd"><b>✨ Resume AI · this job</b><button type="button" class="r4a-x" aria-label="Close">✕</button></div>'
         +'<div class="r4a-sub"></div>'
         +'<div class="r4a-ask"><input type="text" placeholder="Ask anything — e.g. “I led a team of 12, add that”"><button type="button">Ask</button></div>'
         +'<div class="r4a-or">or tap one:</div><div class="r4a-acts"></div>'
@@ -528,7 +530,7 @@
         +'<div class="r4a-out" aria-live="polite"></div></div>';
       var btn=w.querySelector('.r4a-btn'), pan=w.querySelector('.r4a-p');
       var line=w.querySelector('.r4a-line');
-      var openP=function(o){ pan.hidden=!o; btn.setAttribute('aria-expanded',String(o)); line.hidden=o; if(o){ jacts(card); track('ask ai open'); } };
+      var openP=function(o){ pan.hidden=!o; btn.setAttribute('aria-expanded',String(o)); line.hidden=o; jfab(); if(o){ jacts(card); track('ask ai open'); } };
       btn.onclick=function(){ openP(true); };
       w.querySelector('.r4a-x').onclick=function(){ openP(false); };
       var jdt=w.querySelector('.r4a-jdt'), jd=w.querySelector('.r4a-jd');
@@ -553,6 +555,8 @@
     box.innerHTML=A.map(function(a){ return '<button type="button" data-k="'+a[0]+'">'+esc(a[1])+'</button>'; }).join('');
     Array.prototype.forEach.call(box.querySelectorAll('button'),function(b){ b.onclick=function(){ var k=b.getAttribute('data-k'); if(k==='ideas') jexamples(card,p); else jrun(card,k); }; });
   }
+  /* while a job's Resume AI is open, the floating Resume AI button would only repeat it */
+  function jfab(){ var any=Array.prototype.some.call(document.querySelectorAll('#experienceEntries .r4a-p'),function(x){ return !x.hidden&&x.offsetParent!==null; }); document.documentElement.classList.toggle('r4a-open',any); }
   function jexamples(card,p){
     var n=card.id.replace('exp-',''), out=card.querySelector('.r4a-out');
     out.innerHTML='<div class="r4a-res"><div class="r4a-note">💡 Strong bullets for '+esc(p.label)+' — tap one to add it, then replace the [brackets] with your real numbers.</div><div class="r4a-ex">'
@@ -608,6 +612,16 @@
     document.addEventListener('input',function(e){ if(e.target&&e.target.id&&/^custom-title-/.test(e.target.id)) soonMeta(); },true);
     sync();
     window.r4uDetails={open:function(k){ if(STEP[k]) go(STEP[k],true); else go(3); }, shape:shape};
+    /* one Resume AI: on the Experience step the floating "Ask Resume AI" opens the helper of the job on screen */
+    document.addEventListener('click',function(e){
+      var f=e.target&&e.target.closest&&e.target.closest('#r4uFab'); if(!f) return;
+      var st=$('step2'); if(!st||!st.classList.contains('active')||!JB.on||!document.body.contains(JB.on)) return;
+      var w=JB.on.querySelector('.r4a'); if(!w) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      var b=w.querySelector('.r4a-btn'); if(b&&w.querySelector('.r4a-p').hidden) b.click();
+      setTimeout(function(){ try{ w.scrollIntoView({block:'center',behavior:'smooth'}); }catch(_){} var i=w.querySelector('.r4a-ask input'); if(i&&window.innerWidth>=769) try{ i.focus({preventScroll:true}); }catch(_){} },60);
+      track('fab → job helper');
+    },true);
     jbuild();
     return true;
   }
