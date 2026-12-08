@@ -349,6 +349,8 @@
     +'.r4a-acts{display:flex;flex-wrap:wrap;gap:8px}'
     +'.r4a-acts button{font:inherit;font-size:.84rem;font-weight:700;padding:9px 13px;border-radius:12px;border:1.5px solid #fed7aa;background:#fff;color:#7c2d12;cursor:pointer;text-align:left}'
     +'.r4a-acts button:hover{border-color:#f59e0b;background:#fff7ed}'
+    +'.r4a-acts button.two{display:flex;flex-direction:column;align-items:flex-start;gap:2px}'
+    +'.r4a-acts button small{font-size:.74rem;font-weight:600;color:#a16207;line-height:1.3;overflow-wrap:anywhere}'
     +'.r4a-ask{display:flex;gap:8px;margin:2px 0 10px}'
     +'.r4a-or{font-size:.74rem;font-weight:700;color:#a8a29e;margin:0 0 6px}'
     +'.r4a-ask input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1.5px solid #e7e5e4;background:#fff}'
@@ -556,11 +558,11 @@
     var p=window.R4U_ROLE?window.R4U_ROLE.profile(jv(card,'title')||tg,null):null;
     w.querySelector('.r4a-sub').textContent='Tuned for '+(tg?'“'+tg+'”':'your target job')+'. You review every change before it’s used.';
     var A=[]; if(has){ A.push(['strong','💪 Make them stronger & ATS-ready']); A.push(['numbers','🔢 Add numbers']); } else A.push(['write','✍️ Write bullets for me']);
-    if(tg) A.push(['tailor','🎯 Tailor to “'+(tg.length>28?tg.slice(0,27)+'…':tg)+'”']);
+    if(tg) A.push(['tailor','🎯 Tailor to my target job',tg]);
     if(has) A.push(['ats','🔍 ATS check']);
     if(p&&p.bullets&&p.bullets.length) A.push(['ideas','💡 Example bullets']);
     var box=w.querySelector('.r4a-acts');
-    box.innerHTML=A.map(function(a){ return '<button type="button" data-k="'+a[0]+'">'+esc(a[1])+'</button>'; }).join('');
+    box.innerHTML=A.map(function(a){ return '<button type="button" data-k="'+a[0]+'"'+(a[2]?' class="two"':'')+'><span>'+esc(a[1])+'</span>'+(a[2]?'<small>'+esc(a[2])+'</small>':'')+'</button>'; }).join('');
     Array.prototype.forEach.call(box.querySelectorAll('button'),function(b){ b.onclick=function(){ var k=b.getAttribute('data-k'); if(k==='ideas') jexamples(card,p); else jrun(card,k); }; });
   }
   /* while a job's Resume AI is open, the floating Resume AI button would only repeat it */
@@ -571,7 +573,7 @@
       +p.bullets.map(function(b){ return '<button type="button">'+esc(b)+'</button>'; }).join('')+'</div></div>';
     Array.prototype.forEach.call(out.querySelectorAll('.r4a-ex button'),function(b){ b.onclick=function(){ jset(n,[b.textContent],'add'); b.classList.add('used'); track('example used'); }; });
   }
-  var KLBL={write:'✍️ Write bullets for me',strong:'💪 Make them stronger & ATS-ready',numbers:'🔢 Add numbers',tailor:'🎯 Tailor to your target job',ats:'🔍 ATS check'};
+  var KLBL={write:'✍️ Write bullets for me',strong:'💪 Make them stronger & ATS-ready',numbers:'🔢 Add numbers',tailor:'🎯 Tailor to my target job',ats:'🔍 ATS check'};
   /* show a result in place of the options, right under the panel title */
   function jfocus(card,label){
     var w=card.querySelector('.r4a'), q=w.querySelector('.r4a-q'), o=w.querySelector('.r4a-opts');
