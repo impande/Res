@@ -271,6 +271,7 @@
     document.body.classList.toggle('r4s-g3',g===3);
     if(detLi){ detLi.classList.toggle('active',g===3); detLi.classList.toggle('completed',g===4); }
     header();
+    if(g===2&&prevGroup!==2&&JB.built){ var L=jobs(); if(L.length){ JB.on=prevGroup===3?L[L.length-1]:L[0]; jtabs(); } }
     if(g===3){
       shape();
       var t=target, fresh=prevGroup!==3; target=null;
@@ -289,6 +290,129 @@
     w.__r4s=1; window.goToStep=w; return true;
   }
 
+
+  /* ── Experience step: one job at a time, with tabs, like the Details step;
+       bullet ideas sit inside each job, for that job's own title ── */
+  var JB={on:null, built:false};
+  function jcss(){
+    if($('r4jCss')) return; var s=document.createElement('style'); s.id='r4jCss'; s.textContent=''
+    +'#step2.r4j-mode>.add-entry-btn:not(#r4jMore),#step2.r4j-mode>.nav-buttons:not(#r4jNav){display:none!important}'
+    +'#r4jMore{margin:12px 0 0}'
+    +'#experienceEntries.r4j>.entry-card{display:none}'
+    +'#experienceEntries.r4j>.entry-card.r4j-on{display:block;animation:r4sIn .25s ease-out}'
+    +'@keyframes r4sIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}'
+    +'#r4jTabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:4px 0 10px;padding:2px 2px 4px}'
+    +'#r4jTabs::-webkit-scrollbar{display:none}'
+    +'#r4jTabs button{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:220px;font:inherit;text-align:left;padding:8px 14px;border-radius:14px;border:1.5px solid var(--border,#e5e5e0);background:var(--card-bg,#fff);color:var(--text,#1a1a1a);cursor:pointer}'
+    +'#r4jTabs button b{font-size:.84rem;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}'
+    +'#r4jTabs button small{font-size:.72rem;color:var(--muted,#6b7280);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}'
+    +'#r4jTabs button.on{border-color:#ea580c;background:#fff7ed;box-shadow:0 0 0 3px rgba(234,88,12,.12)}'
+    +'#r4jTabs button.on b{color:#9a3412}'
+    +'#r4jTabs button.add{border-style:dashed;justify-content:center;color:var(--accent,#b45309);font-weight:750;font-size:.84rem}'
+    +'#r4jCount{font-size:.78rem;font-weight:700;color:var(--muted,#6b7280);margin:0 0 6px}'
+    +'#r4jEmpty{border:1.5px dashed var(--border,#e5e5e0);border-radius:14px;padding:18px;text-align:center;color:var(--muted,#6b7280);font-size:.9rem;line-height:1.5}'
+    +'#r4jEmpty button{margin-top:10px}'
+    +'#r4jNav{display:flex;align-items:stretch;gap:10px;margin-top:14px}'
+    +'#r4jNav button{display:flex;flex-direction:column;justify-content:center;gap:1px;line-height:1.2;white-space:normal;text-align:center;min-width:0;padding:9px 14px;overflow-wrap:anywhere}'
+    +'#r4jNav button small{font-size:.7rem;font-weight:600;opacity:.75}'
+    +'#r4jNav button span{font-size:.92rem;font-weight:750}'
+    +'#r4jNav .btn-secondary{flex:0 1 38%}#r4jNav .btn-primary{flex:1 1 62%;max-width:360px;margin-left:auto}'
+    +'@media(max-width:768px){#r4jNav{margin-bottom:84px}}'
+    /* per-job bullet ideas */
+    +'.r4j-id{margin-top:10px}'
+    +'.r4j-idbtn{font:inherit;font-size:.8rem;font-weight:700;padding:7px 12px;border-radius:99px;border:1px dashed #fdba74;background:#fffbf5;color:#9a3412;cursor:pointer}'
+    +'.r4j-idbox{margin-top:8px;display:grid;gap:6px}'
+    +'.r4j-idbox[hidden],#r4jEmpty[hidden]{display:none!important}'
+    +'.r4j-idbox button{display:block;width:100%;text-align:left;font:inherit;font-size:.8rem;line-height:1.4;color:#44403c;background:#fff;border:1px solid #f1e4d4;border-radius:10px;padding:8px 10px;cursor:pointer}'
+    +'.r4j-idbox button::before{content:"+ ";color:#ea580c;font-weight:800}'
+    +'.r4j-idbox button.used{opacity:.45}'
+    +'.r4j-idbox small{font-size:.72rem;color:#a8a29e}'
+    +'#r4rIdeas{display:none!important}';
+    document.head.appendChild(s);
+  }
+  function jobs(){ var e=$('experienceEntries'); return e?Array.prototype.filter.call(e.children,function(c){ return c.classList.contains('entry-card')&&/^exp-\d+$/.test(c.id); }):[]; }
+  function jv(card,f){ var n=card.id.replace('exp-',''), el=$('exp-'+f+'-'+n); return el?String(el.value||'').trim():''; }
+  function jlabel(card){ var t=jv(card,'title'), c=jv(card,'co'), s=jv(card,'start'), e=jv(card,'end');
+    return {t:t||'New job', s:[c,(s||e)?(s+(e?' – '+e:'')):''].filter(Boolean).join(' · ')||'Fill in the details'}; }
+  function jbuild(){
+    var st=$('step2'), ent=$('experienceEntries'); if(!st||!ent) return false;
+    if(JB.built) return true; JB.built=true; jcss();
+    st.classList.add('r4j-mode'); ent.classList.add('r4j');
+    var tabs=document.createElement('div'); tabs.id='r4jTabs'; tabs.setAttribute('role','tablist');
+    var cnt=document.createElement('div'); cnt.id='r4jCount';
+    var empty=document.createElement('div'); empty.id='r4jEmpty'; empty.hidden=true;
+    empty.innerHTML='No jobs added yet.<br>Fresher? You can skip this — internships and projects go in Details.<br><button type="button" class="btn-primary" id="r4jFirst">+ Add a job</button>';
+    ent.parentNode.insertBefore(tabs,ent); ent.parentNode.insertBefore(cnt,ent); ent.parentNode.insertBefore(empty,ent);
+    var nav=document.createElement('div'); nav.id='r4jNav'; nav.className='nav-buttons';
+    nav.innerHTML='<button type="button" class="btn-secondary" id="r4jBack"></button><button type="button" class="btn-primary" id="r4jNext"></button>';
+    ent.parentNode.insertBefore(nav,ent.nextSibling);
+    var more=document.createElement('button'); more.type='button'; more.id='r4jMore'; more.className='add-entry-btn'; more.textContent='+ Add another job';
+    ent.parentNode.insertBefore(more,nav); more.onclick=jadd;
+    $('r4jFirst').onclick=jadd;
+    $('r4jBack').onclick=function(){ var L=jobs(), i=L.indexOf(JB.on); if(i>0) jshow(L[i-1]); else { try{ goToStep(1); }catch(e){} } };
+    $('r4jNext').onclick=function(){ var L=jobs(), i=L.indexOf(JB.on); if(i>=0&&i<L.length-1) jshow(L[i+1]); else { try{ goToStep(3); }catch(e){} } };
+    try{ new MutationObserver(function(){ setTimeout(jsync,0); }).observe(ent,{childList:true}); }catch(e){}
+    ent.addEventListener('input',function(e){ if(e.target&&/^exp-(title|co|start|end)-/.test(e.target.id||'')) jtabs(); });
+    ent.addEventListener('change',function(e){ if(e.target&&/^exp-title-/.test(e.target.id||'')){ jtabs(); jideas(e.target.closest('.entry-card'),true); } });
+    ent.addEventListener('click',function(e){ var c=e.target&&e.target.closest&&e.target.closest('.exp-title-chip'); if(c) setTimeout(function(){ jtabs(); var card=c.closest('.entry-card'); if(card) jideas(card,true); },60); });
+    jsync();
+    return true;
+  }
+  function jadd(){
+    try{ addExperience(true); }catch(e){ return; }
+    setTimeout(function(){ var L=jobs(), hi=null, n=-1; L.forEach(function(c){ var k=+c.id.replace('exp-',''); if(k>n){ n=k; hi=c; } }); if(hi){ jshow(hi); var t=hi.querySelector('[id^="exp-title-"]'); if(t) try{ t.focus(); }catch(e){} } track('job add'); },60);
+  }
+  function jsync(){
+    var L=jobs(); if(!JB.on||L.indexOf(JB.on)<0) JB.on=L[0]||null;
+    L.forEach(function(c){ jideas(c,false); });
+    jtabs();
+  }
+  function jshow(card,noScroll){ JB.on=card; jtabs(); if(!noScroll) jtop(); track('job tab'); }
+  function jtabs(){
+    var box=$('r4jTabs'); if(!box) return; var L=jobs(), i=L.indexOf(JB.on);
+    box.innerHTML=L.map(function(c,k){ var l=jlabel(c); return '<button type="button" role="tab" data-k="'+k+'" class="'+(c===JB.on?'on':'')+'" aria-selected="'+(c===JB.on)+'"><b>'+esc(l.t)+'</b><small>'+esc(l.s)+'</small></button>'; }).join('')
+      +'<button type="button" class="add" id="r4jAdd">+ Add job</button>';
+    Array.prototype.forEach.call(box.querySelectorAll('button[data-k]'),function(b){ b.onclick=function(){ jshow(jobs()[+b.getAttribute('data-k')]); }; });
+    $('r4jAdd').onclick=jadd;
+    var on=box.querySelector('.on'); if(on) try{ box.scrollLeft=Math.max(0,on.offsetLeft-(box.clientWidth-on.offsetWidth)/2); }catch(e){}
+    L.forEach(function(c){ c.classList.toggle('r4j-on',c===JB.on); });
+    $('r4jEmpty').hidden=L.length>0; box.style.display=L.length?'':'none'; var mo=$('r4jMore'); if(mo) mo.style.display=L.length?'':'none';
+    $('r4jCount').textContent=L.length>1?'Job '+(i+1)+' of '+L.length+' · most recent first':(L.length?'Your job':'');
+    var bk=$('r4jBack'), nx=$('r4jNext');
+    bk.innerHTML='<small>Back</small><span>← '+esc(i>0?jlabel(L[i-1]).t:'Basic info')+'</span>';
+    nx.innerHTML='<small>Next</small><span>'+esc(i>=0&&i<L.length-1?jlabel(L[i+1]).t:'Details')+' →</span>';
+  }
+  function jtop(){
+    try{
+      var t=$('r4jTabs'); if(!t) return; var m=$('main');
+      if(getComputedStyle(document.body).position==='fixed'&&m){ var mr=m.getBoundingClientRect(), tr=t.getBoundingClientRect(); m.scrollTo({top:Math.max(0,m.scrollTop+tr.top-mr.top-16),behavior:'smooth'}); return; }
+      var hdr=$('mobileHeader'), off=hdr&&getComputedStyle(hdr).display!=='none'?hdr.getBoundingClientRect().bottom:0;
+      var r=t.getBoundingClientRect(); if(r.top<off+4||r.top>window.innerHeight*0.5) window.scrollTo({top:Math.max(0,window.scrollY+r.top-off-12),behavior:'smooth'});
+    }catch(e){}
+  }
+  /* bullet ideas for THIS job's title, tucked behind a small button inside the job */
+  function jideas(card,refresh){
+    if(!card||!window.R4U_ROLE) return;
+    var n=card.id.replace('exp-',''), title=jv(card,'title')||(($('jobTitle')||{}).value||'');
+    var p=window.R4U_ROLE.profile(title,null);
+    var wrap=card.querySelector('.r4j-id');
+    if(!p||!p.bullets||!p.bullets.length){ if(wrap) wrap.remove(); return; }
+    if(wrap&&!refresh&&wrap.getAttribute('data-f')===p.family) return;
+    if(!wrap){ wrap=document.createElement('div'); wrap.className='r4j-id'; var gb=$('gen-bullets-btn-'+n); if(gb&&gb.parentNode) gb.parentNode.insertBefore(wrap,gb.nextSibling); else card.appendChild(wrap); }
+    wrap.setAttribute('data-f',p.family);
+    wrap.innerHTML='<button type="button" class="r4j-idbtn" aria-expanded="false">💡 Bullet ideas for '+esc(p.family!=='general'?p.label:'this role')+'</button><div class="r4j-idbox" hidden>'
+      +p.bullets.map(function(b){ return '<button type="button">'+esc(b)+'</button>'; }).join('')+'<small>Tap one to add it, then replace the [brackets] with your real numbers.</small></div>';
+    var tg=wrap.querySelector('.r4j-idbtn'), bx=wrap.querySelector('.r4j-idbox');
+    tg.onclick=function(){ bx.hidden=!bx.hidden; tg.setAttribute('aria-expanded',String(!bx.hidden)); if(!bx.hidden) track('ideas open'); };
+    Array.prototype.forEach.call(bx.querySelectorAll('button'),function(b){ b.onclick=function(){
+      var el=$('exp-desc-'+n); if(!el) return;
+      var line=document.createElement('div'); line.textContent='• '+b.textContent; el.appendChild(line);
+      try{ el.dispatchEvent(new Event('input',{bubbles:true})); }catch(e){}
+      try{ if(typeof markNeedsRegen==='function') markNeedsRegen(); }catch(e){}
+      b.classList.add('used'); track('idea used');
+    }; });
+  }
+
   function init(){
     if(!build()) return false;
     wrap(); hits();
@@ -304,6 +428,7 @@
     document.addEventListener('input',function(e){ if(e.target&&e.target.id&&/^custom-title-/.test(e.target.id)) soonMeta(); },true);
     sync();
     window.r4uDetails={open:function(k){ if(STEP[k]) go(STEP[k],true); else go(3); }, shape:shape};
+    jbuild();
     return true;
   }
   var tries=0;
