@@ -13803,29 +13803,7 @@ window.__novaPortfolioHTML=function(d,sections){
      landing because #top-sticky-bar is hidden on steps 1-7. */
   window._r4uWaLaunch = launch;
 
-  /* 2) In-builder banner — on steps 1-7, dismissible */
-  var DISMISS='_r4uWaBannerHidden';
-  function dismissed(){ try{ return localStorage.getItem(DISMISS)==='1'; }catch(e){ return false; } }
-  var banner=null;
-  function makeBanner(){
-    banner=document.createElement('div'); banner.className='r4u-wa-banner'; banner.id='_r4uWaBanner';
-    banner.innerHTML=BADGE+'<div class="wb-txt"><b>Prefer WhatsApp?</b> Make your resume by chat — no form.</div>'+
-      '<button type="button" class="wb-go">Build on WhatsApp &rarr;</button><button type="button" class="wb-x" aria-label="Dismiss">&times;</button>';
-    banner.querySelector('.wb-go').addEventListener('click',launch);
-    banner.querySelector('.wb-x').addEventListener('click',function(){ try{ localStorage.setItem(DISMISS,'1'); }catch(e){} if(banner&&banner.parentNode) banner.parentNode.removeChild(banner); });
-    return banner;
-  }
-  function syncBanner(){
-    var id=activeStepId();
-    var show = /^step[1-7]$/.test(id) && !dismissed();
-    if(!show){ if(banner&&banner.parentNode) banner.parentNode.removeChild(banner); return; }
-    var step=document.getElementById(id); if(!step) return;
-    if(!banner) makeBanner();
-    if(banner.parentNode!==step || step.firstChild!==banner){ step.insertBefore(banner, step.firstChild); }
-  }
-  function tick(){ try{ syncBanner(); }catch(e){} }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',tick); else tick();
-  setInterval(tick, 700);
+  /* (the in-builder 'Prefer WhatsApp?' banner on steps 1-7 was removed) */
 })();
 </script>
 <script id="_r4uWaLinkJS">
