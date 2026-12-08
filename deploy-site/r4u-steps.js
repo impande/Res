@@ -355,7 +355,12 @@
     +'.r4a-ask button{font:inherit;font-weight:800;font-size:.86rem;padding:0 16px;border-radius:12px;border:0;background:#f59e0b;color:#431407;cursor:pointer}'
     +'.r4a-jdt{margin-top:8px;font:inherit;font-size:.78rem;font-weight:700;border:0;background:none;color:#b45309;cursor:pointer;padding:2px 0}'
     +'.r4a-jd{display:block;width:100%;margin-top:6px;font:inherit;font-size:15px;border-radius:12px;border:1.5px solid #e7e5e4;padding:10px 12px;background:#fff;min-height:70px}'
-    +'.r4a-out:empty{display:none}.r4a-out{margin-top:12px}'
+    +'.r4a-out:empty{display:none}.r4a-out{margin:0 0 4px}'
+    +'.r4a-p{scroll-margin-top:150px}'
+    +'.r4a-q{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:9px 12px;border-radius:12px;background:#fff;border:1px solid #fed7aa}'
+    +'.r4a-q span{font-size:.86rem;font-weight:800;color:#7c2d12;line-height:1.4;flex:1;min-width:0}'
+    +'.r4a-back{font:inherit;font-size:.8rem;font-weight:800;border:0;background:none;color:#b45309;cursor:pointer;padding:2px 0;white-space:nowrap}'
+    +'.r4a-opts[hidden]{display:none!important}'
     +'.r4a-wait{display:flex;align-items:center;gap:10px;font-size:.86rem;font-weight:700;color:#7c2d12;padding:10px 2px}'
     +'.r4a-wait i{width:18px;height:18px;border-radius:50%;border:3px solid #fde68a;border-top-color:#ea580c;animation:r4aSpin .7s linear infinite}'
     +'@keyframes r4aSpin{to{transform:rotate(360deg)}}'
@@ -508,7 +513,8 @@
            +'Rules: Use only facts from the current bullets or the instruction. Never invent employers, tools, numbers or awards; where a number would clearly help and is missing, write [X]. '
            +'Start every bullet with a strong action verb ('+(/present|current/i.test(jv(card,'end'))?'present':'past')+' tense). 3-6 bullets, each under 25 words, no "I", no filler. '
            +'Use the words a recruiter for "'+tg+'" would search for, only where true.\n'
-           +'Output ONLY JSON: {"bullets":["..."],"note":"one short sentence on what you changed","keywords":["ATS keywords now covered, max 6"]}');
+           +(kind==='ask'?'If the request is to ADD new bullet(s), return ONLY the new bullet(s) and set "mode" to "add"; otherwise return the full revised list and set "mode" to "replace".\n':'')
+           +'Output ONLY JSON: {"mode":"replace","bullets":["..."],"note":"one short sentence on what you changed","keywords":["ATS keywords now covered, max 6"]}');
     return fetch('/.netlify/functions/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p,task:'rewrite'})})
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||!j||!j.text) throw new Error('ai'); return j.text; }); })
       .then(function(t){ t=String(t); var a=t.indexOf('{'), b=t.lastIndexOf('}'); if(a<0||b<a) throw new Error('json'); return {kind:kind,data:JSON.parse(t.slice(a,b+1))}; });
@@ -524,11 +530,12 @@
       if(anchor&&anchor.parentNode) anchor.parentNode.insertBefore(w,anchor.nextSibling); else card.appendChild(w);
       w.innerHTML='<div class="r4a-line"><button type="button" class="r4a-btn" aria-expanded="false"><span aria-hidden="true">✨</span> Ask Resume AI</button><small class="r4a-msg"></small></div>'
         +'<div class="r4a-p" hidden><div class="r4a-hd"><b>✨ Resume AI · this job</b><button type="button" class="r4a-x" aria-label="Close">✕</button></div>'
-        +'<div class="r4a-sub"></div>'
+        +'<div class="r4a-sub"></div><div class="r4a-q" hidden></div><div class="r4a-out" aria-live="polite"></div>'
+        +'<div class="r4a-opts">'
         +'<div class="r4a-ask"><input type="text" placeholder="Ask anything — e.g. “I led a team of 12, add that”"><button type="button">Ask</button></div>'
         +'<div class="r4a-or">or tap one:</div><div class="r4a-acts"></div>'
         +'<button type="button" class="r4a-jdt">+ Paste a job ad for better keywords</button><textarea class="r4a-jd" rows="3" placeholder="Paste the job description here (optional)" hidden></textarea>'
-        +'<div class="r4a-out" aria-live="polite"></div></div>';
+        +'</div></div>';
       var btn=w.querySelector('.r4a-btn'), pan=w.querySelector('.r4a-p');
       var line=w.querySelector('.r4a-line');
       var openP=function(o){ pan.hidden=!o; btn.setAttribute('aria-expanded',String(o)); line.hidden=o; jfab(); if(o){ jacts(card); track('ask ai open'); } };
@@ -559,13 +566,23 @@
   /* while a job's Resume AI is open, the floating Resume AI button would only repeat it */
   function jfab(){ var any=Array.prototype.some.call(document.querySelectorAll('#experienceEntries .r4a-p'),function(x){ return !x.hidden&&x.offsetParent!==null; }); document.documentElement.classList.toggle('r4a-open',any); }
   function jexamples(card,p){
-    var n=card.id.replace('exp-',''), out=card.querySelector('.r4a-out');
+    var n=card.id.replace('exp-',''), out=card.querySelector('.r4a-out'); jfocus(card,'💡 Example bullets');
     out.innerHTML='<div class="r4a-res"><div class="r4a-note">💡 Strong bullets for '+esc(p.label)+' — tap one to add it, then replace the [brackets] with your real numbers.</div><div class="r4a-ex">'
       +p.bullets.map(function(b){ return '<button type="button">'+esc(b)+'</button>'; }).join('')+'</div></div>';
     Array.prototype.forEach.call(out.querySelectorAll('.r4a-ex button'),function(b){ b.onclick=function(){ jset(n,[b.textContent],'add'); b.classList.add('used'); track('example used'); }; });
   }
+  var KLBL={write:'✍️ Write bullets for me',strong:'💪 Make them stronger & ATS-ready',numbers:'🔢 Add numbers',tailor:'🎯 Tailor to your target job',ats:'🔍 ATS check'};
+  /* show a result in place of the options, right under the panel title */
+  function jfocus(card,label){
+    var w=card.querySelector('.r4a'), q=w.querySelector('.r4a-q'), o=w.querySelector('.r4a-opts');
+    q.innerHTML='<span>'+esc(label)+'</span><button type="button" class="r4a-back">← Other options</button>'; q.hidden=false; o.hidden=true;
+    q.querySelector('.r4a-back').onclick=function(){ junfocus(card); };
+    try{ w.querySelector('.r4a-p').scrollIntoView({block:'start',behavior:'smooth'}); }catch(e){}
+  }
+  function junfocus(card){ var w=card.querySelector('.r4a'); w.querySelector('.r4a-q').hidden=true; w.querySelector('.r4a-opts').hidden=false; w.querySelector('.r4a-out').innerHTML=''; }
   function jrun(card,kind,extra){
     var n=card.id.replace('exp-',''), out=card.querySelector('.r4a-out'), jd=card.querySelector('.r4a-jd'), had=jbul(n).length>0;
+    jfocus(card,kind==='ask'?'You asked: “'+String(extra||'').slice(0,120)+'”':(KLBL[kind]||'Resume AI'));
     out.innerHTML='<div class="r4a-wait"><i></i>'+({write:'Writing bullets…',strong:'Making them stronger…',numbers:'Finding where numbers go…',tailor:'Tailoring to your target job…',ats:'Checking like an ATS would…',ask:'Working on it…'}[kind]||'Working on it…')+'</div>';
     track('ask ai '+kind);
     aiJob(n,kind,extra,jd&&!jd.hidden?jd.value.trim():(function(){ try{ return sessionStorage.getItem('r4uJobAd')||''; }catch(e){ return ''; } })()).then(function(r){
@@ -582,17 +599,18 @@
       }
       var list=(d.bullets||[]).map(function(x){ return String(x||'').replace(/^[\s•\-*]+/,'').trim(); }).filter(Boolean).slice(0,8);
       if(!list.length) throw new Error('empty');
+      var addMode=had&&String(d.mode||'').toLowerCase()==='add';
       out.innerHTML='<div class="r4a-res">'+(d.note?'<div class="r4a-note">✨ '+esc(d.note)+'</div>':'')
         +'<ul class="r4a-bl">'+list.map(function(b,i){ return '<li><label><input type="checkbox" checked data-i="'+i+'"><span>'+esc(b).replace(/\[X\]/g,'<mark>[X]</mark>')+'</span></label></li>'; }).join('')+'</ul>'
         +((d.keywords||[]).length?'<div class="r4a-kw"><small>ATS keywords covered:</small>'+d.keywords.map(function(x){ return '<span>'+esc(x)+'</span>'; }).join('')+'</div>':'')
         +(list.some(function(b){ return /\[X\]/.test(b); })?'<div class="r4a-tip">Replace each <mark>[X]</mark> with your real number after adding.</div>':'')
-        +'<div class="r4a-do"><button type="button" class="pri" data-m="replace">'+(had?'Use these':'Add these')+'</button>'+(had?'<button type="button" data-m="add">Add to mine</button>':'')+'<button type="button" class="gh" data-again>↻ Try again</button></div></div>';
-      try{ out.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){}
+        +(addMode?'<div class="r4a-do"><button type="button" class="pri" data-m="add">Add to my bullets</button><button type="button" class="gh" data-again>↻ Try again</button></div></div>'
+          :'<div class="r4a-do"><button type="button" class="pri" data-m="replace">'+(had?'Use these':'Add these')+'</button>'+(had?'<button type="button" data-m="add">Add to mine</button>':'')+'<button type="button" class="gh" data-again>↻ Try again</button></div></div>');
       Array.prototype.forEach.call(out.querySelectorAll('[data-m]'),function(b){ b.onclick=function(){
         var pick=Array.prototype.filter.call(out.querySelectorAll('.r4a-bl input'),function(c){ return c.checked; }).map(function(c){ return list[+c.getAttribute('data-i')]; });
         if(!pick.length) return; jset(n,pick,b.getAttribute('data-m')); track('ask ai used '+kind);
         out.innerHTML='<div class="r4a-done">✓ Updated this job'+(pick.some(function(x){ return /\[X\]/.test(x); })?' — now replace each [X] with your real number':'')+'.</div>';
-        jacts(card);
+        jacts(card); setTimeout(function(){ if(out.querySelector('.r4a-done')) junfocus(card); },2600);
       }; });
       out.querySelector('[data-again]').onclick=function(){ jrun(card,kind,extra); };
     }).catch(function(){ out.innerHTML='<div class="r4a-err">The AI is busy right now — please try again in a moment.</div>'; });
