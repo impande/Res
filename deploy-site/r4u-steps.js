@@ -331,15 +331,52 @@
     +'#r4jEmpty button{margin-top:10px}'
     +'#r4jNav{margin-top:14px}'
     +'@media(max-width:768px){#r4jNav{margin-bottom:84px}}'
-    /* per-job bullet ideas */
-    +'.r4j-id{margin-top:10px}'
-    +'.r4j-idbtn{font:inherit;font-size:.8rem;font-weight:700;padding:7px 12px;border-radius:99px;border:1px dashed #fdba74;background:#fffbf5;color:#9a3412;cursor:pointer}'
-    +'.r4j-idbox{margin-top:8px;display:grid;gap:6px}'
-    +'.r4j-idbox[hidden],#r4jEmpty[hidden]{display:none!important}'
-    +'.r4j-idbox button{display:block;width:100%;text-align:left;font:inherit;font-size:.8rem;line-height:1.4;color:#44403c;background:#fff;border:1px solid #f1e4d4;border-radius:10px;padding:8px 10px;cursor:pointer}'
-    +'.r4j-idbox button::before{content:"+ ";color:#ea580c;font-weight:800}'
-    +'.r4j-idbox button.used{opacity:.45}'
-    +'.r4j-idbox small{font-size:.72rem;color:#a8a29e}'
+    /* ✨ Ask AI inside each job (replaces Generate / Improve bullets / bullet ideas) */
+    +'#experienceEntries [id^="gen-bullets-btn-"],#experienceEntries .r4u-ibc-panel,#experienceEntries .r4j-id,#experienceEntries .field-tip{display:none!important}'
+    +'.r4a-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.r4a-line small{font-size:.78rem;color:#78716c;line-height:1.35;flex:1;min-width:160px}'
+    +'#r4jEmpty[hidden],.r4a [hidden]{display:none!important}'
+    +'.r4a{margin-top:12px}'
+    +'.r4a-btn{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:.9rem;font-weight:800;padding:10px 18px;border-radius:99px;border:0;background:linear-gradient(135deg,#1c1917,#44403c);color:#fff;cursor:pointer;box-shadow:0 8px 18px -10px rgba(0,0,0,.5)}'
+    +'.r4a-btn span{font-size:1rem}'
+    +'.r4a-p{border:1.5px solid #fdba74;background:#fffbf5;border-radius:16px;padding:14px;animation:r4sIn .2s ease-out}'
+    +'.r4a-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}'
+    +'.r4a-hd b{font-size:1rem;font-weight:800;color:#1c1917}'
+    +'.r4a-x{width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.06);font-size:1rem;cursor:pointer;color:#44403c}'
+    +'.r4a-sub{font-size:.8rem;color:#78716c;margin:2px 0 10px;line-height:1.4}'
+    +'.r4a-acts{display:flex;flex-wrap:wrap;gap:8px}'
+    +'.r4a-acts button{font:inherit;font-size:.84rem;font-weight:700;padding:9px 13px;border-radius:12px;border:1.5px solid #fed7aa;background:#fff;color:#7c2d12;cursor:pointer;text-align:left}'
+    +'.r4a-acts button:hover{border-color:#f59e0b;background:#fff7ed}'
+    +'.r4a-ask{display:flex;gap:8px;margin:2px 0 10px}'
+    +'.r4a-or{font-size:.74rem;font-weight:700;color:#a8a29e;margin:0 0 6px}'
+    +'.r4a-ask input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1.5px solid #e7e5e4;background:#fff}'
+    +'.r4a-ask button{font:inherit;font-weight:800;font-size:.86rem;padding:0 16px;border-radius:12px;border:0;background:#f59e0b;color:#431407;cursor:pointer}'
+    +'.r4a-jdt{margin-top:8px;font:inherit;font-size:.78rem;font-weight:700;border:0;background:none;color:#b45309;cursor:pointer;padding:2px 0}'
+    +'.r4a-jd{display:block;width:100%;margin-top:6px;font:inherit;font-size:15px;border-radius:12px;border:1.5px solid #e7e5e4;padding:10px 12px;background:#fff;min-height:70px}'
+    +'.r4a-out:empty{display:none}.r4a-out{margin-top:12px}'
+    +'.r4a-wait{display:flex;align-items:center;gap:10px;font-size:.86rem;font-weight:700;color:#7c2d12;padding:10px 2px}'
+    +'.r4a-wait i{width:18px;height:18px;border-radius:50%;border:3px solid #fde68a;border-top-color:#ea580c;animation:r4aSpin .7s linear infinite}'
+    +'@keyframes r4aSpin{to{transform:rotate(360deg)}}'
+    +'.r4a-res{background:#fff;border:1px solid #f1e4d4;border-radius:12px;padding:12px}'
+    +'.r4a-note{font-size:.84rem;font-weight:700;color:#7c2d12;margin-bottom:8px;line-height:1.4}'
+    +'.r4a-bl{list-style:none;margin:0;padding:0;display:grid;gap:6px}'
+    +'.r4a-bl label{display:flex;gap:9px;align-items:flex-start;font-size:.88rem;line-height:1.45;cursor:pointer;padding:7px 8px;border-radius:9px;background:#fafaf9}'
+    +'.r4a-bl input{margin-top:3px;accent-color:#ea580c;flex:0 0 auto}'
+    +'.r4a mark{background:#ffedd5;color:#9a3412;font-weight:800;border-radius:3px;padding:0 2px}'
+    +'.r4a-kw{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}'
+    +'.r4a-kw small{font-size:.74rem;color:#78716c;font-weight:700;width:100%}'
+    +'.r4a-kw span{font-size:.74rem;font-weight:700;padding:3px 9px;border-radius:99px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}'
+    +'.r4a-tip{font-size:.78rem;color:#9a3412;margin-top:8px}'
+    +'.r4a-do{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}'
+    +'.r4a-do button{font:inherit;font-size:.86rem;font-weight:800;padding:9px 15px;border-radius:12px;border:1.5px solid #e7e5e4;background:#fff;color:#292524;cursor:pointer}'
+    +'.r4a-do .pri{background:linear-gradient(135deg,#fbbf24,#f59e0b);border-color:#f59e0b;color:#431407}'
+    +'.r4a-do .gh{border-color:transparent;background:none;color:#78716c}'
+    +'.r4a-score{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}.r4a-score b{font-size:2rem;font-weight:900}.r4a-score span{font-size:.84rem;font-weight:700;color:#57534e}'
+    +'.r4a-h{font-size:.82rem;font-weight:800;margin:10px 0 4px}'
+    +'.r4a-res ul:not(.r4a-bl){margin:0;padding-left:18px;font-size:.86rem;line-height:1.5;color:#44403c}'
+    +'.r4a-ex{display:grid;gap:6px}.r4a-ex button{text-align:left;font:inherit;font-size:.84rem;line-height:1.4;padding:8px 10px;border-radius:10px;border:1px solid #f1e4d4;background:#fffdf9;cursor:pointer}'
+    +'.r4a-ex button::before{content:"+ ";color:#ea580c;font-weight:800}.r4a-ex button.used{opacity:.45}'
+    +'.r4a-done{font-size:.88rem;font-weight:800;color:#15803d;padding:8px 2px}'
+    +'.r4a-err{font-size:.86rem;font-weight:700;color:#b91c1c;padding:8px 2px}'
     +'#r4rIdeas{display:none!important}';
     document.head.appendChild(s);
   }
@@ -351,6 +388,7 @@
     var st=$('step2'), ent=$('experienceEntries'); if(!st||!ent) return false;
     if(JB.built) return true; JB.built=true; jcss();
     st.classList.add('r4j-mode'); ent.classList.add('r4j');
+    try{ var sub=st.querySelector('.step-subtitle'); if(sub) sub.textContent='Add your jobs, newest first. Write a few words for each — ✨ Ask AI can write them or make them stronger and ATS-ready.'; }catch(e){}
     var tabs=document.createElement('div'); tabs.id='r4jTabs'; tabs.setAttribute('role','tablist');
     var cnt=document.createElement('div'); cnt.id='r4jCount';
     var empty=document.createElement('div'); empty.id='r4jEmpty'; empty.hidden=true;
@@ -365,7 +403,7 @@
     $('r4jBack').onclick=function(){ if(jsort()){ jshow(JB.on); return; } var L=jobs(), i=L.indexOf(JB.on); if(i>0) jshow(L[i-1]); else { try{ goToStep(1); }catch(e){} } };
     $('r4jNext').onclick=function(){ if(jsort()){ jshow(JB.on); return; } var L=jobs(), i=L.indexOf(JB.on); if(i>=0&&i<L.length-1) jshow(L[i+1]); else { try{ goToStep(3); }catch(e){} } };
     try{ new MutationObserver(function(){ setTimeout(jsync,0); }).observe(ent,{childList:true}); }catch(e){}
-    ent.addEventListener('input',function(e){ if(e.target&&/^exp-(title|co|start|end)-/.test(e.target.id||'')) jtabs(); });
+    ent.addEventListener('input',function(e){ if(e.target&&/^exp-(title|co|start|end)-/.test(e.target.id||'')) jtabs(); if(e.target&&/^exp-desc-/.test(e.target.id||'')) jideas(e.target.closest('.entry-card'),false); });
     ent.addEventListener('change',function(e){ if(e.target&&/^exp-title-/.test(e.target.id||'')){ jtabs(); jideas(e.target.closest('.entry-card'),true); } if(e.target&&/^exp-(start|end)-/.test(e.target.id||'')) setTimeout(jsort,50); });
     ent.addEventListener('click',function(e){ var c=e.target&&e.target.closest&&e.target.closest('.exp-title-chip'); if(c) setTimeout(function(){ jtabs(); var card=c.closest('.entry-card'); if(card) jideas(card,true); },60); });
     jsync();
@@ -437,27 +475,122 @@
       var r=t.getBoundingClientRect(); if(r.top<off+4||r.top>window.innerHeight*0.5) window.scrollTo({top:Math.max(0,window.scrollY+r.top-off-12),behavior:'smooth'});
     }catch(e){}
   }
-  /* bullet ideas for THIS job's title, tucked behind a small button inside the job */
+  /* ── ✨ Ask AI, inside each job: writes, strengthens, adds numbers, tailors to the target
+       job, checks ATS, or follows any request — and shows the result for review first ── */
+  function jbul(n){ var el=$('exp-desc-'+n); if(!el) return []; return String(el.innerText||el.textContent||'').split(/\n+/).map(function(l){ return l.replace(/^[\s•\-*–·]+/,'').trim(); }).filter(Boolean); }
+  function jset(n,list,mode){
+    var el=$('exp-desc-'+n); if(!el) return;
+    var all=(mode==='add'?jbul(n):[]).concat(list);
+    el.innerHTML=all.map(function(b){ return '<div>• '+esc(b)+'</div>'; }).join('');
+    try{ el.dispatchEvent(new Event('input',{bubbles:true})); }catch(e){}
+    try{ if(typeof markNeedsRegen==='function') markNeedsRegen(); }catch(e){}
+  }
+  function tgtJob(){ var t=$('jobTitle'); return t&&t.value.trim()?t.value.trim():''; }
+  var ASK={
+    write:'Write 4 strong bullets for this job from its title and any notes below. Use [X] for every specific number the candidate must fill in.',
+    strong:'Rewrite the bullets so they are stronger and ATS-friendly: strong action verbs, clear results, the keywords recruiters search for. Keep every fact.',
+    numbers:'Rewrite the bullets so each one shows a result or scale (how many, how much, how fast, %). Where the number is not known, put [X] at the right spot.',
+    tailor:'Tailor the bullets to the target job (and the job ad if given): lead with the most relevant work and use its keywords wherever they are true.'
+  };
+  function aiJob(n,kind,extra,jd){
+    var card=$('exp-'+n), bl=jbul(n), tg=tgtJob()||jv(card,'title');
+    if(!bl.length&&kind!=='ats'&&kind!=='ask') kind='write';
+    var ats=kind==='ats';
+    var p='ASK-AI-JOB task: '+kind+'\nYou are improving ONE job entry on a resume so it reads well to recruiters and passes ATS (applicant tracking system) screening.\n'
+      +'Target job the candidate is applying for: '+tg+'\nThis job: '+(jv(card,'title')||'(no title)')+(jv(card,'co')?' at '+jv(card,'co'):'')+((jv(card,'start')||jv(card,'end'))?' ('+jv(card,'start')+' – '+jv(card,'end')+')':'')+'\n'
+      +'Current bullets:\n'+(bl.length?bl.map(function(b){ return '- '+b; }).join('\n'):'(none yet)')+'\n'
+      +(jd?'Job ad to match:\n"""'+String(jd).slice(0,3000)+'"""\n':'')
+      +(ats?'Instruction: Review these bullets as an ATS screener and a recruiter for the target job. Score them 0-100.\nOutput ONLY JSON: {"score":0,"good":["what works, max 3"],"fix":["specific fixes, max 4"],"missing":["important keywords for the target job that are missing, max 6"]}'
+          :'Instruction: '+(kind==='ask'?String(extra||''):ASK[kind])+'\n'
+           +'Rules: Use only facts from the current bullets or the instruction. Never invent employers, tools, numbers or awards; where a number would clearly help and is missing, write [X]. '
+           +'Start every bullet with a strong action verb ('+(/present|current/i.test(jv(card,'end'))?'present':'past')+' tense). 3-6 bullets, each under 25 words, no "I", no filler. '
+           +'Use the words a recruiter for "'+tg+'" would search for, only where true.\n'
+           +'Output ONLY JSON: {"bullets":["..."],"note":"one short sentence on what you changed","keywords":["ATS keywords now covered, max 6"]}');
+    return fetch('/.netlify/functions/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p,task:'rewrite'})})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok||!j||!j.text) throw new Error('ai'); return j.text; }); })
+      .then(function(t){ t=String(t); var a=t.indexOf('{'), b=t.lastIndexOf('}'); if(a<0||b<a) throw new Error('json'); return {kind:kind,data:JSON.parse(t.slice(a,b+1))}; });
+  }
   function jideas(card,refresh){
-    if(!card||!window.R4U_ROLE) return;
-    var n=card.id.replace('exp-',''), title=jv(card,'title')||(($('jobTitle')||{}).value||'');
-    var p=window.R4U_ROLE.profile(title,null);
-    var wrap=card.querySelector('.r4j-id');
-    if(!p||!p.bullets||!p.bullets.length){ if(wrap) wrap.remove(); return; }
-    if(wrap&&!refresh&&wrap.getAttribute('data-f')===p.family) return;
-    if(!wrap){ wrap=document.createElement('div'); wrap.className='r4j-id'; var gb=$('gen-bullets-btn-'+n); if(gb&&gb.parentNode) gb.parentNode.insertBefore(wrap,gb.nextSibling); else card.appendChild(wrap); }
-    wrap.setAttribute('data-f',p.family);
-    wrap.innerHTML='<button type="button" class="r4j-idbtn" aria-expanded="false">💡 Bullet ideas for '+esc(p.family!=='general'?p.label:'this role')+'</button><div class="r4j-idbox" hidden>'
-      +p.bullets.map(function(b){ return '<button type="button">'+esc(b)+'</button>'; }).join('')+'<small>Tap one to add it, then replace the [brackets] with your real numbers.</small></div>';
-    var tg=wrap.querySelector('.r4j-idbtn'), bx=wrap.querySelector('.r4j-idbox');
-    tg.onclick=function(){ bx.hidden=!bx.hidden; tg.setAttribute('aria-expanded',String(!bx.hidden)); if(!bx.hidden) track('ideas open'); };
-    Array.prototype.forEach.call(bx.querySelectorAll('button'),function(b){ b.onclick=function(){
-      var el=$('exp-desc-'+n); if(!el) return;
-      var line=document.createElement('div'); line.textContent='• '+b.textContent; el.appendChild(line);
-      try{ el.dispatchEvent(new Event('input',{bubbles:true})); }catch(e){}
-      try{ if(typeof markNeedsRegen==='function') markNeedsRegen(); }catch(e){}
-      b.classList.add('used'); track('idea used');
-    }; });
+    if(!card) return;
+    var n=card.id.replace('exp-',''), w=card.querySelector('.r4a');
+    var p=window.R4U_ROLE?window.R4U_ROLE.profile(jv(card,'title')||tgtJob(),null):null;
+    var role=p&&p.family!=='general'?p.label:'';
+    if(!w){
+      w=document.createElement('div'); w.className='r4a';
+      var gb=$('gen-bullets-btn-'+n), anchor=gb||($('exp-desc-'+n)&&$('exp-desc-'+n).closest('.rte-wrap'));
+      if(anchor&&anchor.parentNode) anchor.parentNode.insertBefore(w,anchor.nextSibling); else card.appendChild(w);
+      w.innerHTML='<div class="r4a-line"><button type="button" class="r4a-btn" aria-expanded="false"><span aria-hidden="true">✨</span> Ask AI</button><small class="r4a-msg"></small></div>'
+        +'<div class="r4a-p" hidden><div class="r4a-hd"><b>✨ Ask AI about this job</b><button type="button" class="r4a-x" aria-label="Close">✕</button></div>'
+        +'<div class="r4a-sub"></div>'
+        +'<div class="r4a-ask"><input type="text" placeholder="Ask anything — e.g. “I led a team of 12, add that”"><button type="button">Ask</button></div>'
+        +'<div class="r4a-or">or tap one:</div><div class="r4a-acts"></div>'
+        +'<button type="button" class="r4a-jdt">+ Paste a job ad for better keywords</button><textarea class="r4a-jd" rows="3" placeholder="Paste the job description here (optional)" hidden></textarea>'
+        +'<div class="r4a-out" aria-live="polite"></div></div>';
+      var btn=w.querySelector('.r4a-btn'), pan=w.querySelector('.r4a-p');
+      var line=w.querySelector('.r4a-line');
+      var openP=function(o){ pan.hidden=!o; btn.setAttribute('aria-expanded',String(o)); line.hidden=o; if(o){ jacts(card); track('ask ai open'); } };
+      btn.onclick=function(){ openP(true); };
+      w.querySelector('.r4a-x').onclick=function(){ openP(false); };
+      var jdt=w.querySelector('.r4a-jdt'), jd=w.querySelector('.r4a-jd');
+      jdt.onclick=function(){ jd.hidden=!jd.hidden; if(!jd.hidden){ try{ jd.value=sessionStorage.getItem('r4uJobAd')||''; }catch(e){} jd.focus(); } };
+      jd.oninput=function(){ try{ sessionStorage.setItem('r4uJobAd',jd.value); }catch(e){} };
+      var inp=w.querySelector('.r4a-ask input');
+      var ask=function(){ var q=inp.value.trim(); if(q.length<3){ inp.focus(); return; } jrun(card,'ask',q); };
+      w.querySelector('.r4a-ask button').onclick=ask; inp.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); ask(); } };
+    }
+    var msg=w.querySelector('.r4a-msg'); if(msg) msg.textContent=jbul(n).length?'Make these lines stronger and ATS-ready, or ask for any change.':'Type a few words about this job — or let AI write the bullets for you.';
+    if(refresh||!w.getAttribute('data-r')){ w.setAttribute('data-r',role); if(!w.querySelector('.r4a-p').hidden) jacts(card); }
+  }
+  function jacts(card){
+    var n=card.id.replace('exp-',''), w=card.querySelector('.r4a'), has=jbul(n).length>0, tg=tgtJob();
+    var p=window.R4U_ROLE?window.R4U_ROLE.profile(jv(card,'title')||tg,null):null;
+    w.querySelector('.r4a-sub').textContent='Tuned for '+(tg?'“'+tg+'”':'your target job')+'. You review every change before it’s used.';
+    var A=[]; if(has){ A.push(['strong','💪 Make them stronger & ATS-ready']); A.push(['numbers','🔢 Add numbers']); } else A.push(['write','✍️ Write bullets for me']);
+    if(tg) A.push(['tailor','🎯 Tailor to “'+(tg.length>28?tg.slice(0,27)+'…':tg)+'”']);
+    if(has) A.push(['ats','🔍 ATS check']);
+    if(p&&p.bullets&&p.bullets.length) A.push(['ideas','💡 Example bullets']);
+    var box=w.querySelector('.r4a-acts');
+    box.innerHTML=A.map(function(a){ return '<button type="button" data-k="'+a[0]+'">'+esc(a[1])+'</button>'; }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('button'),function(b){ b.onclick=function(){ var k=b.getAttribute('data-k'); if(k==='ideas') jexamples(card,p); else jrun(card,k); }; });
+  }
+  function jexamples(card,p){
+    var n=card.id.replace('exp-',''), out=card.querySelector('.r4a-out');
+    out.innerHTML='<div class="r4a-res"><div class="r4a-note">💡 Strong bullets for '+esc(p.label)+' — tap one to add it, then replace the [brackets] with your real numbers.</div><div class="r4a-ex">'
+      +p.bullets.map(function(b){ return '<button type="button">'+esc(b)+'</button>'; }).join('')+'</div></div>';
+    Array.prototype.forEach.call(out.querySelectorAll('.r4a-ex button'),function(b){ b.onclick=function(){ jset(n,[b.textContent],'add'); b.classList.add('used'); track('example used'); }; });
+  }
+  function jrun(card,kind,extra){
+    var n=card.id.replace('exp-',''), out=card.querySelector('.r4a-out'), jd=card.querySelector('.r4a-jd'), had=jbul(n).length>0;
+    out.innerHTML='<div class="r4a-wait"><i></i>'+({write:'Writing bullets…',strong:'Making them stronger…',numbers:'Finding where numbers go…',tailor:'Tailoring to your target job…',ats:'Checking like an ATS would…',ask:'Working on it…'}[kind]||'Working on it…')+'</div>';
+    track('ask ai '+kind);
+    aiJob(n,kind,extra,jd&&!jd.hidden?jd.value.trim():(function(){ try{ return sessionStorage.getItem('r4uJobAd')||''; }catch(e){ return ''; } })()).then(function(r){
+      var d=r.data||{};
+      if(r.kind==='ats'){
+        var sc=Math.max(0,Math.min(100,+d.score||0)), col=sc>=75?'#15803d':sc>=50?'#b45309':'#b91c1c';
+        out.innerHTML='<div class="r4a-res"><div class="r4a-score"><b style="color:'+col+'">'+sc+'</b><span>ATS score for this job</span></div>'
+          +((d.good||[]).length?'<div class="r4a-h">✅ What works</div><ul>'+d.good.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>':'')
+          +((d.fix||[]).length?'<div class="r4a-h">🛠 Fix these</div><ul>'+d.fix.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>':'')
+          +((d.missing||[]).length?'<div class="r4a-h">🔑 Missing keywords</div><div class="r4a-kw">'+d.missing.map(function(x){ return '<span>'+esc(x)+'</span>'; }).join('')+'</div>':'')
+          +'<div class="r4a-do"><button type="button" class="pri" data-fix>✨ Fix it for me</button></div></div>';
+        out.querySelector('[data-fix]').onclick=function(){ jrun(card,'ask','Apply these fixes: '+(d.fix||[]).join('; ')+(d.missing&&d.missing.length?'. Work in these keywords where they are true: '+d.missing.join(', '):'')+'. Keep every fact.'); };
+        return;
+      }
+      var list=(d.bullets||[]).map(function(x){ return String(x||'').replace(/^[\s•\-*]+/,'').trim(); }).filter(Boolean).slice(0,8);
+      if(!list.length) throw new Error('empty');
+      out.innerHTML='<div class="r4a-res">'+(d.note?'<div class="r4a-note">✨ '+esc(d.note)+'</div>':'')
+        +'<ul class="r4a-bl">'+list.map(function(b,i){ return '<li><label><input type="checkbox" checked data-i="'+i+'"><span>'+esc(b).replace(/\[X\]/g,'<mark>[X]</mark>')+'</span></label></li>'; }).join('')+'</ul>'
+        +((d.keywords||[]).length?'<div class="r4a-kw"><small>ATS keywords covered:</small>'+d.keywords.map(function(x){ return '<span>'+esc(x)+'</span>'; }).join('')+'</div>':'')
+        +(list.some(function(b){ return /\[X\]/.test(b); })?'<div class="r4a-tip">Replace each <mark>[X]</mark> with your real number after adding.</div>':'')
+        +'<div class="r4a-do"><button type="button" class="pri" data-m="replace">'+(had?'Use these':'Add these')+'</button>'+(had?'<button type="button" data-m="add">Add to mine</button>':'')+'<button type="button" class="gh" data-again>↻ Try again</button></div></div>';
+      try{ out.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){}
+      Array.prototype.forEach.call(out.querySelectorAll('[data-m]'),function(b){ b.onclick=function(){
+        var pick=Array.prototype.filter.call(out.querySelectorAll('.r4a-bl input'),function(c){ return c.checked; }).map(function(c){ return list[+c.getAttribute('data-i')]; });
+        if(!pick.length) return; jset(n,pick,b.getAttribute('data-m')); track('ask ai used '+kind);
+        out.innerHTML='<div class="r4a-done">✓ Updated this job'+(pick.some(function(x){ return /\[X\]/.test(x); })?' — now replace each [X] with your real number':'')+'.</div>';
+        jacts(card);
+      }; });
+      out.querySelector('[data-again]').onclick=function(){ jrun(card,kind,extra); };
+    }).catch(function(){ out.innerHTML='<div class="r4a-err">The AI is busy right now — please try again in a moment.</div>'; });
   }
 
   function init(){
