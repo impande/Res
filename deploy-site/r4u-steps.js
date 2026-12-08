@@ -78,6 +78,18 @@
     +'#mobileHdr .mhdr-seg-hit{display:none!important}'
     +'#mobileHdr .r4s-hit{position:absolute;top:-9px;height:25px;width:25%;background:transparent;border:0;margin:0;padding:0;cursor:pointer;z-index:3;-webkit-tap-highlight-color:transparent}'
     +'.steps-list .step-item.r4s-hide{display:none!important}'
+    /* Basic info, one section at a time */
+    +'#step1.r4p-mode>.r4p-sec{display:none}'
+    +'#step1.r4p-mode>.r4p-sec.on{display:block;animation:r4sIn .25s ease-out}'
+    +'#step1.r4p-mode>.r4p-orignav{display:none!important}'
+    +'#r4pTabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:6px 0 10px;padding:2px 2px 4px}'
+    +'#r4pTabs::-webkit-scrollbar{display:none}'
+    +'#r4pTabs .r4s-tab{flex:0 0 auto;display:flex;align-items:center;gap:6px;font:inherit;font-size:.82rem;font-weight:650;padding:8px 13px;border-radius:99px;border:1.5px solid var(--border,#e5e5e0);background:var(--card-bg,#fff);color:var(--muted,#6b7280);cursor:pointer;white-space:nowrap}'
+    +'#r4pTabs .r4s-tab.done{color:#15803d;border-color:#bbf7d0;background:#f0fdf4}'
+    +'#r4pTabs .r4s-tab.on{color:#9a3412;border-color:#ea580c;background:#fff7ed;box-shadow:0 0 0 3px rgba(234,88,12,.12)}'
+    +'#r4pTabs .r4s-tab i{font-style:normal}'
+    +'#r4pCount{font-size:.78rem;font-weight:700;color:var(--muted,#6b7280);margin:0 0 10px}'
+    +'#r4pNav{margin-top:16px}@media(max-width:768px){#r4pNav{margin-bottom:84px}}'
     /* the same Back / Next buttons on every step */
     +'.r4n{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;align-items:stretch}'
     +'.r4n>button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;line-height:1.25;text-align:center;min-width:0;width:100%;max-width:none;margin:0;min-height:58px;padding:9px 14px}'
@@ -279,6 +291,7 @@
     document.body.classList.toggle('r4s-g3',g===3);
     if(detLi){ detLi.classList.toggle('active',g===3); detLi.classList.toggle('completed',g===4); }
     header();
+    if(g===1&&S1.built){ if(prevGroup===2) S1.on='links'; s1tabs(); }
     if(g===2&&prevGroup!==2&&JB.built){ var L=jobs(); if(L.length){ JB.on=prevGroup===3?L[L.length-1]:L[0]; jtabs(); } }
     if(g===3){
       shape();
@@ -641,6 +654,78 @@
     }).catch(function(){ out.innerHTML='<div class="r4a-err">The AI is busy right now — please try again in a moment.</div>'; });
   }
 
+
+  /* ── Basic info: one section at a time (Quick start · About you · Contact · Links), like the other steps ── */
+  var S1={on:null,built:false};
+  var S1T={start:['📄','Upload resume'],you:['👤','About you'],contact:['📞','Contact'],links:['🔗','Links']};
+  var S1O=['start','you','contact','links'];
+  function s1val(id){ var e=$(id); return e?String(e.value||'').trim():''; }
+  function s1done(k){
+    if(k==='you') return !!(s1val('firstName')&&s1val('lastName')&&s1val('jobTitle'));
+    if(k==='contact') return !!s1val('email');
+    if(k==='links') return !!(s1val('linkedin')||s1val('github'));
+    return false;
+  }
+  function s1build(){
+    var st=$('step1'), nav=st&&st.querySelector(':scope > .nav-buttons'); if(!st||!nav||S1.built) return S1.built;
+    S1.built=true; st.classList.add('r4p-mode');
+    var W={}; S1O.forEach(function(k){ var d=document.createElement('div'); d.className='r4p-sec'; d.setAttribute('data-k',k); W[k]=d; });
+    var tabs=document.createElement('div'); tabs.id='r4pTabs'; tabs.setAttribute('role','tablist');
+    var cnt=document.createElement('div'); cnt.id='r4pCount';
+    var first=st.querySelector(':scope > .hero-upload-wrap')||st.querySelector(':scope > .prefill-section');
+    st.insertBefore(tabs,first); st.insertBefore(cnt,first);
+    S1O.forEach(function(k){ st.insertBefore(W[k],nav); });
+    var grp=function(id){ var e=$(id); return e&&(e.closest('.form-grid-2')||e.closest('.form-group')); };
+    var mv=function(el,k){ if(el&&el.parentNode) W[k].appendChild(el); };
+    mv(st.querySelector(':scope > .hero-upload-wrap'),'start');
+    mv(st.querySelector(':scope > .photo-section-label'),'you'); mv($('photoSection'),'you'); mv(grp('firstName'),'you');
+    var jt=$('jobTitle'), jg=jt&&jt.closest('.form-group'); mv(jg,'you');
+    mv(grp('email'),'contact');
+    var li=$('linkedin'), lig=li&&li.closest('.form-group'), loc=grp('location'); mv(loc,'contact'); if(lig) W.links.appendChild(lig);
+    var gh=$('github'); mv(gh&&gh.closest('.form-group'),'links'); mv(st.querySelector(':scope > .prefill-section'),'links');
+    nav.classList.add('r4p-orignav');
+    var n2=document.createElement('div'); n2.id='r4pNav'; n2.className='nav-buttons r4n';
+    n2.innerHTML='<button type="button" class="btn-secondary" id="r4pBack"></button><button type="button" class="btn-primary" id="r4pNext"></button>';
+    st.insertBefore(n2,nav);
+    $('r4pBack').onclick=function(){ var i=S1O.indexOf(S1.on); if(i>0) s1show(S1O[i-1]); };
+    $('r4pNext').onclick=function(){ var i=S1O.indexOf(S1.on); if(i<S1O.length-1) s1show(S1O[i+1]); else s1finish(); };
+    st.addEventListener('input',function(e){ if(e.target&&/^(firstName|lastName|jobTitle|email|linkedin|github)$/.test(e.target.id||'')) s1tabs(); });
+    /* a successful upload fills the form → show "About you" so they can check it */
+    var bar=$('uploadStatusBar'); if(bar){ try{ new MutationObserver(function(){ var t=String(bar.innerText||'').trim(); if(/^✓/.test(t)&&S1.on==='start'&&bar.style.display!=='none') setTimeout(function(){ s1show('you'); },900); }).observe(bar,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style']}); }catch(e){} }
+    S1.on=s1val('firstName')?'you':'start'; s1tabs();
+    return true;
+  }
+  function s1finish(){
+    var req=[['firstName','you'],['lastName','you'],['jobTitle','you'],['email','contact']];
+    try{ goToStep(2); }catch(e){}
+    setTimeout(function(){
+      var st=$('step1'); if(!st||!st.classList.contains('active')) return;
+      for(var i=0;i<req.length;i++){ if(!s1val(req[i][0])){ s1show(req[i][1]); var f=$(req[i][0]); setTimeout(function(){ try{ f.focus(); }catch(e){} },300); return; } }
+    },80);
+  }
+  function s1show(k,noScroll){ S1.on=k; s1tabs(); if(!noScroll) s1top(); track('basic '+k); }
+  function s1tabs(){
+    var box=$('r4pTabs'); if(!box) return; var i=S1O.indexOf(S1.on);
+    box.innerHTML=S1O.map(function(k){ var d=s1done(k)&&k!==S1.on; return '<button type="button" role="tab" data-k="'+k+'" class="r4s-tab'+(k===S1.on?' on':'')+(d?' done':'')+'" aria-selected="'+(k===S1.on)+'"><i>'+(d?'✓':S1T[k][0])+'</i>'+S1T[k][1]+'</button>'; }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('button'),function(b){ b.onclick=function(){ s1show(b.getAttribute('data-k')); }; });
+    var on=box.querySelector('.on'); if(on) try{ box.scrollLeft=Math.max(0,on.offsetLeft-(box.clientWidth-on.offsetWidth)/2); }catch(e){}
+    Array.prototype.forEach.call(document.querySelectorAll('#step1 > .r4p-sec'),function(s){ s.classList.toggle('on',s.getAttribute('data-k')===S1.on); });
+    $('r4pCount').textContent='Section '+(i+1)+' of '+S1O.length;
+    var bk=$('r4pBack'), nx=$('r4pNext');
+    bk.style.display=i>0?'':'none'; if(i>0) bk.innerHTML=lbl('Back','← '+S1T[S1O[i-1]][1]);
+    nx.innerHTML=lbl('Next',(i<S1O.length-1?S1T[S1O[i+1]][1]:'Experience')+' →');
+    nx.style.gridColumn=i>0?'':'2';   /* stays on the right when there is no Back */
+    var sec=$('mhdrSection'); if(sec&&curStep()===1){ sec.textContent=S1T[S1.on][1]; }
+  }
+  function s1top(){
+    try{
+      var t=$('r4pTabs'); if(!t) return; var m=$('main');
+      if(getComputedStyle(document.body).position==='fixed'&&m){ var mr=m.getBoundingClientRect(), tr=t.getBoundingClientRect(); m.scrollTo({top:Math.max(0,m.scrollTop+tr.top-mr.top-16),behavior:'smooth'}); return; }
+      var hdr=$('mobileHeader'), off=hdr&&getComputedStyle(hdr).display!=='none'?hdr.getBoundingClientRect().bottom:0;
+      var r=t.getBoundingClientRect(); if(r.top<off+4||r.top>window.innerHeight*0.5) window.scrollTo({top:Math.max(0,window.scrollY+r.top-off-12),behavior:'smooth'});
+    }catch(e){}
+  }
+
   function init(){
     if(!build()) return false;
     wrap(); hits();
@@ -656,6 +741,7 @@
     document.addEventListener('input',function(e){ if(e.target&&e.target.id&&/^custom-title-/.test(e.target.id)) soonMeta(); },true);
     sync();
     window.r4uDetails={open:function(k){ if(STEP[k]) go(STEP[k],true); else go(3); }, shape:shape};
+    s1build();
     /* one Resume AI: on the Experience step the floating "Ask Resume AI" opens the helper of the job on screen */
     document.addEventListener('click',function(e){
       var f=e.target&&e.target.closest&&e.target.closest('#r4uFab'); if(!f) return;
