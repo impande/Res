@@ -17585,7 +17585,8 @@ html.r4u-fab-on #main{padding-bottom:64px}
   /* ── entry 2: chat card on the Generate page, next to "Use this resume for" ── */
   function card(){
     var bar=document.getElementById('r4uAskBar'), next=document.getElementById('_r4uNextBar');
-    var show=hasResume()&&next&&next.offsetParent!==null;
+    /* the Generate tabs may hide "Use this resume for" (another tab) — that still counts as shown */
+    var show=hasResume()&&next&&(next.offsetParent!==null||(next.classList.contains('r4g-off')&&next.classList.contains('show')));
     if(!show){ if(bar) bar.style.display='none'; return; }
     if(!bar){
       bar=document.createElement('button'); bar.type='button'; bar.id='r4uAskBar';
