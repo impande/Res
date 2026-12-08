@@ -274,6 +274,7 @@
   var target=null, prevGroup=0;
   function sync(){
     if(JB.built) setTimeout(jfab,0);
+    try{ var n0=curStep(); document.documentElement.classList.toggle('r4s-exp',n0===2); }catch(e){}
     var n=curStep(); if(!n) return; var g=group(n);
     document.body.classList.toggle('r4s-g3',g===3);
     if(detLi){ detLi.classList.toggle('active',g===3); detLi.classList.toggle('completed',g===4); }
@@ -336,7 +337,7 @@
     +'#experienceEntries [id^="gen-bullets-btn-"],#experienceEntries .r4u-ibc-panel,#experienceEntries .r4j-id,#experienceEntries .field-tip{display:none!important}'
     +'.r4a-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.r4a-line small{font-size:.78rem;color:#78716c;line-height:1.35;flex:1;min-width:160px}'
     +'#r4jEmpty[hidden],.r4a [hidden]{display:none!important}'
-    +'html.r4a-open #r4uFab{display:none!important}'
+    +'html.r4a-open #r4uFab,html.r4s-exp #r4uFab{display:none!important}'
     +'.r4a{margin-top:12px}'
     +'.r4a-btn{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:.9rem;font-weight:800;padding:10px 18px;border-radius:99px;border:0;background:linear-gradient(135deg,#1c1917,#44403c);color:#fff;cursor:pointer;box-shadow:0 8px 18px -10px rgba(0,0,0,.5)}'
     +'.r4a-btn span{font-size:1rem}'
