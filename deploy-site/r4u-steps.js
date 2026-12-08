@@ -89,6 +89,7 @@
     +'#r4pTabs .r4s-tab.on{color:#9a3412;border-color:#ea580c;background:#fff7ed;box-shadow:0 0 0 3px rgba(234,88,12,.12)}'
     +'#r4pTabs .r4s-tab i{font-style:normal}'
     +'#r4pCount{font-size:.78rem;font-weight:700;color:var(--muted,#6b7280);margin:0 0 10px}'
+    +'#step1 .r4p-gh{margin-top:14px}'
     +'#r4pNav{margin-top:16px}@media(max-width:768px){#r4pNav{margin-bottom:84px}}'
     /* the same Back / Next buttons on every step */
     +'.r4n{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;align-items:stretch}'
@@ -682,7 +683,10 @@
     var jt=$('jobTitle'), jg=jt&&jt.closest('.form-group'); mv(jg,'you');
     mv(grp('email'),'contact');
     var li=$('linkedin'), lig=li&&li.closest('.form-group'), loc=grp('location'); mv(loc,'contact'); if(lig) W.links.appendChild(lig);
-    var gh=$('github'); mv(gh&&gh.closest('.form-group'),'links'); mv(st.querySelector(':scope > .prefill-section'),'links');
+    var gh=$('github'); mv(gh&&gh.closest('.form-group'),'links');
+    /* GitHub import fills in your details, so it sits with the resume upload (it's an import, not a link) */
+    var pf=st.querySelector(':scope > .prefill-section'); mv(pf,'start');
+    if(pf){ var pt=pf.querySelector('.prefill-title'), pd=pf.querySelector('.prefill-desc'); if(pt) pt.textContent='Developer? Import from GitHub'; if(pd) pd.textContent='Fills in your name, location and links from your public GitHub profile.'; pf.classList.add('r4p-gh'); }
     nav.classList.add('r4p-orignav');
     var n2=document.createElement('div'); n2.id='r4pNav'; n2.className='nav-buttons r4n';
     n2.innerHTML='<button type="button" class="btn-secondary" id="r4pBack"></button><button type="button" class="btn-primary" id="r4pNext"></button>';
