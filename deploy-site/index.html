@@ -17379,7 +17379,7 @@ html.r4u-fab-on #main{padding-bottom:64px}
     if(prev&&prev!==cur) Array.prototype.forEach.call(prev.el.querySelectorAll('.rc-acts'),function(a){ if(a.querySelector('[data-a="apply"]')) a.innerHTML='<span class="note">Not applied</span>'; });
     Object.keys(threads).forEach(function(x){ threads[x].el.hidden=threads[x]!==cur; });
   }
-  function stepLabel(){ var k=tkey(); return k===8?'Helping with your finished resume':'Helping with Step '+k+' of 8 · '+SHORT[k]; }
+  function stepLabel(){ var k=tkey(); return k===8?'Helping with your finished resume':'Helping with Step '+(k<=2?k:3)+' of 4 · '+SHORT[k]; }
   function shortTx(t,n){ t=String(t||''); n=n||30; return t.length>n?t.slice(0,n-1).trim()+'…':t; }
   var STEPLINE={1:'I’ll help you pick a clear professional title that recruiters search for.',2:'I’ll write or sharpen the bullet points for each job.',3:'I’ll help you decide which awards are worth listing.',4:'I’ll turn your work into key achievements.',5:'I’ll help you show your education the ATS way.',6:'I’ll pick the skills and keywords an ATS scans for.',7:'I’ll suggest extra sections that help your resume.'};
   /* what is already filled in on this step + the actions that make sense for it (label, message sent) */
@@ -17412,7 +17412,7 @@ html.r4u-fab-on #main{padding-bottom:64px}
   function stepCard(){
     var s=curStep(), I=stepInfo(s), nm=firstName();
     var h=(greetedOnce?'':'<p class="rc-sc-hi">Hi'+(nm?' '+esc(nm):'')+' 👋 I’m Resume AI.</p>')
-      +'<div class="rc-sc-h"><span>Step '+s+'</span>'+esc(SHORT[s])+'</div><p>'+STEPLINE[s]+'</p>'
+      +'<div class="rc-sc-h"><span>Step '+(s<=2?s:(s<=7?3:4))+'</span>'+esc(SHORT[s])+'</div><p>'+STEPLINE[s]+'</p>'
       +(I.st?'<p class="rc-sc-st">'+I.st+'</p>':'')
       +(I.acts.length?'<div class="rc-sc-acts">'+I.acts.map(function(a){ return '<button type="button" data-say="'+esc(a[1])+'">'+esc(a[0])+'</button>'; }).join('')+'</div>':'')
       +'<p class="rc-sc-f">Or type your own question below, in English or Hindi. Nothing changes until you tap <b>Apply</b>.</p>';
