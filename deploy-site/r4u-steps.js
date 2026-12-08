@@ -304,7 +304,12 @@
     if($('r4jCss')) return; var s=document.createElement('style'); s.id='r4jCss'; s.textContent=''
     +'#step2.r4j-mode>.add-entry-btn:not(#r4jMore),#step2.r4j-mode>.nav-buttons:not(#r4jNav){display:none!important}'
     +'#r4jMore{margin:12px 0 0}'
-    +'.r4j-hint{font-size:.8rem;font-weight:600;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 11px;margin:0 28px 12px 0;line-height:1.4}'
+    +'#r4jPop{position:fixed;left:50%;bottom:max(96px,calc(env(safe-area-inset-bottom) + 96px));z-index:100001;transform:translate(-50%,16px);opacity:0;pointer-events:none;width:min(420px,calc(100vw - 32px));display:flex;gap:10px;align-items:flex-start;background:#1c1917;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 14px 34px -12px rgba(0,0,0,.45);font-size:.86rem;line-height:1.45;transition:opacity .25s,transform .25s;cursor:pointer}'
+    +'#r4jPop.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}'
+    +'#r4jPop i{font-style:normal;font-size:1.1rem;line-height:1.2}'
+    +'#r4jPop b{display:block;font-weight:750}'
+    +'#r4jPop span{flex:1}#r4jPop small{color:#d6d3d1;font-size:.78rem}'
+    +'@media(prefers-reduced-motion:reduce){#r4jPop{transition:none}}'
     +'#experienceEntries.r4j>.entry-card{display:none}'
     +'#experienceEntries.r4j>.entry-card.r4j-on{display:block;animation:r4sIn .25s ease-out}'
     +'@keyframes r4sIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}'
@@ -361,11 +366,18 @@
     jsync();
     return true;
   }
+  var popT=0;
+  function jpop(ico,title,text){
+    var el=$('r4jPop'); if(!el){ el=document.createElement('div'); el.id='r4jPop'; el.setAttribute('role','status'); el.setAttribute('aria-live','polite'); document.body.appendChild(el); el.onclick=function(){ el.classList.remove('on'); }; }
+    el.innerHTML='<i aria-hidden="true">'+ico+'</i><span><b>'+esc(title)+'</b>'+(text?'<small>'+esc(text)+'</small>':'')+'</span>';
+    clearTimeout(popT); requestAnimationFrame(function(){ el.classList.add('on'); }); popT=setTimeout(function(){ el.classList.remove('on'); },5000);
+  }
   function jadd(){
     try{ addExperience(true); }catch(e){ return; }
     setTimeout(function(){ var L=jobs(), hi=null, n=-1; L.forEach(function(c){ var k=+c.id.replace('exp-',''); if(k>n){ n=k; hi=c; } });
       if(hi){ var ent=$('experienceEntries'); if(ent&&ent.lastElementChild!==hi) ent.appendChild(hi);   /* added at the end; its dates will sort it */
-        jshow(hi); var t=hi.querySelector('[id^="exp-title-"]'); if(t) try{ t.focus({preventScroll:true}); }catch(e){} }
+        jshow(hi); var t=hi.querySelector('[id^="exp-title-"]'); if(t) try{ t.focus({preventScroll:true}); }catch(e){}
+        if(jobs().length>1) jpop('📅','Added at the end for now','Type this job’s dates and it will move into the right place — newest job first.'); }
       track('job add'); },60);
   }
   /* "Jan 2021" / "2021" / "Present" → a sortable number */
@@ -383,7 +395,7 @@
     if(sorted.every(function(c,i){ return c===L[i]; })) return false;
     sorted.forEach(function(c){ ent.appendChild(c); });
     JB.noteUntil=Date.now()+2800; jtabs(); setTimeout(jtabs,2900);
-    try{ if(typeof window.showToast==='function') window.showToast('Moved into place — jobs are sorted by date, newest first','success'); }catch(e){}
+    jpop('✅','Moved into place','Jobs are sorted by date, newest first.');
     track('jobs sorted'); return true;
   }
   function jsync(){
@@ -398,10 +410,7 @@
       ;
     Array.prototype.forEach.call(box.querySelectorAll('button[data-k]'),function(b){ b.onclick=function(){ var to=jobs()[+b.getAttribute('data-k')]; jsort(); jshow(to); }; });
     var on=box.querySelector('.on'); if(on) try{ box.scrollLeft=Math.max(0,on.offsetLeft-(box.clientWidth-on.offsetWidth)/2); }catch(e){}
-    L.forEach(function(c){ c.classList.toggle('r4j-on',c===JB.on);
-      var h=c.querySelector('.r4j-hint'), need=L.length>1&&!jkey(c);
-      if(need&&!h){ h=document.createElement('div'); h.className='r4j-hint'; h.textContent='📅 Type this job’s dates and it will move into the right place — newest job first.'; c.insertBefore(h,c.firstChild.nextSibling); }
-      if(!need&&h) h.remove(); });
+    L.forEach(function(c){ c.classList.toggle('r4j-on',c===JB.on); });
     $('r4jEmpty').hidden=L.length>0; box.style.display=L.length>1?'':'none'; var mo=$('r4jMore'); if(mo){ mo.style.display=L.length?'':'none'; mo.textContent=L.length===1?'+ Add your previous job':'+ Add another job'; }
     var cn=$('r4jCount'), note=JB.noteUntil&&Date.now()<JB.noteUntil;
     cn.textContent=note?'✓ Moved into place — jobs are sorted by date, newest first':(L.length>1?'Job '+(i+1)+' of '+L.length+' · most recent first':''); cn.style.color=note?'#15803d':'';
