@@ -1,9 +1,9 @@
 /* r4u-steps.js — the form in 4 steps instead of 8.
    About you → Experience → Details → Generate.
-   "Details" shows the old steps 3–7 (Awards, Key Achievements, Education, Skills, Extras) together
-   on one page as cards that open and close, in the order that suits the person's job
-   (a teacher sees Education first, a developer sees Skills first). Every card stays fully
-   editable — whatever was filled in through the chat is here too.
+   "Details" holds the old steps 3–7 (Awards, Key Achievements, Education, Skills, Extras) and
+   shows them ONE SECTION AT A TIME, with tabs on top and Back / Next below, in the order that
+   suits the person's job (a teacher sees Education first, a developer sees Skills first).
+   Every section stays fully editable — whatever was filled in elsewhere is here too.
    The 8 internal steps are untouched, so everything that uses goToStep(n) keeps working. */
 (function(){
   'use strict';
@@ -20,7 +20,7 @@
     skills:{ico:'💡',t:'Skills',list:'#skillTags > *',unit:['skill','skills']},
     extras:{ico:'➕',t:'Extra sections',list:'#customSectionEntries .entry-card',unit:['section','sections']},
     awards:{ico:'🏆',t:'Awards & certifications',list:'#awardEntries .entry-card',unit:['entry','entries']},
-    ka:{ico:'⭐',t:'Key achievements',list:'#keyAchievEntries > *',unit:['achievement','achievements']}
+    ka:{ico:'⭐',t:'Key achievements',list:'#keyAchievEntries .entry-card',unit:['achievement','achievements']}
   };
   var FICO={teach:'📚',health:'🩺',tech:'🛠️',data:'📊',product:'🧭',design:'🎨',sales:'🗣️',finance:'📑',hr:'🤝',ops:'🚚',legal:'⚖️',core:'⚙️',govt:'🏛️',service:'🌐'};
   function group(n){ return n<=2?n:(n<=7?3:4); }
@@ -32,7 +32,24 @@
     var s=document.createElement('style'); s.id='r4sCss'; s.textContent=''
     +'#r4sDet{display:none}'
     +'body.r4s-g3 #r4sDet{display:block}'
-    +'body.r4s-g3 #r4sDet .step-content{display:block!important}'
+    +'body.r4s-g3 #r4sDet .step-content{display:none!important}'
+    +'body.r4s-g3 #r4sDet .step-content.r4s-on{display:block!important;animation:r4sIn .25s ease-out}'
+    +'@keyframes r4sIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}'
+    +'#r4sDet .r4s-tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 14px;padding:2px 2px 4px}'
+    +'#r4sDet .r4s-tabs::-webkit-scrollbar{display:none}'
+    +'#r4sDet .r4s-tab{flex:0 0 auto;display:flex;align-items:center;gap:6px;font:inherit;font-size:.82rem;font-weight:650;padding:8px 13px;border-radius:99px;border:1.5px solid var(--border,#e5e5e0);background:var(--card-bg,#fff);color:var(--muted,#6b7280);cursor:pointer;white-space:nowrap}'
+    +'#r4sDet .r4s-tab.done{color:#15803d;border-color:#bbf7d0;background:#f0fdf4}'
+    +'#r4sDet .r4s-tab.on{color:#9a3412;border-color:#ea580c;background:#fff7ed;box-shadow:0 0 0 3px rgba(234,88,12,.12)}'
+    +'#r4sDet .r4s-tab i{font-style:normal}'
+    +'#r4sDet .r4s-count{font-size:.78rem;font-weight:700;color:var(--muted,#6b7280);margin:0 0 6px}'
+    +'#r4sDet .r4s-card{padding:4px 20px 20px}'
+    +'#r4sDet .r4s-hd{cursor:default;padding:16px 0 12px}'
+    +'#r4sDet .r4s-ico{flex:0 0 46px;height:46px;font-size:1.35rem;border-radius:12px;background:#fff7ed}'
+    +'#r4sDet .r4s-tx b{font-size:1.25rem}'
+    +'#r4sDet .r4s-chev{display:none}'
+    +'#r4sDet .r4s-nav{padding:14px 0 0;margin:6px 0 0}'
+    +'@media(max-width:768px){#r4sDet .r4s-nav{margin-bottom:84px}}'
+    +'#r4sDet .r4s-nav .btn-primary{flex:1;max-width:340px;margin-left:auto}'
     +'#r4sDet .step-content>.step-title,#r4sDet .step-content>.step-subtitle,#r4sDet .step-content>.nav-buttons{display:none!important}'
     +'#r4sDet .r4s-top h2{margin:0 0 4px}'
     +'#r4sDet .r4s-sub{color:var(--muted,#6b7280);font-size:.9rem;line-height:1.5;margin:0 0 16px}'
@@ -72,23 +89,22 @@
     var s3=$('step3'), s7=$('step7'); if(!s3||!s7||!s3.parentNode) return false;
     css();
     det=document.createElement('div'); det.id='r4sDet';
-    det.innerHTML='<div class="r4s-top"><h2 class="step-title">Your details</h2><p class="r4s-sub" id="r4sSub"></p></div><div id="r4sCards"></div>'
+    det.innerHTML='<div class="r4s-top"><h2 class="step-title">Your details</h2><p class="r4s-sub" id="r4sSub"></p></div><div class="r4s-tabs" id="r4sTabs" role="tablist"></div><div class="r4s-count" id="r4sCount"></div><div id="r4sCards"></div>'
       +'<div class="r4s-nav nav-buttons"><button type="button" class="btn-secondary" id="r4sBack">← Back</button><button type="button" class="btn-primary" id="r4sNext">Next: Generate →</button></div>';
     s3.parentNode.insertBefore(det,s3);
     cardsEl=$('r4sCards');
     [3,4,5,6,7].forEach(function(n){
       var el=$('step'+n), k=CARD[n], m=META[k];
       el.classList.add('r4s-card'); el.setAttribute('data-r4s',k);
-      var hd=document.createElement('button'); hd.type='button'; hd.className='r4s-hd'; hd.setAttribute('aria-expanded','true');
+      var hd=document.createElement('div'); hd.className='r4s-hd';
       hd.innerHTML='<span class="r4s-ico" aria-hidden="true">'+m.ico+'</span><span class="r4s-tx"><b class="r4s-t">'+esc(m.t)+'</b><span class="r4s-meta"></span></span><span class="r4s-chev" aria-hidden="true">⌄</span>';
-      hd.addEventListener('click',function(){ var shut=!el.classList.contains('r4s-shut'); setShut(k,shut); userToggled[k]=1; track((shut?'close ':'open ')+k); });
       el.insertBefore(hd,el.firstChild);
       cardsEl.appendChild(el);
       var lst=document.querySelector(m.list.split(' ')[0]);
       if(lst){ try{ new MutationObserver(soonMeta).observe(lst,{childList:true,subtree:k==='extras'||k==='edu'||k==='awards'||k==='ka',characterData:false}); }catch(e){} }
     });
-    $('r4sBack').addEventListener('click',function(){ try{ goToStep(2); }catch(e){} });
-    $('r4sNext').addEventListener('click',function(){ try{ goToStep(8); }catch(e){} });
+    $('r4sBack').addEventListener('click',function(){ var o=order(), i=o.indexOf(curK); if(i>0) setSec(o[i-1]); else { try{ goToStep(2); }catch(e){} } });
+    $('r4sNext').addEventListener('click',function(){ var o=order(), i=o.indexOf(curK); if(i>=0&&i<o.length-1) setSec(o[i+1]); else { try{ goToStep(8); }catch(e){} } });
     /* the step before and after point here */
     try{ var nb=$('step2').querySelector('.nav-buttons .btn-primary'); if(nb) nb.textContent='Next: Details →'; }catch(e){}
     try{ var bb=$('step8').querySelector('.nav-buttons .btn-secondary'); if(bb) bb.textContent='← Back: Details'; }catch(e){}
@@ -100,20 +116,28 @@
     el.classList.toggle('r4s-shut',!!shut);
     var hd=el.querySelector('.r4s-hd'); if(hd) hd.setAttribute('aria-expanded',shut?'false':'true');
   }
-  function count(k){ try{ return document.querySelectorAll(META[k].list).length; }catch(e){ return 0; } }
+  /* entries that actually have something typed in them (an empty starter card doesn't count) */
+  function count(k){
+    try{
+      var els=document.querySelectorAll(k==='ka'?'#keyAchievEntries > *':META[k].list);
+      if(k==='skills') return els.length;
+      return Array.prototype.filter.call(els,function(c){
+        return Array.prototype.some.call(c.querySelectorAll('input[type="text"],input:not([type]),textarea,[contenteditable="true"]'),function(f){ return String(f.value!=null&&f.tagName!=='DIV'?f.value:f.textContent).trim().length>0; });
+      }).length;
+    }catch(e){ return 0; }
+  }
 
   /* card titles, counts, order and which start open — all from the role */
   var lastOrderKey='';
   function shape(){
     if(!det) return;
-    var b=bp(), p=prof(), order=(b&&b.cards)||['edu','skills','extras','awards','ka'];
+    var b=bp(), p=prof(), order=orderOf(b);
     var recSecs=b?b.sections.filter(function(s){ return s.rec&&(s.kind==='list'||s.kind==='text'||s.kind==='items'); }):[];
     var role=p&&p.family!=='general'?p.label:'';
     var key=order.join()+'|'+(b&&b.family)+'|'+(p&&p.level);
     if(key!==lastOrderKey){ lastOrderKey=key; order.forEach(function(k){ var el=$('step'+STEP[k]); if(el) cardsEl.appendChild(el); }); }
     var sub=$('r4sSub');
-    if(sub) sub.innerHTML=(role?'Arranged for <b>'+esc(p.title||role)+'</b> — the sections recruiters for '+esc(role)+' look at first are on top. ':'')
-      +'Tap a section to add or edit. Anything you added in the chat is here too.';
+    if(sub) sub.innerHTML=(role?'Arranged for <b>'+esc(p.title||role)+'</b>. ':'')+'One section at a time — fill it in, then tap Next.';
     var x=$('step7'); if(x){ var t=x.querySelector('.r4s-t'); if(t) t.textContent=(b&&b.tag)||'Extra sections';
       var ic=x.querySelector('.r4s-ico'); if(ic) ic.textContent=FICO[b&&b.family]||'➕'; }
     order.forEach(function(k,i){
@@ -126,9 +150,43 @@
         else if(rec){ meta.className='r4s-meta rec'; meta.textContent=role?'Recommended for '+role:'Recommended'; }
         else { meta.className='r4s-meta'; meta.textContent='Optional — add if you have any'; }
       }
-      if(!userToggled[k]) setShut(k,!(n||rec));
     });
+    tabs(order);
     quick(b);
+  }
+  function orderOf(b){ return (b&&b.cards)||['edu','skills','extras','awards','ka']; }
+  function order(){ return orderOf(bp()); }
+  function title(k){ var el=$('step'+STEP[k]), t=el&&el.querySelector('.r4s-t'); return t?t.textContent:META[k].t; }
+  /* one section at a time */
+  var curK=null;
+  function tabs(o){
+    var box=$('r4sTabs'); if(!box) return; o=o||order(); if(!curK||o.indexOf(curK)<0) curK=o[0];
+    box.innerHTML=o.map(function(k){ var n=count(k), el=$('step'+STEP[k]), ic=el&&el.querySelector('.r4s-ico');
+      return '<button type="button" role="tab" class="r4s-tab'+(k===curK?' on':'')+(n?' done':'')+'" data-k="'+k+'" aria-selected="'+(k===curK)+'"><i>'+(n&&k!==curK?'✓':(ic?ic.textContent:META[k].ico))+'</i>'+esc(title(k))+'</button>'; }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('.r4s-tab'),function(b){ b.onclick=function(){ setSec(b.getAttribute('data-k')); track('tab '+b.getAttribute('data-k')); }; });
+    var on=box.querySelector('.on'); if(on) try{ box.scrollLeft=Math.max(0,on.offsetLeft-(box.clientWidth-on.offsetWidth)/2); }catch(e){}
+    var i=o.indexOf(curK);
+    $('r4sCount').textContent='Section '+(i+1)+' of '+o.length;
+    var nx=$('r4sNext'), bk=$('r4sBack');
+    if(nx) nx.textContent=i<o.length-1?'Next: '+title(o[i+1])+' →':'Next: Generate →';
+    if(bk) bk.textContent=i>0?'← '+title(o[i-1]):'← Experience';
+    Array.prototype.forEach.call(document.querySelectorAll('#r4sCards .r4s-card'),function(c){ c.classList.toggle('r4s-on',c.getAttribute('data-r4s')===curK); });
+  }
+  function setSec(k,noScroll){
+    if(!STEP[k]) return; curK=k; tabs();
+    var nb=document.querySelector('#mhdrSection'); if(nb&&document.body.classList.contains('r4s-g3')) nb.textContent=title(k);
+    if(!noScroll) toTabs();
+  }
+  /* bring the section tabs into view, below the phone's sticky header */
+  function toTabs(){
+    try{
+      var t=$('r4sTabs'); if(!t) return;
+      var m=$('main'), fixed=getComputedStyle(document.body).position==='fixed';
+      if(fixed&&m){ var mr=m.getBoundingClientRect(), tr=t.getBoundingClientRect(); m.scrollTo({top:Math.max(0,m.scrollTop+tr.top-mr.top-16),behavior:'smooth'}); return; }
+      var hdr=$('mobileHeader'), off=hdr&&getComputedStyle(hdr).display!=='none'?hdr.getBoundingClientRect().bottom:0;
+      var y=window.scrollY+t.getBoundingClientRect().top-off-12;
+      if(t.getBoundingClientRect().top<off+4||t.getBoundingClientRect().top>window.innerHeight*0.5) window.scrollTo({top:Math.max(0,y),behavior:'smooth'});
+    }catch(e){}
   }
   var metaT=0; function soonMeta(){ clearTimeout(metaT); metaT=setTimeout(function(){ shape(); },200); }
 
@@ -180,7 +238,7 @@
       var n=curStep(); if(!n){ hdrBusy=false; return; } var g=group(n);
       var st=$('mhdrStep'), want='Step '+g+' of 4'; if(st&&st.textContent!==want) st.textContent=want;
       var f=$('mhdrBarFill'), w=(g/4*100)+'%'; if(f&&f.style.width!==w) f.style.width=w;
-      var sec=$('mhdrSection'); if(sec&&g===3&&sec.textContent!=='Details') sec.textContent='Details';
+      var sec=$('mhdrSection'); if(sec&&g===3&&curK){ var tt=title(curK); if(sec.textContent!==tt) sec.textContent=tt; }
     }catch(e){}
     hdrBusy=false;
   }
@@ -195,11 +253,10 @@
     if(g===3){
       shape();
       var t=target, fresh=prevGroup!==3; target=null;
-      var k=t?CARD[t.n]:null;
-      if(k&&(t.ex||(t.n>=4&&t.n<=6))){
-        setShut(k,false);
-        setTimeout(function(){ var el=$('step'+STEP[k]); if(el) try{ el.scrollIntoView({block:'start',behavior:fresh?'auto':'smooth'}); }catch(e){} },fresh?260:30);
-      } else if(t&&!fresh){ try{ det.scrollIntoView({block:'start',behavior:'smooth'}); }catch(e){} }
+      var k=t?CARD[t.n]:null, o=order();
+      if(k&&(t.ex||(t.n>=4&&t.n<=6))) setSec(k,fresh);
+      else if(fresh) setSec(prevGroup===4?o[o.length-1]:o[0],true);
+      else tabs();
     }
     prevGroup=g;
   }
