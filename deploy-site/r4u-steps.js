@@ -205,6 +205,10 @@
     if(nx){ nx.innerHTML=lbl('Next',(i<o.length-1?title(o[i+1]):'Generate')+' →'); nx.setAttribute('aria-label','Next: '+(i<o.length-1?title(o[i+1]):'Generate')); }
     if(bk){ bk.innerHTML=lbl('Back','← '+(i>0?title(o[i-1]):'Experience')); bk.setAttribute('aria-label','Back: '+(i>0?title(o[i-1]):'Experience')); }
     Array.prototype.forEach.call(document.querySelectorAll('#r4sCards .r4s-card'),function(c){ c.classList.toggle('r4s-on',c.getAttribute('data-r4s')===curK); });
+    /* the section on screen is the "current step" for everything else (Resume AI suggestions, tips…) */
+    if(document.body.classList.contains('r4s-g3')){ var want=STEP[curK]; if(curStep()!==want){
+      [3,4,5,6,7].forEach(function(n){ var el=$('step'+n); if(el) el.classList.toggle('active',n===want); });
+      try{ currentStep=want; }catch(e){} } }
   }
   function setSec(k,noScroll){
     if(!STEP[k]) return; curK=k; tabs();
