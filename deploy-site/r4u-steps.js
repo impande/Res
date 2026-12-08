@@ -355,8 +355,11 @@
     +'.r4a-or{font-size:.74rem;font-weight:700;color:#a8a29e;margin:0 0 6px}'
     +'.r4a-ask input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1.5px solid #e7e5e4;background:#fff}'
     +'.r4a-ask button{font:inherit;font-weight:800;font-size:.86rem;padding:0 16px;border-radius:12px;border:0;background:#f59e0b;color:#431407;cursor:pointer}'
-    +'.r4a-jdt{margin-top:8px;font:inherit;font-size:.78rem;font-weight:700;border:0;background:none;color:#b45309;cursor:pointer;padding:2px 0}'
-    +'.r4a-jd{display:block;width:100%;margin-top:6px;font:inherit;font-size:15px;border-radius:12px;border:1.5px solid #e7e5e4;padding:10px 12px;background:#fff;min-height:70px}'
+    +'.r4a-sub b{color:#44403c}.r4a-chg{font:inherit;font-size:.8rem;font-weight:800;border:0;background:none;color:#b45309;cursor:pointer;padding:0;text-decoration:underline}'
+    +'.r4a-tf{margin-top:12px;background:#fff;border:1.5px solid #fdba74;border-radius:12px;padding:12px}'
+    +'.r4a-tf label{display:block;font-size:.86rem;font-weight:800;margin-bottom:6px;color:#1c1917}'
+    +'.r4a-tt,.r4a-tj{display:block;width:100%;font:inherit;font-size:16px;border-radius:12px;border:1.5px solid #e7e5e4;padding:10px 12px;background:#fff}'
+    +'.r4a-tj{margin-top:8px;min-height:74px}'
     +'.r4a-out:empty{display:none}.r4a-out{margin:0 0 4px}'
     +'.r4a-p{scroll-margin-top:150px}'
     +'.r4a-q{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:9px 12px;border-radius:12px;background:#fff;border:1px solid #fed7aa}'
@@ -495,7 +498,9 @@
     try{ el.dispatchEvent(new Event('input',{bubbles:true})); }catch(e){}
     try{ if(typeof markNeedsRegen==='function') markNeedsRegen(); }catch(e){}
   }
-  function tgtJob(){ var t=$('jobTitle'); return t&&t.value.trim()?t.value.trim():''; }
+  function tgObj(){ try{ var o=JSON.parse(localStorage.getItem('r4u_atsTarget')||'null'); return o&&o.title?o:null; }catch(e){ return null; } }
+  function myTitle(){ var t=$('jobTitle'); return t&&t.value.trim()?t.value.trim():''; }
+  function tgtJob(){ var o=tgObj(); return o?o.title:myTitle(); }
   var ASK={
     write:'Write 4 strong bullets for this job from its title and any notes below. Use [X] for every specific number the candidate must fill in.',
     strong:'Rewrite the bullets so they are stronger and ATS-friendly: strong action verbs, clear results, the keywords recruiters search for. Keep every fact.',
@@ -507,7 +512,7 @@
     if(!bl.length&&kind!=='ats'&&kind!=='ask') kind='write';
     var ats=kind==='ats';
     var p='ASK-AI-JOB task: '+kind+'\nYou are improving ONE job entry on a resume so it reads well to recruiters and passes ATS (applicant tracking system) screening.\n'
-      +'Target job the candidate is applying for: '+tg+'\nThis job: '+(jv(card,'title')||'(no title)')+(jv(card,'co')?' at '+jv(card,'co'):'')+((jv(card,'start')||jv(card,'end'))?' ('+jv(card,'start')+' – '+jv(card,'end')+')':'')+'\n'
+      +(tgObj()?'Target job the candidate is applying for: '+tg:'Target job: not given; write for the candidate\'s own professional title: '+tg)+'\nThis job: '+(jv(card,'title')||'(no title)')+(jv(card,'co')?' at '+jv(card,'co'):'')+((jv(card,'start')||jv(card,'end'))?' ('+jv(card,'start')+' – '+jv(card,'end')+')':'')+'\n'
       +'Current bullets:\n'+(bl.length?bl.map(function(b){ return '- '+b; }).join('\n'):'(none yet)')+'\n'
       +(jd?'Job ad to match:\n"""'+String(jd).slice(0,3000)+'"""\n':'')
       +(ats?'Instruction: Review these bullets as an ATS screener and a recruiter for the target job. Score them 0-100.\nOutput ONLY JSON: {"score":0,"good":["what works, max 3"],"fix":["specific fixes, max 4"],"missing":["important keywords for the target job that are missing, max 6"]}'
@@ -536,16 +541,24 @@
         +'<div class="r4a-opts">'
         +'<div class="r4a-ask"><input type="text" placeholder="Ask anything — e.g. “I led a team of 12, add that”"><button type="button">Ask</button></div>'
         +'<div class="r4a-or">or tap one:</div><div class="r4a-acts"></div>'
-        +'<button type="button" class="r4a-jdt">+ Paste a job ad for better keywords</button><textarea class="r4a-jd" rows="3" placeholder="Paste the job description here (optional)" hidden></textarea>'
+        +'<div class="r4a-tf" hidden><label>Which job are you applying for?</label><input type="text" class="r4a-tt" placeholder="e.g. Senior Product Manager">'
+        +'<textarea class="r4a-tj" rows="3" placeholder="Paste the job ad (optional) — gives the best keywords"></textarea>'
+        +'<div class="r4a-do"><button type="button" class="pri" data-tsave>🎯 Save and tailor my bullets</button><button type="button" class="gh" data-tcancel>Cancel</button></div></div>'
         +'</div></div>';
       var btn=w.querySelector('.r4a-btn'), pan=w.querySelector('.r4a-p');
       var line=w.querySelector('.r4a-line');
       var openP=function(o){ pan.hidden=!o; btn.setAttribute('aria-expanded',String(o)); line.hidden=o; jfab(); if(o){ jacts(card); track('ask ai open'); } };
       btn.onclick=function(){ openP(true); };
       w.querySelector('.r4a-x').onclick=function(){ openP(false); };
-      var jdt=w.querySelector('.r4a-jdt'), jd=w.querySelector('.r4a-jd');
-      jdt.onclick=function(){ jd.hidden=!jd.hidden; if(!jd.hidden){ try{ jd.value=sessionStorage.getItem('r4uJobAd')||''; }catch(e){} jd.focus(); } };
-      jd.oninput=function(){ try{ sessionStorage.setItem('r4uJobAd',jd.value); }catch(e){} };
+      w.querySelector('[data-tcancel]').onclick=function(){ w.querySelector('.r4a-tf').hidden=true; };
+      w.querySelector('[data-tsave]').onclick=function(){
+        var t=String(w.querySelector('.r4a-tt').value||'').trim(), j=String(w.querySelector('.r4a-tj').value||'').trim();
+        if(t.length<2){ w.querySelector('.r4a-tt').focus(); return; }
+        var old=tgObj()||{}; try{ localStorage.setItem('r4u_atsTarget',JSON.stringify({title:t,jd:j.length>=40?j:'',kws:(old.title===t&&old.kws)||[]})); }catch(e){}
+        w.querySelector('.r4a-tf').hidden=true; track('target set');
+        Array.prototype.forEach.call(document.querySelectorAll('#experienceEntries .entry-card'),function(c){ if(c.querySelector('.r4a')) jacts(c); });
+        jrun(card,'tailor');
+      };
       var inp=w.querySelector('.r4a-ask input');
       var ask=function(){ var q=inp.value.trim(); if(q.length<3){ inp.focus(); return; } jrun(card,'ask',q); };
       w.querySelector('.r4a-ask button').onclick=ask; inp.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); ask(); } };
@@ -556,14 +569,24 @@
   function jacts(card){
     var n=card.id.replace('exp-',''), w=card.querySelector('.r4a'), has=jbul(n).length>0, tg=tgtJob();
     var p=window.R4U_ROLE?window.R4U_ROLE.profile(jv(card,'title')||tg,null):null;
-    w.querySelector('.r4a-sub').textContent='Tuned for '+(tg?'“'+tg+'”':'your target job')+'. You review every change before it’s used.';
+    var to=tgObj(), sub=w.querySelector('.r4a-sub');
+    sub.innerHTML=to?'Writing for the job you’re applying for: <b>'+esc(to.title)+'</b> · <button type="button" class="r4a-chg">Change</button><br>You review every change before it’s used.'
+      :'Writing for your title'+(myTitle()?' <b>'+esc(myTitle())+'</b>':'')+'. Applying for a different job? <button type="button" class="r4a-chg">Set it</button><br>You review every change before it’s used.';
+    sub.querySelector('.r4a-chg').onclick=function(){ jtarget(card); };
     var A=[]; if(has){ A.push(['strong','💪 Make them stronger & ATS-ready']); A.push(['numbers','🔢 Add numbers']); } else A.push(['write','✍️ Write bullets for me']);
-    if(tg) A.push(['tailor','🎯 Tailor to my target job',tg]);
+    A.push(to?['tailor','🎯 Tailor to my target job',to.title]:['settarget','🎯 Tailor to a job I’m applying for','Add its title or paste the job ad']);
     if(has) A.push(['ats','🔍 ATS check']);
     if(p&&p.bullets&&p.bullets.length) A.push(['ideas','💡 Example bullets']);
     var box=w.querySelector('.r4a-acts');
     box.innerHTML=A.map(function(a){ return '<button type="button" data-k="'+a[0]+'"'+(a[2]?' class="two"':'')+'><span>'+esc(a[1])+'</span>'+(a[2]?'<small>'+esc(a[2])+'</small>':'')+'</button>'; }).join('');
-    Array.prototype.forEach.call(box.querySelectorAll('button'),function(b){ b.onclick=function(){ var k=b.getAttribute('data-k'); if(k==='ideas') jexamples(card,p); else jrun(card,k); }; });
+    Array.prototype.forEach.call(box.querySelectorAll('button'),function(b){ b.onclick=function(){ var k=b.getAttribute('data-k'); if(k==='ideas') jexamples(card,p); else if(k==='settarget') jtarget(card); else jrun(card,k); }; });
+  }
+  /* ask which job they are applying for (and optionally the ad); shared with Resume AI's ATS target */
+  function jtarget(card){
+    var w=card.querySelector('.r4a'), f=w.querySelector('.r4a-tf'), o=tgObj();
+    if(!w.querySelector('.r4a-q').hidden) junfocus(card);
+    f.hidden=false; w.querySelector('.r4a-tt').value=o?o.title:''; w.querySelector('.r4a-tj').value=o&&o.jd?o.jd:'';
+    try{ f.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){} setTimeout(function(){ try{ w.querySelector('.r4a-tt').focus({preventScroll:true}); }catch(e){} },250);
   }
   /* while a job's Resume AI is open, the floating Resume AI button would only repeat it */
   function jfab(){ var any=Array.prototype.some.call(document.querySelectorAll('#experienceEntries .r4a-p'),function(x){ return !x.hidden&&x.offsetParent!==null; }); document.documentElement.classList.toggle('r4a-open',any); }
@@ -583,11 +606,11 @@
   }
   function junfocus(card){ var w=card.querySelector('.r4a'); w.querySelector('.r4a-q').hidden=true; w.querySelector('.r4a-opts').hidden=false; w.querySelector('.r4a-out').innerHTML=''; }
   function jrun(card,kind,extra){
-    var n=card.id.replace('exp-',''), out=card.querySelector('.r4a-out'), jd=card.querySelector('.r4a-jd'), had=jbul(n).length>0;
+    var n=card.id.replace('exp-',''), out=card.querySelector('.r4a-out'), had=jbul(n).length>0;
     jfocus(card,kind==='ask'?'You asked: “'+String(extra||'').slice(0,120)+'”':(KLBL[kind]||'Resume AI'));
     out.innerHTML='<div class="r4a-wait"><i></i>'+({write:'Writing bullets…',strong:'Making them stronger…',numbers:'Finding where numbers go…',tailor:'Tailoring to your target job…',ats:'Checking like an ATS would…',ask:'Working on it…'}[kind]||'Working on it…')+'</div>';
     track('ask ai '+kind);
-    aiJob(n,kind,extra,jd&&!jd.hidden?jd.value.trim():(function(){ try{ return sessionStorage.getItem('r4uJobAd')||''; }catch(e){ return ''; } })()).then(function(r){
+    aiJob(n,kind,extra,(tgObj()||{}).jd||'').then(function(r){
       var d=r.data||{};
       if(r.kind==='ats'){
         var sc=Math.max(0,Math.min(100,+d.score||0)), col=sc>=75?'#15803d':sc>=50?'#b45309':'#b91c1c';
