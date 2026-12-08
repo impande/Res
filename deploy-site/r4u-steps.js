@@ -343,7 +343,7 @@
     var tabs=document.createElement('div'); tabs.id='r4jTabs'; tabs.setAttribute('role','tablist');
     var cnt=document.createElement('div'); cnt.id='r4jCount';
     var empty=document.createElement('div'); empty.id='r4jEmpty'; empty.hidden=true;
-    empty.innerHTML='No jobs added yet.<br>Fresher? You can skip this — internships and projects go in Details.<br><button type="button" class="btn-primary" id="r4jFirst">+ Add a job</button>';
+    empty.innerHTML='No jobs added yet. Start with your current or most recent job.<br>Fresher? You can skip this — internships and projects go in Details.<br><button type="button" class="btn-primary" id="r4jFirst">+ Add your current or latest job</button>';
     ent.parentNode.insertBefore(tabs,ent); ent.parentNode.insertBefore(cnt,ent); ent.parentNode.insertBefore(empty,ent);
     var nav=document.createElement('div'); nav.id='r4jNav'; nav.className='nav-buttons r4n';
     nav.innerHTML='<button type="button" class="btn-secondary" id="r4jBack"></button><button type="button" class="btn-primary" id="r4jNext"></button>';
@@ -355,14 +355,35 @@
     $('r4jNext').onclick=function(){ var L=jobs(), i=L.indexOf(JB.on); if(i>=0&&i<L.length-1) jshow(L[i+1]); else { try{ goToStep(3); }catch(e){} } };
     try{ new MutationObserver(function(){ setTimeout(jsync,0); }).observe(ent,{childList:true}); }catch(e){}
     ent.addEventListener('input',function(e){ if(e.target&&/^exp-(title|co|start|end)-/.test(e.target.id||'')) jtabs(); });
-    ent.addEventListener('change',function(e){ if(e.target&&/^exp-title-/.test(e.target.id||'')){ jtabs(); jideas(e.target.closest('.entry-card'),true); } });
+    ent.addEventListener('change',function(e){ if(e.target&&/^exp-title-/.test(e.target.id||'')){ jtabs(); jideas(e.target.closest('.entry-card'),true); } if(e.target&&/^exp-(start|end)-/.test(e.target.id||'')) setTimeout(jsort,50); });
     ent.addEventListener('click',function(e){ var c=e.target&&e.target.closest&&e.target.closest('.exp-title-chip'); if(c) setTimeout(function(){ jtabs(); var card=c.closest('.entry-card'); if(card) jideas(card,true); },60); });
     jsync();
     return true;
   }
   function jadd(){
     try{ addExperience(true); }catch(e){ return; }
-    setTimeout(function(){ var L=jobs(), hi=null, n=-1; L.forEach(function(c){ var k=+c.id.replace('exp-',''); if(k>n){ n=k; hi=c; } }); if(hi){ jshow(hi); var t=hi.querySelector('[id^="exp-title-"]'); if(t) try{ t.focus(); }catch(e){} } track('job add'); },60);
+    setTimeout(function(){ var L=jobs(), hi=null, n=-1; L.forEach(function(c){ var k=+c.id.replace('exp-',''); if(k>n){ n=k; hi=c; } });
+      if(hi){ var ent=$('experienceEntries'); if(ent&&ent.lastElementChild!==hi) ent.appendChild(hi);   /* added at the end; its dates will sort it */
+        jshow(hi); var t=hi.querySelector('[id^="exp-title-"]'); if(t) try{ t.focus({preventScroll:true}); }catch(e){} }
+      track('job add'); },60);
+  }
+  /* "Jan 2021" / "2021" / "Present" → a sortable number */
+  var MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+  function jdate(v,isEnd){ v=String(v||'').trim(); if(!v) return null;
+    if(/present|current|now|till|date|ongoing/i.test(v)) return 9999;
+    var y=v.match(/(19|20)\d{2}/); if(!y) return null; var m=v.toLowerCase().match(/jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec/);
+    return +y[0]+(m?MON[m[0]]/12:(isEnd?0.99:0)); }
+  function jkey(c){ var e=jdate(jv(c,'end'),true), s=jdate(jv(c,'start'),false); if(e==null&&s==null) return null; return [e==null?s:e, s==null?0:s]; }
+  /* jobs sort themselves by date, newest first, as soon as dates are typed */
+  function jsort(){
+    var ent=$('experienceEntries'); if(!ent) return; var L=jobs();
+    var dated=L.filter(function(c){ return jkey(c); }), undated=L.filter(function(c){ return !jkey(c); });
+    var sorted=dated.slice().sort(function(a,b){ var A=jkey(a), B=jkey(b); return (B[0]-A[0])||(B[1]-A[1]); }).concat(undated);
+    if(sorted.every(function(c,i){ return c===L[i]; })) return;
+    sorted.forEach(function(c){ ent.appendChild(c); });
+    JB.noteUntil=Date.now()+2800; jtabs(); setTimeout(jtabs,2900);
+    try{ if(typeof window.showToast==='function') window.showToast('Moved into place — jobs are sorted by date, newest first','success'); }catch(e){}
+    track('jobs sorted');
   }
   function jsync(){
     var L=jobs(); if(!JB.on||L.indexOf(JB.on)<0) JB.on=L[0]||null;
@@ -377,8 +398,9 @@
     Array.prototype.forEach.call(box.querySelectorAll('button[data-k]'),function(b){ b.onclick=function(){ jshow(jobs()[+b.getAttribute('data-k')]); }; });
     var on=box.querySelector('.on'); if(on) try{ box.scrollLeft=Math.max(0,on.offsetLeft-(box.clientWidth-on.offsetWidth)/2); }catch(e){}
     L.forEach(function(c){ c.classList.toggle('r4j-on',c===JB.on); });
-    $('r4jEmpty').hidden=L.length>0; box.style.display=L.length>1?'':'none'; var mo=$('r4jMore'); if(mo) mo.style.display=L.length?'':'none';
-    $('r4jCount').textContent=L.length>1?'Job '+(i+1)+' of '+L.length+' · most recent first':'';
+    $('r4jEmpty').hidden=L.length>0; box.style.display=L.length>1?'':'none'; var mo=$('r4jMore'); if(mo){ mo.style.display=L.length?'':'none'; mo.textContent=L.length===1?'+ Add your previous job':'+ Add another job'; }
+    var cn=$('r4jCount'), note=JB.noteUntil&&Date.now()<JB.noteUntil;
+    cn.textContent=note?'✓ Moved into place — jobs are sorted by date, newest first':(L.length>1?'Job '+(i+1)+' of '+L.length+' · most recent first':''); cn.style.color=note?'#15803d':'';
     var bk=$('r4jBack'), nx=$('r4jNext');
     bk.innerHTML=lbl('Back','← '+(i>0?jlabel(L[i-1]).t:'Basic info'));
     nx.innerHTML=lbl('Next',(i>=0&&i<L.length-1?jlabel(L[i+1]).t:'Details')+' →');
