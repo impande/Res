@@ -100,11 +100,7 @@
     +'.r4l-x{width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.05);color:var(--muted,#6b7280);font-size:1rem;cursor:pointer}'
     +'.r4l-add{margin-top:10px;font:inherit;font-size:.9rem;font-weight:700;color:var(--accent,#b45309);background:transparent;border:1.5px dashed rgba(180,83,9,.45);border-radius:12px;padding:10px 14px;cursor:pointer;width:100%}'
     +'@media(max-width:480px){.r4l-row{grid-template-columns:minmax(0,1fr) 40px;background:var(--surface,#f4f4ef);border-radius:14px;padding:10px}.r4l-row select{grid-column:1/-1}.r4l-row input{grid-column:1}}'
-    +'.r4l-pos{margin-top:14px}.r4l-pos>span{display:block;font-size:.86rem;font-weight:700;color:var(--text,#1a1a1a);margin-bottom:6px}'
-    +'.r4l-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}'
-    +'.r4l-seg button{font:inherit;font-size:.88rem;font-weight:700;padding:11px 10px;border-radius:12px;border:1.5px solid var(--border,#e5e5e0);background:var(--card-bg,#fff);color:var(--muted,#6b7280);cursor:pointer}'
-    +'.r4l-seg button.on{border-color:#ea580c;background:#fff7ed;color:#9a3412;box-shadow:0 0 0 3px rgba(234,88,12,.12)}'
-    +'.r4l-pos small{display:block;font-size:.76rem;color:var(--muted,#6b7280);margin-top:6px}'
+    +'#customSectionEntries .r4l-card{display:none!important}'
     +'#r4pNav{margin-top:16px}@media(max-width:768px){#r4pNav{margin-bottom:84px}}'
     /* the same Back / Next buttons on every step */
     +'.r4n{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;align-items:stretch}'
@@ -160,7 +156,7 @@
     try{
       var els=document.querySelectorAll(k==='ka'?'#keyAchievEntries > *':META[k].list);
       if(k==='skills') return els.length;
-      return Array.prototype.filter.call(els,function(c){
+      return Array.prototype.filter.call(els,function(c){ if(c.classList.contains('r4l-card')) return false;
         return Array.prototype.some.call(c.querySelectorAll('input[type="text"],input:not([type]),textarea,[contenteditable="true"]'),function(f){ return String(f.value!=null&&f.tagName!=='DIV'?f.value:f.textContent).trim().length>0; });
       }).length;
     }catch(e){ return 0; }
@@ -764,11 +760,14 @@
   function lkWrite(list){
     list=list.filter(function(x){ return x.u; });
     var html=list.map(function(x){ return '<div>• '+esc(x.t)+': '+esc(x.u)+'</div>'; }).join(''), c=lkCard();
-    if(!c){ if(!list.length) return; try{ addCustomSection('Links',html); }catch(e){} return; }
+    if(!c){ if(!list.length) return; try{ addCustomSection('Links',html); }catch(e){} c=lkCard(); if(c) lkHide(c); lkSoon(); return; }
+    lkHide(c);
     var n=c.id.slice(7), el=$('custom-content-'+n);
     if(!list.length){ var rm=c.querySelector('.entry-remove'); if(rm) rm.click(); else c.remove(); return; }
     if(el&&el.innerHTML!==html){ el.innerHTML=html; try{ el.dispatchEvent(new Event('input',{bubbles:true})); }catch(e){} }
     try{ if(typeof markNeedsRegen==='function') markNeedsRegen(); }catch(e){}
+    try{ if(typeof updatePreview==='function') updatePreview(); }catch(e){}
+    lkSoon();
   }
   var lkT=0;
   function lkSave(){ clearTimeout(lkT); lkT=setTimeout(function(){ var box=$('r4lRows'); if(!box) return;
@@ -785,37 +784,39 @@
   function lkBuild(sec){
     if($('r4lBox')) return;
     var w=document.createElement('div'); w.id='r4lBox';
-    w.innerHTML='<div class="r4l-h">Other links <span>(optional)</span></div><p class="r4l-p">Portfolio, personal website, Behance, Kaggle… They appear in a “Links” section on your resume.</p><div id="r4lRows"></div><button type="button" class="r4l-add">+ Add another link</button>'
-      +'<div class="r4l-pos"><span>Where on your resume?</span><div class="r4l-seg" role="radiogroup"><button type="button" role="radio" data-p="top">⬆ Near the top</button><button type="button" role="radio" data-p="end">⬇ At the end</button></div><small>“Near the top” puts them right after your summary.</small></div>';
+    w.innerHTML='<div class="r4l-h">Other links <span>(optional)</span></div><p class="r4l-p">Portfolio, personal website, Behance, Kaggle… They show at the top of your resume, next to your LinkedIn and GitHub.</p><div id="r4lRows"></div><button type="button" class="r4l-add">+ Add another link</button>';
     sec.appendChild(w);
     var box=$('r4lRows'); lkRead().forEach(function(x){ lkRow(box,x); });
     w.querySelector('.r4l-add').onclick=function(){ var r=lkRow(box,null); try{ r.querySelector('input').focus(); }catch(e){} track('link add'); };
-    var seg=w.querySelector('.r4l-seg'), paint=function(){ var v=lkPos(); Array.prototype.forEach.call(seg.querySelectorAll('button'),function(b){ var on=b.getAttribute('data-p')===v; b.classList.toggle('on',on); b.setAttribute('aria-checked',String(on)); }); };
-    Array.prototype.forEach.call(seg.querySelectorAll('button'),function(b){ b.onclick=function(){ try{ localStorage.setItem('r4u_linksPos',b.getAttribute('data-p')); }catch(e){} paint(); lkPlaceAll(); try{ if(typeof markNeedsRegen==='function') markNeedsRegen(); }catch(e){} track('links '+b.getAttribute('data-p')); }; });
-    paint();
   }
-  function lkPos(){ try{ return localStorage.getItem('r4u_linksPos')==='top'?'top':'end'; }catch(e){ return 'end'; } }
-  function secTitle(s){ var t=s.querySelector('.r-sec-t'); return t?String(t.textContent||'').trim():''; }
-  /* move the "Links" section (with any divider after it) to where the person chose */
-  function lkPlace(page){
-    var secs=Array.prototype.slice.call(page.querySelectorAll('.r-sec')), lk=secs.filter(function(x){ return /^links$/i.test(secTitle(x)); })[0];
-    if(!lk) return; var par=lk.parentNode, sib=Array.prototype.filter.call(par.children,function(c){ return c.classList&&c.classList.contains('r-sec'); });
-    var unit=[lk], n=lk.nextElementSibling; while(n&&n.classList&&n.classList.contains('r-div')){ unit.push(n); n=n.nextElementSibling; }
-    if(lkPos()==='top'){
-      var sum=sib.filter(function(x){ return x!==lk&&/summary|objective|profile|about/i.test(secTitle(x)); })[0], ref;
-      if(sum){ ref=sum.nextElementSibling; while(ref&&ref.classList&&ref.classList.contains('r-div')) ref=ref.nextElementSibling; }
-      else { if(sib[0]===lk) return; ref=sib[0]; }
-      if(ref===lk||(!ref&&!sum)) return;
-      unit.forEach(function(u){ par.insertBefore(u,ref||null); });
-    } else {
-      var last=sib[sib.length-1]; if(last===lk) return;
-      unit.forEach(function(u){ par.appendChild(u); });
-    }
+  /* the Links entry is storage only: never its own section, never listed under More sections */
+  function lkHide(c){
+    if(!c) return; c.classList.add('r4l-card');
+    var cb=c.querySelector('input[type="checkbox"]'); if(cb&&cb.checked){ cb.checked=false; try{ cb.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){} }
+  }
+  var GLOBE='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+  /* add the links to the header contact line, after LinkedIn and GitHub, on every rendered resume */
+  function lkHead(page){
+    var row=page.querySelector('.r-contact'); if(!row) return;
+    var list=lkRead().filter(function(x){ return x.u; }), sig=list.map(function(x){ return x.u; }).join('|');
+    if(row.getAttribute('data-r4l')===sig&&(!sig||row.querySelector('.r4l-ci'))) return;
+    Array.prototype.forEach.call(row.querySelectorAll('.r4l-ci,.r4l-sep'),function(n){ n.remove(); });
+    row.setAttribute('data-r4l',sig); if(!list.length) return;
+    var cis=row.querySelectorAll('.r-ci'), last=cis[cis.length-1], sep=row.querySelector('.r-sep');
+    var svg=last&&last.querySelector('svg'), w=svg?(svg.getAttribute('width')||'12'):'12';
+    list.forEach(function(x){
+      if(last){ var sp=document.createElement('span'); sp.className=(sep?sep.className:'r-sep')+' r4l-sep'; sp.textContent=sep?sep.textContent:'·'; row.appendChild(document.createTextNode(' ')); row.appendChild(sp); row.appendChild(document.createTextNode(' ')); }
+      var ci=document.createElement('span'); ci.className='r-ci r4l-ci';
+      var url=/^https?:\/\//i.test(x.u)?x.u:'https://'+x.u;
+      ci.innerHTML=GLOBE.replace(/width="12" height="12"/,'width="'+w+'" height="'+w+'"')+'<a href="'+esc(url)+'" target="_blank">'+esc(x.u.replace(/^https?:\/\//i,'').replace(/\/$/,''))+'</a>';
+      if(svg){ var ns=ci.querySelector('svg'); ns.setAttribute('class',svg.getAttribute('class')||''); ns.setAttribute('style',svg.getAttribute('style')||''); }
+      row.appendChild(ci); last=ci;
+    });
   }
   var placing=false;
-  function lkPlaceAll(){ if(placing) return; placing=true; try{ Array.prototype.forEach.call(document.querySelectorAll('.resume-a4-page'),lkPlace); }catch(e){} placing=false; }
+  function lkPlaceAll(){ if(placing) return; placing=true; try{ var c=lkCard(); if(c) lkHide(c); Array.prototype.forEach.call(document.querySelectorAll('.resume-a4-page'),lkHead); }catch(e){} placing=false; }
   var plT=0; function lkSoon(){ clearTimeout(plT); plT=setTimeout(lkPlaceAll,30); }
-  try{ new MutationObserver(function(ms){ if(placing) return; for(var i=0;i<ms.length;i++){ var a=ms[i].addedNodes; for(var j=0;j<a.length;j++){ var x=a[j]; if(x.nodeType===1&&(x.classList.contains('resume-a4-page')||x.querySelector&&x.querySelector('.resume-a4-page')||x.closest&&x.closest('.resume-a4-page'))){ lkSoon(); return; } } } }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
+  try{ new MutationObserver(function(ms){ if(placing) return; for(var i=0;i<ms.length;i++){ var a=ms[i].addedNodes; for(var j=0;j<a.length;j++){ var x=a[j]; if(x.nodeType===1&&!(x.classList&&(x.classList.contains('r4l-ci')||x.classList.contains('r4l-sep')))&&(x.classList.contains('resume-a4-page')||x.querySelector&&x.querySelector('.resume-a4-page')||x.closest&&x.closest('.resume-a4-page'))){ lkSoon(); return; } } } }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
   function lkRefresh(){ var box=$('r4lRows'); if(!box) return; if(box.contains(document.activeElement)) return; box.innerHTML=''; lkRead().forEach(function(x){ lkRow(box,x); }); }
 
   function init(){
