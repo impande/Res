@@ -226,7 +226,7 @@
     +'#r4f .f-gain{display:inline-block;vertical-align:1px;margin-left:6px;background:#15803d;color:#fff;font-weight:800;border-radius:99px;padding:2px 8px;font-size:11.5px;opacity:0;transform:translateY(4px);transition:.3s;pointer-events:none}'
     +'#r4f .f-gain.on{opacity:1;transform:none}'
     +'#r4f .f-pwin{flex:1;min-height:0;overflow-y:auto;border-radius:12px 12px 0 0;-webkit-overflow-scrolling:touch;padding:2px 2px 16px}'
-    +'#r4f .f-card{flex:0 0 auto;max-height:54%;overflow-y:auto;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -12px 30px -14px rgba(0,0,0,.28);padding:14px 18px max(16px,env(safe-area-inset-bottom));display:none;position:relative;z-index:2}'
+    +'#r4f .f-card{flex:0 0 auto;max-height:62%;overflow-y:auto;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -12px 30px -14px rgba(0,0,0,.28);padding:14px 18px max(16px,env(safe-area-inset-bottom));display:none;position:relative;z-index:2}'
     +'#r4f .f-card.on{display:block}'
     +'#r4f #r4fCardIn.sw{animation:r4fSwap .32s ease-out}@keyframes r4fSwap{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}'
     +'#r4f .f-row{display:flex;justify-content:space-between;align-items:center;gap:8px}'
@@ -240,6 +240,15 @@
     +'#r4f .f-card input,#r4f .f-card textarea{margin-top:8px;font-size:16px;padding:11px 13px}'
     +'#r4f .f-card .f-cta{margin-top:10px;padding:12px;font-size:16px}'
     +'#r4f .f-quote{font-size:13.5px;background:#faf6f0;border-radius:10px;padding:8px 10px;margin:6px 0 2px;color:#44403c;line-height:1.45}'
+    +'#r4f .f-sh{display:flex;gap:12px;align-items:flex-start;margin:4px 0 6px}'
+    +'#r4f .f-sico{flex:0 0 40px;height:40px;border-radius:12px;background:#fff6e8;display:grid;place-items:center;font-size:20px}'
+    +'#r4f .f-sh h5{margin:0 0 2px}#r4f .f-sh p{margin:0}'
+    +'#r4f .f-field{padding:12px 0 2px;border-top:1px solid #f1ece4;margin-top:8px}'
+    +'#r4f .f-sh+.f-field{border-top:0;margin-top:0;padding-top:6px}'
+    +'#r4f .f-fq{font-size:15px;font-weight:800;line-height:1.3}'
+    +'#r4f .f-fp{font-size:13px;color:#6f6a64;margin-top:2px}'
+    +'#r4f .f-chip.one.on::before{content:"✓ ";color:#ea580c}'
+    +'#r4f .f-card .f-err:empty{display:none}'
     +'#r4f .f-added{display:flex;align-items:center;gap:10px;padding:18px 2px;font-weight:800;font-size:17px;color:#15803d}'
     +'#r4f .f-added i{width:30px;height:30px;border-radius:50%;background:#15803d;color:#fff;display:grid;place-items:center;font-style:normal;font-size:16px}'
     +'#r4f canvas.f-conf{position:fixed;inset:0;pointer-events:none;z-index:5}'
@@ -292,7 +301,7 @@
       +'<div class="f-stage"><div class="f-des" id="r4fDes"></div><div class="f-dots" id="r4fDots"></div></div>'
       +'<div class="f-act"><div class="f-thumbs" id="r4fThumbs"></div>'
       +'<div class="f-score"><div class="f-ring"><svg viewBox="0 0 58 58"><circle class="tr" cx="29" cy="29" r="25"/><circle class="vl" id="r4fRv" cx="29" cy="29" r="25" stroke-dasharray="157" stroke-dashoffset="157"/></svg><b id="r4fSc">0</b></div><p><b id="r4fScT">Good start</b><span id="r4fScS"></span></p></div>'
-      +'<button type="button" class="f-cta" id="r4fGo3">Make it stronger, one by one</button><button type="button" class="f-ghost" id="r4fFin1">Finish and download as it is</button></div>'
+      +'<button type="button" class="f-cta" id="r4fGo3">Make it stronger, section by section</button><button type="button" class="f-ghost" id="r4fFin1">Finish and download as it is</button></div>'
       +'</div></div>'
       /* 3c one by one */
       +'<div class="f-scr" data-s="polish" hidden><div class="f-pol"><div class="f-pleft">'
@@ -498,8 +507,8 @@
       var des=$('r4fDes'); des.scrollLeft=0;
       des.onscroll=function(){ var w=des.firstElementChild.offsetWidth+14, i=Math.max(0,Math.min(list.length-1,Math.round(des.scrollLeft/w))); if(design!==list[i]){ pickDesign(i,list); track('design '+design); } };
     }
-    var n=cards().length, s=score(); setScore(s);
-    $('r4fScS').textContent=n?n+' quick question'+(n>1?'s':'')+' will make it stronger.':'It’s complete. You can still edit anything.';
+    var n=pages().length, s=score(); setScore(s);
+    $('r4fScS').textContent=n?n+' short section'+(n>1?'s':'')+' will make it stronger.':'It’s complete. You can still edit anything.';
     $('r4fGo3').hidden=!n;
   }
 
@@ -520,14 +529,20 @@
     /* the sections this job needs, important ones first */
     var secs=b?b.sections.filter(function(x){ return !hasSec(x); }):[];
     secs.sort(function(a,c){ return (c.rec?1:0)-(a.rec?1:0); });
-    secs.forEach(function(x){ out=out.concat(secCards(x,role)); });
+    secs.forEach(function(x){ var g=x.kind==='link'?{key:'links',title:'Links',ico:'🔗'}:x.kind==='skills'?{key:'skills',title:'Skills',ico:'💡'}:{key:'s:'+x.title,title:x.title,ico:secIco(x.title,p&&p.family),rec:x.rec};
+      out=out.concat(secCards(x,role).map(function(c){ c.grp=g; return c; })); });
     if(!D.phone) out.push({id:'phone',kind:'text',q:'Your phone number?',p:'Recruiters often call before they email.',ph:'+91 98765 43210',check:function(v){ return /\d{8,}/.test(v.replace(/\D/g,''))?'':'Please type a valid number.'; },f:function(v){ D.phone=v; touch('phone'); return v; }});
     if(!D.location) out.push({id:'city',kind:'one',type:true,q:'Which city are you in?',p:'',a:CITIES.slice(0,6),ph:'Or type your city',f:function(v){ D.location=v; touch('location'); return v; }});
     var base=(p&&p.skills||[]).filter(function(s){ return !D.skills.some(function(x){ return x.toLowerCase()===s.toLowerCase(); }); });
     if(D.skills.length<8&&base.length) out.push({id:'skills',kind:'many',q:'Any of these skills too?',p:'Recruiters for '+role+' search for these. Tap all you have.',a:base.slice(0,8),f:function(v){ D.skills=D.skills.concat(v); touch('skills'); return v[0]; }});
     if(!D.linkedin&&!(b&&b.sections.some(function(x){ return x.kind==='link'&&x.field==='linkedin'; }))) out.push({id:'li',kind:'text',q:'Your LinkedIn? (optional)',p:'',ph:'linkedin.com/in/yourname',check:function(v){ return /\w\.\w{2,}/.test(v)?'':'Please paste the link, or tap Skip.'; },f:function(v){ D.linkedin=v.replace(/^https?:\/\//i,''); touch('linkedin'); return D.linkedin; }});
-    return out.slice(0,14);
+    return out;
   }
+  var FICO={teach:'📚',health:'🩺',tech:'🛠️',data:'📊',product:'🧭',design:'🎨',sales:'📈',finance:'📑',hr:'🤝',ops:'🚚',legal:'⚖️',core:'⚙️',govt:'🏛️',service:'🌐'};
+  function secIco(t,fam){ t=String(t||'');
+    if(/language/i.test(t)) return '🗣️'; if(/certif|eligib|licen|registr|qualif|bar enrol/i.test(t)) return '🏅';
+    if(/project|case stud/i.test(t)) return '🛠️'; if(/activit|co-curricular|leadership/i.test(t)) return '🏆'; if(/publication|research/i.test(t)) return '📄';
+    if(/personal/i.test(t)) return '🪪'; return FICO[fam]||'⭐'; }
   function secCards(x,role){
     var q0=x.q[0];
     if(x.kind==='link') return [{id:x.id,kind:'text',q:plain(q0.q),p:'',ph:q0.ph,check:function(v){ return /\w\.\w{2,}/.test(v)?'':'Please paste the link, or tap Skip.'; },f:function(v){ D[x.field]=v.replace(/^https?:\/\//i,'').replace(/\/$/,''); touch(x.field); return D[x.field]; }}];
@@ -548,16 +563,44 @@
   }
   function addSec(title,lines){ D.customSections.push({title:title,content:secHtml(lines),start:'',end:'',projectTitle:'',includeInResume:true}); touch('customSections'); }
 
-  var Q=[], qi=0, res=[], gained=0;
+  var P=[], pi=0, res=[];
+  var GRP={num:{title:'Add your numbers',ico:'🔢',hint:'Numbers make recruiters trust a line. Fill in the [X] parts of your experience.'},
+    edu:{title:'Education',ico:'🎓',hint:'Your highest qualification first.'},
+    skills:{title:'Skills',ico:'💡',hint:'Recruiters search for these. Tap all you have.'},
+    contact:{title:'Contact details',ico:'📇',hint:'So recruiters can reach you.'},
+    links:{title:'Links',ico:'🔗',hint:'Optional, but recruiters often open these.'}};
+  var ORDER=['num','edu','s:','skills','contact','links'];
+  function grpOf(c){
+    if(c.grp) return c.grp;
+    if(/^x\d/.test(c.id)) return {key:'num'};
+    if(c.id==='edu') return {key:'edu'};
+    if(c.id==='skills') return {key:'skills'};
+    if(c.id==='email'||c.id==='phone'||c.id==='city') return {key:'contact'};
+    if(c.id==='li') return {key:'links'};
+    return {key:'o:'+c.id,title:c.q};
+  }
+  /* the questions, grouped into sections: numbers, education, the job's own sections, skills, contact, links */
+  function pages(){
+    var map={}, list=[], p=prof(), role=p&&p.family!=='general'?p.label:'this job';
+    cards().forEach(function(c){
+      var g=grpOf(c), k=g.key;
+      if(!map[k]){ var d=GRP[k]||{}; map[k]={key:k,title:g.title||d.title||'',ico:g.ico||d.ico||'⭐',hint:d.hint||(g.rec?'Recruiters for '+role+' look for this.':'Add it if you have it.'),items:[]}; list.push(map[k]); }
+      map[k].items.push(c);
+    });
+    function rank(g){ for(var i=0;i<ORDER.length;i++){ if(g.key.indexOf(ORDER[i])===0) return i*10+(ORDER[i]==='s:'&&!/^Recruiters/.test(g.hint)?5:0); } return 99; }
+    return list.sort(function(a,b){ return rank(a)-rank(b); });
+  }
   function polish(){
     show('polish'); stepEvent(7);
-    Q=cards(); qi=0; res=[];
+    P=pages(); pi=0; res=[];
     $('r4fCard').classList.add('on');
-    renderPol([]); ask();
+    renderPol([]); askPage();
   }
   function renderPol(glow){
     var box=$('r4fPBox'); paper(box,design||designs()[0],{min:0.4});
-    (glow||[]).filter(Boolean).forEach(function(t){ var el=findText(box,String(t).slice(0,40)); if(el){ el.classList.add('r4f-new'); scrollTo(el); } });
+    var first=null;
+    (glow||[]).filter(Boolean).forEach(function(t){ var el=findText(box,String(t).slice(0,40)); if(el){ el.classList.add('r4f-new'); if(!first) first=el; } });
+    if(first) scrollTo(first);
     setScore(score());
   }
   function scrollTo(el){
@@ -566,76 +609,89 @@
     var y=win.scrollTop+(r.top-w.top)-(win.clientHeight/2)+r.height/2;
     try{ win.scrollTo({top:Math.max(0,y),behavior:reduced()?'auto':'smooth'}); }catch(e){ win.scrollTop=Math.max(0,y); }
   }
-  function mark(c){
+  function markPage(g){
     var box=$('r4fPBox'); Array.prototype.forEach.call(box.querySelectorAll('.r4f-cur'),function(e){ e.classList.remove('r4f-cur'); });
-    var el=c.quote?findText(box,c.quote.slice(0,30)):(c.sec?findText(box,c.sec):null);
-    if(el){ el.classList.add('r4f-cur'); scrollTo(el); }
+    var el=null;
+    g.items.forEach(function(c){ if(c.quote){ var e=findText(box,c.quote.slice(0,30)); if(e){ e.classList.add('r4f-cur'); if(!el) el=e; } } });
+    if(!el&&g.key==='contact'&&D.email) el=findText(box,D.email);
+    if(!el&&g.key.indexOf('s:')===0) el=findText(box,g.title);
+    if(!el&&g.key==='edu') el=findText(box,'Education');
+    if(!el&&g.key==='skills') el=findText(box,'Skills');
+    if(el){ if(!el.classList.contains('r4f-cur')) el.classList.add('r4f-cur'); scrollTo(el); }
   }
   function chipsHtml(list,cls,attr){
     var a=(list||[]), cut=a.length>7?6:a.length;
     return '<div class="f-chips">'+a.map(function(x,i){ return '<button type="button" class="f-chip'+cls+'" '+attr+'="'+esc(x)+'"'+(i>=cut?' hidden data-x':'')+'>'+esc(x)+'</button>'; }).join('')
       +(a.length>cut?'<button type="button" class="f-chip more" data-more>More…</button>':'')+'</div>';
   }
-  function ask(){
-    var c=Q[qi], box=$('r4fCardIn');
-    if(!c){ finishCard(); return; }
-    mark(c);
-    $('r4fPq').textContent='Question '+(qi+1)+' of '+Q.length;
-    var dots=Q.map(function(x,j){ return '<i class="'+(j<qi?(res[j]?'d':'s'):j===qi?'n':'')+'"></i>'; }).join('');
+  function fieldHtml(c,i){
     var quote=c.quote?'<div class="f-quote">'+esc(c.quote).replace(/\[X\]/g,'<b style="color:#c2410c">[X]</b>')+'</div>':'';
-    var body='';
-    if(c.kind==='one') body=chipsHtml(c.a,'','data-v')
-      +(c.type?'<input id="r4fCi" placeholder="'+esc(c.ph||'Or type your answer')+'"><button type="button" class="f-cta" id="r4fCok" hidden>Add</button>':'');
-    if(c.kind==='many') body=chipsHtml(c.a,' pick','data-v')
-      +(c.type?'<input id="r4fCi" placeholder="Others? Type them, separated by commas" hidden>':'')+'<button type="button" class="f-cta" id="r4fCok">Add</button>';
-    if(c.kind==='text') body=(c.chips&&c.chips.length?chipsHtml(c.chips,'','data-fill'):'')
-      +(c.multi?'<textarea id="r4fCi" rows="2" placeholder="'+esc(c.ph||'')+'" style="min-height:66px"></textarea>':'<input id="r4fCi" placeholder="'+esc(c.ph||'')+'">')+'<button type="button" class="f-cta" id="r4fCok">Add</button>';
-    box.innerHTML='<div class="f-row"><span class="f-k">'+(c.sec?esc(c.sec):'Question '+(qi+1)+' of '+Q.length)+'</span><button type="button" class="f-skip" id="r4fSkip">Skip</button></div><div class="f-cdots">'+dots+'</div>'
-      +'<h5>'+esc(c.q)+'</h5>'+(c.p?'<p>'+esc(c.p)+'</p>':'')+quote+body+'<div class="f-err" id="r4fCe"></div>';
-    box.classList.remove('sw'); void box.offsetWidth; box.classList.add('sw');
-    var ci=$('r4fCi'), ok=$('r4fCok');
-    var more=box.querySelector('[data-more]'); if(more) more.onclick=function(){ Array.prototype.forEach.call(box.querySelectorAll('[data-x]'),function(b){ b.hidden=false; }); more.remove(); if(ci&&c.kind==='many') ci.hidden=false; };
-    if(ci&&c.kind==='many'&&!more) ci.hidden=false;
-    Array.prototype.forEach.call(box.querySelectorAll('.f-chip:not(.pick):not(.more)'),function(b){ b.onclick=function(){
-      if(b.hasAttribute('data-fill')){ ci.value=b.getAttribute('data-fill')+' from '; ci.focus(); return; }
-      answer(c,b.getAttribute('data-v')); }; });
-    Array.prototype.forEach.call(box.querySelectorAll('.f-chip.pick'),function(b){ b.onclick=function(){ b.classList.toggle('on'); }; });
-    if(ci&&c.kind==='one'){ ci.oninput=function(){ ok.hidden=!ci.value.trim(); }; }
-    if(ci&&!c.multi) ci.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); if(ok) ok.click(); } };
-    if(ok) ok.onclick=function(){
-      if(c.kind==='many'){ var v=Array.prototype.map.call(box.querySelectorAll('.f-chip.pick.on'),function(b){ return b.getAttribute('data-v'); });
-        if(ci) v=v.concat(String(ci.value).split(/\s*,\s*/).map(function(s){ return s.trim(); }).filter(Boolean));
-        if(!v.length){ $('r4fCe').textContent='Tap at least one, or Skip.'; return; } answer(c,v); return; }
-      var t=String(ci.value).trim(); if(!t){ $('r4fCe').textContent='Type an answer, or Skip.'; return; }
-      var er=c.check?c.check(t):''; if(er){ $('r4fCe').textContent=er; return; } answer(c,t);
-    };
-    $('r4fSkip').onclick=function(){ res[qi]=false; track('skip '+c.id); next(false); };
-    if(ci&&wide()&&c.kind!=='many') setTimeout(function(){ try{ ci.focus({preventScroll:true}); }catch(e){} },80);
+    var ctl='';
+    if(c.kind==='one') ctl=chipsHtml(c.a,' one','data-v')+(c.type?'<input data-in placeholder="'+esc(c.ph||'Or type your answer')+'">':'');
+    if(c.kind==='many') ctl=chipsHtml(c.a,' pick','data-v')+(c.type?'<input data-in placeholder="Others? Type them, separated by commas">':'');
+    if(c.kind==='text') ctl=(c.chips&&c.chips.length?chipsHtml(c.chips,'','data-fill'):'')
+      +(c.multi?'<textarea data-in rows="2" placeholder="'+esc(c.ph||'')+'" style="min-height:62px"></textarea>':'<input data-in placeholder="'+esc(c.ph||'')+'">');
+    return '<div class="f-field" data-i="'+i+'"><div class="f-fq">'+esc(c.q)+'</div>'+(c.p&&c.kind!=='many'?'<div class="f-fp">'+esc(c.p)+'</div>':'')+quote+ctl+'<div class="f-err" data-err></div></div>';
   }
-  function answer(c,v){
-    var before=score(), glow=c.f(v); res[qi]=true; write(); track('answer '+c.id);
-    renderPol([typeof glow==='string'?glow:'']);
-    var d=score()-before; if(d>0){ var g=$('r4fGain'); g.textContent='+'+d; g.classList.add('on'); setTimeout(function(){ g.classList.remove('on'); },1200); }
-    next(true);
+  function askPage(){
+    var g=P[pi], box=$('r4fCardIn');
+    if(!g){ finishCard(); return; }
+    markPage(g);
+    $('r4fPq').textContent='Section '+(pi+1)+' of '+P.length;
+    var dots=P.map(function(x,j){ return '<i class="'+(j<pi?(res[j]?'d':'s'):j===pi?'n':'')+'"></i>'; }).join('');
+    box.innerHTML='<div class="f-row"><span class="f-k">Section '+(pi+1)+' of '+P.length+'</span><button type="button" class="f-skip" id="r4fSkip">Skip section</button></div><div class="f-cdots">'+dots+'</div>'
+      +'<div class="f-sh"><span class="f-sico" aria-hidden="true">'+g.ico+'</span><div><h5>'+esc(g.title)+'</h5><p>'+esc(g.hint)+'</p></div></div>'
+      +g.items.map(fieldHtml).join('')
+      +'<button type="button" class="f-cta" id="r4fCok">'+(pi===P.length-1?'Save':'Save and continue →')+'</button>';
+    box.classList.remove('sw'); void box.offsetWidth; box.classList.add('sw'); box.scrollTop=0; $('r4fCard').scrollTop=0;
+    Array.prototype.forEach.call(box.querySelectorAll('.f-field'),function(fd){
+      var more=fd.querySelector('[data-more]'); if(more) more.onclick=function(){ Array.prototype.forEach.call(fd.querySelectorAll('[data-x]'),function(b){ b.hidden=false; }); more.remove(); };
+      Array.prototype.forEach.call(fd.querySelectorAll('.f-chip.pick'),function(b){ b.onclick=function(){ b.classList.toggle('on'); }; });
+      Array.prototype.forEach.call(fd.querySelectorAll('.f-chip.one'),function(b){ b.onclick=function(){ var on=!b.classList.contains('on'); Array.prototype.forEach.call(fd.querySelectorAll('.f-chip.one'),function(x){ x.classList.remove('on'); }); b.classList.toggle('on',on); var inp=fd.querySelector('[data-in]'); if(inp&&on) inp.value=''; }; });
+      Array.prototype.forEach.call(fd.querySelectorAll('[data-fill]'),function(b){ b.onclick=function(){ var inp=fd.querySelector('[data-in]'); inp.value=b.getAttribute('data-fill')+' from '; inp.focus(); }; });
+      var inp=fd.querySelector('[data-in]'); if(inp&&inp.tagName==='INPUT'){ inp.oninput=function(){ if(inp.value.trim()) Array.prototype.forEach.call(fd.querySelectorAll('.f-chip.one'),function(x){ x.classList.remove('on'); }); }; inp.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); $('r4fCok').click(); } }; }
+    });
+    $('r4fCok').onclick=function(){ savePage(g); };
+    $('r4fSkip').onclick=function(){ res[pi]=false; track('skip section '+g.key); nextPage(0); };
+    var f1=box.querySelector('[data-in]'); if(f1&&wide()&&g.items[0].kind==='text') setTimeout(function(){ try{ f1.focus({preventScroll:true}); }catch(e){} },80);
   }
-  function next(added){
-    qi++; clearT();
-    if(added){ var box=$('r4fCardIn'); box.innerHTML='<div class="f-added"><i>✓</i>Added to your resume</div>'; box.classList.remove('sw'); void box.offsetWidth; box.classList.add('sw'); }
-    timers.push(setTimeout(ask,reduced()?0:(added?800:200)));
+  function savePage(g){
+    var box=$('r4fCardIn'), vals=[], bad=false;
+    g.items.forEach(function(c,i){
+      var fd=box.querySelector('.f-field[data-i="'+i+'"]'), inp=fd.querySelector('[data-in]'), err=fd.querySelector('[data-err]'), v=null; err.textContent='';
+      var typed=inp?String(inp.value).trim():'';
+      if(c.kind==='many'){ var a=Array.prototype.map.call(fd.querySelectorAll('.f-chip.pick.on'),function(b){ return b.getAttribute('data-v'); }); if(typed) a=a.concat(typed.split(/\s*,\s*/).filter(Boolean)); if(a.length) v=a; }
+      else if(c.kind==='one'){ var on=fd.querySelector('.f-chip.one.on'); v=on?on.getAttribute('data-v'):(typed||null); }
+      else if(typed&&!/ from $/.test(inp.value)){ var e=c.check?c.check(typed):''; if(e){ err.textContent=e; bad=true; return; } v=typed; }
+      vals.push(v);
+    });
+    if(bad) return;
+    var before=score(), glow=[], n=0;
+    g.items.forEach(function(c,i){ if(vals[i]==null) return; var r=c.f(vals[i]); n++; if(typeof r==='string') glow.push(r); });
+    if(!n){ res[pi]=false; nextPage(0); return; }
+    res[pi]=true; write(); track('section '+g.key+' '+n+'/'+g.items.length);
+    renderPol(glow.length?glow:[g.title]);
+    var d=score()-before; if(d>0){ var gn=$('r4fGain'); gn.textContent='+'+d; gn.classList.add('on'); setTimeout(function(){ gn.classList.remove('on'); },1300); }
+    nextPage(n,g);
+  }
+  function nextPage(n,g){
+    pi++; clearT();
+    if(n){ var box=$('r4fCardIn'); box.innerHTML='<div class="f-added"><i>✓</i>'+esc(g.title)+' added to your resume</div>'; box.classList.remove('sw'); void box.offsetWidth; box.classList.add('sw'); }
+    timers.push(setTimeout(askPage,reduced()?0:(n?900:200)));
   }
   function finishCard(){
-    var n=res.filter(Boolean).length, s=score(), box=$('r4fCardIn');
+    var n=res.filter(Boolean).length, s=score(), box=$('r4fCardIn'); var Q=P;
     $('r4fPq').textContent='All done';
-    box.innerHTML='<div class="f-k">Score '+s+' · '+(s>=90?'ready to send':'looking good')+'</div><h5 style="margin-top:4px">Your resume is ready 🎉</h5><p>'+(n?'You added '+n+' thing'+(n===1?'':'s')+'. ':'')+'Finish to download it, or open the full editor to change any line.</p>'
+    box.innerHTML='<div class="f-k">Score '+s+' · '+(s>=90?'ready to send':'looking good')+'</div><h5 style="margin-top:4px">Your resume is ready 🎉</h5><p>'+(n?'You completed '+n+' section'+(n===1?'':'s')+'. ':'')+'Finish to download it, or open the full editor to change any line.</p>'
       +'<button type="button" class="f-cta" id="r4fFin3">✨ Finish and download</button><button type="button" class="f-ghost" id="r4fEdit2">Edit everything</button>';
     box.classList.remove('sw'); void box.offsetWidth; box.classList.add('sw');
     $('r4fFin3').onclick=finish; $('r4fEdit2').onclick=editAll;
-    try{ $('r4fPWin').scrollTo({top:0,behavior:reduced()?'auto':'smooth'}); }catch(e){} confetti(); track('cards done '+n+'/'+Q.length);
+    try{ $('r4fPWin').scrollTo({top:0,behavior:reduced()?'auto':'smooth'}); }catch(e){} confetti(); track('sections done '+n+'/'+Q.length);
   }
 
   /* ── finish: the normal Generate step makes the final resume in the chosen design ── */
   function finish(){
-    if(!D.email){ if(cur!=='polish'){ show('polish'); $('r4fCard').classList.add('on'); renderPol([]); } Q=[cards()[0]]; qi=0; res=[]; ask(); return; }
+    if(!D.email){ if(cur!=='polish'){ show('polish'); $('r4fCard').classList.add('on'); renderPol([]); } P=[{key:'contact',title:'Contact details',ico:'📇',hint:'Needed before you can download your resume.',items:[cards()[0]]}]; pi=0; res=[]; askPage(); return; }
     write(); var tpl=design; track('finish '+(tpl||''));
     close(true); try{ goToStep(8); }catch(e){}
     setTimeout(function(){
@@ -720,7 +776,7 @@
     Array.prototype.forEach.call(root.querySelectorAll('#r4fJobs .f-chip'),function(c){ c.classList.toggle('on',c.textContent===D.jobTitle); });
     roleBadge(); jobOk();
     design=null;
-    if(at==='polish'){ design=designs()[0]; if(cards().length) polish(); else { reveal(); } }
+    if(at==='polish'){ design=designs()[0]; if(pages().length) polish(); else { reveal(); } }
     else show('job');
   }
   function close(keep){
