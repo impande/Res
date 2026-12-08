@@ -49,12 +49,7 @@
     +'#r4sDet .r4s-chev{display:none}'
     +'#r4sDet .r4s-nav{padding:14px 0 0;margin:6px 0 0}'
     +'@media(max-width:768px){#r4sDet .r4s-nav{margin-bottom:84px}}'
-    +'#r4sDet .r4s-nav{display:flex;align-items:stretch;gap:10px}'
-    +'#r4sDet .r4s-nav button{display:flex;flex-direction:column;justify-content:center;gap:1px;line-height:1.2;white-space:normal;text-align:center;min-width:0;padding:9px 14px;overflow-wrap:anywhere}'
-    +'#r4sDet .r4s-nav button small{font-size:.7rem;font-weight:600;opacity:.75;letter-spacing:.02em}'
-    +'#r4sDet .r4s-nav button span{font-size:.92rem;font-weight:750}'
-    +'#r4sDet .r4s-nav .btn-secondary{flex:0 1 38%}'
-    +'#r4sDet .r4s-nav .btn-primary{flex:1 1 62%;max-width:360px;margin-left:auto}'
+
     +'#r4sDet .step-content>.step-title,#r4sDet .step-content>.step-subtitle,#r4sDet .step-content>.nav-buttons{display:none!important}'
     +'#r4sDet .r4s-top h2{margin:0 0 4px}'
     +'#r4sDet .r4s-sub{color:var(--muted,#6b7280);font-size:.9rem;line-height:1.5;margin:0 0 16px}'
@@ -83,6 +78,15 @@
     +'#mobileHdr .mhdr-seg-hit{display:none!important}'
     +'#mobileHdr .r4s-hit{position:absolute;top:-9px;height:25px;width:25%;background:transparent;border:0;margin:0;padding:0;cursor:pointer;z-index:3;-webkit-tap-highlight-color:transparent}'
     +'.steps-list .step-item.r4s-hide{display:none!important}'
+    /* the same Back / Next buttons on every step */
+    +'.r4n{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;align-items:stretch}'
+    +'.r4n>button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;line-height:1.25;text-align:center;min-width:0;width:100%;max-width:none;margin:0;min-height:58px;padding:9px 14px}'
+    +'.r4n>button>.r4s-sm{font-size:.7rem;font-weight:600;opacity:.75;letter-spacing:.02em}'
+    +'.r4n>button>.r4s-lb{font-size:.92rem;font-weight:750;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +'.r4n>.btn-primary:only-child,.r4n>.btn-accent:only-child{grid-column:2}'
+    +'@media(min-width:769px){.r4n{grid-template-columns:minmax(0,260px) minmax(0,340px);justify-content:space-between}}'
+    +'#step8 .r4n>#generateBtn{font-size:.92rem;font-weight:750}'
+    +'#step8 .r4n>#generateBtn::before{content:"Last step";font-size:.7rem;font-weight:600;opacity:.75;letter-spacing:.02em}'
     +'@media (prefers-reduced-motion:reduce){.r4s-chev{transition:none}}';
     document.head.appendChild(s);
   }
@@ -95,7 +99,7 @@
     css();
     det=document.createElement('div'); det.id='r4sDet';
     det.innerHTML='<div class="r4s-top"><h2 class="step-title">Your details</h2><p class="r4s-sub" id="r4sSub"></p></div><div class="r4s-tabs" id="r4sTabs" role="tablist"></div><div class="r4s-count" id="r4sCount"></div><div id="r4sCards"></div>'
-      +'<div class="r4s-nav nav-buttons"><button type="button" class="btn-secondary" id="r4sBack">← Back</button><button type="button" class="btn-primary" id="r4sNext">Next: Generate →</button></div>';
+      +'<div class="r4s-nav r4n nav-buttons"><button type="button" class="btn-secondary" id="r4sBack">← Back</button><button type="button" class="btn-primary" id="r4sNext">Next: Generate →</button></div>';
     s3.parentNode.insertBefore(det,s3);
     cardsEl=$('r4sCards');
     [3,4,5,6,7].forEach(function(n){
@@ -112,10 +116,12 @@
     $('r4sNext').addEventListener('click',function(){ var o=order(), i=o.indexOf(curK); if(i>=0&&i<o.length-1) setSec(o[i+1]); else { try{ goToStep(8); }catch(e){} } });
     /* the step before and after point here */
     try{ var nb=$('step2').querySelector('.nav-buttons .btn-primary'); if(nb) nb.textContent='Next: Details →'; }catch(e){}
-    try{ var bb=$('step8').querySelector('.nav-buttons .btn-secondary'); if(bb) bb.textContent='← Back: Details'; }catch(e){}
+    try{ var n1=$('step1').querySelector('.nav-buttons'); if(n1){ n1.classList.add('r4n'); var b1=n1.querySelector('.btn-primary'); if(b1) b1.innerHTML=lbl('Next','Experience →'); } }catch(e){}
+    try{ var n8=$('step8').querySelector('.nav-buttons'); if(n8){ n8.classList.add('r4n'); var bb=n8.querySelector('.btn-secondary'); if(bb) bb.innerHTML=lbl('Back','← Details'); } }catch(e){}
     sidebar();
     return true;
   }
+  function lbl(top,main){ return '<span class="r4s-sm">'+esc(top)+'</span><span class="r4s-lb" title="'+esc(main)+'">'+esc(main)+'</span>'; }
   function setShut(k,shut){
     var el=$('step'+STEP[k]); if(!el) return;
     el.classList.toggle('r4s-shut',!!shut);
@@ -173,8 +179,8 @@
     var i=o.indexOf(curK);
     $('r4sCount').textContent='Section '+(i+1)+' of '+o.length;
     var nx=$('r4sNext'), bk=$('r4sBack');
-    if(nx){ nx.innerHTML='<small>Next</small><span>'+esc(i<o.length-1?title(o[i+1]):'Generate')+' →</span>'; nx.setAttribute('aria-label','Next: '+(i<o.length-1?title(o[i+1]):'Generate')); }
-    if(bk){ bk.innerHTML='<small>Back</small><span>← '+esc(i>0?title(o[i-1]):'Experience')+'</span>'; bk.setAttribute('aria-label','Back: '+(i>0?title(o[i-1]):'Experience')); }
+    if(nx){ nx.innerHTML=lbl('Next',(i<o.length-1?title(o[i+1]):'Generate')+' →'); nx.setAttribute('aria-label','Next: '+(i<o.length-1?title(o[i+1]):'Generate')); }
+    if(bk){ bk.innerHTML=lbl('Back','← '+(i>0?title(o[i-1]):'Experience')); bk.setAttribute('aria-label','Back: '+(i>0?title(o[i-1]):'Experience')); }
     Array.prototype.forEach.call(document.querySelectorAll('#r4sCards .r4s-card'),function(c){ c.classList.toggle('r4s-on',c.getAttribute('data-r4s')===curK); });
   }
   function setSec(k,noScroll){
@@ -312,11 +318,7 @@
     +'#r4jCount{font-size:.78rem;font-weight:700;color:var(--muted,#6b7280);margin:0 0 6px}'
     +'#r4jEmpty{border:1.5px dashed var(--border,#e5e5e0);border-radius:14px;padding:18px;text-align:center;color:var(--muted,#6b7280);font-size:.9rem;line-height:1.5}'
     +'#r4jEmpty button{margin-top:10px}'
-    +'#r4jNav{display:flex;align-items:stretch;gap:10px;margin-top:14px}'
-    +'#r4jNav button{display:flex;flex-direction:column;justify-content:center;gap:1px;line-height:1.2;white-space:normal;text-align:center;min-width:0;padding:9px 14px;overflow-wrap:anywhere}'
-    +'#r4jNav button small{font-size:.7rem;font-weight:600;opacity:.75}'
-    +'#r4jNav button span{font-size:.92rem;font-weight:750}'
-    +'#r4jNav .btn-secondary{flex:0 1 38%}#r4jNav .btn-primary{flex:1 1 62%;max-width:360px;margin-left:auto}'
+    +'#r4jNav{margin-top:14px}'
     +'@media(max-width:768px){#r4jNav{margin-bottom:84px}}'
     /* per-job bullet ideas */
     +'.r4j-id{margin-top:10px}'
@@ -343,7 +345,7 @@
     var empty=document.createElement('div'); empty.id='r4jEmpty'; empty.hidden=true;
     empty.innerHTML='No jobs added yet.<br>Fresher? You can skip this — internships and projects go in Details.<br><button type="button" class="btn-primary" id="r4jFirst">+ Add a job</button>';
     ent.parentNode.insertBefore(tabs,ent); ent.parentNode.insertBefore(cnt,ent); ent.parentNode.insertBefore(empty,ent);
-    var nav=document.createElement('div'); nav.id='r4jNav'; nav.className='nav-buttons';
+    var nav=document.createElement('div'); nav.id='r4jNav'; nav.className='nav-buttons r4n';
     nav.innerHTML='<button type="button" class="btn-secondary" id="r4jBack"></button><button type="button" class="btn-primary" id="r4jNext"></button>';
     ent.parentNode.insertBefore(nav,ent.nextSibling);
     var more=document.createElement('button'); more.type='button'; more.id='r4jMore'; more.className='add-entry-btn'; more.textContent='+ Add another job';
@@ -371,16 +373,15 @@
   function jtabs(){
     var box=$('r4jTabs'); if(!box) return; var L=jobs(), i=L.indexOf(JB.on);
     box.innerHTML=L.map(function(c,k){ var l=jlabel(c); return '<button type="button" role="tab" data-k="'+k+'" class="'+(c===JB.on?'on':'')+'" aria-selected="'+(c===JB.on)+'"><b>'+esc(l.t)+'</b><small>'+esc(l.s)+'</small></button>'; }).join('')
-      +'<button type="button" class="add" id="r4jAdd">+ Add job</button>';
+      ;
     Array.prototype.forEach.call(box.querySelectorAll('button[data-k]'),function(b){ b.onclick=function(){ jshow(jobs()[+b.getAttribute('data-k')]); }; });
-    $('r4jAdd').onclick=jadd;
     var on=box.querySelector('.on'); if(on) try{ box.scrollLeft=Math.max(0,on.offsetLeft-(box.clientWidth-on.offsetWidth)/2); }catch(e){}
     L.forEach(function(c){ c.classList.toggle('r4j-on',c===JB.on); });
-    $('r4jEmpty').hidden=L.length>0; box.style.display=L.length?'':'none'; var mo=$('r4jMore'); if(mo) mo.style.display=L.length?'':'none';
-    $('r4jCount').textContent=L.length>1?'Job '+(i+1)+' of '+L.length+' · most recent first':(L.length?'Your job':'');
+    $('r4jEmpty').hidden=L.length>0; box.style.display=L.length>1?'':'none'; var mo=$('r4jMore'); if(mo) mo.style.display=L.length?'':'none';
+    $('r4jCount').textContent=L.length>1?'Job '+(i+1)+' of '+L.length+' · most recent first':'';
     var bk=$('r4jBack'), nx=$('r4jNext');
-    bk.innerHTML='<small>Back</small><span>← '+esc(i>0?jlabel(L[i-1]).t:'Basic info')+'</span>';
-    nx.innerHTML='<small>Next</small><span>'+esc(i>=0&&i<L.length-1?jlabel(L[i+1]).t:'Details')+' →</span>';
+    bk.innerHTML=lbl('Back','← '+(i>0?jlabel(L[i-1]).t:'Basic info'));
+    nx.innerHTML=lbl('Next',(i>=0&&i<L.length-1?jlabel(L[i+1]).t:'Details')+' →');
   }
   function jtop(){
     try{
