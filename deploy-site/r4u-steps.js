@@ -107,6 +107,7 @@
     +['_r4uRoastBar','_r4uJdTailorBar','r4uAskBar','r4rCoach','atsScoreCard','_r4uNextBar','portfolioBanner','clSection','pageCountStrip','r4uFsRow','pageAdvisorPanel','sumCard','editHint','r4tn','editBadge'].map(function(id){
         var q='html body:not(.pdf-printing):not(.ios-print-mode) #step8';
         return q+' #'+id+'.r4g-off,'+q+' #s8Grid #s8Side > #'+id+'.r4g-off,'+q+' #s8Grid #s8Main > #'+id+'.r4g-off{display:none!important}'; }).join('')
+    +'html body:not(.pdf-printing):not(.ios-print-mode) #step8 .resume-bar.r4g-off,html body:not(.pdf-printing):not(.ios-print-mode) #step8 #s8Grid #s8Side > .resume-bar.r4g-off{display:none!important}'
     +'#r4gTabs[hidden],#r4gNav[hidden],#r4gNav button[hidden]{display:none!important}'
     +'#r4gTabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:14px 0 12px;padding:2px 2px 4px}'
     +'#r4gTabs::-webkit-scrollbar{display:none}'
@@ -114,9 +115,13 @@
     +'#r4gTabs .r4s-tab.done{color:#15803d;border-color:#bbf7d0;background:#f0fdf4}'
     +'#r4gTabs .r4s-tab.on{color:#9a3412;border-color:#ea580c;background:#fff7ed;box-shadow:0 0 0 3px rgba(234,88,12,.12)}'
     +'#r4gTabs .r4s-tab i{font-style:normal}'
-    +'html[data-r4g="improve"] #s8Grid,html[data-r4g="letter"] #s8Grid,html[data-r4g="use"] #s8Grid{display:block!important}'
-    +'html[data-r4g="improve"] #s8Side,html[data-r4g="letter"] #s8Side,html[data-r4g="use"] #s8Side{position:static!important;max-width:none!important;width:auto!important}'
-    +'html[data-r4g="letter"] #clSection{display:block!important}'
+    +'html[data-r4g="tailor"] #s8Grid,html[data-r4g="ats"] #s8Grid,html[data-r4g="next"] #s8Grid{display:block!important}'
+    +'html[data-r4g="tailor"] #s8Side,html[data-r4g="ats"] #s8Side,html[data-r4g="next"] #s8Side{position:static!important;max-width:none!important;width:auto!important;display:flex!important;flex-direction:column!important;gap:14px!important}'
+    +'html[data-r4g="tailor"] #s8Side>*,html[data-r4g="ats"] #s8Side>*,html[data-r4g="next"] #s8Side>*{grid-column:auto!important;grid-row:auto!important;width:auto!important;margin:0!important;border-radius:16px!important;border:1px solid var(--border,#e5e5e0)!important}'
+    +'html[data-r4g="tailor"] #r4rCoach{margin-top:14px!important}'
+    +'#r4gIntro[hidden]{display:none!important}'
+    +'#r4gIntro{display:flex;flex-direction:column;gap:2px;margin:0 0 14px;padding:10px 14px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;font-size:.86rem;line-height:1.45;color:#7c2d12}'
+    +'#r4gIntro b{font-size:.74rem;letter-spacing:.04em;text-transform:uppercase;color:#b45309}'
     +'#r4gNav{margin-top:18px}@media(max-width:768px){#r4gNav{margin-bottom:84px}}'
     +'#r4pNav{margin-top:16px}@media(max-width:768px){#r4pNav{margin-bottom:84px}}'
     /* the same Back / Next buttons on every step */
@@ -324,7 +329,7 @@
     document.body.classList.toggle('r4s-g3',g===3);
     if(detLi){ detLi.classList.toggle('active',g===3); detLi.classList.toggle('completed',g===4); }
     header();
-    if(g===4&&G8.built){ if(prevGroup!==4) G8.on='resume'; g8apply(); }
+    if(g===4&&G8.built){ if(prevGroup!==4){ G8.on='review'; G8.seen={}; } g8apply(); }
     if(g===1&&S1.built){ if(prevGroup===2) S1.on='links'; s1tabs(); }
     if(g===2&&prevGroup!==2&&JB.built){ var L=jobs(); if(L.length){ JB.on=prevGroup===3?L[L.length-1]:L[0]; jtabs(); } }
     if(g===3){
@@ -841,28 +846,34 @@
   /* ── Generate step: once the resume exists, its tools come in tabs like the other steps.
        Nothing is moved (the page's own layout code keeps arranging the blocks); a tab only
        hides the blocks that belong to the other tabs, so every existing button keeps working.
-       The download / share bar, the template line and Back / Generate stay visible on every tab. ── */
-  var G8={on:'resume',built:false};
-  var G8T=[['resume','📄','Your resume'],['improve','🎯','Improve & ATS'],['letter','✉️','Cover letter'],['use','🚀','Use it']];
-  var G8M={resume:['pageCountStrip','r4uFsRow','pageAdvisorPanel','sumCard','editHint','r4tn','editBadge','@res'],
-    improve:['_r4uRoastBar','_r4uJdTailorBar','r4uAskBar','r4rCoach','atsScoreCard'],
-    letter:['clSection'], use:['_r4uNextBar','portfolioBanner']};
-  function g8el(k){ if(k==='@res'){ var ro=$('resumeOutput'); return ro&&ro.parentElement&&!/^(s8|step)/.test(ro.parentElement.id||'')?ro.parentElement:ro; } return $(k); }
+       The tabs follow the order people actually work in: review → tailor → ATS → download → next.
+       Each tool appears in the step where it is needed (the resume itself in Review and Download). ── */
+  var G8={on:'review',built:false};
+  var G8T=[['review','✏️','Review & edit'],['tailor','🎯','Tailor to a job'],['ats','✅','ATS check'],['download','⬇️','Download'],['next','🚀','Next steps']];
+  var G8I={review:'Check every line — tap any text on your resume to change it. For bigger changes, chat with Resume AI.',
+    tailor:'Applying for a specific job? Paste the job ad to see which keywords you’re missing, and use the tips for your role.',
+    ats:'See how applicant-tracking systems read your resume, and fix what’s weak in one tap.',
+    download:'Happy with it? Download the PDF, share a link, get a Word file or write a cover letter.',
+    next:'Put your resume to work: job alerts, a sharper LinkedIn, interview practice and more.'};
+  var G8M={review:['pageCountStrip','r4uFsRow','pageAdvisorPanel','sumCard','editHint','r4tn','editBadge','@res','r4uAskBar'],
+    tailor:['_r4uJdTailorBar','r4rCoach'], ats:['_r4uRoastBar','atsScoreCard'],
+    download:['@res','@bar','clSection'], next:['_r4uNextBar','portfolioBanner']};
+  function g8el(k){ if(k==='@bar'){ var st=$('step8'); return st?st.querySelector('.resume-bar'):null; } if(k==='@res'){ var ro=$('resumeOutput'); return ro&&ro.parentElement&&!/^(s8|step)/.test(ro.parentElement.id||'')?ro.parentElement:ro; } return $(k); }
   function g8ready(){ return !!document.querySelector('#resumeOutput .resume-a4-page'); }
   function g8build(){
     if(G8.built) return; var st=$('step8'); if(!st) return; G8.built=true;
     var tabs=document.createElement('div'); tabs.id='r4gTabs'; tabs.setAttribute('role','tablist');
     var nav=document.createElement('div'); nav.id='r4gNav'; nav.className='nav-buttons r4n';
     nav.innerHTML='<button type="button" class="btn-secondary" id="r4gBack"></button><button type="button" class="btn-primary" id="r4gNext"></button>';
-    st.appendChild(tabs); st.appendChild(nav);
+    var intro=document.createElement('div'); intro.id='r4gIntro';
+    st.appendChild(tabs); st.appendChild(intro); st.appendChild(nav);
     $('r4gBack').onclick=function(){ var i=g8i(); if(i>0) g8show(G8T[i-1][0]); else { try{ goToStep(7); }catch(e){} } };
     $('r4gNext').onclick=function(){ var i=g8i(); if(i<G8T.length-1) g8show(G8T[i+1][0]); };
-    /* generating again, downloading, sharing: the resume must be on screen */
-    st.addEventListener('click',function(e){ var t=e.target;
-      if(t.closest&&(t.closest('#generateBtn')||(t.closest('.resume-bar')&&!/cover/i.test((t.closest('button,a')||{}).textContent||'')))) g8show('resume',true); },true);
+    /* generating again: show the new resume */
+    st.addEventListener('click',function(e){ var t=e.target; if(t.closest&&t.closest('#generateBtn')) g8show('review',true); },true);
     /* anything that scrolls to a block in another tab (e.g. the Cover letter tile) opens that tab first */
     var siv=Element.prototype.scrollIntoView;
-    if(!siv.__r4g){ var w=function(){ try{ var h=this.closest&&this.closest('[data-r4g]'); if(h&&h.classList.contains('r4g-off')){ g8show(h.getAttribute('data-r4g'),true); } }catch(e){} return siv.apply(this,arguments); }; w.__r4g=1; Element.prototype.scrollIntoView=w; }
+    if(!siv.__r4g){ var w=function(){ try{ var h=this.closest&&this.closest('[data-r4g]'); if(h&&h.classList.contains('r4g-off')){ g8show(String(h.getAttribute('data-r4g')).split(' ')[0],true); } }catch(e){} return siv.apply(this,arguments); }; w.__r4g=1; Element.prototype.scrollIntoView=w; }
     try{ new MutationObserver(function(){ clearTimeout(G8.t); G8.t=setTimeout(g8apply,60); }).observe(st,{childList:true,subtree:true}); }catch(e){}
     setInterval(function(){ if(st.classList.contains('active')) g8apply(); },1500);
   }
@@ -870,17 +881,22 @@
   function g8show(k,quiet){ if(G8.on===k){ g8apply(); return; } G8.on=k; g8apply(); if(!quiet){ g8top(); track('generate tab '+k); } }
   function g8apply(){
     var st=$('step8'); if(!st||!G8.built) return;
-    var ready=g8ready(), tabs=$('r4gTabs'), nav=$('r4gNav');
+    var ready=g8ready(), tabs=$('r4gTabs'), nav=$('r4gNav'), intro=$('r4gIntro');
     /* keep the tab bar right under Back / Generate, and the tab nav at the very end */
     var top=st.querySelector(':scope > .nav-buttons:not(#r4gNav)')||st.querySelector('.nav-buttons:not(#r4gNav)');
     if(top&&top.parentNode===st&&top.nextElementSibling!==tabs) st.insertBefore(tabs,top.nextElementSibling);
+    if(tabs.nextElementSibling!==intro) st.insertBefore(intro,tabs.nextElementSibling);
     if(st.lastElementChild!==nav) st.appendChild(nav);
-    tabs.hidden=!ready; nav.hidden=!ready;
+    tabs.hidden=!ready; nav.hidden=!ready; intro.hidden=!ready;
     document.documentElement.setAttribute('data-r4g',ready?G8.on:'');
-    Object.keys(G8M).forEach(function(k){ G8M[k].forEach(function(id){ var e=g8el(id); if(!e) return;
-      e.setAttribute('data-r4g',k); var off=ready&&k!==G8.on; if(e.classList.contains('r4g-off')!==off) e.classList.toggle('r4g-off',off); }); });
+    var mem={}; Object.keys(G8M).forEach(function(k){ G8M[k].forEach(function(id){ (mem[id]=mem[id]||[]).push(k); }); });
+    Object.keys(mem).forEach(function(id){ var e=g8el(id); if(!e) return; var tl=mem[id].join(' ');
+      if(e.getAttribute('data-r4g')!==tl) e.setAttribute('data-r4g',tl);
+      var off=ready&&mem[id].indexOf(G8.on)<0; if(e.classList.contains('r4g-off')!==off) e.classList.toggle('r4g-off',off); });
     if(!ready) return;
-    var i=g8i(), cl=$('clText'), done={letter:!!(cl&&String(cl.textContent||'').trim())};
+    var i=g8i(), done={}; G8.seen=G8.seen||{}; G8.seen[G8.on]=1;
+    G8T.forEach(function(t,j){ if(j<i&&G8.seen[t[0]]) done[t[0]]=1; });
+    var ih='<b>Step '+(i+1)+' of '+G8T.length+'</b><span>'+esc(G8I[G8.on])+'</span>'; if(intro.innerHTML!==ih) intro.innerHTML=ih;
     var html=G8T.map(function(t){ var on=t[0]===G8.on; return '<button type="button" role="tab" data-k="'+t[0]+'" class="r4s-tab'+(on?' on':'')+(done[t[0]]&&!on?' done':'')+'" aria-selected="'+on+'"><i>'+(done[t[0]]&&!on?'✓':t[1])+'</i>'+t[2]+'</button>'; }).join('');
     if(tabs.getAttribute('data-h')!==html){ tabs.setAttribute('data-h',html); tabs.innerHTML=html;
       Array.prototype.forEach.call(tabs.querySelectorAll('button'),function(b){ b.onclick=function(){ g8show(b.getAttribute('data-k')); }; });
