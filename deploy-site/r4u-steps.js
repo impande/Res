@@ -111,7 +111,7 @@
     +'#r4gTabs[hidden],#r4gIntro[hidden],#r4gEdit[hidden],#r4gNav[hidden],#r4gHead[hidden],#r4gNav button[hidden]{display:none!important}'
     /* sticky step bar: 5 numbered steps joined by a line */
     +'#r4gTabs{position:sticky;top:0;z-index:40;margin:16px 0 0;padding:10px 0 8px;border-bottom:1px solid rgba(120,90,50,.12)}'
-    +'#r4gTabs .r4g-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:620px;margin:0 auto}'
+    +'#r4gTabs .r4g-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:560px;margin:0 auto}'
     +'#r4gTabs .r4g-st{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 2px;border:0;background:none;font:inherit;cursor:pointer;color:#78716c;min-width:0}'
     +'#r4gTabs .r4g-st+.r4g-st::before{content:"";position:absolute;top:14px;right:calc(50% + 17px);width:calc(100% - 34px);height:2px;border-radius:2px;background:#e7e0d4}'
     +'#r4gTabs .r4g-st.past::before,#r4gTabs .r4g-st.on::before{background:#f59e0b}'
@@ -166,7 +166,11 @@
     /* once generated: tools stack in one column, and Generate becomes a quieter "Regenerate" */
     +'html.r4g-ready #s8Side{display:flex!important;flex-direction:column!important;gap:14px!important}'
     +'html.r4g-ready #s8Side>*{grid-column:auto!important;grid-row:auto!important;width:auto!important;margin:0!important;border-radius:16px!important}'
-    +'html.r4g-ready #s8Side>#_r4uJdTailorBar,html.r4g-ready #s8Side>#_r4uRoastBar{border:1px solid #ece4d8!important}'
+    +'html.r4g-ready #s8Side>#_r4uJdTailorBar,html.r4g-ready #s8Side>#_r4uRoastBar{border:1px solid #ece4d8!important;border-radius:18px!important}'
+    /* Tailor & ATS: "Match a job" and "ATS score" side by side, like on phones */
+    +'html[data-r4g="tailor"].r4g-ready #s8Side{flex-direction:row!important;flex-wrap:wrap!important}'
+    +'html[data-r4g="tailor"].r4g-ready #s8Side>*{flex:1 1 100%!important;min-width:0}'
+    +'html[data-r4g="tailor"].r4g-ready #s8Side>#_r4uJdTailorBar,html[data-r4g="tailor"].r4g-ready #s8Side>#_r4uRoastBar{flex:1 1 calc(50% - 7px)!important;align-content:flex-start!important}'
     +'html.r4g-ready #step8 .r4n>#generateBtn{background:#fff!important;color:#9a3412!important;border:1.5px solid #fdba74!important;box-shadow:none!important;font-size:0!important}'
     +'html.r4g-ready #step8 .r4n>#generateBtn::before{content:"Starts again from your details";font-size:.7rem}'
     +'html.r4g-ready #step8 .r4n>#generateBtn::after{content:"\\21bb  Regenerate with AI";font-size:.92rem;font-weight:750}'
@@ -953,14 +957,13 @@
        Existing blocks are only hidden per step (never moved), so every existing button keeps
        working with the page's own layout code. ── */
   var G8={on:'review',built:false,seen:{}};
-  var G8T=[['review','Review','Review & edit'],['tailor','Tailor','Tailor to a job'],['ats','ATS check','ATS check'],['download','Download','Download & share'],['next','Next steps','Next steps']];
+  var G8T=[['review','Review','Review & edit'],['tailor','Tailor & ATS','Tailor & ATS check'],['download','Download','Download & share'],['next','Next steps','Next steps']];
   var G8I={review:'Read it through. Fix anything with Edit details — your resume changes as you type.',
-    tailor:'Applying for a specific job? Paste the job ad to see which keywords you’re missing.',
-    ats:'See how hiring software reads your resume, and fix what’s weak in one tap.',
+    tailor:'Make it past the screening: match it to the job you’re applying for, then check your ATS score and fix what’s weak in one tap.',
     download:'Happy with it? Download the PDF, share a link, get a Word file or write a cover letter.',
     next:'Put your resume to work: job alerts, a sharper LinkedIn, interview practice and more.'};
   var G8M={review:['r4gEdit','pageCountStrip','r4uFsRow','pageAdvisorPanel','r4tn','editBadge','r4uAskBar'],
-    tailor:['_r4uJdTailorBar','r4rCoach'], ats:['_r4uRoastBar','atsScoreCard'],
+    tailor:['_r4uJdTailorBar','_r4uRoastBar','atsScoreCard','r4rCoach'],
     download:['@bar','clSection'], next:['_r4uNextBar','portfolioBanner'], never:['editHint','sumCard']};
   function g8el(k){ if(k==='@bar'){ var st=$('step8'); return st?st.querySelector('.resume-bar'):null; } if(k==='@res'){ var ro=$('resumeOutput'); return ro&&ro.parentElement&&!/^(s8|step)/.test(ro.parentElement.id||'')?ro.parentElement:ro; } return $(k); }
   function g8ready(){ return !!document.querySelector('#resumeOutput .resume-a4-page'); }
@@ -1040,7 +1043,7 @@
     if(!G8.bg){ var bg=getComputedStyle(document.body).backgroundColor; G8.bg=(bg&&bg!=='rgba(0, 0, 0, 0)'&&bg!=='transparent')?bg:'#faf9f6'; G8.bar.style.background=G8.bg; }
     var i=g8i(); G8.seen[G8.on]=1;
     var html='<div class="r4g-row">'+G8T.map(function(t,j){ var on=j===i, done=!on&&G8.seen[t[0]]&&j<i;
-      return '<button type="button" role="tab" data-k="'+t[0]+'" class="r4g-st'+(on?' on':'')+(done?' done':'')+(j<i?' past':'')+'" aria-selected="'+on+'" aria-label="Step '+(j+1)+' of 5: '+t[2]+'"><span class="n">'+(done?'✓':(j+1))+'</span><span class="l">'+t[1]+'</span></button>'; }).join('')+'</div>';
+      return '<button type="button" role="tab" data-k="'+t[0]+'" class="r4g-st'+(on?' on':'')+(done?' done':'')+(j<i?' past':'')+'" aria-selected="'+on+'" aria-label="Step '+(j+1)+' of '+G8T.length+': '+t[2]+'"><span class="n">'+(done?'✓':(j+1))+'</span><span class="l">'+t[1]+'</span></button>'; }).join('')+'</div>';
     if(G8.bar.getAttribute('data-h')!==html){ G8.bar.setAttribute('data-h',html); G8.bar.innerHTML=html;
       Array.prototype.forEach.call(G8.bar.querySelectorAll('button'),function(b){ b.onclick=function(){ g8show(b.getAttribute('data-k')); }; }); }
     var ih='<span class="ey">Step '+(i+1)+' of '+G8T.length+'</span><h3>'+esc(G8T[i][2])+'</h3><p>'+esc(G8I[G8.on])+'</p>'; if(G8.intro.innerHTML!==ih) G8.intro.innerHTML=ih;
@@ -1055,13 +1058,13 @@
   function g8title(ready){
     var st=$('step8'); if(!st) return; var t=st.querySelector('.step-title'), s=st.querySelector('.step-subtitle'); if(!t) return;
     if(G8.t0==null){ G8.t0=t.textContent; G8.s0=s?s.textContent:''; }
-    var tt=ready?'Your resume is ready':G8.t0, ss=ready?'Five quick steps to make it count. Every change shows on your resume straight away.':G8.s0;
+    var tt=ready?'Your resume is ready':G8.t0, ss=ready?'Four quick steps to make it count. Every change shows on your resume straight away.':G8.s0;
     if(t.textContent!==tt) t.textContent=tt; if(s&&s.textContent!==ss) s.textContent=ss;
   }
   function g8coach(){
     var c=$('r4rCoach')||G8.coach; if(!c) return; G8.coach=c;
     var side=$('s8Side'), st=$('step8');
-    if(side){ var jd=$('_r4uJdTailorBar'); if(c.parentNode!==side){ if(jd&&jd.parentNode===side) side.insertBefore(c,jd.nextSibling); else side.appendChild(c); } }
+    if(side){ var jd=$('_r4uRoastBar'); if(!(jd&&jd.parentNode===side)) jd=$('_r4uJdTailorBar'); if(c.parentNode!==side){ if(jd&&jd.parentNode===side) side.insertBefore(c,jd.nextSibling); else side.appendChild(c); } }
     else if(!document.body.contains(c)||(c.parentNode&&c.parentNode.id==='s8Side')){ var sum=$('sumCard'); if(sum&&sum.parentNode) sum.parentNode.insertBefore(c,sum); else if(st&&G8.nav&&G8.nav.parentNode) G8.nav.parentNode.insertBefore(c,G8.nav); }
   }
   /* "regenerate?" — only when there are changes it would replace */
@@ -1292,7 +1295,7 @@
       var hd=$('mobileHeader'), off=(hd&&getComputedStyle(hd).display!=='none')?Math.max(0,hd.getBoundingClientRect().bottom):0;
       off+=G8.bar.offsetHeight+10;
       var r=t.getBoundingClientRect();
-      if(getComputedStyle(document.body).position==='fixed'&&m){ var mr=m.getBoundingClientRect(); m.scrollTo({top:Math.max(0,m.scrollTop+r.top-mr.top-off),behavior:'smooth'}); return; }
+      if(getComputedStyle(document.body).position==='fixed'&&m){ var mr=m.getBoundingClientRect(); off+=parseFloat(getComputedStyle(m).paddingTop)||0; m.scrollTo({top:Math.max(0,m.scrollTop+r.top-mr.top-off),behavior:'smooth'}); return; }
       window.scrollTo({top:Math.max(0,window.scrollY+r.top-off),behavior:'smooth'});
     }catch(e){}
   }
