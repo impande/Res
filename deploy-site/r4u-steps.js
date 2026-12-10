@@ -152,6 +152,13 @@
     +'@keyframes r4gLive{50%{box-shadow:0 0 0 5px rgba(34,197,94,.06)}}'
     +'#r4gHead .tp{position:relative;padding-left:10px}#r4gHead .tp::before{content:"";position:absolute;left:0;top:50%;width:3px;height:3px;margin-top:-1.5px;border-radius:50%;background:#c9bba8}'
     +'#r4gHead .tp-t{display:none}'
+    /* page view: the live resume stays laid out (download, autosave, tools use it) but is covered by the pages */
+    +'html.r4pv-on body:not(.pdf-printing):not(.ios-print-mode) #resumeOutput{height:var(--r4pvH)!important;min-height:0!important;max-height:none!important;overflow:hidden!important}'
+    +'html.r4pv-on body:not(.pdf-printing):not(.ios-print-mode) #resumeOutput>*:not(.r4u-wm){opacity:0!important;pointer-events:none!important}'
+    /* the preview watermark stays on top of the pages */
+    +'html.r4pv-on body:not(.pdf-printing):not(.ios-print-mode) #resumeOutput>.r4u-wm{pointer-events:none!important;z-index:3!important}'
+    +'body.pdf-printing #r4pvHost,body.ios-print-mode #r4pvHost{display:none!important}'
+    +'@media print{#r4pvHost{display:none!important}}'
     +'@media(max-width:768px){#r4gHead{gap:10px;margin:14px 0 8px}#r4gHead .hi{display:none}#r4gHead .tp-t{display:inline}#r4gHead .tp-c{display:none}'
       +'#r4gHead .ht{gap:2px}#r4gHead .ht b{font-size:1rem}#r4gHead .hm{flex-wrap:nowrap;white-space:nowrap;gap:8px;font-size:.74rem}#r4gHead .tp{padding-left:8px}'
       +'#r4gEditBtn{height:38px;padding:0 13px 0 11px;font-size:.84rem;gap:6px}#r4gEditBtn svg{width:16px;height:16px}}'
@@ -434,7 +441,7 @@
     if(detLi){ detLi.classList.toggle('active',g===3); detLi.classList.toggle('completed',g===4); }
     header();
     if(g===4&&G8.built){ if(prevGroup!==4){ G8.on='review'; G8.seen={}; } g8apply(); }
-    if(g!==4&&G8.built) edClose();
+    if(g!==4&&G8.built){ edClose(); pvOff(); }
     if(g===1&&S1.built){ if(prevGroup===2) S1.on='links'; s1tabs(); }
     if(g===2&&prevGroup!==2&&JB.built){ var L=jobs(); if(L.length){ JB.on=prevGroup===3?L[L.length-1]:L[0]; jtabs(); } }
     if(g===3){
@@ -976,7 +983,7 @@
       '<div class="eh"><span class="ei" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></span><div><b>Edit your details</b><small>Tap a section to change it. Your resume updates as you type — no need to regenerate.</small></div></div><div class="ec"></div>');
     G8.nav=g8mk('div','r4gNav','nav-buttons r4n','<button type="button" class="btn-secondary" id="r4gBack"></button><button type="button" class="btn-primary" id="r4gNext"></button>');
     G8.head=g8mk('div','r4gHead','','<span class="hi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>'
-      +'<div class="ht"><b>Your resume</b><span class="hm"><span class="lv"><i></i>Updates live</span><span class="tp tp-t">Tap to edit</span><span class="tp tp-c">Click any text to fix a word</span></span></div>'
+      +'<div class="ht"><b>Your resume</b><span class="hm"><span class="lv"><i></i>Updates live</span><span class="tp tp-t">Tap to edit</span><span class="tp tp-c">Click any part to edit</span></span></div>'
       +'<button type="button" id="r4gEditBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg><span>Edit details</span></button>');
     [G8.bar,G8.intro,G8.edit,G8.nav,G8.head].forEach(function(e){ e.hidden=true; st.appendChild(e); });
     G8.nav.querySelector('#r4gBack').onclick=function(){ var i=g8i(); if(i>0) g8show(G8T[i-1][0]); else { try{ goToStep(7); }catch(e){} } };
@@ -1033,7 +1040,7 @@
     Object.keys(mem).forEach(function(id){ var e=g8el(id); if(!e) return; var tl=mem[id].join(' ');
       if(e.getAttribute('data-r4g')!==tl) e.setAttribute('data-r4g',tl);
       var off=ready&&mem[id].indexOf(G8.on)<0; if(e.classList.contains('r4g-off')!==off) e.classList.toggle('r4g-off',off); });
-    g8coach(); g8title(ready);
+    g8coach(); g8title(ready); if(ready) pvSoon(); else pvOff();
     if(ready){ var ro=$('resumeOutput'); if(ro&&ro.getAttribute('data-view')==='edit'){ var vb=document.querySelector('#r4uViewBar [data-v="pdf"]'); if(vb) try{ vb.click(); }catch(e){} } }
     if(!ready){ edClose(); return; }
     g8watch();
@@ -1251,9 +1258,10 @@
       var pg=document.querySelector('#resumeOutput .resume-a4-page'); if(!pg) return; var el=null;
       var want={contact:null,summary:/summary|profile|about/i,experience:/experience|employment|work history/i,education:/education|academ|qualification/i,skills:/skill/i,awards:/award|achievement|honou?r/i}[sec];
       if(/^cs\d+$/.test(sec)){ var c=(LD().customSections||[])[+sec.slice(2)]; want=c?new RegExp('^\\s*'+String(c.title||'').trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'):null; }
-      if(want){ var hs=pg.querySelectorAll('.r-sec-t,h1,h2,h3,h4,h5,[class*="sec-title"],[class*="section-title"]');
+      if(want) el=pvHeading(want);
+      if(want&&!el){ var hs=pg.querySelectorAll('.r-sec-t,h1,h2,h3,h4,h5,[class*="sec-title"],[class*="section-title"]');
         for(var i=0;i<hs.length;i++){ var tx=String(hs[i].textContent||'').trim(); if(tx.length<40&&want.test(tx)){ el=hs[i]; break; } } }
-      if(!el) el=pg;
+      if(!el) el=(document.documentElement.classList.contains('r4pv-on')&&PV.host)?PV.host:pg;
       var hd=$('mobileHeader'), off=(hd&&getComputedStyle(hd).display!=='none')?Math.max(0,hd.getBoundingClientRect().bottom):0;
       if(G8.bar&&!G8.bar.hidden&&getComputedStyle(G8.bar).position==='sticky') off=Math.max(off,(parseFloat(G8.bar.style.top)||0)+G8.bar.offsetHeight+(off?0:40)); off+=10;
       var r=el.getBoundingClientRect(), sheetTop=G8.ed&&G8.ed.open?G8.ed.el.querySelector('.ep').getBoundingClientRect().top:innerHeight;
@@ -1263,6 +1271,142 @@
       else window.scrollTo({top:Math.max(0,window.scrollY+r.top-off),behavior:'smooth'});
     }catch(e){}
   }
+  /* ── PDF-like page view (Generate step): the resume is shown as real A4 pages, split where
+       the downloaded PDF splits them. The PDF is printed by Chrome at A4 with no page margins,
+       the page's own top/bottom padding repeated on every page, bullets / award / education /
+       key-achievement items kept whole and headings kept with their first line — the same rules
+       are applied here. The live resume stays in place (invisible) so download, autosave and
+       every tool keep working on it; the pages are copies drawn on top, inside a shadow root so
+       no other code ever sees duplicate resume elements. ── */
+  var PV={host:null,root:null,sig:'',css:'',t:0,busy:false,pages:[]};
+  var A4W=793.7, A4H=1122.52, PVGAP=18;
+  function pvLive(){ return document.querySelector('#resumeOutput .resume-a4-page'); }
+  function pvWant(){ var b=document.body.classList; return document.documentElement.classList.contains('r4g-ready')&&curStep()===8&&!b.contains('pdf-printing')&&!b.contains('ios-print-mode')&&!!pvLive(); }
+  function pvStyles(){
+    var els=document.querySelectorAll('style,link[rel="stylesheet"]'), sig=els.length+':', out=[];
+    for(var i=0;i<els.length;i++){ var e=els[i]; if(e.tagName==='STYLE'){ var t=e.textContent||''; sig+=t.length+','; out.push(t); } else { sig+='L'+e.href+','; out.push('@import url("'+e.href+'");'); } }
+    return {sig:sig,text:out};
+  }
+  function pvBuild(){
+    if(PV.host) return;
+    var h=document.createElement('div'); h.id='r4pvHost'; h.setAttribute('aria-label','Your resume, page by page, as it will look in the PDF');
+    PV.host=h; PV.root=h.attachShadow?h.attachShadow({mode:'open'}):null; if(!PV.root){ PV.host=null; return; }
+    PV.root.innerHTML='<style id="pvBase"></style><style id="pvOwn">'
+      +':host{display:block;overflow:hidden}'
+      +'#resumeOutput.pv-ro{display:block!important;position:relative!important;padding:0!important;margin:0!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;background:none!important;border:0!important;box-shadow:none!important;overflow:visible!important;zoom:1!important;transform:none!important}'
+      +'.pv-stack{position:absolute;left:0;top:0;transform-origin:0 0;width:'+A4W+'px}'
+      +'.pv-pg{position:relative;width:'+A4W+'px;height:'+A4H+'px;background:#fff;overflow:hidden;box-shadow:0 1px 3px rgba(40,30,10,.08),0 10px 28px -12px rgba(40,30,10,.28);border-radius:2px;cursor:pointer}'
+      +'.pv-pg+.pv-pg{margin-top:var(--pvgap)}'
+      +'.pv-pg *{pointer-events:none!important;-webkit-user-select:none;user-select:none}'
+      +'.pv-cl{position:absolute;left:0;right:0;overflow:hidden}'
+      +'.pv-cl>.resume-a4-page,.pv-m>.resume-a4-page{position:absolute!important;left:0!important;top:0;margin:0!important;zoom:1!important;transform:none!important;box-shadow:none!important;border-radius:0!important;width:'+A4W+'px!important;max-width:none!important}'
+      +'.pv-m{position:absolute;left:0;top:0;width:'+A4W+'px;visibility:hidden;pointer-events:none}'
+      +'.pv-m>.resume-a4-page{position:relative!important}'
+      +'.pv-n{position:absolute;right:10px;bottom:8px;font:600 11px/1 system-ui,sans-serif;color:#a8a29e;letter-spacing:.02em}'
+      +'.pv-pg.upd{animation:pvUpd 1.6s ease-out}@keyframes pvUpd{20%{box-shadow:0 0 0 6px rgba(234,88,12,.35)}100%{box-shadow:0 1px 3px rgba(40,30,10,.08),0 10px 28px -12px rgba(40,30,10,.28)}}'
+      +'@media(prefers-reduced-motion:reduce){.pv-pg.upd{animation:none}}'
+      +'</style><div id="resumeOutput" class="pv-ro"><div class="pv-m"></div><div class="pv-stack"></div></div>';
+    PV.wrap=PV.root.getElementById('resumeOutput'); PV.m=PV.root.querySelector('.pv-m'); PV.stack=PV.root.querySelector('.pv-stack');
+    /* tap / click a page → Edit details at that section */
+    h.addEventListener('click',function(e){
+      var path=e.composedPath?e.composedPath():[], pg=null; for(var i=0;i<path.length;i++){ if(path[i].classList&&path[i].classList.contains('pv-pg')){ pg=path[i]; break; } }
+      if(!pg) return; var cp=pg.querySelector('.resume-a4-page'); if(!cp) return;
+      edOpen(g8secAt(cp,e.clientX,e.clientY)); track('edit details from resume tap');
+    });
+    try{ new MutationObserver(function(ms){
+      for(var i=0;i<ms.length;i++){ var m=ms[i]; if(m.type==='attributes'&&m.target.id==='resumeOutput') continue; pvSoon(); return; } }).observe($('resumeOutput')||document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','class','src']}); }catch(e){}
+    window.addEventListener('resize',function(){ pvSoon(); });
+    try{ if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',function(){ pvSoon(); }); }catch(e){}
+  }
+  function pvSoon(){ clearTimeout(PV.t); PV.t=setTimeout(pvSync,140); }
+  function pvOff(){
+    document.documentElement.classList.remove('r4pv-on');
+    if(PV.host&&PV.host.parentNode) PV.host.parentNode.removeChild(PV.host);
+  }
+  /* places where a page may NOT be cut: every text line, every small box, every bullet /
+     award / education / key-achievement item, and a heading together with its first line */
+  function pvZones(pg){
+    var t0=pg.getBoundingClientRect().top, Z=[], KW=[];
+    function add(a,b){ if(b-a>0.5) Z.push([a-t0,b-t0]); }
+    var tw=document.createTreeWalker(pg,NodeFilter.SHOW_TEXT,null), rg=document.createRange(), n;
+    while((n=tw.nextNode())){ if(!/\S/.test(n.nodeValue)) continue; rg.selectNodeContents(n); var rs=rg.getClientRects(); for(var i=0;i<rs.length;i++) if(rs[i].height>0&&rs[i].width>0) add(rs[i].top,rs[i].bottom); }
+    Array.prototype.forEach.call(pg.querySelectorAll('*'),function(e){
+      var b=e.getBoundingClientRect(); if(!(b.height>0&&b.width>0)) return;
+      if(e.matches('li,.r-award,.r-edu,.r-ka-item,img,svg,canvas')){ if(b.height<600) add(b.top,b.bottom); return; }
+      if(b.height<90){ var cs=getComputedStyle(e); if((cs.backgroundColor&&!/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor))||parseFloat(cs.borderTopWidth)>0||parseFloat(cs.borderBottomWidth)>0) add(b.top,b.bottom); }
+      if(e.matches('.r-sec-t,.r-exp-top,.r-co')) KW.push([b.top-t0,b.bottom-t0]);
+    });
+    function merge(L){ L.sort(function(a,b){ return a[0]-b[0]; }); var M=[]; L.forEach(function(z){ var l=M[M.length-1]; if(l&&z[0]<=l[1]+0.5){ if(z[1]>l[1]) l[1]=z[1]; } else M.push([z[0],z[1]]); }); return M; }
+    var M=merge(Z);
+    KW.forEach(function(k){ for(var i=0;i<M.length;i++){ if(M[i][0]>=k[1]-1){ Z.push([k[0],M[i][1]]); return; } } });
+    return merge(Z);
+  }
+  function pvBreaks(Z,pt,pb){
+    var P=[], s=0, k=0, end=Z.length?Z[Z.length-1][1]:0;
+    while(k<30){
+      var lim=k===0?A4H-pb:s+(A4H-pt-pb);
+      if(end<=lim+0.5){ P.push([s,end]); break; }
+      var cut=null, next=null;
+      for(var i=0;i<Z.length;i++){ if(Z[i][0]<s-0.5) continue; if(Z[i][1]<=lim+0.5) cut=Z[i][1]; else { if(cut!==null) next=Z[i][0]; break; } }
+      if(cut===null||cut<=s+40||next===null){ cut=lim; next=lim; }      /* a block taller than a page: cut it */
+      P.push([s,cut]); s=next; k++;
+    }
+    return P;
+  }
+  function pvSync(){
+    if(PV.busy) return;
+    if(!pvWant()){ pvOff(); return; }
+    var live=pvLive(), ro=$('resumeOutput'); if(!live||!ro||!ro.parentNode) return;
+    PV.busy=true;
+    try{
+      pvBuild(); if(!PV.host){ PV.busy=false; return; }
+      var wrap=ro.parentNode;
+      if(PV.host.parentNode!==wrap||PV.host.previousElementSibling!==ro) wrap.insertBefore(PV.host,ro.nextSibling);
+      if(getComputedStyle(wrap).position==='static') wrap.style.position='relative';
+      var st=pvStyles(); if(st.sig!==PV.css){ PV.css=st.sig; PV.root.getElementById('pvBase').textContent=st.text.join('\n'); }
+      /* same classes / attributes as the live container so id-scoped template rules apply */
+      PV.wrap.className='pv-ro '+(ro.className||''); if(ro.getAttribute('data-view')) PV.wrap.setAttribute('data-view',ro.getAttribute('data-view'));
+      var cl=live.cloneNode(true); Array.prototype.forEach.call(cl.querySelectorAll('[contenteditable]'),function(e){ e.removeAttribute('contenteditable'); }); cl.removeAttribute('contenteditable');
+      cl.classList.remove('r4g-upd'); cl.style.removeProperty('zoom');
+      PV.m.innerHTML=''; PV.m.appendChild(cl);
+      document.documentElement.classList.add('r4pv-on');
+      var cs=getComputedStyle(cl), pt=parseFloat(cs.paddingTop)||0, pb=parseFloat(cs.paddingBottom)||0;
+      var Z=pvZones(cl), P=pvBreaks(Z,pt,pb);
+      var sig=P.map(function(p){ return Math.round(p[0])+'-'+Math.round(p[1]); }).join('|')+'#'+cl.innerHTML.length+':'+g8sig();
+      var rcs=getComputedStyle(ro), pL=parseFloat(rcs.paddingLeft)||0, pR=parseFloat(rcs.paddingRight)||0, pT=parseFloat(rcs.paddingTop)||0, pB=parseFloat(rcs.paddingBottom)||0;
+      var W=(ro.clientWidth-pL-pR)||wrap.clientWidth, sc=Math.min(1,W/A4W), gap=PVGAP/sc;
+      if(sig!==PV.sig||PV.sc!==sc){
+        PV.sig=sig; PV.sc=sc; PV.stack.innerHTML=''; PV.pages=P;
+        P.forEach(function(p,k){
+          var pg=document.createElement('div'); pg.className='pv-pg'; pg.setAttribute('role','img'); pg.setAttribute('aria-label','Page '+(k+1)+' of '+P.length);
+          var c=document.createElement('div'); c.className='pv-cl'; var top=k===0?0:pt; c.style.top=top+'px'; c.style.height=Math.max(0,(k===0?p[1]:p[1]-p[0]))+'px';
+          var cp=k===0?cl.cloneNode(true):cl.cloneNode(true); cp.style.top=(k===0?0:-p[0])+'px'; c.appendChild(cp); pg.appendChild(c);
+          if(P.length>1){ var nn=document.createElement('span'); nn.className='pv-n'; nn.textContent=(k+1)+' / '+P.length; pg.appendChild(nn); }
+          PV.stack.appendChild(pg);
+        });
+        PV.stack.style.setProperty('--pvgap',gap+'px');
+        PV.stack.style.transform='scale('+sc+')';
+      }
+      var H=Math.ceil((P.length*A4H+(P.length-1)*gap)*sc);
+      var bb=rcs.boxSizing==='border-box'?pT+pB+(parseFloat(rcs.borderTopWidth)||0)+(parseFloat(rcs.borderBottomWidth)||0):0;
+      var hv=(H+bb)+'px'; if(wrap.style.getPropertyValue('--r4pvH')!==hv) wrap.style.setProperty('--r4pvH',hv);
+      var x=Math.round(ro.offsetLeft+ro.clientLeft+pL+Math.max(0,(W-A4W*sc)/2));
+      var css='position:absolute;z-index:2;overflow:hidden;contain:paint;top:'+(ro.offsetTop+ro.clientTop+pT)+'px;left:'+x+'px;width:'+Math.ceil(A4W*sc)+'px;height:'+H+'px';
+      if(PV.host.style.cssText!==css) PV.host.style.cssText=css;
+      PV.n=P.length;
+    }catch(e){ try{ console.warn('[r4pv]',e); }catch(_){} pvOff(); }
+    PV.busy=false;
+  }
+  /* the visible copy of a section heading (for keeping the edited part in view) */
+  function pvHeading(re){
+    if(!PV.root||!document.documentElement.classList.contains('r4pv-on')) return null;
+    var pgs=PV.stack.querySelectorAll('.pv-pg');
+    for(var i=0;i<pgs.length;i++){ var c=pgs[i].querySelector('.pv-cl').getBoundingClientRect(), hs=pgs[i].querySelectorAll('.r-sec-t');
+      for(var j=0;j<hs.length;j++){ var r=hs[j].getBoundingClientRect(); if(r.top>=c.top-1&&r.bottom<=c.bottom+1&&r.height>0&&re.test(String(hs[j].textContent||'').trim())) return hs[j]; } }
+    return null;
+  }
+  function pvFlash(){ if(!PV.root) return; Array.prototype.forEach.call(PV.stack.querySelectorAll('.pv-pg'),function(p){ p.classList.remove('upd'); void p.offsetWidth; p.classList.add('upd'); }); }
+
   /* changes made by any tool show at once: glow the resume; on phones offer a jump to it */
   function g8sig(){ var pg=document.querySelector('#resumeOutput .resume-a4-page'); if(!pg) return ''; var t=pg.textContent||''; var h=0; for(var i=0;i<t.length;i++){ h=(h*31+t.charCodeAt(i))|0; } return t.length+':'+h+':'+(typeof currentTemplate!=='undefined'?currentTemplate:''); }
   function g8watch(){
@@ -1278,13 +1422,13 @@
   }
   function g8changed(){
     var box=g8el('@res'), pg=document.querySelector('#resumeOutput .resume-a4-page'); if(!box||!pg) return;
-    pg.classList.remove('r4g-upd'); void pg.offsetWidth; pg.classList.add('r4g-upd');
+    if(document.documentElement.classList.contains('r4pv-on')){ setTimeout(pvFlash,200); pg=PV.host||pg; } else { pg.classList.remove('r4g-upd'); void pg.offsetWidth; pg.classList.add('r4g-upd'); }
     if(!(G8.ed&&G8.ed.open)) track('resume updated in '+G8.on);
     if(G8.ed&&G8.ed.open) return;            /* the editor keeps the resume in view itself */
     var r=pg.getBoundingClientRect(), vh=window.innerHeight||800;
     if(r.top>vh-120||r.bottom<120){
       var pl=$('r4gPill'); if(!pl){ pl=document.createElement('button'); pl.type='button'; pl.id='r4gPill'; document.body.appendChild(pl);
-        pl.onclick=function(){ pl.classList.remove('on'); try{ pg=document.querySelector('#resumeOutput .resume-a4-page'); pg.scrollIntoView({block:'start',behavior:'smooth'}); }catch(e){} }; }
+        pl.onclick=function(){ pl.classList.remove('on'); try{ var t=document.documentElement.classList.contains('r4pv-on')&&PV.host?PV.host:document.querySelector('#resumeOutput .resume-a4-page'); t.scrollIntoView({block:'start',behavior:'smooth'}); }catch(e){} }; }
       pl.textContent='✓ Resume updated — See it ↓'; pl.classList.add('on'); clearTimeout(G8.pt); G8.pt=setTimeout(function(){ pl.classList.remove('on'); },5000);
     }
   }
