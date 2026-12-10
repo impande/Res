@@ -813,9 +813,13 @@
     document.head.appendChild(s);
   }
   var autoTried=false;
+  /* New visitors land on Basic info → Upload resume (the form shows it first); the 60-second
+     builder is no longer opened for them automatically — it stays one tap away via its card. */
+  var AUTO_OPEN=false;
   function maybeAuto(){
     if(autoTried) return; var s1=$('step1'); if(!s1||!s1.classList.contains('active')) return;
     autoTried=true;
+    if(!AUTO_OPEN) return;
     if(lg('r4u_mode')) return;
     if(lg('_r4uHadAccount')==='1'||lg('_r4uResumeData')||lg('_preSignInDraft')) return;   /* returning users: their saved resume may still be loading */
     var fn=$('firstName'); if(fn&&fn.value.trim()) return;

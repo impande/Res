@@ -217,6 +217,12 @@
     +'#r4lnCard button:focus-visible{outline:2px solid #b45309;outline-offset:2px}'
     +'@media(max-width:768px){#r4lnCard{left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:auto}}'
     +'@media(prefers-reduced-motion:reduce){#r4lnCard{transition:none}}'
+    /* 60-second builder card, under the upload box */
+    +'#step1 .r4p-sec[data-k="start"] #r4fEntry{margin:16px 0 0;padding:12px 14px;gap:12px;box-shadow:none}'
+    +'#step1 .r4p-sec[data-k="start"] #r4fEntry .r4fe-ico{flex-basis:38px;height:38px;font-size:17px}'
+    +'#step1 .r4p-sec[data-k="start"] #r4fEntry .r4fe-tx b{font-size:.95rem}'
+    +'#step1 .r4p-sec[data-k="start"] #r4fEntry .r4fe-tx>span{font-size:.8rem}'
+    +'#step1 .r4p-sec[data-k="start"] #r4fEntry[data-k="n"] .r4fe-tx::before{content:"No resume to upload?";font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#b45309}'
     /* regenerate? */
     +'#r4gConf{position:fixed;inset:0;z-index:100010;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(28,25,23,.45)}#r4gConf.on{display:flex}'
     +'#r4gConf .cb{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:22px;box-shadow:0 30px 60px -20px rgba(0,0,0,.4)}'
@@ -899,6 +905,8 @@
     Array.prototype.forEach.call(box.querySelectorAll('button'),function(b){ b.onclick=function(){ s1show(b.getAttribute('data-k')); }; });
     var on=box.querySelector('.on'); if(on) try{ box.scrollLeft=Math.max(0,on.offsetLeft-(box.clientWidth-on.offsetWidth)/2); }catch(e){}
     Array.prototype.forEach.call(document.querySelectorAll('#step1 > .r4p-sec'),function(s){ s.classList.toggle('on',s.getAttribute('data-k')===S1.on); });
+    /* the 60-second builder is the alternative to uploading: it sits under the upload box */
+    var fe=$('r4fEntry'), sw=document.querySelector('#step1 > .r4p-sec[data-k="start"]'); if(fe&&sw&&fe.parentNode!==sw) sw.appendChild(fe);
     $('r4pCount').textContent='Section '+(i+1)+' of '+S1O.length;
     var bk=$('r4pBack'), nx=$('r4pNext');
     bk.style.display=i>0?'':'none'; if(i>0) bk.innerHTML=lbl('Back','← '+S1T[S1O[i-1]][1]);
