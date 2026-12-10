@@ -158,7 +158,13 @@
     /* the preview watermark stays on top of the pages */
     +'html.r4pv-on body:not(.pdf-printing):not(.ios-print-mode) #resumeOutput>.r4u-wm{pointer-events:none!important;z-index:3!important}'
     +'body.pdf-printing #r4pvHost,body.ios-print-mode #r4pvHost{display:none!important}'
-    +'@media print{#r4pvHost{display:none!important}}'
+    +'@media print{#r4pvHost,#r4pvModal{display:none!important}}'
+    /* Preview Resume window: the same page view */
+    +'html.r4pvm-on #previewModalBody>.preview-scale-wrap{height:var(--r4pvH)!important;min-height:0!important;overflow:hidden!important}'
+    +'html.r4pvm-on #previewModalBody>.preview-scale-wrap>*{opacity:0!important;pointer-events:none!important}'
+    +'html.r4pvm-on #previewModalBody .pg-pagemark{display:none!important}'
+    +'html.r4pvm-on body:not(.pdf-printing):not(.ios-print-mode) #previewModalBody>.r4u-wm{opacity:0!important;pointer-events:none!important}'
+    +'body.pdf-printing #r4pvModal,body.ios-print-mode #r4pvModal{display:none!important}'
     +'@media(max-width:768px){#r4gHead{gap:10px;margin:14px 0 8px}#r4gHead .hi{display:none}#r4gHead .tp-t{display:inline}#r4gHead .tp-c{display:none}'
       +'#r4gHead .ht{gap:2px}#r4gHead .ht b{font-size:1rem}#r4gHead .hm{flex-wrap:nowrap;white-space:nowrap;gap:8px;font-size:.74rem}#r4gHead .tp{padding-left:8px}'
       +'#r4gEditBtn{height:38px;padding:0 13px 0 11px;font-size:.84rem;gap:6px}#r4gEditBtn svg{width:16px;height:16px}}'
@@ -1271,58 +1277,135 @@
       else window.scrollTo({top:Math.max(0,window.scrollY+r.top-off),behavior:'smooth'});
     }catch(e){}
   }
-  /* ── PDF-like page view (Generate step): the resume is shown as real A4 pages, split where
-       the downloaded PDF splits them. The PDF is printed by Chrome at A4 with no page margins,
-       the page's own top/bottom padding repeated on every page, bullets / award / education /
-       key-achievement items kept whole and headings kept with their first line — the same rules
-       are applied here. The live resume stays in place (invisible) so download, autosave and
-       every tool keep working on it; the pages are copies drawn on top, inside a shadow root so
-       no other code ever sees duplicate resume elements. ── */
-  var PV={host:null,root:null,sig:'',css:'',t:0,busy:false,pages:[]};
+  /* ── PDF-like page view: the resume is shown as real A4 pages, split where the downloaded PDF
+       splits them. The PDF is printed by Chrome at A4 with no page margins, the page's own
+       top/bottom padding repeated on every page, bullets / award / education / key-achievement
+       items kept whole and headings kept with their first line — the same rules are applied here.
+       The live resume stays in place (invisible) so download, autosave and every tool keep working
+       on it; the pages are copies drawn on top, inside a shadow root so no other code ever sees
+       duplicate resume elements. Used twice: the Generate step and the Preview Resume window. ── */
   var A4W=793.7, A4H=1122.52, PVGAP=18;
-  function pvLive(){ return document.querySelector('#resumeOutput .resume-a4-page'); }
-  function pvWant(){ var b=document.body.classList; return document.documentElement.classList.contains('r4g-ready')&&curStep()===8&&!b.contains('pdf-printing')&&!b.contains('ios-print-mode')&&!!pvLive(); }
   function pvStyles(){
     var els=document.querySelectorAll('style,link[rel="stylesheet"]'), sig=els.length+':', out=[];
     for(var i=0;i<els.length;i++){ var e=els[i]; if(e.tagName==='STYLE'){ var t=e.textContent||''; sig+=t.length+','; out.push(t); } else { sig+='L'+e.href+','; out.push('@import url("'+e.href+'");'); } }
     return {sig:sig,text:out};
   }
-  function pvBuild(){
-    if(PV.host) return;
-    var h=document.createElement('div'); h.id='r4pvHost'; h.setAttribute('aria-label','Your resume, page by page, as it will look in the PDF');
-    PV.host=h; PV.root=h.attachShadow?h.attachShadow({mode:'open'}):null; if(!PV.root){ PV.host=null; return; }
-    PV.root.innerHTML='<style id="pvBase"></style><style id="pvOwn">'
-      +':host{display:block;overflow:hidden}'
-      +'#resumeOutput.pv-ro{display:block!important;position:relative!important;padding:0!important;margin:0!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;background:none!important;border:0!important;box-shadow:none!important;overflow:visible!important;zoom:1!important;transform:none!important}'
-      +'.pv-stack{position:absolute;left:0;top:0;transform-origin:0 0;width:'+A4W+'px}'
-      +'.pv-pg{position:relative;width:'+A4W+'px;height:'+A4H+'px;background:#fff;overflow:hidden;box-shadow:0 1px 3px rgba(40,30,10,.08),0 10px 28px -12px rgba(40,30,10,.28);border-radius:2px;cursor:pointer}'
-      +'.pv-pg+.pv-pg{margin-top:var(--pvgap)}'
-      +'.pv-pg *{pointer-events:none!important;-webkit-user-select:none;user-select:none}'
-      +'.pv-cl{position:absolute;left:0;right:0;overflow:hidden}'
-      +'.pv-cl>.resume-a4-page,.pv-m>.resume-a4-page{position:absolute!important;left:0!important;top:0;margin:0!important;zoom:1!important;transform:none!important;box-shadow:none!important;border-radius:0!important;width:'+A4W+'px!important;max-width:none!important}'
-      +'.pv-m{position:absolute;left:0;top:0;width:'+A4W+'px;visibility:hidden;pointer-events:none}'
-      +'.pv-m>.resume-a4-page{position:relative!important}'
-      +'.pv-n{position:absolute;right:10px;bottom:8px;font:600 11px/1 system-ui,sans-serif;color:#a8a29e;letter-spacing:.02em}'
-      +'.pv-pg.upd{animation:pvUpd 1.6s ease-out}@keyframes pvUpd{20%{box-shadow:0 0 0 6px rgba(234,88,12,.35)}100%{box-shadow:0 1px 3px rgba(40,30,10,.08),0 10px 28px -12px rgba(40,30,10,.28)}}'
-      +'@media(prefers-reduced-motion:reduce){.pv-pg.upd{animation:none}}'
-      +'</style><div id="resumeOutput" class="pv-ro"><div class="pv-m"></div><div class="pv-stack"></div></div>';
-    PV.wrap=PV.root.getElementById('resumeOutput'); PV.m=PV.root.querySelector('.pv-m'); PV.stack=PV.root.querySelector('.pv-stack');
-    /* tap / click a page → Edit details at that section */
-    h.addEventListener('click',function(e){
-      var path=e.composedPath?e.composedPath():[], pg=null; for(var i=0;i<path.length;i++){ if(path[i].classList&&path[i].classList.contains('pv-pg')){ pg=path[i]; break; } }
-      if(!pg) return; var cp=pg.querySelector('.resume-a4-page'); if(!cp) return;
-      edOpen(g8secAt(cp,e.clientX,e.clientY)); track('edit details from resume tap');
-    });
-    try{ new MutationObserver(function(ms){
-      for(var i=0;i<ms.length;i++){ var m=ms[i]; if(m.type==='attributes'&&m.target.id==='resumeOutput') continue; pvSoon(); return; } }).observe($('resumeOutput')||document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','class','src']}); }catch(e){}
-    window.addEventListener('resize',function(){ pvSoon(); });
-    try{ if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',function(){ pvSoon(); }); }catch(e){}
+  function pvPrinting(){ var b=document.body.classList; return b.contains('pdf-printing')||b.contains('ios-print-mode'); }
+  /* cfg: id, onCls (html class while shown), ctxId (id-scoped template rules), box() = the element the
+     pages cover, live() = the live resume page, want(), watch() = elements to observe, tap(page,x,y) */
+  function pvMake(cfg){
+    var P={host:null,root:null,sig:'',css:'',t:0,busy:false,pages:[],sc:0,n:0};
+    function build(){
+      if(P.host) return;
+      var h=document.createElement('div'); h.id=cfg.id; h.setAttribute('aria-label','Your resume, page by page, as it will look in the PDF');
+      P.host=h; P.root=h.attachShadow?h.attachShadow({mode:'open'}):null; if(!P.root){ P.host=null; return; }
+      P.root.innerHTML='<style class="pvBase"></style><style>'
+        +':host{display:block;overflow:hidden}'
+        +'.pv-ro{display:block!important;position:relative!important;padding:0!important;margin:0!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;background:none!important;border:0!important;box-shadow:none!important;overflow:visible!important;zoom:1!important;transform:none!important}'
+        +'.pv-stack{position:absolute;left:0;top:0;transform-origin:0 0;width:'+A4W+'px}'
+        +'.pv-pg{position:relative;width:'+A4W+'px;height:'+A4H+'px;background:#fff;overflow:hidden;box-shadow:0 1px 3px rgba(40,30,10,.08),0 10px 28px -12px rgba(40,30,10,.28);border-radius:2px;cursor:'+(cfg.tap?'pointer':'default')+'}'
+        +'.pv-pg+.pv-pg{margin-top:var(--pvgap)}'
+        +'.pv-pg *{pointer-events:none!important;-webkit-user-select:none;user-select:none}'
+        +'.pv-cl{position:absolute;left:0;right:0;overflow:hidden}'
+        +'.pv-cl>.resume-a4-page,.pv-m>.resume-a4-page{position:absolute!important;left:0!important;top:0;margin:0!important;zoom:1!important;transform:none!important;box-shadow:none!important;border-radius:0!important;width:'+A4W+'px!important;max-width:none!important}'
+        +'.pv-m{position:absolute;left:0;top:0;width:'+A4W+'px;visibility:hidden;pointer-events:none}'
+        +'.pv-m>.resume-a4-page{position:relative!important}'
+        +'.pv-wm{position:absolute;inset:0;z-index:5;pointer-events:none;background-repeat:repeat}'
+        +'.pv-n{position:absolute;right:10px;bottom:8px;font:600 11px/1 system-ui,sans-serif;color:#a8a29e;letter-spacing:.02em}'
+        +'.pv-pg.upd{animation:pvUpd 1.6s ease-out}@keyframes pvUpd{20%{box-shadow:0 0 0 6px rgba(234,88,12,.35)}100%{box-shadow:0 1px 3px rgba(40,30,10,.08),0 10px 28px -12px rgba(40,30,10,.28)}}'
+        +'@media(prefers-reduced-motion:reduce){.pv-pg.upd{animation:none}}'
+        +'</style><div id="'+cfg.ctxId+'" class="pv-ro"><div class="pv-m"></div><div class="pv-stack"></div></div>';
+      P.wrap=P.root.getElementById(cfg.ctxId); P.m=P.root.querySelector('.pv-m'); P.stack=P.root.querySelector('.pv-stack');
+      if(cfg.tap) h.addEventListener('click',function(e){
+        var path=e.composedPath?e.composedPath():[], pg=null; for(var i=0;i<path.length;i++){ if(path[i].classList&&path[i].classList.contains('pv-pg')){ pg=path[i]; break; } }
+        if(!pg) return; var cp=pg.querySelector('.resume-a4-page'); if(cp) cfg.tap(cp,e.clientX,e.clientY);
+      });
+      var obs=function(ms){ for(var i=0;i<ms.length;i++){ var m=ms[i]; if(m.type==='attributes'&&m.target===P.boxEl) continue;
+        /* other code may hide stray elements in its container: put the page view back */
+        if(m.type==='attributes'&&m.target===P.host){ if(P.host.style.display==='none'){ P.host.style.removeProperty('display'); } continue; } if(m.type==='childList'&&m.target===(P.host&&P.host.parentNode)&&[].concat([].slice.call(m.addedNodes),[].slice.call(m.removedNodes)).every(function(n){ return n===P.host; })) continue; P.soon(); return; } };
+      try{ cfg.watch().forEach(function(w){ if(w) new MutationObserver(obs).observe(w,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','class','src']}); }); }catch(e){}
+      window.addEventListener('resize',function(){ P.soon(); });
+      try{ if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',function(){ P.soon(); }); }catch(e){}
+    }
+    P.soon=function(){ clearTimeout(P.t); P.t=setTimeout(sync,140); };
+    P.off=function(){
+      document.documentElement.classList.remove(cfg.onCls);
+      if(P.host&&P.host.parentNode) P.host.parentNode.removeChild(P.host);
+    };
+    function sync(){
+      if(P.busy) return;
+      if(!cfg.want()){ P.off(); return; }
+      var live=cfg.live(), box=cfg.box(); if(!live||!box||!box.parentNode) return;
+      P.busy=true; P.boxEl=box;
+      try{
+        build(); if(!P.host){ P.busy=false; return; }
+        var wrap=box.parentNode;
+        if(P.host.parentNode!==wrap||P.host.previousElementSibling!==box) wrap.insertBefore(P.host,box.nextSibling);
+        if(getComputedStyle(wrap).position==='static') wrap.style.position='relative';
+        var st=pvStyles(); if(st.sig!==P.css){ P.css=st.sig; P.root.querySelector('.pvBase').textContent=st.text.join('\n'); }
+        /* same classes / attributes as the live container so id-scoped template rules apply */
+        var ctx=cfg.ctx?cfg.ctx():box; P.wrap.className='pv-ro '+((ctx&&ctx.className)||''); if(ctx&&ctx.getAttribute&&ctx.getAttribute('data-view')) P.wrap.setAttribute('data-view',ctx.getAttribute('data-view'));
+        var cl=live.cloneNode(true); Array.prototype.forEach.call(cl.querySelectorAll('[contenteditable]'),function(e){ e.removeAttribute('contenteditable'); }); cl.removeAttribute('contenteditable');
+        cl.classList.remove('r4g-upd'); cl.style.removeProperty('zoom'); cl.style.removeProperty('transform');
+        P.m.innerHTML=''; P.m.appendChild(cl);
+        document.documentElement.classList.add(cfg.onCls);
+        /* phones shrink the page's side margins to 8mm; the PDF (printed at A4 width) keeps 16mm */
+        var c0=getComputedStyle(cl); if(Math.abs(parseFloat(c0.paddingLeft)-30.24)<0.6&&Math.abs(parseFloat(c0.paddingRight)-30.24)<0.6&&window.matchMedia&&window.matchMedia('(max-width:768px)').matches){ cl.style.paddingLeft='16mm'; cl.style.paddingRight='16mm'; }
+        var cs=getComputedStyle(cl), pt=parseFloat(cs.paddingTop)||0, pb=parseFloat(cs.paddingBottom)||0;
+        var Z=pvZones(cl), PG=pvBreaks(Z,pt,pb);
+        var rcs=getComputedStyle(box), pL=parseFloat(rcs.paddingLeft)||0, pR=parseFloat(rcs.paddingRight)||0, pT=parseFloat(rcs.paddingTop)||0, pB=parseFloat(rcs.paddingBottom)||0;
+        var W=(box.clientWidth-pL-pR)||wrap.clientWidth, sc=Math.min(1,W/A4W), gap=PVGAP/sc;
+        /* this view's own copy of the preview watermark, on every page */
+        var wmE=cfg.wm&&cfg.wm(), wmBg=wmE?(wmE.style.backgroundImage||getComputedStyle(wmE).backgroundImage):''; if(wmBg==='none') wmBg='';
+        var sig=PG.map(function(p){ return Math.round(p[0])+'-'+Math.round(p[1]); }).join('|')+'#'+cl.innerHTML.length+':'+cl.textContent.length+':'+(cl.getAttribute('style')||'')+':'+(cl.className||'')+':'+wmBg.length;
+        if(sig!==P.sig||P.sc!==sc){
+          P.sig=sig; P.sc=sc; P.stack.innerHTML=''; P.pages=PG;
+          PG.forEach(function(p,k){
+            var pg=document.createElement('div'); pg.className='pv-pg'; pg.setAttribute('role','img'); pg.setAttribute('aria-label','Page '+(k+1)+' of '+PG.length);
+            var c=document.createElement('div'); c.className='pv-cl'; c.style.top=(k===0?0:pt)+'px'; c.style.height=Math.max(0,(k===0?p[1]:p[1]-p[0]))+'px';
+            var cp=cl.cloneNode(true); cp.style.top=(k===0?0:-p[0])+'px'; c.appendChild(cp); pg.appendChild(c);
+            if(wmBg){ var wd=document.createElement('div'); wd.className='pv-wm'; wd.style.backgroundImage=wmBg; pg.appendChild(wd); }
+            if(PG.length>1){ var nn=document.createElement('span'); nn.className='pv-n'; nn.textContent=(k+1)+' / '+PG.length; pg.appendChild(nn); }
+            P.stack.appendChild(pg);
+          });
+          P.stack.style.setProperty('--pvgap',gap+'px');
+          P.stack.style.transform='scale('+sc+')';
+        }
+        var H=Math.ceil((PG.length*A4H+(PG.length-1)*gap)*sc);
+        var bb=rcs.boxSizing==='border-box'?pT+pB+(parseFloat(rcs.borderTopWidth)||0)+(parseFloat(rcs.borderBottomWidth)||0):0;
+        var hv=(H+bb)+'px'; if(box.style.getPropertyValue('--r4pvH')!==hv) box.style.setProperty('--r4pvH',hv);
+        var x=Math.round(box.offsetLeft+box.clientLeft+pL+Math.max(0,(W-A4W*sc)/2));
+        var css='position:absolute;z-index:2;overflow:hidden;contain:paint;top:'+(box.offsetTop+box.clientTop+pT)+'px;left:'+x+'px;width:'+Math.ceil(A4W*sc)+'px;height:'+H+'px';
+        if(P.host.style.cssText!==css) P.host.style.cssText=css;
+        P.n=PG.length;
+      }catch(e){ try{ console.warn('[r4pv]',e); }catch(_){} P.off(); }
+      P.busy=false;
+    }
+    P.sync=sync;
+    return P;
   }
-  function pvSoon(){ clearTimeout(PV.t); PV.t=setTimeout(pvSync,140); }
-  function pvOff(){
-    document.documentElement.classList.remove('r4pv-on');
-    if(PV.host&&PV.host.parentNode) PV.host.parentNode.removeChild(PV.host);
-  }
+  /* Generate step */
+  var PV=pvMake({id:'r4pvHost',onCls:'r4pv-on',ctxId:'resumeOutput',
+    box:function(){ return $('resumeOutput'); },
+    live:function(){ return document.querySelector('#resumeOutput .resume-a4-page'); },
+    want:function(){ return document.documentElement.classList.contains('r4g-ready')&&curStep()===8&&!pvPrinting()&&!!document.querySelector('#resumeOutput .resume-a4-page'); },
+    watch:function(){ return [$('resumeOutput')]; },
+    tap:function(cp,x,y){ edOpen(g8secAt(cp,x,y)); track('edit details from resume tap'); }});
+  /* Preview Resume window (any step) */
+  function pvmBody(){ return $('previewModalBody'); }
+  var PVM=pvMake({id:'r4pvModal',onCls:'r4pvm-on',ctxId:'previewModalBody',
+    box:function(){ var b=pvmBody(); return b&&b.querySelector('.preview-scale-wrap'); },
+    ctx:function(){ var b=pvmBody(); return b&&b.querySelector('.resume-output-card'); },
+    live:function(){ var b=pvmBody(); return b&&b.querySelector('.preview-scale-wrap .resume-a4-page'); },
+    want:function(){ var o=$('previewModalOverlay'), b=pvmBody(); return !!(o&&b&&getComputedStyle(o).display!=='none'&&b.querySelector('.preview-scale-wrap .resume-a4-page'))&&!pvPrinting(); },
+    wm:function(){ var b=pvmBody(); return b&&b.querySelector(':scope > .r4u-wm'); },
+    watch:function(){ return [pvmBody(),$('previewModalOverlay')]; }});
+  function pvSoon(){ PV.soon(); }
+  function pvOff(){ PV.off(); }
+  function pvModalInit(){ var o=$('previewModalOverlay'); if(!o||PVM.init) return; PVM.init=1;
+    try{ new MutationObserver(function(){ PVM.soon(); }).observe(o,{attributes:true,attributeFilter:['class','style']}); }catch(e){}
+    try{ new MutationObserver(function(){ PVM.soon(); }).observe(pvmBody(),{childList:true}); }catch(e){}
+    PVM.soon(); }
   /* places where a page may NOT be cut: every text line, every small box, every bullet /
      award / education / key-achievement item, and a heading together with its first line */
   function pvZones(pg){
@@ -1352,50 +1435,6 @@
       P.push([s,cut]); s=next; k++;
     }
     return P;
-  }
-  function pvSync(){
-    if(PV.busy) return;
-    if(!pvWant()){ pvOff(); return; }
-    var live=pvLive(), ro=$('resumeOutput'); if(!live||!ro||!ro.parentNode) return;
-    PV.busy=true;
-    try{
-      pvBuild(); if(!PV.host){ PV.busy=false; return; }
-      var wrap=ro.parentNode;
-      if(PV.host.parentNode!==wrap||PV.host.previousElementSibling!==ro) wrap.insertBefore(PV.host,ro.nextSibling);
-      if(getComputedStyle(wrap).position==='static') wrap.style.position='relative';
-      var st=pvStyles(); if(st.sig!==PV.css){ PV.css=st.sig; PV.root.getElementById('pvBase').textContent=st.text.join('\n'); }
-      /* same classes / attributes as the live container so id-scoped template rules apply */
-      PV.wrap.className='pv-ro '+(ro.className||''); if(ro.getAttribute('data-view')) PV.wrap.setAttribute('data-view',ro.getAttribute('data-view'));
-      var cl=live.cloneNode(true); Array.prototype.forEach.call(cl.querySelectorAll('[contenteditable]'),function(e){ e.removeAttribute('contenteditable'); }); cl.removeAttribute('contenteditable');
-      cl.classList.remove('r4g-upd'); cl.style.removeProperty('zoom');
-      PV.m.innerHTML=''; PV.m.appendChild(cl);
-      document.documentElement.classList.add('r4pv-on');
-      var cs=getComputedStyle(cl), pt=parseFloat(cs.paddingTop)||0, pb=parseFloat(cs.paddingBottom)||0;
-      var Z=pvZones(cl), P=pvBreaks(Z,pt,pb);
-      var sig=P.map(function(p){ return Math.round(p[0])+'-'+Math.round(p[1]); }).join('|')+'#'+cl.innerHTML.length+':'+g8sig();
-      var rcs=getComputedStyle(ro), pL=parseFloat(rcs.paddingLeft)||0, pR=parseFloat(rcs.paddingRight)||0, pT=parseFloat(rcs.paddingTop)||0, pB=parseFloat(rcs.paddingBottom)||0;
-      var W=(ro.clientWidth-pL-pR)||wrap.clientWidth, sc=Math.min(1,W/A4W), gap=PVGAP/sc;
-      if(sig!==PV.sig||PV.sc!==sc){
-        PV.sig=sig; PV.sc=sc; PV.stack.innerHTML=''; PV.pages=P;
-        P.forEach(function(p,k){
-          var pg=document.createElement('div'); pg.className='pv-pg'; pg.setAttribute('role','img'); pg.setAttribute('aria-label','Page '+(k+1)+' of '+P.length);
-          var c=document.createElement('div'); c.className='pv-cl'; var top=k===0?0:pt; c.style.top=top+'px'; c.style.height=Math.max(0,(k===0?p[1]:p[1]-p[0]))+'px';
-          var cp=k===0?cl.cloneNode(true):cl.cloneNode(true); cp.style.top=(k===0?0:-p[0])+'px'; c.appendChild(cp); pg.appendChild(c);
-          if(P.length>1){ var nn=document.createElement('span'); nn.className='pv-n'; nn.textContent=(k+1)+' / '+P.length; pg.appendChild(nn); }
-          PV.stack.appendChild(pg);
-        });
-        PV.stack.style.setProperty('--pvgap',gap+'px');
-        PV.stack.style.transform='scale('+sc+')';
-      }
-      var H=Math.ceil((P.length*A4H+(P.length-1)*gap)*sc);
-      var bb=rcs.boxSizing==='border-box'?pT+pB+(parseFloat(rcs.borderTopWidth)||0)+(parseFloat(rcs.borderBottomWidth)||0):0;
-      var hv=(H+bb)+'px'; if(wrap.style.getPropertyValue('--r4pvH')!==hv) wrap.style.setProperty('--r4pvH',hv);
-      var x=Math.round(ro.offsetLeft+ro.clientLeft+pL+Math.max(0,(W-A4W*sc)/2));
-      var css='position:absolute;z-index:2;overflow:hidden;contain:paint;top:'+(ro.offsetTop+ro.clientTop+pT)+'px;left:'+x+'px;width:'+Math.ceil(A4W*sc)+'px;height:'+H+'px';
-      if(PV.host.style.cssText!==css) PV.host.style.cssText=css;
-      PV.n=P.length;
-    }catch(e){ try{ console.warn('[r4pv]',e); }catch(_){} pvOff(); }
-    PV.busy=false;
   }
   /* the visible copy of a section heading (for keeping the edited part in view) */
   function pvHeading(re){
@@ -1445,6 +1484,7 @@
   }
 
   function init(){
+    pvModalInit(); var pvmi=setInterval(function(){ if(PVM.init) clearInterval(pvmi); else pvModalInit(); },1500);
     if(!build()) return false;
     wrap(); hits();
     Array.prototype.forEach.call(document.querySelectorAll('.step-content'),function(s){ try{ new MutationObserver(function(){ setTimeout(sync,0); }).observe(s,{attributes:true,attributeFilter:['class']}); }catch(e){} });
