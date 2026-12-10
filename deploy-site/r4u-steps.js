@@ -142,15 +142,25 @@
       +'#r4gEdit .ec button{border-top:1px solid #f0e8dc}#r4gEdit .ec button:nth-child(-n+2){border-top:0}#r4gEdit .ec button:nth-child(odd){border-right:1px solid #f0e8dc}}'
     /* Back / Next sit right after the step tools, above the resume */
     +'#r4gNav{margin:18px 0 10px}#r4gNav.r4g-last{grid-template-columns:minmax(0,260px)!important}'
-    +'#r4gHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 10px;padding-top:16px;border-top:1px solid rgba(120,90,50,.14)}'
-    +'#r4gHead b{font-size:1.05rem;color:var(--text,#1c1917);margin-right:8px}#r4gHead .lv{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;font-weight:700;color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0;padding:3px 9px;border-radius:99px;vertical-align:2px}'
-    +'#r4gHead .lv i{width:7px;height:7px;border-radius:50%;background:#22c55e}'
-    +'#r4gHead .tp{display:none}'
+    +'#r4gHead{display:flex;align-items:center;gap:12px;margin:24px 0 12px;padding-top:18px;border-top:1px solid rgba(120,90,50,.14)}'
+    +'#r4gHead .hi{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff1e4;color:#ea580c}#r4gHead .hi svg{width:20px;height:20px}'
+    +'#r4gHead .ht{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}'
+    +'#r4gHead .ht b{font-size:1.08rem;line-height:1.2;letter-spacing:-.01em;color:var(--text,#1c1917)}'
+    +'#r4gHead .hm{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:.76rem;color:var(--muted,#78716c);line-height:1.3}'
+    +'#r4gHead .lv{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:#15803d}'
+    +'#r4gHead .lv i{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.18);animation:r4gLive 2.4s ease-in-out infinite}'
+    +'@keyframes r4gLive{50%{box-shadow:0 0 0 5px rgba(34,197,94,.06)}}'
+    +'#r4gHead .tp{position:relative;padding-left:10px}#r4gHead .tp::before{content:"";position:absolute;left:0;top:50%;width:3px;height:3px;margin-top:-1.5px;border-radius:50%;background:#c9bba8}'
+    +'#r4gHead .tp-t{display:none}'
+    +'@media(max-width:768px){#r4gHead .tp-t{display:inline}#r4gHead .tp-c{display:none}#r4gHead .hm{flex-direction:column;align-items:flex-start;gap:2px}#r4gHead .tp{padding-left:0}#r4gHead .tp::before{display:none}}'
+    +'@media(prefers-reduced-motion:reduce){#r4gHead .lv i{animation:none}}'
     +'html.r4g-ready body:not(.pdf-printing):not(.ios-print-mode) #r4uViewBar{display:none!important}'
-    +'@media(max-width:768px){#r4gHead .tp{display:block;margin-top:6px;font-size:.78rem;color:var(--muted,#78716c)}'
+    +'@media(max-width:768px){'
       +'html.r4g-ready body:not(.pdf-printing):not(.ios-print-mode) #resumeOutput .resume-a4-page{cursor:pointer}'
       +'html.r4g-ready body:not(.pdf-printing):not(.ios-print-mode) #resumeOutput .resume-a4-page *{pointer-events:none!important;-webkit-user-select:none;user-select:none}}'
-    +'#r4gEditBtn{flex:none;font:inherit;font-size:.88rem;font-weight:800;padding:10px 14px;border-radius:12px;border:1.5px solid #fdba74;background:#fff;color:#9a3412;cursor:pointer}#r4gEditBtn:hover{background:#fff7ed}'
+    +'#r4gEditBtn{flex:none;display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 16px 0 13px;font:inherit;font-size:.88rem;font-weight:800;border-radius:12px;border:0;background:linear-gradient(135deg,#fb923c,#ea580c);color:#fff;cursor:pointer;box-shadow:0 8px 18px -10px rgba(234,88,12,.85);transition:transform .15s,box-shadow .15s}'
+    +'#r4gEditBtn svg{width:17px;height:17px}#r4gEditBtn:hover{transform:translateY(-1px);box-shadow:0 12px 22px -12px rgba(234,88,12,.9)}#r4gEditBtn:focus-visible{outline:2px solid #b45309;outline-offset:2px}'
+    +'@media(max-width:360px){#r4gHead .hi{display:none}}'
     /* once generated: tools stack in one column, and Generate becomes a quieter "Regenerate" */
     +'html.r4g-ready #s8Side{display:flex!important;flex-direction:column!important;gap:14px!important}'
     +'html.r4g-ready #s8Side>*{grid-column:auto!important;grid-row:auto!important;width:auto!important;margin:0!important;border-radius:16px!important}'
@@ -203,7 +213,6 @@
       +'#r4gEd .ehd{padding:14px 16px 8px}#r4gEd .etabs{padding:6px 16px 14px;scroll-padding:0 16px}#r4gEd .ebody{padding:12px 16px 24px}'
       +'#r4gEd .eg2{grid-template-columns:1fr}'
       +'#r4gTabs{margin:14px 0 0;padding:10px 0 8px}#r4gTabs .r4g-st .l{font-size:.7rem}'
-      +'#r4gHead b{display:block;margin:0 0 4px}'
     +'}'
     +'@media(prefers-reduced-motion:reduce){#r4gEd .ep,html.r4g-edopen #main{transition:none}}'
     +'#s8Side>#r4rCoach{margin:14px 0 0!important}'
@@ -961,7 +970,9 @@
     G8.edit=g8mk('div','r4gEdit','',
       '<div class="eh"><span class="ei" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></span><div><b>Edit your details</b><small>Tap a section to change it. Your resume updates as you type — no need to regenerate.</small></div></div><div class="ec"></div>');
     G8.nav=g8mk('div','r4gNav','nav-buttons r4n','<button type="button" class="btn-secondary" id="r4gBack"></button><button type="button" class="btn-primary" id="r4gNext"></button>');
-    G8.head=g8mk('div','r4gHead','','<div><b>Your resume</b><span class="lv"><i></i>Updates live</span><small class="tp">Tap any part of your resume to edit it</small></div><button type="button" id="r4gEditBtn">✏️ Edit details</button>');
+    G8.head=g8mk('div','r4gHead','','<span class="hi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>'
+      +'<div class="ht"><b>Your resume</b><span class="hm"><span class="lv"><i></i>Updates live</span><span class="tp tp-t">Tap any part to edit</span><span class="tp tp-c">Click any text to fix a word</span></span></div>'
+      +'<button type="button" id="r4gEditBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg><span>Edit details</span></button>');
     [G8.bar,G8.intro,G8.edit,G8.nav,G8.head].forEach(function(e){ e.hidden=true; st.appendChild(e); });
     G8.nav.querySelector('#r4gBack').onclick=function(){ var i=g8i(); if(i>0) g8show(G8T[i-1][0]); else { try{ goToStep(7); }catch(e){} } };
     G8.nav.querySelector('#r4gNext').onclick=function(){ var i=g8i(); if(i<G8T.length-1) g8show(G8T[i+1][0]); };
