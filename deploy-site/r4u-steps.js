@@ -108,23 +108,89 @@
         var q='html body:not(.pdf-printing):not(.ios-print-mode) #step8';
         return q+' #'+id+'.r4g-off,'+q+' #s8Grid #s8Side > #'+id+'.r4g-off,'+q+' #s8Grid #s8Main > #'+id+'.r4g-off{display:none!important}'; }).join('')
     +'html body:not(.pdf-printing):not(.ios-print-mode) #step8 .resume-bar.r4g-off,html body:not(.pdf-printing):not(.ios-print-mode) #step8 #s8Grid #s8Side > .resume-bar.r4g-off{display:none!important}'
-    +'#r4gTabs[hidden],#r4gNav[hidden],#r4gNav button[hidden]{display:none!important}'
-    +'#r4gTabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:14px 0 12px;padding:2px 2px 4px}'
-    +'#r4gTabs::-webkit-scrollbar{display:none}'
-    +'#r4gTabs .r4s-tab{flex:0 0 auto;display:flex;align-items:center;gap:6px;font:inherit;font-size:.84rem;font-weight:700;padding:9px 14px;border-radius:99px;border:1.5px solid var(--border,#e5e5e0);background:var(--card-bg,#fff);color:var(--muted,#6b7280);cursor:pointer;white-space:nowrap}'
-    +'#r4gTabs .r4s-tab.done{color:#15803d;border-color:#bbf7d0;background:#f0fdf4}'
-    +'#r4gTabs .r4s-tab.on{color:#9a3412;border-color:#ea580c;background:#fff7ed;box-shadow:0 0 0 3px rgba(234,88,12,.12)}'
-    +'#r4gTabs .r4s-tab i{font-style:normal}'
+    +'#r4gTabs[hidden],#r4gIntro[hidden],#r4gEdit[hidden],#r4gNav[hidden],#r4gHead[hidden],#r4gNav button[hidden]{display:none!important}'
+    /* sticky step bar: 5 numbered steps joined by a line */
+    +'#r4gTabs{position:sticky;top:0;z-index:40;margin:16px 0 0;padding:10px 0 8px;border-bottom:1px solid rgba(120,90,50,.12)}'
+    +'#r4gTabs .r4g-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:620px;margin:0 auto}'
+    +'#r4gTabs .r4g-st{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 2px;border:0;background:none;font:inherit;cursor:pointer;color:#78716c;min-width:0}'
+    +'#r4gTabs .r4g-st+.r4g-st::before{content:"";position:absolute;top:14px;right:calc(50% + 17px);width:calc(100% - 34px);height:2px;border-radius:2px;background:#e7e0d4}'
+    +'#r4gTabs .r4g-st.past::before,#r4gTabs .r4g-st.on::before{background:#f59e0b}'
+    +'#r4gTabs .r4g-st .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:.82rem;font-weight:800;background:#fff;border:2px solid #e2dacb;color:#78716c;box-sizing:border-box;transition:background .2s,border-color .2s}'
+    +'#r4gTabs .r4g-st .l{font-size:.74rem;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +'#r4gTabs .r4g-st.done .n{background:#16a34a;border-color:#16a34a;color:#fff}#r4gTabs .r4g-st.done .l{color:#15803d}'
+    +'#r4gTabs .r4g-st.on .n{background:#ea580c;border-color:#ea580c;color:#fff;box-shadow:0 0 0 4px rgba(234,88,12,.16)}#r4gTabs .r4g-st.on .l{color:#9a3412}'
+    +'#r4gTabs .r4g-st:hover .n{border-color:#f59e0b}#r4gTabs .r4g-st:focus-visible{outline:2px solid #b45309;outline-offset:2px;border-radius:8px}'
+    /* step card header */
+    +'#r4gIntro{margin:18px 0 12px}#r4gIntro .ey{display:block;font-size:.72rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#c2410c}'
+    +'#r4gIntro h3{margin:3px 0 4px;font-size:1.3rem;line-height:1.25;color:var(--text,#1c1917);text-wrap:balance}#r4gIntro p{margin:0;font-size:.9rem;line-height:1.5;color:var(--muted,#57534e);max-width:62ch}'
+    /* review: edit-your-details card */
+    +'#r4gEdit{margin:0 0 14px;padding:16px;border:1px solid #ece4d8;border-radius:18px;background:var(--card-bg,#fff);box-shadow:0 1px 2px rgba(40,30,10,.04)}'
+    +'#r4gEdit .eh{display:flex;gap:12px;align-items:flex-start}#r4gEdit .ei{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff7ed;font-size:1.1rem}'
+    +'#r4gEdit .eh b{display:block;font-size:1rem;color:var(--text,#1c1917)}#r4gEdit .eh small{display:block;margin-top:2px;font-size:.82rem;color:var(--muted,#6b7280);line-height:1.45}'
+    +'#r4gEdit .ec{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}'
+    +'#r4gEdit .ec button{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:.84rem;font-weight:700;padding:9px 13px;border-radius:12px;border:1.5px solid #fed7aa;background:#fffaf3;color:#9a3412;cursor:pointer}'
+    +'#r4gEdit .ec button:hover{border-color:#fb923c;background:#fff7ed}#r4gEdit .ec button i{font-style:normal}'
+    /* Back / Next sit right after the step tools, above the resume */
+    +'#r4gNav{margin:18px 0 10px}#r4gNav.r4g-last{grid-template-columns:minmax(0,260px)!important}'
+    +'#r4gHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 10px;padding-top:16px;border-top:1px solid rgba(120,90,50,.14)}'
+    +'#r4gHead b{font-size:1.05rem;color:var(--text,#1c1917);margin-right:8px}#r4gHead .lv{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;font-weight:700;color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0;padding:3px 9px;border-radius:99px;vertical-align:2px}'
+    +'#r4gHead .lv i{width:7px;height:7px;border-radius:50%;background:#22c55e}'
+    +'#r4gEditBtn{flex:none;font:inherit;font-size:.88rem;font-weight:800;padding:10px 14px;border-radius:12px;border:1.5px solid #fdba74;background:#fff;color:#9a3412;cursor:pointer}#r4gEditBtn:hover{background:#fff7ed}'
+    /* once generated: tools stack in one column, and Generate becomes a quieter "Regenerate" */
+    +'html.r4g-ready #s8Side{display:flex!important;flex-direction:column!important;gap:14px!important}'
+    +'html.r4g-ready #s8Side>*{grid-column:auto!important;grid-row:auto!important;width:auto!important;margin:0!important;border-radius:16px!important}'
+    +'html.r4g-ready #s8Side>#_r4uJdTailorBar,html.r4g-ready #s8Side>#_r4uRoastBar{border:1px solid #ece4d8!important}'
+    +'html.r4g-ready #step8 .r4n>#generateBtn{background:#fff!important;color:#9a3412!important;border:1.5px solid #fdba74!important;box-shadow:none!important;font-size:0!important}'
+    +'html.r4g-ready #step8 .r4n>#generateBtn::before{content:"Starts again from your details";font-size:.7rem}'
+    +'html.r4g-ready #step8 .r4n>#generateBtn::after{content:"\\21bb  Regenerate with AI";font-size:.92rem;font-weight:750}'
+    +'html.r4g-ready #step8 #generateBtn .regen-badge{font-size:.6rem}'
+    /* regenerate? */
+    +'#r4gConf{position:fixed;inset:0;z-index:100010;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(28,25,23,.45)}#r4gConf.on{display:flex}'
+    +'#r4gConf .cb{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:22px;box-shadow:0 30px 60px -20px rgba(0,0,0,.4)}'
+    +'#r4gConf h3{margin:0 0 6px;font-size:1.15rem;color:#1c1917}#r4gConf p{margin:0 0 18px;font-size:.92rem;line-height:1.5;color:#57534e}'
+    +'#r4gConf .cbb{display:grid;grid-template-columns:1fr 1fr;gap:10px}#r4gConf .cbb button{min-height:48px;font-weight:750}'
+    /* edit-details panel: right side on wide screens (resume stays visible), bottom sheet on phones */
+    +'#r4gEd{position:fixed;inset:0;z-index:100001;pointer-events:none}'
+    +'#r4gEd .ep{position:absolute;top:0;right:0;bottom:0;width:min(440px,42vw);display:flex;flex-direction:column;background:#fff;box-shadow:-20px 0 50px -24px rgba(60,40,10,.35);border-left:1px solid #ece4d8;transform:translateX(105%);transition:transform .25s ease;pointer-events:auto}'
+    +'#r4gEd.on .ep{transform:none}'
+    +'html.r4g-edopen #main{padding-right:min(440px,42vw)!important;transition:padding .25s}'
+    +'#r4gEd .ehd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 10px}'
+    +'#r4gEd .ehd b{display:block;font-size:1.05rem;color:#1c1917}#r4gEd .ehd small{display:block;font-size:.78rem;color:#15803d;font-weight:600;margin-top:2px}'
+    +'#r4gEd .edone{font:inherit;font-weight:800;font-size:.9rem;padding:10px 18px;border-radius:12px;border:0;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#431407;cursor:pointer}'
+    +'#r4gEd .etabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 18px 10px;border-bottom:1px solid #f1ebe1}#r4gEd .etabs::-webkit-scrollbar{display:none}'
+    +'#r4gEd .etabs button{flex:none;display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:.8rem;font-weight:700;padding:7px 11px;border-radius:99px;border:1.5px solid #ece4d8;background:#fff;color:#57534e;cursor:pointer;white-space:nowrap}'
+    +'#r4gEd .etabs button.on{border-color:#ea580c;background:#fff7ed;color:#9a3412}#r4gEd .etabs i{font-style:normal}'
+    +'#r4gEd .ep{overflow:hidden}#r4gEd .ebody{flex:1 1 auto;min-height:0;overflow-y:auto;padding:14px 18px 28px;overscroll-behavior:contain}'
+    +'#r4gEd .eg2{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}'
+    +'#r4gEd .ef{display:flex;flex-direction:column;gap:4px;min-width:0}#r4gEd .ef span{font-size:.76rem;font-weight:700;color:#57534e}'
+    +'#r4gEd .ef input,#r4gEd .ef textarea{font:inherit;font-size:16px;padding:9px 11px;border:1.5px solid #e7e0d4;border-radius:10px;background:#fffdf9;color:#1c1917;width:100%;box-sizing:border-box;min-width:0}'
+    +'#r4gEd .ef textarea{resize:vertical;line-height:1.45}#r4gEd .ef input:focus,#r4gEd .ef textarea:focus{outline:none;border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.18)}'
+    +'#r4gEd .ewide{margin-top:10px}'
+    +'#r4gEd .eitem{border:1px solid #ece4d8;border-radius:14px;padding:0 12px;margin-bottom:10px;background:#fff}'
+    +'#r4gEd .eitem>summary{cursor:pointer;padding:12px 0;font-weight:750;font-size:.92rem;color:#1c1917;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +'#r4gEd .eitem[open]{padding-bottom:12px}#r4gEd .erow{display:flex;gap:14px;justify-content:flex-end;margin-top:10px}'
+    +'#r4gEd .elink{font:inherit;font-size:.8rem;font-weight:700;border:0;background:none;color:#78716c;cursor:pointer;padding:4px 0}#r4gEd .edel{color:#b91c1c}'
+    +'#r4gEd .ebtn{font:inherit;font-size:.86rem;font-weight:800;margin-top:12px;padding:10px 14px;border-radius:12px;border:1.5px solid #fdba74;background:#fff;color:#9a3412;cursor:pointer}'
+    +'#r4gEd .eadd{width:100%;border-style:dashed}'
+    +'#r4gEd .enote{font-size:.78rem;color:#78716c;margin:10px 0 0;line-height:1.45}'
+    +'#r4gEd .eskills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}'
+    +'#r4gEd .eskill{font:inherit;font-size:.84rem;font-weight:650;padding:6px 10px;border-radius:99px;border:1px solid #e7e0d4;background:#faf7f2;color:#1c1917;cursor:pointer}#r4gEd .eskill i{font-style:normal;color:#a8a29e;margin-left:2px}'
+    +'#r4gEd .eskill:hover{border-color:#fca5a5;background:#fef2f2}'
+    +'@media(max-width:768px){'
+      +'#r4gEd .ep{top:auto;left:0;width:auto;height:58vh;height:58dvh;border-left:0;border-radius:20px 20px 0 0;box-shadow:0 -18px 40px -16px rgba(60,40,10,.35);transform:translateY(105%)}'
+      +'html.r4g-edopen #main{padding-right:0!important}html.r4g-edopen body{padding-bottom:58vh}html.r4g-edopen #r4gTabs{position:static}'
+      +'#r4gEd .ehd{padding:14px 16px 8px}#r4gEd .etabs{padding:2px 16px 10px}#r4gEd .ebody{padding:12px 16px 24px}'
+      +'#r4gEd .eg2{grid-template-columns:1fr}'
+      +'#r4gTabs{margin:14px 0 0;padding:10px 0 8px}#r4gTabs .r4g-st .l{font-size:.7rem}'
+      +'#r4gHead b{display:block;margin:0 0 4px}'
+    +'}'
+    +'@media(prefers-reduced-motion:reduce){#r4gEd .ep,html.r4g-edopen #main{transition:none}}'
     +'#s8Side>#r4rCoach{margin:14px 0 0!important}'
     /* changes show at once: a short glow on the resume, and on phones a pill when it is off-screen */
     +'.r4g-upd{animation:r4gUpd 1.6s ease-out}@keyframes r4gUpd{0%{box-shadow:0 0 0 0 rgba(234,88,12,.0)}20%{box-shadow:0 0 0 6px rgba(234,88,12,.35)}100%{box-shadow:0 0 0 0 rgba(234,88,12,0)}}'
     +'#r4gPill{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:100002;display:flex;align-items:center;gap:8px;font:inherit;font-size:.9rem;font-weight:800;padding:11px 18px;border-radius:99px;border:0;background:#15803d;color:#fff;box-shadow:0 12px 28px -10px rgba(21,128,61,.6);transition:opacity .25s,transform .25s;cursor:pointer;white-space:nowrap}'
     +'#r4gPill.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}'
     +'@media(prefers-reduced-motion:reduce){.r4g-upd{animation:none}#r4gPill{transition:none}}'
-    +'#r4gIntro[hidden]{display:none!important}'
-    +'#r4gIntro{display:flex;flex-direction:column;gap:2px;margin:0 0 14px;padding:10px 14px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;font-size:.86rem;line-height:1.45;color:#7c2d12}'
-    +'#r4gIntro b{font-size:.74rem;letter-spacing:.04em;text-transform:uppercase;color:#b45309}'
-    +'#r4gNav{margin-top:18px}@media(max-width:768px){#r4gNav{margin-bottom:84px}}'
     +'#r4pNav{margin-top:16px}@media(max-width:768px){#r4pNav{margin-bottom:84px}}'
     /* the same Back / Next buttons on every step */
     +'.r4n{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;align-items:stretch}'
@@ -332,6 +398,7 @@
     if(detLi){ detLi.classList.toggle('active',g===3); detLi.classList.toggle('completed',g===4); }
     header();
     if(g===4&&G8.built){ if(prevGroup!==4){ G8.on='review'; G8.seen={}; } g8apply(); }
+    if(g!==4&&G8.built) edClose();
     if(g===1&&S1.built){ if(prevGroup===2) S1.on='links'; s1tabs(); }
     if(g===2&&prevGroup!==2&&JB.built){ var L=jobs(); if(L.length){ JB.on=prevGroup===3?L[L.length-1]:L[0]; jtabs(); } }
     if(g===3){
@@ -845,76 +912,265 @@
   function lkRefresh(){ var box=$('r4lRows'); if(!box) return; if(box.contains(document.activeElement)) return; box.innerHTML=''; lkRead().forEach(function(x){ lkRow(box,x); }); }
 
 
-  /* ── Generate step: once the resume exists, its tools come in tabs like the other steps.
-       Nothing is moved (the page's own layout code keeps arranging the blocks); a tab only
-       hides the blocks that belong to the other tabs, so every existing button keeps working.
-       The tabs follow the order people actually work in: review → tailor → ATS → download → next.
-       Each tool appears in the step where it is needed (the resume itself in Review and Download). ── */
-  var G8={on:'review',built:false};
-  var G8T=[['review','✏️','Review & edit'],['tailor','🎯','Tailor to a job'],['ats','✅','ATS check'],['download','⬇️','Download'],['next','🚀','Next steps']];
-  var G8I={review:'Check every line — tap any text on your resume to change it. For bigger changes, chat with Resume AI.',
-    tailor:'Applying for a specific job? Paste the job ad to see which keywords you’re missing, and use the tips for your role.',
-    ats:'See how applicant-tracking systems read your resume, and fix what’s weak in one tap.',
+  /* ── Generate step, once the resume exists: a guided "finish your resume" flow.
+       Five steps in the order people work: review → tailor → ATS → download → next.
+       • A sticky step bar stays on screen, so any step is one tap away.
+       • Each step shows its own tools, then Back / Next, then the resume (always visible).
+       • "Edit details" edits the generated resume itself and re-draws it as you type —
+         no regenerating. Contact details are copied back to the form too.
+       Existing blocks are only hidden per step (never moved), so every existing button keeps
+       working with the page's own layout code. ── */
+  var G8={on:'review',built:false,seen:{}};
+  var G8T=[['review','Review','Review & edit'],['tailor','Tailor','Tailor to a job'],['ats','ATS check','ATS check'],['download','Download','Download & share'],['next','Next steps','Next steps']];
+  var G8I={review:'Read it through. Fix anything with Edit details — your resume changes as you type.',
+    tailor:'Applying for a specific job? Paste the job ad to see which keywords you’re missing.',
+    ats:'See how hiring software reads your resume, and fix what’s weak in one tap.',
     download:'Happy with it? Download the PDF, share a link, get a Word file or write a cover letter.',
     next:'Put your resume to work: job alerts, a sharper LinkedIn, interview practice and more.'};
-  var G8M={review:['pageCountStrip','r4uFsRow','pageAdvisorPanel','sumCard','editHint','r4tn','editBadge','@res','r4uAskBar'],
-    tailor:['_r4uJdTailorBar','r4rCoach','@res'], ats:['_r4uRoastBar','atsScoreCard','@res'],
-    download:['@res','@bar','clSection'], next:['_r4uNextBar','portfolioBanner','@res']};
+  var G8M={review:['r4gEdit','pageCountStrip','r4uFsRow','pageAdvisorPanel','sumCard','r4tn','editBadge','r4uAskBar'],
+    tailor:['_r4uJdTailorBar','r4rCoach'], ats:['_r4uRoastBar','atsScoreCard'],
+    download:['@bar','clSection'], next:['_r4uNextBar','portfolioBanner'], never:['editHint']};
   function g8el(k){ if(k==='@bar'){ var st=$('step8'); return st?st.querySelector('.resume-bar'):null; } if(k==='@res'){ var ro=$('resumeOutput'); return ro&&ro.parentElement&&!/^(s8|step)/.test(ro.parentElement.id||'')?ro.parentElement:ro; } return $(k); }
   function g8ready(){ return !!document.querySelector('#resumeOutput .resume-a4-page'); }
+  function g8mk(tag,id,cls,html){ var e=document.createElement(tag); e.id=id; if(cls) e.className=cls; if(html) e.innerHTML=html; return e; }
   function g8build(){
     if(G8.built) return; var st=$('step8'); if(!st) return; G8.built=true;
-    var tabs=document.createElement('div'); tabs.id='r4gTabs'; tabs.setAttribute('role','tablist');
-    var nav=document.createElement('div'); nav.id='r4gNav'; nav.className='nav-buttons r4n';
-    nav.innerHTML='<button type="button" class="btn-secondary" id="r4gBack"></button><button type="button" class="btn-primary" id="r4gNext"></button>';
-    var intro=document.createElement('div'); intro.id='r4gIntro';
-    st.appendChild(tabs); st.appendChild(intro); st.appendChild(nav);
-    $('r4gBack').onclick=function(){ var i=g8i(); if(i>0) g8show(G8T[i-1][0]); else { try{ goToStep(7); }catch(e){} } };
-    $('r4gNext').onclick=function(){ var i=g8i(); if(i<G8T.length-1) g8show(G8T[i+1][0]); };
-    /* generating again: show the new resume */
-    st.addEventListener('click',function(e){ var t=e.target; if(t.closest&&t.closest('#generateBtn')){ G8.gen=Date.now(); g8show('review',true); } },true);
-    /* anything that scrolls to a block in another tab (e.g. the Cover letter tile) opens that tab first */
+    G8.bar=g8mk('div','r4gTabs'); G8.bar.setAttribute('role','tablist'); G8.bar.setAttribute('aria-label','Finish your resume');
+    G8.intro=g8mk('div','r4gIntro');
+    G8.edit=g8mk('div','r4gEdit','',
+      '<div class="eh"><span class="ei" aria-hidden="true">✏️</span><div><b>Edit your details</b><small>Change anything — your resume updates as you type. No need to regenerate.</small></div></div><div class="ec"></div>');
+    G8.nav=g8mk('div','r4gNav','nav-buttons r4n','<button type="button" class="btn-secondary" id="r4gBack"></button><button type="button" class="btn-primary" id="r4gNext"></button>');
+    G8.head=g8mk('div','r4gHead','','<div><b>Your resume</b><span class="lv"><i></i>Updates live</span></div><button type="button" id="r4gEditBtn">✏️ Edit details</button>');
+    [G8.bar,G8.intro,G8.edit,G8.nav,G8.head].forEach(function(e){ e.hidden=true; st.appendChild(e); });
+    G8.nav.querySelector('#r4gBack').onclick=function(){ var i=g8i(); if(i>0) g8show(G8T[i-1][0]); else { try{ goToStep(7); }catch(e){} } };
+    G8.nav.querySelector('#r4gNext').onclick=function(){ var i=g8i(); if(i<G8T.length-1) g8show(G8T[i+1][0]); };
+    G8.head.querySelector('#r4gEditBtn').onclick=function(){ edOpen(G8.ed&&G8.ed.sec||'contact'); };
+    st.addEventListener('click',function(e){ var t=e.target; if(!(t.closest&&t.closest('#generateBtn'))) return;
+      /* regenerating rewrites the resume from the form: don't silently drop changes made here */
+      if(G8.allow){ G8.allow=false; } else if(g8ready()&&g8edited()){ e.preventDefault(); e.stopPropagation(); if(e.stopImmediatePropagation) e.stopImmediatePropagation(); g8confirm(); return; }
+      G8.gen=Date.now(); G8.edited=false; edClose(); g8show('review',true); },true);
+    /* anything that scrolls to a block in another step (e.g. the Cover letter tile) opens that step first */
     var siv=Element.prototype.scrollIntoView;
-    if(!siv.__r4g){ var w=function(){ try{ var h=this.closest&&this.closest('[data-r4g]'); if(h&&h.classList.contains('r4g-off')){ g8show(String(h.getAttribute('data-r4g')).split(' ')[0],true); } }catch(e){} return siv.apply(this,arguments); }; w.__r4g=1; Element.prototype.scrollIntoView=w; }
+    if(!siv.__r4g){ var w=function(){ try{ var h=this.closest&&this.closest('[data-r4g]'); if(h&&h.classList.contains('r4g-off')){ var k=String(h.getAttribute('data-r4g')).split(' ')[0]; if(k!=='never') g8show(k,true); } }catch(e){} return siv.apply(this,arguments); }; w.__r4g=1; Element.prototype.scrollIntoView=w; }
     try{ new MutationObserver(function(){ clearTimeout(G8.t); G8.t=setTimeout(g8apply,60); }).observe(st,{childList:true,subtree:true}); }catch(e){}
     setInterval(function(){ if(st.classList.contains('active')) g8apply(); },1500);
+    window.addEventListener('resize',function(){ if(st.classList.contains('active')) g8apply(); });
   }
+  function g8edited(){ if(G8.edited) return true; try{ return manuallyEdited===true; }catch(e){ return false; } }
   function g8i(){ for(var i=0;i<G8T.length;i++) if(G8T[i][0]===G8.on) return i; return 0; }
-  function g8show(k,quiet){ if(G8.on===k){ g8apply(); return; } G8.on=k; G8.quiet=Date.now()+900; g8apply(); if(!quiet){ g8top(); track('generate tab '+k); } }
+  function g8show(k,quiet){ if(G8.on===k){ g8apply(); if(!quiet) g8top(); return; } G8.on=k; G8.quiet=Date.now()+900; g8apply(); if(!quiet){ g8top(); track('generate step '+k); } }
+  function g8place(st,el,after){ if(after&&after.parentNode===st&&after.nextElementSibling!==el) st.insertBefore(el,after.nextElementSibling); }
   function g8apply(){
     var st=$('step8'); if(!st||!G8.built) return;
-    var ready=g8ready(), tabs=$('r4gTabs'), nav=$('r4gNav'), intro=$('r4gIntro');
-    /* keep the tab bar right under Back / Generate, and the tab nav at the very end */
-    var top=st.querySelector(':scope > .nav-buttons:not(#r4gNav)')||st.querySelector('.nav-buttons:not(#r4gNav)');
-    if(top&&top.parentNode===st&&top.nextElementSibling!==tabs) st.insertBefore(tabs,top.nextElementSibling);
-    if(tabs.nextElementSibling!==intro) st.insertBefore(intro,tabs.nextElementSibling);
-    if(st.lastElementChild!==nav) st.appendChild(nav);
-    tabs.hidden=!ready; nav.hidden=!ready; intro.hidden=!ready;
+    var ready=g8ready();
+    document.documentElement.classList.toggle('r4g-ready',ready);
+    /* order: Back/Generate · step bar · step card (intro + edit card) · tools · Back/Next · resume */
+    var top=st.querySelector(':scope > .nav-buttons:not(#r4gNav)');
+    g8place(st,G8.bar,top); g8place(st,G8.intro,G8.bar); g8place(st,G8.edit,G8.intro);
+    var res=g8el('@res');
+    if(res&&res.parentNode){ if(res.previousElementSibling!==G8.head) res.parentNode.insertBefore(G8.head,res); if(G8.head.previousElementSibling!==G8.nav) res.parentNode.insertBefore(G8.nav,G8.head); }
+    [G8.bar,G8.intro,G8.nav,G8.head].forEach(function(e){ if(e.hidden!==!ready) e.hidden=!ready; });
+    G8.edit.hidden=!ready||G8.on!=='review';
     document.documentElement.setAttribute('data-r4g',ready?G8.on:'');
     var mem={}; Object.keys(G8M).forEach(function(k){ G8M[k].forEach(function(id){ (mem[id]=mem[id]||[]).push(k); }); });
     Object.keys(mem).forEach(function(id){ var e=g8el(id); if(!e) return; var tl=mem[id].join(' ');
       if(e.getAttribute('data-r4g')!==tl) e.setAttribute('data-r4g',tl);
       var off=ready&&mem[id].indexOf(G8.on)<0; if(e.classList.contains('r4g-off')!==off) e.classList.toggle('r4g-off',off); });
-    g8coach();
-    if(!ready) return;
+    g8coach(); g8title(ready);
+    if(!ready){ edClose(); return; }
     g8watch();
-    var i=g8i(), done={}; G8.seen=G8.seen||{}; G8.seen[G8.on]=1;
-    G8T.forEach(function(t,j){ if(j<i&&G8.seen[t[0]]) done[t[0]]=1; });
-    var ih='<b>Step '+(i+1)+' of '+G8T.length+'</b><span>'+esc(G8I[G8.on])+'</span>'; if(intro.innerHTML!==ih) intro.innerHTML=ih;
-    var html=G8T.map(function(t){ var on=t[0]===G8.on; return '<button type="button" role="tab" data-k="'+t[0]+'" class="r4s-tab'+(on?' on':'')+(done[t[0]]&&!on?' done':'')+'" aria-selected="'+on+'"><i>'+(done[t[0]]&&!on?'✓':t[1])+'</i>'+t[2]+'</button>'; }).join('');
-    if(tabs.getAttribute('data-h')!==html){ tabs.setAttribute('data-h',html); tabs.innerHTML=html;
-      Array.prototype.forEach.call(tabs.querySelectorAll('button'),function(b){ b.onclick=function(){ g8show(b.getAttribute('data-k')); }; });
-      var on=tabs.querySelector('.on'); if(on) try{ tabs.scrollLeft=Math.max(0,on.offsetLeft-(tabs.clientWidth-on.offsetWidth)/2); }catch(e){} }
+    /* the step bar sticks under the phone header */
+    var hd=$('mobileHeader'), ht=0; if(hd){ var hc=getComputedStyle(hd); if(hc.display!=='none'&&/sticky|fixed/.test(hc.position)) ht=hd.offsetHeight; }
+    if(G8.ht!==ht){ G8.ht=ht; G8.bar.style.top=ht+'px'; }
+    if(!G8.bg){ var bg=getComputedStyle(document.body).backgroundColor; G8.bg=(bg&&bg!=='rgba(0, 0, 0, 0)'&&bg!=='transparent')?bg:'#faf9f6'; G8.bar.style.background=G8.bg; }
+    var i=g8i(); G8.seen[G8.on]=1;
+    var html='<div class="r4g-row">'+G8T.map(function(t,j){ var on=j===i, done=!on&&G8.seen[t[0]]&&j<i;
+      return '<button type="button" role="tab" data-k="'+t[0]+'" class="r4g-st'+(on?' on':'')+(done?' done':'')+(j<i?' past':'')+'" aria-selected="'+on+'" aria-label="Step '+(j+1)+' of 5: '+t[2]+'"><span class="n">'+(done?'✓':(j+1))+'</span><span class="l">'+t[1]+'</span></button>'; }).join('')+'</div>';
+    if(G8.bar.getAttribute('data-h')!==html){ G8.bar.setAttribute('data-h',html); G8.bar.innerHTML=html;
+      Array.prototype.forEach.call(G8.bar.querySelectorAll('button'),function(b){ b.onclick=function(){ g8show(b.getAttribute('data-k')); }; }); }
+    var ih='<span class="ey">Step '+(i+1)+' of '+G8T.length+'</span><h3>'+esc(G8T[i][2])+'</h3><p>'+esc(G8I[G8.on])+'</p>'; if(G8.intro.innerHTML!==ih) G8.intro.innerHTML=ih;
     var bk=$('r4gBack'), nx=$('r4gNext');
     var bh=lbl('Back','← '+(i>0?G8T[i-1][2]:'Details')); if(bk.innerHTML!==bh) bk.innerHTML=bh;
-    if(i<G8T.length-1){ var nh=lbl('Next',G8T[i+1][2]+' →'); if(nx.innerHTML!==nh) nx.innerHTML=nh; nx.hidden=false; } else nx.hidden=true;
+    if(i<G8T.length-1){ var nh=lbl('Next step',G8T[i+1][2]+' →'); if(nx.innerHTML!==nh) nx.innerHTML=nh; nx.hidden=false; } else nx.hidden=true;
+    G8.nav.classList.toggle('r4g-last',i===G8T.length-1);
+    if(G8.on==='review') edChips();
     var sec=$('mhdrSection'); if(sec&&curStep()===8&&sec.textContent!==G8T[i][2]) sec.textContent=G8T[i][2];
+  }
+  /* the page title says what this page is now */
+  function g8title(ready){
+    var st=$('step8'); if(!st) return; var t=st.querySelector('.step-title'), s=st.querySelector('.step-subtitle'); if(!t) return;
+    if(G8.t0==null){ G8.t0=t.textContent; G8.s0=s?s.textContent:''; }
+    var tt=ready?'Your resume is ready':G8.t0, ss=ready?'Five quick steps to make it count. Every change shows on your resume straight away.':G8.s0;
+    if(t.textContent!==tt) t.textContent=tt; if(s&&s.textContent!==ss) s.textContent=ss;
   }
   function g8coach(){
     var c=$('r4rCoach')||G8.coach; if(!c) return; G8.coach=c;
     var side=$('s8Side'), st=$('step8');
     if(side){ var jd=$('_r4uJdTailorBar'); if(c.parentNode!==side){ if(jd&&jd.parentNode===side) side.insertBefore(c,jd.nextSibling); else side.appendChild(c); } }
-    else if(!document.body.contains(c)||(c.parentNode&&c.parentNode.id==='s8Side')){ var sum=$('sumCard'); if(sum&&sum.parentNode) sum.parentNode.insertBefore(c,sum); else if(st) st.insertBefore(c,$('r4gNav')); }
+    else if(!document.body.contains(c)||(c.parentNode&&c.parentNode.id==='s8Side')){ var sum=$('sumCard'); if(sum&&sum.parentNode) sum.parentNode.insertBefore(c,sum); else if(st&&G8.nav&&G8.nav.parentNode) G8.nav.parentNode.insertBefore(c,G8.nav); }
+  }
+  /* "regenerate?" — only when there are changes it would replace */
+  function g8confirm(){
+    var m=$('r4gConf'); if(!m){ m=g8mk('div','r4gConf','',
+      '<div class="cb" role="alertdialog" aria-modal="true" aria-labelledby="r4gConfT"><h3 id="r4gConfT">Regenerate your resume?</h3>'
+      +'<p>AI will rewrite your resume from the details in Basic info, Experience and Details. The changes you made on this page will be replaced.</p>'
+      +'<div class="cbb"><button type="button" class="btn-secondary" data-a="keep">Keep my changes</button><button type="button" class="btn-primary" data-a="go">Regenerate anyway</button></div></div>');
+      document.body.appendChild(m);
+      m.addEventListener('click',function(e){ var a=e.target.closest&&e.target.closest('[data-a]'); if(e.target===m||(a&&a.getAttribute('data-a')==='keep')){ m.classList.remove('on'); track('regenerate cancelled'); return; }
+        if(a&&a.getAttribute('data-a')==='go'){ m.classList.remove('on'); G8.allow=true; G8.edited=false; track('regenerate confirmed'); var gb=$('generateBtn'); if(gb) gb.click(); } }); }
+    m.classList.add('on'); var k=m.querySelector('[data-a="keep"]'); if(k) try{ k.focus(); }catch(e){}
+  }
+
+  /* ── Edit details: edits the generated resume (lastResumeData) and re-draws it ── */
+  var EDS=[['contact','👤','Name & contact'],['summary','📝','Summary'],['experience','💼','Experience'],['education','🎓','Education'],['skills','🛠️','Skills'],['awards','🏆','Awards']];
+  function LD(){ try{ return lastResumeData||null; }catch(e){ return null; } }
+  function edCustom(){ var L=(G8.ed&&G8.ed.open&&G8.ed.D)||LD(); return (L&&Array.isArray(L.customSections)?L.customSections:[]).map(function(c,ix){ return {c:c,ix:ix}; }).filter(function(o){ return o.c&&o.c.includeInResume!==false&&String(o.c.title||'').trim(); }); }
+  function edList(){ return EDS.concat(edCustom().map(function(o){ return ['cs'+o.ix,'📌',String(o.c.title).trim()]; })); }
+  function edChips(){
+    var box=G8.edit.querySelector('.ec'); if(!box) return;
+    var h=edList().map(function(s){ return '<button type="button" data-s="'+s[0]+'"><i aria-hidden="true">'+s[1]+'</i>'+esc(s[2])+'</button>'; }).join('');
+    if(box.getAttribute('data-h')!==h){ box.setAttribute('data-h',h); box.innerHTML=h;
+      Array.prototype.forEach.call(box.querySelectorAll('button'),function(b){ b.onclick=function(){ edOpen(b.getAttribute('data-s')); }; }); }
+  }
+  function edBuild(){
+    if(G8.ed) return G8.ed;
+    var d=g8mk('div','r4gEd','','<div class="ep" role="dialog" aria-modal="false" aria-labelledby="r4gEdT">'
+      +'<div class="ehd"><div><b id="r4gEdT">Edit your details</b><small>Your resume updates as you type</small></div><button type="button" class="edone">Done</button></div>'
+      +'<div class="etabs" role="tablist"></div><div class="ebody"></div></div>');
+    document.body.appendChild(d);
+    d.querySelector('.edone').onclick=function(){ edClose(true); };
+    d.addEventListener('keydown',function(e){ if(e.key==='Escape') edClose(true); });
+    G8.ed={el:d,sec:'contact'}; return G8.ed;
+  }
+  function edOpen(sec){
+    var L=LD(); if(!L) return; var ed=edBuild();
+    /* the editor works on its own copy: the app rebuilds parts of the resume data from the page
+       (autosave, cloud sync), which would otherwise swap out what is being edited */
+    if(!ed.open||!ed.D){ try{ if(typeof _captureResumeOutputEdits==='function') _captureResumeOutputEdits(); }catch(e){} ed.D=JSON.parse(JSON.stringify(LD())); }
+    ed.open=true; ed.el.classList.add('on'); document.documentElement.classList.add('r4g-edopen');
+    try{ window.dispatchEvent(new Event('resize')); }catch(e){}
+    edSec(sec||ed.sec); track('edit details '+(sec||''));
+  }
+  function edClose(user){ var ed=G8.ed; if(!ed||!ed.open) return; ed.open=false; ed.el.classList.remove('on'); document.documentElement.classList.remove('r4g-edopen');
+    try{ window.dispatchEvent(new Event('resize')); }catch(e){}
+    clearTimeout(G8.et); if(user) edRender(); ed.D=null;
+    if(user){ var b=$('r4gEditBtn'); if(b) try{ b.focus({preventScroll:true}); }catch(e){} } }
+  function edSec(sec){
+    var ed=G8.ed, L=ed&&ed.D; if(!ed||!L) return; var list=edList(); if(!list.some(function(s){ return s[0]===sec; })) sec='contact'; ed.sec=sec;
+    var tabs=ed.el.querySelector('.etabs');
+    tabs.innerHTML=list.map(function(s){ return '<button type="button" role="tab" data-s="'+s[0]+'" aria-selected="'+(s[0]===sec)+'" class="'+(s[0]===sec?'on':'')+'"><i aria-hidden="true">'+s[1]+'</i>'+esc(s[2])+'</button>'; }).join('');
+    Array.prototype.forEach.call(tabs.querySelectorAll('button'),function(b){ b.onclick=function(){ edSec(b.getAttribute('data-s')); }; });
+    var on=tabs.querySelector('.on'); if(on) try{ tabs.scrollLeft=Math.max(0,on.offsetLeft-(tabs.clientWidth-on.offsetWidth)/2); }catch(e){}
+    var body=ed.el.querySelector('.ebody'); body.innerHTML=''; body.scrollTop=0;
+    if(sec==='contact') edContact(body,L);
+    else if(sec==='summary') edSummary(body,L);
+    else if(sec==='experience') edItems(body,L,'experience',{one:'job',add:'+ Add a job',fields:[['title','Job title'],['company','Company'],['startDate','Start','e.g. Jan 2021'],['endDate','End','Present']],bullets:'bullets',head:function(x){ return [x.title,x.company].filter(Boolean).join(' · ')||'New job'; },blank:{title:'',company:'',startDate:'',endDate:'',bullets:[]},top:true});
+    else if(sec==='education') edItems(body,L,'education',{one:'entry',add:'+ Add education',fields:[['deg','Degree / course'],['sch','School / university'],['yr','Year'],['gpa','Grade / GPA','optional']],head:function(x){ return [x.deg,x.sch].filter(Boolean).join(' · ')||'New entry'; },blank:{deg:'',sch:'',yr:'',gpa:''}});
+    else if(sec==='awards') edItems(body,L,'awards',{one:'award',add:'+ Add an award',fields:[['name','Award'],['org','Given by'],['year','Year'],['desc','Short note','optional']],head:function(x){ return x.name||'New award'; },blank:{name:'',org:'',year:'',desc:''}});
+    else if(sec==='skills') edSkills(body,L);
+    else if(/^cs\d+$/.test(sec)) edCustomSec(body,L,+sec.slice(2));
+    edScrollTo(sec);
+  }
+  function edField(lbl,val,ph,multi){ var w=document.createElement('label'); w.className='ef';
+    w.innerHTML='<span>'+esc(lbl)+'</span>'+(multi?'<textarea rows="'+multi+'"></textarea>':'<input type="text">');
+    var i=w.querySelector('input,textarea'); i.value=val==null?'':String(val); if(ph) i.placeholder=ph; return {w:w,i:i}; }
+  function edContact(body,L){
+    var F=[['firstName','First name'],['lastName','Last name'],['jobTitle','Headline / job title'],['email','Email'],['phone','Phone'],['location','City, country'],['linkedin','LinkedIn','linkedin.com/in/…'],['github','GitHub','github.com/…']];
+    var g=document.createElement('div'); g.className='eg2'; body.appendChild(g);
+    F.forEach(function(f){ var x=edField(f[1],L[f[0]],f[2]); g.appendChild(x.w);
+      x.i.addEventListener('input',function(){ L[f[0]]=x.i.value; var fe=$(f[0]); if(fe&&fe.tagName==='INPUT') fe.value=x.i.value; edApply(); }); });
+    var n=document.createElement('p'); n.className='enote'; n.textContent='Also saved to your Basic info, so a new version keeps them.'; body.appendChild(n);
+  }
+  function edSummary(body,L){
+    var x=edField('Professional summary',L.summary,'2–3 lines on who you are and what you’re great at',7); body.appendChild(x.w);
+    var c=document.createElement('p'); c.className='enote'; body.appendChild(c);
+    function cnt(){ var w=String(x.i.value||'').trim().split(/\s+/).filter(Boolean).length; c.textContent=w+' words · 40–80 words reads best.'; }
+    cnt(); x.i.addEventListener('input',function(){ L.summary=x.i.value; cnt(); edApply(); });
+    if(typeof window.r4uOpenSummaryEditor==='function'){ var b=document.createElement('button'); b.type='button'; b.className='ebtn'; b.textContent='✨ Rewrite it with AI';
+      b.onclick=function(){ edClose(true); try{ window.r4uOpenSummaryEditor(); }catch(e){} }; body.appendChild(b); }
+  }
+  function lines(v){ return String(v||'').split(/\n/).map(function(s){ return s.replace(/^\s*[•\-\*▪●]\s*/,'').trim(); }).filter(Boolean); }
+  function edItems(body,L,key,o){
+    if(!Array.isArray(L[key])) L[key]=[];
+    var arr=L[key], wrap=document.createElement('div'); body.appendChild(wrap);
+    var add=document.createElement('button'); add.type='button'; add.className='ebtn eadd'; add.textContent=o.add;
+    function draw(openIx){
+      wrap.innerHTML='';
+      if(!arr.length){ var e=document.createElement('p'); e.className='enote'; e.textContent='Nothing here yet.'; wrap.appendChild(e); }
+      arr.forEach(function(x,ix){
+        var card=document.createElement('details'); card.className='eitem'; if(ix===openIx||(openIx==null&&ix===0)) card.open=true;
+        var sm=document.createElement('summary'); sm.textContent=o.head(x); card.appendChild(sm);
+        var g=document.createElement('div'); g.className='eg2'; card.appendChild(g);
+        o.fields.forEach(function(f){ var fx=edField(f[1],x[f[0]],f[2]); g.appendChild(fx.w);
+          fx.i.addEventListener('input',function(){ x[f[0]]=fx.i.value; sm.textContent=o.head(x); edApply(); }); });
+        if(o.bullets){ var bx=edField('What you did — one point per line',(x[o.bullets]||[]).join('\n'),'Led…\nGrew…\nCut…',6); bx.w.classList.add('ewide'); card.appendChild(bx.w);
+          bx.i.addEventListener('input',function(){ x[o.bullets]=lines(bx.i.value); edApply(); }); }
+        var row=document.createElement('div'); row.className='erow';
+        if(ix>0){ var up=document.createElement('button'); up.type='button'; up.className='elink'; up.textContent='↑ Move up';
+          up.onclick=function(){ arr.splice(ix-1,0,arr.splice(ix,1)[0]); draw(ix-1); edApply(true); }; row.appendChild(up); }
+        var rm=document.createElement('button'); rm.type='button'; rm.className='elink edel'; rm.textContent='Remove this '+o.one;
+        rm.onclick=function(){ if(rm.getAttribute('data-sure')!=='1'){ rm.setAttribute('data-sure','1'); rm.textContent='Tap again to remove'; return; } arr.splice(ix,1); draw(Math.max(0,ix-1)); edApply(true); };
+        row.appendChild(rm); card.appendChild(row); wrap.appendChild(card);
+      });
+    }
+    add.onclick=function(){ var n=JSON.parse(JSON.stringify(o.blank)); if(o.top){ arr.unshift(n); draw(0); } else { arr.push(n); draw(arr.length-1); }
+      var c=wrap.querySelectorAll('details')[o.top?0:arr.length-1]; if(c){ var f=c.querySelector('input'); if(f) try{ f.focus(); c.scrollIntoView({block:'nearest'}); }catch(e){} } };
+    draw(); body.appendChild(add);
+  }
+  function edSkills(body,L){
+    if(!Array.isArray(L.skills)) L.skills=[];
+    var sk=L.skills, list=document.createElement('div'); list.className='eskills'; body.appendChild(list);
+    function nm(s){ return typeof s==='string'?s:(s&&(s.name||s.skill||s.title))||String(s); }
+    function draw(){ list.innerHTML=''; sk.forEach(function(s,ix){ var b=document.createElement('button'); b.type='button'; b.className='eskill'; b.setAttribute('aria-label','Remove '+nm(s));
+        b.innerHTML=esc(nm(s))+' <i aria-hidden="true">✕</i>'; b.onclick=function(){ sk.splice(ix,1); draw(); edApply(true); }; list.appendChild(b); });
+      if(!sk.length){ var e=document.createElement('p'); e.className='enote'; e.textContent='No skills yet — add a few below.'; list.appendChild(e); } }
+    var x=edField('Add a skill','', 'Type a skill and press Enter — or paste a list'); body.appendChild(x.w);
+    var ad=document.createElement('button'); ad.type='button'; ad.className='ebtn'; ad.textContent='Add'; body.appendChild(ad);
+    function push(){ var v=String(x.i.value||''); if(!v.trim()) return; v.split(/[,;\n]/).map(function(s){ return s.trim(); }).filter(Boolean).forEach(function(s){
+        if(!sk.some(function(k){ return nm(k).toLowerCase()===s.toLowerCase(); })) sk.push(s); }); x.i.value=''; draw(); edApply(true); try{ x.i.focus(); }catch(e){} }
+    x.i.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); push(); } });
+    ad.onclick=push; draw();
+    var n=document.createElement('p'); n.className='enote'; n.textContent='Tap a skill to remove it.'; body.appendChild(n);
+  }
+  function edCustomSec(body,L,ix){
+    var c=(L.customSections||[])[ix]; if(!c){ edSec('contact'); return; }
+    var t=edField('Section title',c.title); body.appendChild(t.w);
+    var tmp=document.createElement('div'); tmp.innerHTML=c.content||'';
+    var ls=tmp.children.length?Array.prototype.map.call(tmp.children,function(e){ return e.textContent; }):String(tmp.textContent||'').split(/\n/);
+    var x=edField('What to show — one point per line',ls.map(function(s){ return s.trim(); }).filter(Boolean).join('\n'),'',8); x.w.classList.add('ewide'); body.appendChild(x.w);
+    t.i.addEventListener('input',function(){ if(!t.i.value.trim()) return; c.title=t.i.value; edApply(); var on=G8.ed.el.querySelector('.etabs .on'); if(on) on.lastChild.textContent=t.i.value; });
+    x.i.addEventListener('input',function(){ c.content=x.i.value.split(/\n/).map(function(s){ return s.trim(); }).filter(Boolean).map(function(s){ return '<div>'+esc(s)+'</div>'; }).join(''); edApply(); });
+  }
+  function edApply(now){ G8.edited=true; clearTimeout(G8.et); G8.et=setTimeout(edRender,now?0:350); }
+  function edRender(){
+    var L=LD(), D=G8.ed&&G8.ed.D; if(!L) return;
+    if(D) Object.keys(D).forEach(function(k){ L[k]=JSON.parse(JSON.stringify(D[k])); });
+    var snap=null; try{ snap=typeof _snapResumeStyles==='function'?_snapResumeStyles():null; }catch(e){}
+    try{ renderOutput(L); }catch(e){ return; }
+    try{ if(typeof _applyResumeStyles==='function') _applyResumeStyles(snap); }catch(e){}
+    try{ manuallyEdited=true; }catch(e){}
+    try{ if(typeof _triggerPageCount==='function') _triggerPageCount(true); }catch(e){}
+    try{ if(typeof window._collectCloudData==='function'){ var cd=window._collectCloudData(); if(cd&&(cd.summary||(cd.experience&&cd.experience.length))) localStorage.setItem('_r4uResumeData',JSON.stringify(cd)); }
+      var pg=document.querySelector('#resumeOutput .resume-a4-page'); if(pg){ localStorage.setItem('_lastResumeOutput',pg.outerHTML); localStorage.setItem('_r4uSnapTime',''+Date.now()); } }catch(e){}
+    if(G8.ed&&G8.ed.open) setTimeout(function(){ edScrollTo(G8.ed.sec,true); },60);
+  }
+  /* keep the part being edited in view on the resume */
+  function edScrollTo(sec,soft){
+    try{
+      var pg=document.querySelector('#resumeOutput .resume-a4-page'); if(!pg) return; var el=null;
+      var want={contact:null,summary:/summary|profile|about/i,experience:/experience|employment|work history/i,education:/education|academ|qualification/i,skills:/skill/i,awards:/award|achievement|honou?r/i}[sec];
+      if(/^cs\d+$/.test(sec)){ var c=(LD().customSections||[])[+sec.slice(2)]; want=c?new RegExp('^\\s*'+String(c.title||'').trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'):null; }
+      if(want){ var hs=pg.querySelectorAll('.r-sec-t,h1,h2,h3,h4,h5,[class*="sec-title"],[class*="section-title"]');
+        for(var i=0;i<hs.length;i++){ var tx=String(hs[i].textContent||'').trim(); if(tx.length<40&&want.test(tx)){ el=hs[i]; break; } } }
+      if(!el) el=pg;
+      var hd=$('mobileHeader'), off=(hd&&getComputedStyle(hd).display!=='none')?Math.max(0,hd.getBoundingClientRect().bottom):0;
+      if(G8.bar&&!G8.bar.hidden&&getComputedStyle(G8.bar).position==='sticky') off=Math.max(off,(parseFloat(G8.bar.style.top)||0)+G8.bar.offsetHeight+(off?0:40)); off+=10;
+      var r=el.getBoundingClientRect(), sheetTop=G8.ed&&G8.ed.open?G8.ed.el.querySelector('.ep').getBoundingClientRect().top:innerHeight;
+      if(soft&&r.top>=off&&r.top<sheetTop-40) return;
+      var m=$('main');
+      if(getComputedStyle(document.body).position==='fixed'&&m){ var mr=m.getBoundingClientRect(); m.scrollTo({top:Math.max(0,m.scrollTop+r.top-mr.top-off-8),behavior:'smooth'}); }
+      else window.scrollTo({top:Math.max(0,window.scrollY+r.top-off),behavior:'smooth'});
+    }catch(e){}
   }
   /* changes made by any tool show at once: glow the resume; on phones offer a jump to it */
   function g8sig(){ var pg=document.querySelector('#resumeOutput .resume-a4-page'); if(!pg) return ''; var t=pg.textContent||''; var h=0; for(var i=0;i<t.length;i++){ h=(h*31+t.charCodeAt(i))|0; } return t.length+':'+h+':'+(typeof currentTemplate!=='undefined'?currentTemplate:''); }
@@ -925,13 +1181,15 @@
     try{ new MutationObserver(function(){ clearTimeout(G8.wt); G8.wt=setTimeout(function(){
       var sg=g8sig(); if(!sg||sg===G8.sig){ G8.sig=sg||G8.sig; return; } var first=!G8.sig; G8.sig=sg;
       var gb=$('generateBtn'); if(gb&&gb.disabled) return;                       /* still generating */
-      if(G8.gen){ G8.gen=0; G8.quiet=Date.now()+1500; G8.sig=sg; return; }         /* the freshly generated resume */
+      if(G8.gen){ G8.gen=0; G8.quiet=Date.now()+1500; G8.sig=sg; G8.edited=false; return; }   /* the freshly generated resume */
       if(first||Date.now()<(G8.quiet||0)) return; var st=$('step8'); if(!st||!st.classList.contains('active')) return;
       g8changed(); },450); }).observe(ro,{childList:true,subtree:true,characterData:true}); }catch(e){}
   }
   function g8changed(){
     var box=g8el('@res'), pg=document.querySelector('#resumeOutput .resume-a4-page'); if(!box||!pg) return;
-    pg.classList.remove('r4g-upd'); void pg.offsetWidth; pg.classList.add('r4g-upd'); track('resume updated in '+G8.on);
+    pg.classList.remove('r4g-upd'); void pg.offsetWidth; pg.classList.add('r4g-upd');
+    if(!(G8.ed&&G8.ed.open)) track('resume updated in '+G8.on);
+    if(G8.ed&&G8.ed.open) return;            /* the editor keeps the resume in view itself */
     var r=pg.getBoundingClientRect(), vh=window.innerHeight||800;
     if(r.top>vh-120||r.bottom<120){
       var pl=$('r4gPill'); if(!pl){ pl=document.createElement('button'); pl.type='button'; pl.id='r4gPill'; document.body.appendChild(pl);
@@ -939,12 +1197,15 @@
       pl.textContent='✓ Resume updated — See it ↓'; pl.classList.add('on'); clearTimeout(G8.pt); G8.pt=setTimeout(function(){ pl.classList.remove('on'); },5000);
     }
   }
+  /* bring the step card to the top, right under the sticky step bar */
   function g8top(){
     try{
-      var t=$('r4gTabs'); if(!t) return; var m=$('main');
-      if(getComputedStyle(document.body).position==='fixed'&&m){ var mr=m.getBoundingClientRect(), tr=t.getBoundingClientRect(); m.scrollTo({top:Math.max(0,m.scrollTop+tr.top-mr.top-16),behavior:'smooth'}); return; }
-      var hdr=$('mobileHeader'), off=hdr&&getComputedStyle(hdr).display!=='none'?hdr.getBoundingClientRect().bottom:0;
-      var r=t.getBoundingClientRect(); if(r.top<off+4||r.top>window.innerHeight*0.5) window.scrollTo({top:Math.max(0,window.scrollY+r.top-off-12),behavior:'smooth'});
+      var t=G8.intro; if(!t||t.hidden) return; var m=$('main');
+      var hd=$('mobileHeader'), off=(hd&&getComputedStyle(hd).display!=='none')?Math.max(0,hd.getBoundingClientRect().bottom):0;
+      off+=G8.bar.offsetHeight+10;
+      var r=t.getBoundingClientRect();
+      if(getComputedStyle(document.body).position==='fixed'&&m){ var mr=m.getBoundingClientRect(); m.scrollTo({top:Math.max(0,m.scrollTop+r.top-mr.top-off),behavior:'smooth'}); return; }
+      window.scrollTo({top:Math.max(0,window.scrollY+r.top-off),behavior:'smooth'});
     }catch(e){}
   }
 
