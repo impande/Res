@@ -202,6 +202,21 @@
     +'html.r4g-ready #step8 #dlActions .btn-dl:not(.btn-dl-pdf) .dlt b{font-size:.84rem!important;color:#1c1917!important;white-space:nowrap}'
     +'html.r4g-ready #step8 #dlActions .btn-dl:not(.btn-dl-pdf) .dlt small{display:block!important;font-size:.7rem!important;line-height:1.3!important;color:#78716c!important;white-space:normal!important;max-width:100%}'
     +'@media(max-width:340px){html.r4g-ready #step8 #dlActions .btn-dl:not(.btn-dl-pdf) .dlt small{display:none!important}}'
+    /* sign-in nudge */
+    +'#r4lnCard{position:fixed;right:20px;bottom:20px;z-index:100004;width:min(360px,calc(100vw - 24px));box-sizing:border-box;padding:18px 18px 14px;border-radius:20px;background:#fff;border:1px solid #f1e4d4;box-shadow:0 24px 50px -18px rgba(60,40,10,.45),0 2px 6px rgba(60,40,10,.08);transform:translateY(16px);opacity:0;transition:transform .28s ease,opacity .28s ease;font-family:inherit}'
+    +'#r4lnCard.on{transform:none;opacity:1}'
+    +'#r4lnCard .ln-x{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;border:0;background:#f5f2ed;color:#78716c;font-size:.8rem;cursor:pointer}'
+    +'#r4lnCard .ln-top{display:flex;gap:12px;align-items:flex-start;padding-right:26px}'
+    +'#r4lnCard .ln-ic{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#fb923c,#ea580c);color:#fff;box-shadow:0 8px 16px -10px rgba(234,88,12,.9)}#r4lnCard .ln-ic svg{width:22px;height:22px}'
+    +'#r4lnCard b{display:block;font-size:1rem;color:#1c1917;letter-spacing:-.01em;margin-top:1px}#r4lnCard p{margin:4px 0 0;font-size:.84rem;line-height:1.45;color:#57534e}'
+    +'#r4lnCard .ln-b{display:flex;gap:8px;margin-top:14px}'
+    +'#r4lnCard .ln-go{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:9px;height:44px;border-radius:12px;border:1.5px solid #dadce0;background:#fff;color:#1f1f1f;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer}'
+    +'#r4lnCard .ln-go svg{width:18px;height:18px}#r4lnCard .ln-go:hover{background:#f8fafc;border-color:#c6c9ce}'
+    +'#r4lnCard .ln-no{height:44px;padding:0 14px;border-radius:12px;border:0;background:none;color:#78716c;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer}'
+    +'#r4lnCard .ln-f{margin-top:8px;font-size:.72rem;color:#a8a29e;text-align:center}'
+    +'#r4lnCard button:focus-visible{outline:2px solid #b45309;outline-offset:2px}'
+    +'@media(max-width:768px){#r4lnCard{left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:auto}}'
+    +'@media(prefers-reduced-motion:reduce){#r4lnCard{transition:none}}'
     /* regenerate? */
     +'#r4gConf{position:fixed;inset:0;z-index:100010;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(28,25,23,.45)}#r4gConf.on{display:flex}'
     +'#r4gConf .cb{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:22px;box-shadow:0 30px 60px -20px rgba(0,0,0,.4)}'
@@ -1497,8 +1512,75 @@
     }catch(e){}
   }
 
+  /* ── Sign-in nudge: visitors who aren't signed in are asked, once in a while and never mid-task,
+       to sign in so their resume is saved. "Not now" waits 3 days, ✕ waits until the next visit. ── */
+  var LN={K:'r4u_loginNudge',S:'r4u_loginNudgeS',active:0,last:Date.now(),typing:0,readyAt:0,el:null};
+  function lnSignedIn(){
+    try{ if(typeof _fbAuth!=='undefined'&&_fbAuth&&_fbAuth.currentUser) return true; }catch(e){}
+    var b=$('_authBtn'); return !!(b&&b.textContent&&!/sign\s*in/i.test(b.textContent)&&!/signing/i.test(b.textContent));
+  }
+  function lnCan(){
+    try{ if(+(localStorage.getItem(LN.K)||0)>Date.now()) return false; if(sessionStorage.getItem(LN.S)) return false; }catch(e){}
+    return typeof signInWithGoogle==='function'&&!lnSignedIn();
+  }
+  function lnVisible(e){ if(!e) return false; var c=getComputedStyle(e); return c.display!=='none'&&c.visibility!=='hidden'&&+c.opacity>.05&&e.getClientRects().length>0; }
+  function lnBusy(){
+    if(Date.now()-LN.typing<6000) return true;
+    var a=document.activeElement; if(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable)) return true;
+    var de=document.documentElement, b=document.body.classList;
+    if(de.classList.contains('r4u-chat-open')||de.classList.contains('r4g-edopen')||de.classList.contains('r4a-open')||b.contains('pdf-printing')||b.contains('ios-print-mode')) return true;
+    if(document.querySelector('#r4uGenLoad.on,#r4gConf.on,#pvTplSheet.on,.ai-panel-open,#tipsBackdrop.show,#tipsBackdrop.on')) return true;
+    var ov=$('previewModalOverlay'); if(ov&&lnVisible(ov)) return true;
+    var tb=$('tipsBackdrop'); if(tb&&lnVisible(tb)) return true; var rt=$('resumeTips'); if(rt&&lnVisible(rt)&&getComputedStyle(rt).position==='fixed') return true;
+    /* any other full-screen overlay or dialog that is open */
+    var dl=document.querySelectorAll('[role="dialog"],[aria-modal="true"],.modal,.modal-overlay,[id$="Modal"],[id$="Overlay"]');
+    for(var i=0;i<dl.length;i++){ if(dl[i].id==='r4lnCard'||dl[i].closest('#r4lnCard')) continue; var c=getComputedStyle(dl[i]); if((c.position==='fixed'||c.position==='absolute')&&lnVisible(dl[i])&&dl[i].getBoundingClientRect().width>innerWidth*0.5) return true; }
+    return false;
+  }
+  function lnTick(){
+    if(!LN.el&&document.visibilityState==='visible'&&Date.now()-LN.last<60000) LN.active+=5;
+    var ready=document.documentElement.classList.contains('r4g-ready');
+    if(ready&&!LN.readyAt) LN.readyAt=Date.now(); if(!ready) LN.readyAt=0;
+    if(LN.el||!lnCan()) return;
+    var due=LN.active>=90||(LN.readyAt&&Date.now()-LN.readyAt>=25000);
+    if(due&&!lnBusy()) lnShow();
+  }
+  function lnHide(why){
+    var el=LN.el; if(!el) return; LN.el=null; el.classList.remove('on');
+    setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); },300);
+    try{ if(why==='later') localStorage.setItem(LN.K,String(Date.now()+3*864e5)); sessionStorage.setItem(LN.S,'1'); }catch(e){}
+    track('login nudge '+why);
+  }
+  function lnShow(){
+    var hasRes=false; try{ hasRes=!!lastResumeData; }catch(e){}
+    var started=hasRes||curStep()>1||['firstName','lastName','jobTitle','email','phone','summary'].some(function(id){ var e=$(id); return !!(e&&String(e.value||'').trim()); });
+    var T=hasRes?['Save your resume to your account','Sign in to keep this resume, edit it later and download it again from any device.']
+      :started?['Don’t lose your progress','Sign in with Google to save what you’ve entered and carry on from any device.']
+      :['Keep everything you create','Sign in with Google to save your resumes, cover letters and job alerts in one place.'];
+    var el=document.createElement('div'); el.id='r4lnCard'; el.setAttribute('role','dialog'); el.setAttribute('aria-labelledby','r4lnT'); el.setAttribute('aria-describedby','r4lnD');
+    el.innerHTML='<button type="button" class="ln-x" aria-label="Close">✕</button>'
+      +'<div class="ln-top"><span class="ln-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9a4 4 0 0 1 .5 7.97"/><path d="m9 15 3 3 3-3M12 18v-7"/></svg></span>'
+      +'<div><b id="r4lnT">'+T[0]+'</b><p id="r4lnD">'+T[1]+'</p></div></div>'
+      +'<div class="ln-b"><button type="button" class="ln-go"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>'
+      +'<button type="button" class="ln-no">Not now</button></div>'
+      +'<div class="ln-f">Free · we never post anything</div>';
+    document.body.appendChild(el); LN.el=el;
+    el.querySelector('.ln-go').onclick=function(){ lnHide('sign in'); try{ signInWithGoogle(); }catch(e){} };
+    el.querySelector('.ln-no').onclick=function(){ lnHide('later'); };
+    el.querySelector('.ln-x').onclick=function(){ lnHide('closed'); };
+    el.addEventListener('keydown',function(e){ if(e.key==='Escape') lnHide('closed'); });
+    requestAnimationFrame(function(){ el.classList.add('on'); });
+    track('login nudge shown'+(hasRes?' (resume)':started?' (started)':' (visit)'));
+  }
+  function lnInit(){
+    if(LN.init) return; LN.init=1;
+    ['pointerdown','pointermove','keydown','scroll','touchstart','wheel'].forEach(function(ev){ document.addEventListener(ev,function(){ LN.last=Date.now(); },{passive:true,capture:true}); });
+    document.addEventListener('input',function(){ LN.typing=Date.now(); LN.last=Date.now(); },true);
+    setInterval(function(){ try{ if(LN.el&&lnSignedIn()) lnHide('signed in'); lnTick(); }catch(e){} },5000);
+    window.r4uLoginNudge=function(){ try{ sessionStorage.removeItem(LN.S); localStorage.removeItem(LN.K); }catch(e){} lnShow(); };   /* for testing / support */
+  }
   function init(){
-    pvModalInit(); var pvmi=setInterval(function(){ if(PVM.init) clearInterval(pvmi); else pvModalInit(); },1500);
+    lnInit(); pvModalInit(); var pvmi=setInterval(function(){ if(PVM.init) clearInterval(pvmi); else pvModalInit(); },1500);
     if(!build()) return false;
     wrap(); hits();
     Array.prototype.forEach.call(document.querySelectorAll('.step-content'),function(s){ try{ new MutationObserver(function(){ setTimeout(sync,0); }).observe(s,{attributes:true,attributeFilter:['class']}); }catch(e){} });
