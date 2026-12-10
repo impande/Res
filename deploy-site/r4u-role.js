@@ -464,6 +464,8 @@
   function init(){
     skillMap();
     var jt=$('jobTitle'); if(jt){ jt.addEventListener('input',soon); jt.addEventListener('change',soon); }
+    /* the title can also be filled in by code (resume upload, saved data): follow it */
+    var lastT=null; setInterval(function(){ var e=$('jobTitle'); var v=e?e.value:''; if(v!==lastT){ lastT=v; soon(); } },1200);
     document.addEventListener('input',function(e){ if(e.target&&e.target.id&&/^exp-(start|end)-/.test(e.target.id)) soon(); },true);
     var g=$('tplGrid'); if(g){ try{ new MutationObserver(function(){ if(!decorating) soon(); }).observe(g,{childList:true}); }catch(e){} }
     var o=$('resumeOutput'); if(o){ try{ new MutationObserver(soon).observe(o,{childList:true}); }catch(e){} }

@@ -223,6 +223,11 @@
     +'#step1 .r4p-sec[data-k="start"] #r4fEntry .r4fe-tx b{font-size:.95rem}'
     +'#step1 .r4p-sec[data-k="start"] #r4fEntry .r4fe-tx>span{font-size:.8rem}'
     +'#step1 .r4p-sec[data-k="start"] #r4fEntry[data-k="n"] .r4fe-tx::before{content:"No resume to upload?";font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#b45309}'
+    /* landing: the top bar bleeds to the page edges — match the page's real side padding (28px),
+       it used 48px and made the whole page scroll sideways on tablets and laptops */
+    +'@media(min-width:769px){html body #top-sticky-bar{margin-left:-28px!important;margin-right:-28px!important}}'
+    /* the closed Edit details panel is fully hidden (not focusable off-screen) */
+    +'#r4gEd:not(.on) .ep{visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s}#r4gEd.on .ep{visibility:visible}'
     /* regenerate? */
     +'#r4gConf{position:fixed;inset:0;z-index:100010;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(28,25,23,.45)}#r4gConf.on{display:flex}'
     +'#r4gConf .cb{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:22px;box-shadow:0 30px 60px -20px rgba(0,0,0,.4)}'
