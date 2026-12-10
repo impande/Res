@@ -1323,9 +1323,9 @@
        duplicate resume elements. Used twice: the Generate step and the Preview Resume window. ── */
   var A4W=793.7, A4H=1122.52, PVGAP=18;
   function pvStyles(){
-    var els=document.querySelectorAll('style,link[rel="stylesheet"]'), sig=els.length+':', out=[];
-    for(var i=0;i<els.length;i++){ var e=els[i]; if(e.tagName==='STYLE'){ var t=e.textContent||''; sig+=t.length+','; out.push(t); } else { sig+='L'+e.href+','; out.push('@import url("'+e.href+'");'); } }
-    return {sig:sig,text:out};
+    var els=document.querySelectorAll('style,link[rel="stylesheet"]'), sig=els.length+':', out=[], imp=[];
+    for(var i=0;i<els.length;i++){ var e=els[i]; if(e.tagName==='STYLE'){ var t=e.textContent||''; sig+=t.length+','; out.push(t); } else { sig+='L'+e.href+','; imp.push('@import url("'+e.href+'");'); } }
+    return {sig:sig,text:imp.concat(out)};   /* @import is only valid at the top */
   }
   function pvPrinting(){ var b=document.body.classList; return b.contains('pdf-printing')||b.contains('ios-print-mode'); }
   /* cfg: id, onCls (html class while shown), ctxId (id-scoped template rules), box() = the element the
@@ -1359,10 +1359,10 @@
       });
       var obs=function(ms){ for(var i=0;i<ms.length;i++){ var m=ms[i]; if(m.type==='attributes'&&m.target===P.boxEl) continue;
         /* other code may hide stray elements in its container: put the page view back */
-        if(m.type==='attributes'&&m.target===P.host){ if(P.host.style.display==='none'){ P.host.style.removeProperty('display'); } continue; } if(m.type==='childList'&&m.target===(P.host&&P.host.parentNode)&&[].concat([].slice.call(m.addedNodes),[].slice.call(m.removedNodes)).every(function(n){ return n===P.host; })) continue; P.soon(); return; } };
+        if(m.type==='attributes'&&m.target===P.host){ if(P.host.style.display==='none'){ P.host.style.removeProperty('display'); P.soon(); } continue; } if(m.type==='childList'&&m.target===(P.host&&P.host.parentNode)&&[].concat([].slice.call(m.addedNodes),[].slice.call(m.removedNodes)).every(function(n){ return n===P.host; })) continue; P.soon(); return; } };
       try{ cfg.watch().forEach(function(w){ if(w) new MutationObserver(obs).observe(w,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','class','src']}); }); }catch(e){}
       window.addEventListener('resize',function(){ P.soon(); });
-      try{ if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',function(){ P.soon(); }); }catch(e){}
+      try{ if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',function(){ P.fontGen=(P.fontGen||0)+1; P.soon(); }); }catch(e){}
     }
     P.soon=function(){ clearTimeout(P.t); P.t=setTimeout(sync,140); };
     P.off=function(){
@@ -1376,6 +1376,7 @@
       P.busy=true; P.boxEl=box;
       try{
         build(); if(!P.host){ P.busy=false; return; }
+        if(P.host.style.display==='none') P.host.style.removeProperty('display');
         var wrap=box.parentNode;
         if(P.host.parentNode!==wrap||P.host.previousElementSibling!==box) wrap.insertBefore(P.host,box.nextSibling);
         if(getComputedStyle(wrap).position==='static') wrap.style.position='relative';
@@ -1390,11 +1391,18 @@
         var c0=getComputedStyle(cl); if(Math.abs(parseFloat(c0.paddingLeft)-30.24)<0.6&&Math.abs(parseFloat(c0.paddingRight)-30.24)<0.6&&window.matchMedia&&window.matchMedia('(max-width:768px)').matches){ cl.style.paddingLeft='16mm'; cl.style.paddingRight='16mm'; }
         var cs=getComputedStyle(cl), pt=parseFloat(cs.paddingTop)||0, pb=parseFloat(cs.paddingBottom)||0;
         var Z=pvZones(cl), PG=pvBreaks(Z,pt,pb);
+        /* never show empty pages: if the copy could not be measured (hidden, fonts still loading,
+           a browser quirk), show the normal preview instead and try again shortly */
+        var txtN=String(cl.textContent||'').replace(/\s+/g,'').length, mh=cl.getBoundingClientRect().height, cov=Z.length?Z[Z.length-1][1]:0;
+        if(txtN>20&&(!Z.length||mh<60||cov<40||P.host.getClientRects().length===0)){
+          P.fails=(P.fails||0)+1; P.sig=''; P.off(); P.busy=false; if(P.fails<25) setTimeout(sync,300); return;
+        }
+        P.fails=0;
         var rcs=getComputedStyle(box), pL=parseFloat(rcs.paddingLeft)||0, pR=parseFloat(rcs.paddingRight)||0, pT=parseFloat(rcs.paddingTop)||0, pB=parseFloat(rcs.paddingBottom)||0;
         var W=(box.clientWidth-pL-pR)||wrap.clientWidth, sc=Math.min(1,W/A4W), gap=PVGAP/sc;
         /* this view's own copy of the preview watermark, on every page */
         var wmE=cfg.wm&&cfg.wm(), wmBg=wmE?(wmE.style.backgroundImage||getComputedStyle(wmE).backgroundImage):''; if(wmBg==='none') wmBg='';
-        var sig=PG.map(function(p){ return Math.round(p[0])+'-'+Math.round(p[1]); }).join('|')+'#'+cl.innerHTML.length+':'+cl.textContent.length+':'+(cl.getAttribute('style')||'')+':'+(cl.className||'')+':'+wmBg.length;
+        var sig=PG.map(function(p){ return Math.round(p[0])+'-'+Math.round(p[1]); }).join('|')+'#'+cl.innerHTML.length+':'+cl.textContent.length+':'+(cl.getAttribute('style')||'')+':'+(cl.className||'')+':'+wmBg.length+':f'+(P.fontGen||0);
         if(sig!==P.sig||P.sc!==sc){
           P.sig=sig; P.sc=sc; P.stack.innerHTML=''; P.pages=PG;
           PG.forEach(function(p,k){
