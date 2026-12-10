@@ -135,6 +135,11 @@
     +'#r4gHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 10px;padding-top:16px;border-top:1px solid rgba(120,90,50,.14)}'
     +'#r4gHead b{font-size:1.05rem;color:var(--text,#1c1917);margin-right:8px}#r4gHead .lv{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;font-weight:700;color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0;padding:3px 9px;border-radius:99px;vertical-align:2px}'
     +'#r4gHead .lv i{width:7px;height:7px;border-radius:50%;background:#22c55e}'
+    +'#r4gHead .tp{display:none}'
+    +'html.r4g-ready body:not(.pdf-printing):not(.ios-print-mode) #r4uViewBar{display:none!important}'
+    +'@media(max-width:768px){#r4gHead .tp{display:block;margin-top:6px;font-size:.78rem;color:var(--muted,#78716c)}'
+      +'html.r4g-ready body:not(.pdf-printing):not(.ios-print-mode) #resumeOutput .resume-a4-page{cursor:pointer}'
+      +'html.r4g-ready body:not(.pdf-printing):not(.ios-print-mode) #resumeOutput .resume-a4-page *{pointer-events:none!important;-webkit-user-select:none;user-select:none}}'
     +'#r4gEditBtn{flex:none;font:inherit;font-size:.88rem;font-weight:800;padding:10px 14px;border-radius:12px;border:1.5px solid #fdba74;background:#fff;color:#9a3412;cursor:pointer}#r4gEditBtn:hover{background:#fff7ed}'
     /* once generated: tools stack in one column, and Generate becomes a quieter "Regenerate" */
     +'html.r4g-ready #s8Side{display:flex!important;flex-direction:column!important;gap:14px!important}'
@@ -927,9 +932,9 @@
     ats:'See how hiring software reads your resume, and fix what’s weak in one tap.',
     download:'Happy with it? Download the PDF, share a link, get a Word file or write a cover letter.',
     next:'Put your resume to work: job alerts, a sharper LinkedIn, interview practice and more.'};
-  var G8M={review:['r4gEdit','pageCountStrip','r4uFsRow','pageAdvisorPanel','sumCard','r4tn','editBadge','r4uAskBar'],
+  var G8M={review:['r4gEdit','pageCountStrip','r4uFsRow','pageAdvisorPanel','r4tn','editBadge','r4uAskBar'],
     tailor:['_r4uJdTailorBar','r4rCoach'], ats:['_r4uRoastBar','atsScoreCard'],
-    download:['@bar','clSection'], next:['_r4uNextBar','portfolioBanner'], never:['editHint']};
+    download:['@bar','clSection'], next:['_r4uNextBar','portfolioBanner'], never:['editHint','sumCard']};
   function g8el(k){ if(k==='@bar'){ var st=$('step8'); return st?st.querySelector('.resume-bar'):null; } if(k==='@res'){ var ro=$('resumeOutput'); return ro&&ro.parentElement&&!/^(s8|step)/.test(ro.parentElement.id||'')?ro.parentElement:ro; } return $(k); }
   function g8ready(){ return !!document.querySelector('#resumeOutput .resume-a4-page'); }
   function g8mk(tag,id,cls,html){ var e=document.createElement(tag); e.id=id; if(cls) e.className=cls; if(html) e.innerHTML=html; return e; }
@@ -940,7 +945,7 @@
     G8.edit=g8mk('div','r4gEdit','',
       '<div class="eh"><span class="ei" aria-hidden="true">✏️</span><div><b>Edit your details</b><small>Change anything — your resume updates as you type. No need to regenerate.</small></div></div><div class="ec"></div>');
     G8.nav=g8mk('div','r4gNav','nav-buttons r4n','<button type="button" class="btn-secondary" id="r4gBack"></button><button type="button" class="btn-primary" id="r4gNext"></button>');
-    G8.head=g8mk('div','r4gHead','','<div><b>Your resume</b><span class="lv"><i></i>Updates live</span></div><button type="button" id="r4gEditBtn">✏️ Edit details</button>');
+    G8.head=g8mk('div','r4gHead','','<div><b>Your resume</b><span class="lv"><i></i>Updates live</span><small class="tp">Tap any part of your resume to edit it</small></div><button type="button" id="r4gEditBtn">✏️ Edit details</button>');
     [G8.bar,G8.intro,G8.edit,G8.nav,G8.head].forEach(function(e){ e.hidden=true; st.appendChild(e); });
     G8.nav.querySelector('#r4gBack').onclick=function(){ var i=g8i(); if(i>0) g8show(G8T[i-1][0]); else { try{ goToStep(7); }catch(e){} } };
     G8.nav.querySelector('#r4gNext').onclick=function(){ var i=g8i(); if(i<G8T.length-1) g8show(G8T[i+1][0]); };
@@ -955,6 +960,26 @@
     try{ new MutationObserver(function(){ clearTimeout(G8.t); G8.t=setTimeout(g8apply,60); }).observe(st,{childList:true,subtree:true}); }catch(e){}
     setInterval(function(){ if(st.classList.contains('active')) g8apply(); },1500);
     window.addEventListener('resize',function(){ if(st.classList.contains('active')) g8apply(); });
+    document.addEventListener('click',function(e){
+      if(!g8phone()||!document.documentElement.classList.contains('r4g-ready')||!st.classList.contains('active')) return;
+      var pg=e.target.closest&&e.target.closest('#resumeOutput .resume-a4-page'); if(!pg) return;
+      e.preventDefault(); edOpen(g8secAt(pg,e.clientX,e.clientY)); track('edit details from resume tap'); },true);
+  }
+  function g8phone(){ return !!(window.matchMedia&&window.matchMedia('(max-width:768px)').matches); }
+  /* which part of the resume is at this point: the nearest section title above it, in the same column */
+  function g8secAt(pg,x,y){
+    var best=null, bt=-1e9;
+    Array.prototype.forEach.call(pg.querySelectorAll('.r-sec-t'),function(h){ var r=h.getBoundingClientRect();
+      if(r.top<=y+4&&x>=r.left-12&&x<=Math.max(r.right,r.left+160)+12&&r.top>bt){ bt=r.top; best=h; } });
+    if(!best) return 'contact';
+    var t=String(best.textContent||'').trim().toLowerCase(), L=LD()||{};
+    var cs=(L.customSections||[]); for(var i=0;i<cs.length;i++){ if(cs[i]&&cs[i].includeInResume!==false&&String(cs[i].title||'').trim().toLowerCase()===t) return 'cs'+i; }
+    if(/summary|profile|about|objective/.test(t)) return 'summary';
+    if(/experience|employment|work history|career/.test(t)) return 'experience';
+    if(/education|academ|qualification/.test(t)) return 'education';
+    if(/skill|competenc|expertise/.test(t)) return 'skills';
+    if(/award|achievement|honou?r/.test(t)) return 'awards';
+    return 'contact';
   }
   function g8edited(){ if(G8.edited) return true; try{ return manuallyEdited===true; }catch(e){ return false; } }
   function g8i(){ for(var i=0;i<G8T.length;i++) if(G8T[i][0]===G8.on) return i; return 0; }
@@ -977,6 +1002,7 @@
       if(e.getAttribute('data-r4g')!==tl) e.setAttribute('data-r4g',tl);
       var off=ready&&mem[id].indexOf(G8.on)<0; if(e.classList.contains('r4g-off')!==off) e.classList.toggle('r4g-off',off); });
     g8coach(); g8title(ready);
+    if(ready){ var ro=$('resumeOutput'); if(ro&&ro.getAttribute('data-view')==='edit'){ var vb=document.querySelector('#r4uViewBar [data-v="pdf"]'); if(vb) try{ vb.click(); }catch(e){} } }
     if(!ready){ edClose(); return; }
     g8watch();
     /* the step bar sticks under the phone header */
@@ -1022,7 +1048,7 @@
   }
 
   /* ── Edit details: edits the generated resume (lastResumeData) and re-draws it ── */
-  var EDS=[['contact','👤','Name & contact'],['summary','📝','Summary'],['experience','💼','Experience'],['education','🎓','Education'],['skills','🛠️','Skills'],['awards','🏆','Awards']];
+  var EDS=[['contact','👤','Name & contact'],['summary','📝','Professional summary'],['experience','💼','Experience'],['education','🎓','Education'],['skills','🛠️','Skills'],['awards','🏆','Awards']];
   function LD(){ try{ return lastResumeData||null; }catch(e){ return null; } }
   function edCustom(){ var L=(G8.ed&&G8.ed.open&&G8.ed.D)||LD(); return (L&&Array.isArray(L.customSections)?L.customSections:[]).map(function(c,ix){ return {c:c,ix:ix}; }).filter(function(o){ return o.c&&o.c.includeInResume!==false&&String(o.c.title||'').trim(); }); }
   function edList(){ return EDS.concat(edCustom().map(function(o){ return ['cs'+o.ix,'📌',String(o.c.title).trim()]; })); }
@@ -1082,11 +1108,12 @@
     var n=document.createElement('p'); n.className='enote'; n.textContent='Also saved to your Basic info, so a new version keeps them.'; body.appendChild(n);
   }
   function edSummary(body,L){
-    var x=edField('Professional summary',L.summary,'2–3 lines on who you are and what you’re great at',7); body.appendChild(x.w);
+    var cur=String(L.summary||''); if(/<[a-z]/i.test(cur)){ var tm=document.createElement('div'); tm.innerHTML=cur; cur=tm.textContent||''; }
+    var x=edField('Professional summary',cur.trim(),'2–3 lines on who you are and what you’re great at',7); body.appendChild(x.w);
     var c=document.createElement('p'); c.className='enote'; body.appendChild(c);
     function cnt(){ var w=String(x.i.value||'').trim().split(/\s+/).filter(Boolean).length; c.textContent=w+' words · 40–80 words reads best.'; }
     cnt(); x.i.addEventListener('input',function(){ L.summary=x.i.value; cnt(); edApply(); });
-    if(typeof window.r4uOpenSummaryEditor==='function'){ var b=document.createElement('button'); b.type='button'; b.className='ebtn'; b.textContent='✨ Rewrite it with AI';
+    if(typeof window.r4uOpenSummaryEditor==='function'){ var b=document.createElement('button'); b.type='button'; b.className='ebtn'; b.textContent='✨ Write or improve it with AI';
       b.onclick=function(){ edClose(true); try{ window.r4uOpenSummaryEditor(); }catch(e){} }; body.appendChild(b); }
   }
   function lines(v){ return String(v||'').split(/\n/).map(function(s){ return s.replace(/^\s*[•\-\*▪●]\s*/,'').trim(); }).filter(Boolean); }
