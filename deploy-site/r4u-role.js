@@ -114,9 +114,11 @@
   }
   var LEVEL_LABEL={fresher:'Fresher',junior:'Early career',mid:'Mid-level',experienced:'Experienced',senior:'Senior leader'};
 
-  function profile(title,years){
+  function profile(title,years,ov){
     var f=family(title), lv=level(title,years);
-    if(!f&&!lv) return null;
+    /* the user's own choice wins over the guess */
+    if(ov){ if(ov.family){ f=ov.family==='general'?null:(FAM.filter(function(x){ return x.id===ov.family; })[0]||f); } if(ov.level&&ov.level!=='auto') lv=ov.level; }
+    if(!f&&!lv&&!ov) return null;
     var tpl=(f?f.tpl:['atlas','pulse','summit','linea']).slice();
     if(lv==='fresher') tpl=FRESHER_TPL.concat(tpl);
     if(lv==='senior') tpl=SENIOR_TPL.concat(tpl);
@@ -131,7 +133,7 @@
       skills:f?f.skills.slice():[], bullets:f?f.bullets.slice():[], add:f?f.add.slice():[],
       pages:(lv==='senior'||lv==='experienced')?'2 pages are fine':'Keep it to 1 page',
       summaryKind:lv==='fresher'?'career objective':'professional summary',
-      bp:blueprint(f?f.id:'general',lv,title)
+      bp:blueprint(f?f.id:'general',lv,title), custom:!!ov
     };
   }
 
@@ -232,14 +234,19 @@
     return [];
   }
   var cached=null, cachedKey='';
+  /* a role the user picked by hand, kept for the job title it was picked for */
+  var OVK='r4u_roleOv';
+  function normT(t){ return String(t||'').trim().toLowerCase().replace(/\s+/g,' '); }
+  function getOv(){ try{ var o=JSON.parse(localStorage.getItem(OVK)||'null'); return o&&o.t===normT(formTitle())?o:null; }catch(e){ return null; } }
+  function setOv(fam,lv){ try{ if(!fam&&!lv) localStorage.removeItem(OVK); else localStorage.setItem(OVK,JSON.stringify({t:normT(formTitle()),family:fam||'',level:lv||'auto'})); }catch(e){} cachedKey=''; }
   function current(){
-    var t=formTitle(), ex=formExps(), y=yearsOf(ex);
+    var t=formTitle(), ex=formExps(), y=yearsOf(ex), ov=getOv();
     if(!ex.length&&window.__r4uChatYears!=null) y=window.__r4uChatYears;
-    var key=t+'|'+y; if(key===cachedKey) return cached;
-    cachedKey=key; cached=profile(t,y); return cached;
+    var key=t+'|'+y+'|'+(ov?ov.family+'/'+ov.level:''); if(key===cachedKey) return cached;
+    cachedKey=key; cached=profile(t,y,ov); return cached;
   }
 
-  window.R4U_ROLE={ families:FAM, family:family, profile:profile, blueprint:blueprint, current:current, yearsOf:yearsOf, levelLabels:LEVEL_LABEL };
+  window.R4U_ROLE={ families:FAM, family:family, profile:profile, blueprint:blueprint, current:current, yearsOf:yearsOf, levelLabels:LEVEL_LABEL, setRole:function(f,l){ setOv(f,l); soon(); } };
 
   /* ── 1) AI requests carry the role (server writes in that role's style) ── */
   (function(){
@@ -265,6 +272,18 @@
   css(''
     +'.r4r-line{display:none;margin:6px 2px 0;font-size:.76rem;color:#6b5a45;align-items:center;gap:6px;flex-wrap:wrap}'
     +'.r4r-line.on{display:flex}.r4r-line b{color:#7c2d12;font-weight:800}'
+    +'.r4r-chg{font:inherit;font-size:.72rem;font-weight:800;color:#c2410c;background:none;border:0;padding:2px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}'
+    +'.r4r-chg:hover{color:#9a3412}.r4r-note{color:#a8a29e}'
+    +'#r4rPick{margin:8px 0 2px;padding:12px;border:1px solid #fed7aa;border-radius:14px;background:#fffaf3;display:grid;grid-template-columns:1fr 1fr;gap:10px}'
+    +'#r4rPick[hidden]{display:none}'
+    +'#r4rPick .r4r-pt{grid-column:1/-1;font-size:.8rem;font-weight:700;color:#7c2d12}'
+    +'#r4rPick label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;font-weight:700;color:#57534e;min-width:0}'
+    +'#r4rPick select{font:inherit;font-size:16px;padding:8px 10px;border:1.5px solid #e7e0d4;border-radius:10px;background:#fff;color:#1c1917;width:100%;min-width:0}'
+    +'#r4rPick .r4r-pb{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}'
+    +'#r4rPick .r4r-pb button{font:inherit;font-size:.8rem;font-weight:800;padding:8px 14px;border-radius:10px;cursor:pointer;border:1.5px solid #e7e0d4;background:#fff;color:#44403c}'
+    +'#r4rPick .r4r-save{background:linear-gradient(135deg,#fb923c,#ea580c)!important;border-color:transparent!important;color:#fff!important}'
+    +'#r4rPick .r4r-auto{border:0!important;background:none!important;color:#9a3412!important;text-decoration:underline;padding:8px 4px!important}'
+    +'@media(max-width:480px){#r4rPick{grid-template-columns:1fr}}'
     +'.r4r-pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-weight:700;font-size:.7rem}'
     +'.tpl-card .r4r-best{position:absolute;top:6px;left:6px;z-index:3;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;font-size:.6rem;font-weight:800;letter-spacing:.02em;padding:3px 7px;border-radius:999px;box-shadow:0 2px 6px rgba(234,88,12,.35);pointer-events:none}'
     +'.tpl-card.r4r-rec{border-color:rgba(234,88,12,.55)}'
@@ -293,8 +312,34 @@
     if(!ln){ ln=document.createElement('div'); ln.id='r4rLine'; ln.className='r4r-line'; var host=jt.closest('.form-group')||jt.parentNode; host.appendChild(ln); }
     var p=current();
     if(!p||!jt.value.trim()){ ln.classList.remove('on'); return; }
-    ln.innerHTML='🎯 Tailoring for: <b>'+esc(p.label)+'</b>'+(p.levelLabel?' <span class="r4r-pill">'+esc(p.levelLabel)+'</span>':'')+' <span style="color:#a8a29e">— templates, tips and AI writing follow this role</span>';
+    var h='🎯 Tailoring for: <b>'+esc(p.label)+'</b>'+(p.levelLabel?' <span class="r4r-pill">'+esc(p.levelLabel)+'</span>':'')
+      +' <button type="button" class="r4r-chg" aria-haspopup="true">'+(p.custom?'Edit':'Change')+'</button>'
+      +' <span class="r4r-note">— '+(p.custom?'set by you · ':'')+'templates, tips and AI writing follow this role</span>';
+    if(ln.getAttribute('data-h')!==h){ ln.setAttribute('data-h',h); ln.innerHTML=h; }
+    if(!ln.__r4r){ ln.__r4r=1; ln.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.r4r-chg')) openPick(ln); }); }
     ln.classList.add('on');
+  }
+
+  /* ── 2b) let the user correct the role (field + level) ── */
+  function openPick(anchor){
+    var pk=$('r4rPick');
+    if(!pk){ pk=document.createElement('div'); pk.id='r4rPick'; pk.setAttribute('role','group'); pk.setAttribute('aria-label','Choose your field and level'); }
+    if(pk.previousElementSibling===anchor&&!pk.hidden){ pk.hidden=true; return; }
+    var p=current()||{}, ov=getOv()||{};
+    var fo=FAM.map(function(f){ return '<option value="'+f.id+'"'+(p.family===f.id?' selected':'')+'>'+esc(f.label)+'</option>'; }).join('')+'<option value="general"'+(p.family==='general'?' selected':'')+'>Other / general</option>';
+    var lv=ov.level&&ov.level!=='auto'?ov.level:'auto';
+    var lo='<option value="auto"'+(lv==='auto'?' selected':'')+'>Automatic'+(p.levelLabel&&lv==='auto'?' — '+esc(p.levelLabel):' (from my experience)')+'</option>'
+      +Object.keys(LEVEL_LABEL).map(function(k){ return '<option value="'+k+'"'+(lv===k?' selected':'')+'>'+esc(LEVEL_LABEL[k])+'</option>'; }).join('');
+    pk.innerHTML='<div class="r4r-pt">Is this right? Pick what fits you best.</div>'
+      +'<label><span>Field</span><select data-k="f">'+fo+'</select></label>'
+      +'<label><span>Level</span><select data-k="l">'+lo+'</select></label>'
+      +'<div class="r4r-pb"><button type="button" class="r4r-save">Save</button><button type="button" class="r4r-cx">Cancel</button>'
+      +(getOv()?'<button type="button" class="r4r-auto">Go back to automatic</button>':'')+'</div>';
+    anchor.parentNode.insertBefore(pk,anchor.nextSibling); pk.hidden=false;
+    pk.querySelector('.r4r-save').onclick=function(){ setOv(pk.querySelector('[data-k="f"]').value,pk.querySelector('[data-k="l"]').value); pk.hidden=true; soon(); try{ window.showToast&&showToast('Role updated — templates, tips and AI writing now follow it','success'); }catch(e){} };
+    pk.querySelector('.r4r-cx').onclick=function(){ pk.hidden=true; };
+    var au=pk.querySelector('.r4r-auto'); if(au) au.onclick=function(){ setOv('',''); pk.hidden=true; soon(); };
+    try{ pk.querySelector('select').focus(); }catch(e){}
   }
 
   /* ── 3) template grid: mark and pin the best ones for the role (never switches the template) ── */
@@ -358,7 +403,7 @@
     var tplChips=p.templates.map(function(id){ var m=(typeof TPL_META!=='undefined'&&TPL_META[id])||{}; return '<button type="button" class="r4rc-chip'+(id===curTpl?' cur':'')+'" data-tpl="'+esc(id)+'">'+(id===curTpl?'✓ ':'')+esc(m.label||id)+'</button>'; }).join('');
     var have=currentOrder(), missing=p.add.filter(function(a){ return /project/i.test(a)?have.indexOf('projects')<0:/certific/i.test(a)?have.indexOf('awards')<0:true; }).slice(0,3);
     var ordOk=orderMatches(p), canOrder=!out.querySelector('.r-aside');
-    c.innerHTML='<div class="r4rc-h"><span class="r4rc-t">Tailored for your role</span><span class="r4rc-role">'+esc(p.label)+(p.levelLabel?' · '+esc(p.levelLabel):'')+'</span></div>'
+    c.innerHTML='<div class="r4rc-h"><span class="r4rc-t">Tailored for your role</span><span class="r4rc-role">'+esc(p.label)+(p.levelLabel?' · '+esc(p.levelLabel):'')+'</span><button type="button" class="r4r-chg" data-coach="1">Change</button></div>'
       +'<div class="r4rc-row"><i>🎨</i><div>Templates recruiters like for this role:<div class="r4rc-chips">'+tplChips+'</div></div></div>'
       +(canOrder&&!ordOk?'<div class="r4rc-row"><i>↕️</i><div>Best section order: '+wantedOrder(p).map(function(k){ return SEC_NAME[k]; }).join(' → ')+'<br><button type="button" class="r4rc-go" id="r4rOrderBtn">Use this order</button></div></div>':'')
       +(missing.length?'<div class="r4rc-row"><i>➕</i><div>Recruiters for this role also look for: <b>'+missing.map(esc).join(', ')+'</b><br><button type="button" class="r4rc-go" id="r4rAddBtn">Add in Extras</button></div></div>':'')
@@ -367,6 +412,7 @@
     Array.prototype.forEach.call(c.querySelectorAll('.r4rc-chip'),function(b){ b.addEventListener('click',function(){ var id=b.getAttribute('data-tpl'); try{ if(typeof selectTemplate==='function') selectTemplate(id); }catch(e){} try{ if(window.r4t) window.r4t('c','Role template: '+id); }catch(e){} setTimeout(coach,600); }); });
     var ob=$('r4rOrderBtn'); if(ob) ob.addEventListener('click',function(){ if(applyOrder(p)){ if(typeof window.showToast==='function') window.showToast('Sections reordered for '+p.label,'success'); try{ if(window.r4t) window.r4t('c','Role order applied'); }catch(e){} } coach(); });
     var ab=$('r4rAddBtn'); if(ab) ab.addEventListener('click',function(){ try{ goToStep(7); }catch(e){} });
+    var cb=c.querySelector('.r4r-chg'); if(cb) cb.addEventListener('click',function(){ openPick(c.querySelector('.r4rc-h')); });
   }
 
   /* ── 5) bullet ideas on Experience ── */
