@@ -16465,8 +16465,8 @@ try{window._r4uQRlib=qrcode;}catch(e){}})();</script>
    - appears 2.5 s after the page has fully loaded, plays muted (browsers only
      allow muted autoplay); tap to enlarge; × closes it
    - never on other steps or for signed-in users; hides if they leave landing
-   - pops up once per browser session (not again on reload or when coming back
-     from another page; a new tab/visit gets it once);
+   - pops up by itself only for first-time visitors (once per browser), and only
+     once nothing else is on screen — never underneath a sign-in or other pop-up;
      "Watch how it works" under the landing cards replays it anytime
    - reduced-motion / data-saver: card shows paused (no auto download+play) */
 (function(){
@@ -16550,16 +16550,42 @@ try{window._r4uQRlib=qrcode;}catch(e){}})();</script>
     if(remember) ls(KEY,String(Date.now()));
   }
   window._r4uTutorial={ show:function(){ show(false); vid.currentTime=0; enlarge(); }, close:close };
+  /* First-time visitors only: it pops up by itself once per browser, ever ("Watch how it works" replays it). */
+  var FKEY='_r4uTutAutoOnce';
+  function shownBefore(){ return ls(FKEY)==='1' || !!ls(KEY); }
+  /* Something else is on screen (sign-in pop-up, upload window, payment, preview, tips, nudge...):
+     the video waits until it has closed, so it never opens underneath a pop-up. */
+  function vis(el){ if(!el) return false; var c=getComputedStyle(el); return c.display!=='none'&&c.visibility!=='hidden'&&+c.opacity>0.05&&el.getClientRects().length>0; }
+  function blocked(){
+    var g=window.r4uGate;
+    if(g==='wait'||g==='open') return true;
+    if(g===undefined && Date.now()-T0<6000) return true;             // pop-up script not ready yet
+    if(document.hidden||document.documentElement.classList.contains('r4-lock')) return true;
+    if(vis(document.getElementById('r4lnCard'))) return true;
+    var vw=innerWidth, vh=innerHeight, kids=document.body.children;
+    for(var i=0;i<kids.length;i++){ var e=kids[i]; if(e===card||e===back||e===bigX||/^(r4tut|_r4uToast|toast)/i.test(e.id||'')) continue;
+      var c=getComputedStyle(e); if(c.position!=='fixed'||!vis(e)) continue;
+      var r=e.getBoundingClientRect(); if(r.width*r.height>vw*vh*0.35 && (parseInt(c.zIndex,10)||0)>=100) return true; }
+    return false;
+  }
+  var T0=Date.now();
   function schedule(){
     clearTimeout(timer);
-    if(seenThisSession()) return;          // once per browser session: not again on reload / coming back
-    timer=setTimeout(function(){ if(onLanding() && !signedIn() && !seenThisSession()){ markSession(); show(true); } }, DELAY);
+    if(seenThisSession()||shownBefore()) return;
+    var clearAt=0;
+    (function tick(){
+      if(seenThisSession()||signedIn()||!onLanding()) return;       // they started building or signed in: don't interrupt
+      if(blocked()){ clearAt=0; timer=setTimeout(tick,400); return; }
+      if(!clearAt) clearAt=Date.now();
+      if(Date.now()-T0<DELAY || Date.now()-clearAt<1200){ timer=setTimeout(tick,300); return; }
+      markSession(); ls(FKEY,'1'); show(true);
+    })();
   }
   // leaving the landing page (any step) or signing in hides it
   function watch(){
     var g=window.goToStep;
     if(typeof g==='function' && !g.__r4tut){ window.goToStep=function(){ var r=g.apply(this,arguments); try{ if(!onLanding()){ clearTimeout(timer); close(false); } }catch(e){} return r; }; window.goToStep.__r4tut=1; }
-    setInterval(function(){ if(card && card.classList.contains('on') && (signedIn() || !onLanding())) close(false); }, 1500);
+    setInterval(function(){ if(card && card.classList.contains('on') && (signedIn() || !onLanding() || (!card.classList.contains('big') && blocked()))) close(false); }, 1000);
   }
   function link(){
     var st=document.getElementById('r4tutLinkStatic'); if(st) st.style.display='none';   /* crawlers follow the static link; people get the in-page player */

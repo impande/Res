@@ -231,9 +231,10 @@
     +'#r4gEd:not(.on) .ep{visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s}#r4gEd.on .ep{visibility:visible}'
     +'html.r4g-ready #_r4uNextBar .r4f-hide{display:none!important}'
     /* sign in first (visitors from guide / SEO pages) */
-    +'#r4seoGate{position:fixed;inset:0;z-index:100006;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(28,25,23,.5);opacity:0;transition:opacity .2s}'
+    +'html.r4-lock,html.r4-lock body{overflow:hidden!important;overscroll-behavior:none!important}html.r4-lock #main{overflow:hidden!important}'
+    +'#r4seoGate{position:fixed;inset:0;overscroll-behavior:contain;touch-action:none;z-index:100006;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(28,25,23,.5);opacity:0;transition:opacity .2s}'
     +'#r4seoGate.on{opacity:1}'
-    +'#r4seoGate .sg-card{width:100%;max-width:400px;box-sizing:border-box;background:#fff;border-radius:22px;padding:26px 22px 18px;text-align:center;box-shadow:0 30px 70px -20px rgba(0,0,0,.45);transform:translateY(10px);transition:transform .25s}'
+    +'#r4seoGate .sg-card{width:100%;max-width:400px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;box-sizing:border-box;background:#fff;border-radius:22px;padding:26px 22px 18px;text-align:center;box-shadow:0 30px 70px -20px rgba(0,0,0,.45);transform:translateY(10px);transition:transform .25s}'
     +'#r4seoGate.on .sg-card{transform:none}'
     +'#r4seoGate .sg-ic{width:52px;height:52px;margin:0 auto 12px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#fb923c,#ea580c);color:#fff;box-shadow:0 10px 20px -12px rgba(234,88,12,.9)}#r4seoGate .sg-ic svg{width:26px;height:26px}'
     +'#r4seoGate h2{margin:0 0 8px;font-size:1.3rem;line-height:1.25;color:#1c1917;letter-spacing:-.01em;text-wrap:balance}'
@@ -1620,6 +1621,19 @@
   /* ── Visitors arriving from a guide / SEO page (or a keyword URL that serves the builder) are asked
        to sign in first, so their resume is saved from the start. They can continue without it. ── */
   var SEO={S:'r4u_seoSignIn'};
+  /* Keep the page behind a pop-up still (iPhone Safari ignores overflow:hidden on the body, so the
+     body is pinned in place and put back where it was when the pop-up closes). */
+  var SL={n:0};
+  function scrollLock(on){
+    var H=document.documentElement, B=document.body;
+    if(on){ if(SL.n++) return; SL.y=window.pageYOffset||0; H.classList.add('r4-lock');
+      if(getComputedStyle(B).position!=='fixed'){ SL.pin=1; SL.st=B.getAttribute('style')||''; B.style.position='fixed'; B.style.top=(-SL.y)+'px'; B.style.left='0'; B.style.right='0'; B.style.width='100%'; } else SL.pin=0;
+    } else { if(!SL.n||--SL.n) return; H.classList.remove('r4-lock');
+      if(SL.pin){ if(SL.st) B.setAttribute('style',SL.st); else B.removeAttribute('style'); try{ window.scrollTo(0,SL.y); }catch(e){} } }
+  }
+  window.r4uScrollLock=scrollLock;
+  /* tells the landing tutorial video to wait: 'wait' while we decide, 'open' while the pop-up shows, 'done' after */
+  window.r4uGate='done';
   function seoFrom(){
     try{
       var path=location.pathname||'/';
@@ -1636,9 +1650,9 @@
   function seoInit(){
     var from=seoFrom(); if(!from) return;
     try{ if(sessionStorage.getItem(SEO.S)) return; }catch(e){}
-    var t0=Date.now();
+    var t0=Date.now(); window.r4uGate='wait';
     (function wait(){
-      if(lnSignedIn()) return;
+      if(lnSignedIn()){ window.r4uGate='done'; return; }
       if(Date.now()-t0<2600){ setTimeout(wait,300); return; }                 /* give the sign-in state time to load */
       if(document.querySelector('#r4uGenLoad.on')||document.body.classList.contains('pdf-printing')) { setTimeout(wait,1000); return; }
       seoShow(from);
@@ -1658,8 +1672,12 @@
       +'<button type="button" class="sg-go"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>'
       +'<button type="button" class="sg-skip">Continue without signing in</button>'
       +'<div class="sg-f">Free · we never post anything</div></div>';
-    document.body.appendChild(g);
-    function close(why){ g.classList.remove('on'); setTimeout(function(){ if(g.parentNode) g.parentNode.removeChild(g); },250); track('seo sign-in '+why); }
+    document.body.appendChild(g); window.r4uGate='open'; scrollLock(true);
+    /* touch-drags outside the card must not move the page underneath */
+    g.addEventListener('touchmove',function(e){ var c=g.querySelector('.sg-card'); if(!(c&&c.contains(e.target)&&c.scrollHeight>c.clientHeight+1)) e.preventDefault(); },{passive:false});
+    g.addEventListener('wheel',function(e){ var c=g.querySelector('.sg-card'); if(!(c&&c.contains(e.target)&&c.scrollHeight>c.clientHeight+1)) e.preventDefault(); },{passive:false});
+    var closed=false;
+    function close(why){ if(closed) return; closed=true; g.classList.remove('on'); scrollLock(false); window.r4uGate='done'; setTimeout(function(){ if(g.parentNode) g.parentNode.removeChild(g); },250); track('seo sign-in '+why); }
     g.querySelector('.sg-go').onclick=function(){ close('google'); try{ signInWithGoogle(); }catch(e){} };
     g.querySelector('.sg-skip').onclick=function(){ close('skipped'); };
     g.addEventListener('keydown',function(e){ if(e.key==='Escape') close('skipped'); });
