@@ -110,7 +110,7 @@
     +'html body:not(.pdf-printing):not(.ios-print-mode) #step8 .resume-bar.r4g-off,html body:not(.pdf-printing):not(.ios-print-mode) #step8 #s8Grid #s8Side > .resume-bar.r4g-off{display:none!important}'
     +'#r4gTabs[hidden],#r4gIntro[hidden],#r4gEdit[hidden],#r4gNav[hidden],#r4gHead[hidden],#r4gNav button[hidden]{display:none!important}'
     /* sticky step bar: 5 numbered steps joined by a line */
-    +'#r4gTabs{position:sticky;top:0;z-index:40;margin:16px 0 0;padding:10px 0 8px;border-bottom:1px solid rgba(120,90,50,.12)}'
+    +'#r4gTabs{position:static;margin:16px 0 0;padding:10px 0 8px;border-bottom:1px solid rgba(120,90,50,.12)}'
     +'#r4gTabs .r4g-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:560px;margin:0 auto}'
     +'#r4gTabs .r4g-st{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 2px;border:0;background:none;font:inherit;cursor:pointer;color:#78716c;min-width:0}'
     +'#r4gTabs .r4g-st+.r4g-st::before{content:"";position:absolute;top:14px;right:calc(50% + 17px);width:calc(100% - 34px);height:2px;border-radius:2px;background:#e7e0d4}'
@@ -1110,10 +1110,7 @@
     if(ready){ var ro=$('resumeOutput'); if(ro&&ro.getAttribute('data-view')==='edit'){ var vb=document.querySelector('#r4uViewBar [data-v="pdf"]'); if(vb) try{ vb.click(); }catch(e){} } }
     if(!ready){ edClose(); return; }
     g8watch();
-    /* the step bar sticks under the phone header */
-    var hd=$('mobileHeader'), ht=0; if(hd){ var hc=getComputedStyle(hd); if(hc.display!=='none'&&/sticky|fixed/.test(hc.position)) ht=hd.offsetHeight; }
-    if(G8.ht!==ht){ G8.ht=ht; G8.bar.style.top=ht+'px'; }
-    if(!G8.bg){ var bg=getComputedStyle(document.body).backgroundColor; G8.bg=(bg&&bg!=='rgba(0, 0, 0, 0)'&&bg!=='transparent')?bg:'#faf9f6'; G8.bar.style.background=G8.bg; }
+    /* the step bar scrolls with the page (not sticky) */
     var i=g8i(); G8.seen[G8.on]=1;
     var html='<div class="r4g-row">'+G8T.map(function(t,j){ var on=j===i, done=!on&&G8.seen[t[0]]&&j<i;
       return '<button type="button" role="tab" data-k="'+t[0]+'" class="r4g-st'+(on?' on':'')+(done?' done':'')+(j<i?' past':'')+'" aria-selected="'+on+'" aria-label="Step '+(j+1)+' of '+G8T.length+': '+t[2]+'"><span class="n">'+(done?'✓':(j+1))+'</span><span class="l">'+t[1]+'</span></button>'; }).join('')+'</div>';
@@ -1541,12 +1538,12 @@
       pl.textContent='✓ Resume updated — See it ↓'; pl.classList.add('on'); clearTimeout(G8.pt); G8.pt=setTimeout(function(){ pl.classList.remove('on'); },5000);
     }
   }
-  /* bring the step card to the top, right under the sticky step bar */
+  /* bring the step bar and its step card to the top of the screen */
   function g8top(){
     try{
-      var t=G8.intro; if(!t||t.hidden) return; var m=$('main');
+      var t=G8.bar; if(!t||t.hidden||!G8.intro||G8.intro.hidden) return; var m=$('main');
       var hd=$('mobileHeader'), off=(hd&&getComputedStyle(hd).display!=='none')?Math.max(0,hd.getBoundingClientRect().bottom):0;
-      off+=G8.bar.offsetHeight+10;
+      off+=8;
       var r=t.getBoundingClientRect();
       if(getComputedStyle(document.body).position==='fixed'&&m){ var mr=m.getBoundingClientRect(); off+=parseFloat(getComputedStyle(m).paddingTop)||0; m.scrollTo({top:Math.max(0,m.scrollTop+r.top-mr.top-off),behavior:'smooth'}); return; }
       window.scrollTo({top:Math.max(0,window.scrollY+r.top-off),behavior:'smooth'});
