@@ -470,10 +470,12 @@
     var ul=document.querySelector('.steps-list'); if(!ul||detLi) return;
     [3,4,5,6,7].forEach(function(n){ var li=ul.querySelector('.step-item[data-step="'+n+'"]'); if(li) li.classList.add('r4s-hide'); });
     var li2=ul.querySelector('.step-item[data-step="2"]'); if(!li2) return;
-    detLi=document.createElement('li'); detLi.className='step-item'; detLi.setAttribute('data-r4s','details');
-    detLi.innerHTML='<div class="step-num"><span>3</span></div><span class="step-label">Details</span>';
+    detLi=ul.querySelector('.step-item[data-r4s="details"]');            /* already in the page HTML (no layout jump) */
+    if(detLi){ detLi.removeAttribute('onclick'); detLi.onclick=null; }
+    else { detLi=document.createElement('li'); detLi.className='step-item'; detLi.setAttribute('data-r4s','details');
+      detLi.innerHTML='<div class="step-num"><span>3</span></div><span class="step-label">Details</span>';
+      li2.parentNode.insertBefore(detLi,li2.nextSibling); }
     detLi.addEventListener('click',function(){ go(3); });
-    li2.parentNode.insertBefore(detLi,li2.nextSibling);
     var g=ul.querySelector('.step-item[data-step="8"] .step-num span'); if(g) g.textContent='4';
   }
   function hits(){
