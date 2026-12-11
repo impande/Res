@@ -141,7 +141,8 @@
     +'@media(min-width:769px){#r4gEdit .ec{grid-template-columns:1fr 1fr;column-gap:0}'
       +'#r4gEdit .ec button{border-top:1px solid #f0e8dc}#r4gEdit .ec button:nth-child(-n+2){border-top:0}#r4gEdit .ec button:nth-child(odd){border-right:1px solid #f0e8dc}}'
     /* Back / Next sit right after the step tools, above the resume */
-    +'#r4gNav{margin:18px 0 10px}#r4gNav.r4g-last{grid-template-columns:minmax(0,260px)!important}'
+    +'#r4gNav{margin:18px 0 10px}#r4gNav.r4g-last{grid-template-columns:minmax(0,260px)!important}#r4gNav.r4g-last>#r4gBack{grid-column:1!important}'
+    +'@media(max-width:768px){#r4gNav.r4g-last{grid-template-columns:1fr!important}}'
     +'#r4gHead{display:flex;align-items:center;gap:12px;margin:18px 0 10px}'
     +'#r4gHead .hi{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff1e4;color:#ea580c}#r4gHead .hi svg{width:20px;height:20px}'
     +'#r4gHead .ht{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}'
@@ -228,6 +229,7 @@
     +'@media(min-width:769px){html body #top-sticky-bar{margin-left:-28px!important;margin-right:-28px!important}}'
     /* the closed Edit details panel is fully hidden (not focusable off-screen) */
     +'#r4gEd:not(.on) .ep{visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s}#r4gEd.on .ep{visibility:visible}'
+    +'html.r4g-ready #_r4uNextBar .r4f-hide{display:none!important}'
     /* regenerate? */
     +'#r4gConf{position:fixed;inset:0;z-index:100010;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(28,25,23,.45)}#r4gConf.on{display:flex}'
     +'#r4gConf .cb{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:22px;box-shadow:0 30px 60px -20px rgba(0,0,0,.4)}'
@@ -1107,6 +1109,8 @@
     if(i<G8T.length-1){ var nh=lbl('Next step',G8T[i+1][2]+' →'); if(nx.innerHTML!==nh) nx.innerHTML=nh; nx.hidden=false; } else nx.hidden=true;
     G8.nav.classList.toggle('r4g-last',i===G8T.length-1);
     if(G8.on==='review') edChips();
+    /* "Use this resume for" is the whole Next steps step: always open there */
+    if(G8.on==='next'){ var nbx=$('_r4uNextBar'); if(nbx&&nbx.classList.contains('r4f-folded')){ var sm=nbx.querySelector('.r4f-sum'); if(sm) try{ sm.click(); }catch(e){} } }
     var sec=$('mhdrSection'); if(sec&&curStep()===8&&sec.textContent!==G8T[i][2]) sec.textContent=G8T[i][2];
   }
   /* the page title says what this page is now */
