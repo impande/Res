@@ -230,6 +230,22 @@
     /* the closed Edit details panel is fully hidden (not focusable off-screen) */
     +'#r4gEd:not(.on) .ep{visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s}#r4gEd.on .ep{visibility:visible}'
     +'html.r4g-ready #_r4uNextBar .r4f-hide{display:none!important}'
+    /* sign in first (visitors from guide / SEO pages) */
+    +'#r4seoGate{position:fixed;inset:0;z-index:100006;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(28,25,23,.5);opacity:0;transition:opacity .2s}'
+    +'#r4seoGate.on{opacity:1}'
+    +'#r4seoGate .sg-card{width:100%;max-width:400px;box-sizing:border-box;background:#fff;border-radius:22px;padding:26px 22px 18px;text-align:center;box-shadow:0 30px 70px -20px rgba(0,0,0,.45);transform:translateY(10px);transition:transform .25s}'
+    +'#r4seoGate.on .sg-card{transform:none}'
+    +'#r4seoGate .sg-ic{width:52px;height:52px;margin:0 auto 12px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#fb923c,#ea580c);color:#fff;box-shadow:0 10px 20px -12px rgba(234,88,12,.9)}#r4seoGate .sg-ic svg{width:26px;height:26px}'
+    +'#r4seoGate h2{margin:0 0 8px;font-size:1.3rem;line-height:1.25;color:#1c1917;letter-spacing:-.01em;text-wrap:balance}'
+    +'#r4seoGate p{margin:0 0 12px;font-size:.92rem;line-height:1.5;color:#57534e}'
+    +'#r4seoGate ul{list-style:none;margin:0 auto 16px;padding:0;display:inline-flex;flex-direction:column;gap:5px;text-align:left;font-size:.86rem;color:#44403c}'
+    +'#r4seoGate li::before{content:"✓";color:#16a34a;font-weight:800;margin-right:8px}'
+    +'#r4seoGate .sg-go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:50px;border-radius:14px;border:1.5px solid #dadce0;background:#fff;color:#1f1f1f;font:inherit;font-size:1rem;font-weight:700;cursor:pointer}'
+    +'#r4seoGate .sg-go svg{width:20px;height:20px}#r4seoGate .sg-go:hover{background:#f8fafc}'
+    +'#r4seoGate .sg-skip{margin-top:6px;width:100%;height:44px;border:0;background:none;color:#78716c;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}'
+    +'#r4seoGate .sg-f{font-size:.74rem;color:#a8a29e}'
+    +'#r4seoGate button:focus-visible{outline:2px solid #b45309;outline-offset:2px}'
+    +'@media(prefers-reduced-motion:reduce){#r4seoGate,#r4seoGate .sg-card{transition:none}}'
     /* regenerate? */
     +'#r4gConf{position:fixed;inset:0;z-index:100010;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(28,25,23,.45)}#r4gConf.on{display:flex}'
     +'#r4gConf .cb{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:22px;box-shadow:0 30px 60px -20px rgba(0,0,0,.4)}'
@@ -1604,8 +1620,57 @@
     setInterval(function(){ try{ if(LN.el&&lnSignedIn()) lnHide('signed in'); lnTick(); }catch(e){} },5000);
     window.r4uLoginNudge=function(){ try{ sessionStorage.removeItem(LN.S); localStorage.removeItem(LN.K); }catch(e){} lnShow(); };   /* for testing / support */
   }
+  /* ── Visitors arriving from a guide / SEO page (or a keyword URL that serves the builder) are asked
+       to sign in first, so their resume is saved from the start. They can continue without it. ── */
+  var SEO={S:'r4u_seoSignIn'};
+  function seoFrom(){
+    try{
+      var path=location.pathname||'/';
+      if(path!=='/'&&path!=='/index.html') return path;                       /* keyword URL serving the builder */
+      var nav=''; try{ var ne=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0]; nav=ne&&ne.name||''; }catch(e){}
+      if(/[?&](import|upload)=1/.test(location.search+' '+nav)) return 'upload-from-guide';      /* the app strips these from the address bar */
+      var r=document.referrer; if(!r) return '';
+      var u=new URL(r); if(u.origin!==location.origin) return '';
+      if(u.pathname==='/'||u.pathname==='/index.html') return '';
+      if(/^\/(r|p|t)\//.test(u.pathname)) return '';                           /* shared resume / portfolio links */
+      return u.pathname;
+    }catch(e){ return ''; }
+  }
+  function seoInit(){
+    var from=seoFrom(); if(!from) return;
+    try{ if(sessionStorage.getItem(SEO.S)) return; }catch(e){}
+    var t0=Date.now();
+    (function wait(){
+      if(lnSignedIn()) return;
+      if(Date.now()-t0<2600){ setTimeout(wait,300); return; }                 /* give the sign-in state time to load */
+      if(document.querySelector('#r4uGenLoad.on')||document.body.classList.contains('pdf-printing')) { setTimeout(wait,1000); return; }
+      seoShow(from);
+    })();
+  }
+  function seoShow(from){
+    if($('r4seoGate')) return;
+    try{ sessionStorage.setItem(SEO.S,'1'); sessionStorage.setItem(LN.S,'1'); }catch(e){}   /* the later nudge isn't needed this visit */
+    var up=/upload|import/.test(from);
+    var g=document.createElement('div'); g.id='r4seoGate'; g.setAttribute('role','dialog'); g.setAttribute('aria-modal','true'); g.setAttribute('aria-labelledby','r4seoT');
+    g.innerHTML='<div class="sg-card">'
+      +'<span class="sg-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9a4 4 0 0 1 .5 7.97"/><path d="m9 15 3 3 3-3M12 18v-7"/></svg></span>'
+      +'<h2 id="r4seoT">'+(up?'Sign in to save your resume':'Sign in before you start')+'</h2>'
+      +'<p>'+(up?'We’ll read your resume next. Sign in with Google so it’s saved to your account — edit it, download it or share it again from any device.'
+               :'Sign in with Google so your resume is saved to your account from the first line — pick up where you left off on any device.')+'</p>'
+      +'<ul><li>Your resume saved automatically</li><li>Edit and download again anytime</li><li>Job alerts and cover letters in one place</li></ul>'
+      +'<button type="button" class="sg-go"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>'
+      +'<button type="button" class="sg-skip">Continue without signing in</button>'
+      +'<div class="sg-f">Free · we never post anything</div></div>';
+    document.body.appendChild(g);
+    function close(why){ g.classList.remove('on'); setTimeout(function(){ if(g.parentNode) g.parentNode.removeChild(g); },250); track('seo sign-in '+why); }
+    g.querySelector('.sg-go').onclick=function(){ close('google'); try{ signInWithGoogle(); }catch(e){} };
+    g.querySelector('.sg-skip').onclick=function(){ close('skipped'); };
+    g.addEventListener('keydown',function(e){ if(e.key==='Escape') close('skipped'); });
+    requestAnimationFrame(function(){ g.classList.add('on'); try{ g.querySelector('.sg-go').focus(); }catch(e){} });
+    track('seo sign-in shown ('+String(from).slice(0,60)+')');
+  }
   function init(){
-    lnInit(); pvModalInit(); var pvmi=setInterval(function(){ if(PVM.init) clearInterval(pvmi); else pvModalInit(); },1500);
+    lnInit(); seoInit(); pvModalInit(); var pvmi=setInterval(function(){ if(PVM.init) clearInterval(pvmi); else pvModalInit(); },1500);
     if(!build()) return false;
     wrap(); hits();
     Array.prototype.forEach.call(document.querySelectorAll('.step-content'),function(s){ try{ new MutationObserver(function(){ setTimeout(sync,0); }).observe(s,{attributes:true,attributeFilter:['class']}); }catch(e){} });
