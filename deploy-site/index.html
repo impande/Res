@@ -3774,6 +3774,30 @@ _anchor();})();}setTimeout(function(){URL['revokeObjectURL'](_0x231d60);},0x1d4c
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
   Preview Resume
 </button>
+<style id="_r4uFabInSidebar">
+/* Desktop: "Preview Resume" sits in its own slot at the bottom of the left sidebar (it used to
+   float over the sidebar's Links / Free tools / Rating / Contact rows). The slot stays in view
+   while the sidebar scrolls, and is empty (no gap) while the button is hidden. */
+#r4fabSlot{display:none;}
+@media (min-width:769px){
+  #r4fabSlot{display:block;position:sticky;bottom:-24px;z-index:2;flex:none;margin:0 -18px -24px;padding:0 18px;background:var(--sidebar-bg,#fff);}
+  #r4fabSlot:has(> #previewFab:not([style*="none"])){padding:12px 18px 26px;}
+  #r4fabSlot > #previewFab{position:static !important;left:auto;bottom:auto;width:100%;justify-content:center;animation:none;}
+}
+</style>
+<script id="_r4uFabInSidebarJs">
+(function(){
+  var mq=window.matchMedia?matchMedia('(min-width: 769px)'):null;
+  function place(){
+    var f=document.getElementById('previewFab'), sb=document.getElementById('sidebar'); if(!f||!sb) return;
+    var slot=document.getElementById('r4fabSlot'); if(!slot){ slot=document.createElement('div'); slot.id='r4fabSlot'; sb.appendChild(slot); }
+    var desk=!mq||mq.matches;
+    if(desk&&f.parentNode!==slot) slot.appendChild(f);
+    else if(!desk&&f.parentNode===slot) document.body.appendChild(f);
+  }
+  place(); try{ mq&&(mq.addEventListener?mq.addEventListener('change',place):mq.addListener(place)); }catch(e){}
+})();
+</script>
 <script>
 /* iOS PDF delivery: iOS blocks automatic downloads from an async callback (no user
    gesture), so the app previously just *displayed* the generated PDFShift PDF and
