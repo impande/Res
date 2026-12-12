@@ -7557,9 +7557,13 @@ if ('serviceWorker' in navigator) {
            ones AND push them up so the account gets healed and other devices restore
            them. __kaCloudSave is the existing debounced cloud saver; _collectCloudData
            now includes keyAchievements, so this write lands them in the doc. */
+        /* Key Achievements belong to the resume being opened, not to this browser. Keeping
+           the local ones here carried them into resumes and versions that never had them
+           (and saved them there), so a resume without any now opens without any. */
         try{
-          var _localKA=(window.__keyAchiev||[]).filter(function(a){return a&&(a.title||a.desc);});
-          if(_localKA.length){ setTimeout(function(){ try{ if(typeof window.__kaCloudSave==='function') window.__kaCloudSave(); }catch(e){} }, 2500); }
+          window.__keyAchiev=[];
+          try{ localStorage.setItem('_keyAchiev','[]'); }catch(e){}
+          try{ if(typeof pfRenderKa==='function') pfRenderKa(); }catch(e){}
         }catch(e){}
       }
     }catch(e){}
@@ -9046,6 +9050,7 @@ if ('serviceWorker' in navigator) {
     try{ _versionDirty=false; }catch(e){} try{ window._versionDirty=false; }catch(e){}
     try{ if(typeof populateFormFromParsed==='function') populateFormFromParsed({}); }catch(e){}
     try{ lastResumeData=null; }catch(e){}
+    try{ window.__keyAchiev=[]; localStorage.setItem('_keyAchiev','[]'); if(typeof pfRenderKa==='function') pfRenderKa(); }catch(e){}
     try{ if(typeof skills!=='undefined') skills.length=0; }catch(e){}
     try{ if(typeof userPhoto!=='undefined') userPhoto=null; }catch(e){}
     try{ if(typeof manuallyEdited!=='undefined') manuallyEdited=false; }catch(e){}
@@ -12312,7 +12317,13 @@ window.__novaPortfolioHTML=function(d,sections){
     try{ var uid=(window._fbAuth && _fbAuth.currentUser && _fbAuth.currentUser.uid);
       if(uid && typeof window._saveToCloud==='function') window._saveToCloud(uid, false); }catch(e){}
   }, 1500); };
-  function save(){ try{ localStorage.setItem('_keyAchiev', JSON.stringify(window.__keyAchiev)); }catch(e){} try{ window.__kaCloudSave(); }catch(e){} }
+  /* Keep the copy carried on the resume data in step with the store, so a removed
+     achievement can't be adopted back from it on the next re-draw. */
+  function kaSyncData(){ var A=(window.__keyAchiev||[]).filter(function(a){return a&&(a.title||a.desc);}).map(function(a){ return Object.assign({},a); });
+    try{ if(window.__roLastData&&typeof window.__roLastData==='object') window.__roLastData.keyAchievements=A.slice(); }catch(e){}
+    try{ if(typeof lastResumeData!=='undefined'&&lastResumeData&&typeof lastResumeData==='object') lastResumeData.keyAchievements=A.slice(); }catch(e){} }
+  window.__kaSyncData=kaSyncData;
+  function save(){ try{ localStorage.setItem('_keyAchiev', JSON.stringify(window.__keyAchiev)); }catch(e){} kaSyncData(); try{ window.__kaCloudSave(); }catch(e){} }
   window.pfKaToggleResume=function(on){ window.__kaIncludeResume=!!on; try{ localStorage.setItem('_kaIncludeResume', on?'1':'0'); }catch(e){} try{ injectIntoResume(); }catch(e){} try{ window.__kaCloudSave(); }catch(e){} };
   function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
   function rerender(){ try{ if(window.__roLastData!==undefined && typeof renderOutput==='function'){ renderOutput(window.__roLastData); } else if(typeof updatePreview==='function'){ updatePreview(); } }catch(e){} }
@@ -12549,7 +12560,6 @@ window.__novaPortfolioHTML=function(d,sections){
         var src=null;
         try{ if(window.__roLastData && Array.isArray(window.__roLastData.keyAchievements)) src=window.__roLastData.keyAchievements; }catch(e){}
         try{ if(!src && typeof lastResumeData!=='undefined' && lastResumeData && Array.isArray(lastResumeData.keyAchievements)) src=lastResumeData.keyAchievements; }catch(e){}
-        try{ if(!src){ var ls=JSON.parse(localStorage.getItem('_keyAchiev')||'[]'); if(Array.isArray(ls)) src=ls; } }catch(e){}
         var hy=(src||[]).filter(function(a){return a&&(a.title||a.desc);});
         if(hy.length){
           window.__keyAchiev=src.slice();
@@ -12594,7 +12604,7 @@ window.__novaPortfolioHTML=function(d,sections){
            restore or another device. */
         if(d && typeof d==='object'){
           var ka=(window.__keyAchiev||[]).filter(function(a){return a&&(a.title||a.desc);});
-          if(ka.length) d.keyAchievements=window.__keyAchiev;
+          if(ka.length) d.keyAchievements=window.__keyAchiev; else if(d.keyAchievements) delete d.keyAchievements;
           if(window.__kaIncludeResume===false) d.kaIncludeResume=false;
         }
       }catch(e){}
@@ -12681,7 +12691,7 @@ window.__novaPortfolioHTML=function(d,sections){
 (function(){
   var ICONS=['🏆','⭐','🚀','💡','📈','💰','👥','🎯','✅','🔥','🛠️','📊'];
   function data(){ if(!Array.isArray(window.__keyAchiev)){ try{ window.__keyAchiev=JSON.parse(localStorage.getItem('_keyAchiev')||'[]'); }catch(e){ window.__keyAchiev=[]; } if(!Array.isArray(window.__keyAchiev)) window.__keyAchiev=[]; } return window.__keyAchiev; }
-  function save(){ try{ localStorage.setItem('_keyAchiev', JSON.stringify(window.__keyAchiev||[])); }catch(e){} try{ if(typeof window.__kaCloudSave==='function') window.__kaCloudSave(); }catch(e){} }
+  function save(){ try{ localStorage.setItem('_keyAchiev', JSON.stringify(window.__keyAchiev||[])); }catch(e){} try{ if(typeof window.__kaSyncData==='function') window.__kaSyncData(); }catch(e){} try{ if(typeof window.__kaCloudSave==='function') window.__kaCloudSave(); }catch(e){} }
   function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
   var _pt; function preview(){ clearTimeout(_pt); _pt=setTimeout(function(){ try{ if(typeof buildPfPreview==='function') buildPfPreview(); }catch(e){} },400); }
   window.pfKbRender=function(){ var box=document.getElementById('pfKaList'); if(!box) return; var A=data();
