@@ -288,6 +288,7 @@
     +'#r4gEd .etabs button.on .ct{background:rgba(255,255,255,.24);color:#fff;box-shadow:none}'
     +'#r4gEd .ep{overflow:hidden}#r4gEd .ebody{flex:1 1 auto;min-height:0;overflow-y:auto;padding:14px 18px 28px;overscroll-behavior:contain}'
     +'#r4gEd .eg2{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}'
+    +'#r4gEd .eshow{display:flex;align-items:center;gap:9px;padding:10px 12px;margin:0 0 12px;border:1.5px solid #f1e6d4;border-radius:12px;background:#fffaf2;font-size:.88rem;font-weight:600;color:#44403c;cursor:pointer}#r4gEd .eshow input{width:18px;height:18px;accent-color:#d97706;margin:0}'
     +'#r4gEd .ef{display:flex;flex-direction:column;gap:4px;min-width:0}#r4gEd .ef span{font-size:.76rem;font-weight:700;color:#57534e}'
     +'#r4gEd .ef input,#r4gEd .ef textarea{font:inherit;font-size:16px;padding:9px 11px;border:1.5px solid #e7e0d4;border-radius:10px;background:#fffdf9;color:#1c1917;width:100%;box-sizing:border-box;min-width:0}'
     +'#r4gEd .ef textarea{resize:vertical;line-height:1.45}#r4gEd .ef input:focus,#r4gEd .ef textarea:focus{outline:none;border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.18)}'
@@ -1173,7 +1174,7 @@
   }
 
   /* ── Edit details: edits the generated resume (lastResumeData) and re-draws it ── */
-  var EDS=[['contact','user','Name & contact'],['summary','text','Professional summary'],['experience','case','Experience'],['education','cap','Education'],['skills','tool','Skills'],['awards','medal','Awards']];
+  var EDS=[['contact','user','Name & contact'],['summary','text','Professional summary'],['ka','star','Key achievements'],['experience','case','Experience'],['education','cap','Education'],['skills','tool','Skills'],['awards','medal','Awards']];
   /* one matching set of line icons (emoji render differently on every phone) */
   var EDI={user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.6 3.9-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/>',
     text:'<path d="M5 6h14M5 10.5h14M5 15h9M5 19.5h6"/>',
@@ -1181,10 +1182,15 @@
     cap:'<path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.6v4.4c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-4.4M21.5 9.5V15"/>',
     tool:'<path d="M14.5 4.5a4.5 4.5 0 0 0-5.6 5.6L3.5 15.5a1.8 1.8 0 0 0 2.5 2.5l2.5-2.5 2.9-2.9a4.5 4.5 0 0 0 5.6-5.6l-2.7 2.7-2.3-.5-.5-2.3z"/>',
     medal:'<circle cx="12" cy="15" r="5.5"/><path d="M8.8 10.5 6.5 3.5h4l1.5 3.5 1.5-3.5h4l-2.3 7"/>',
+    star:'<path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',
     pin:'<path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/>'};
   function edIco(k){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(EDI[k]||EDI.pin)+'</svg>'; }
   /* how many entries a list section has, shown as a small count */
+  /* Key Achievements live in their own store (window.__keyAchiev); the editor works on a copy */
+  function kaReal(A){ return (Array.isArray(A)?A:[]).filter(function(a){ return a&&(String(a.title||'').trim()||String(a.desc||'').trim()); }); }
+  function kaOf(L){ return kaReal(L&&Array.isArray(L.keyAchievements)?L.keyAchievements:window.__keyAchiev); }
   function edCount(k,L){ L=L||{}; var a=null;
+    if(k==='ka') return kaOf(L).length||null;
     if(k==='experience'||k==='education'||k==='awards'||k==='skills') a=L[k];
     else if(/^cs\d+$/.test(k)){ var c=(L.customSections||[])[+k.slice(2)]; if(c){ var t=document.createElement('div'); t.innerHTML=c.content||''; return t.children.length||String(t.textContent||'').split(/\n/).filter(function(x){ return x.trim(); }).length; } }
     return Array.isArray(a)?a.length:null; }
@@ -1198,6 +1204,7 @@
     if(k==='education') return n?[pl(n,'entry','entries'),1]:['Not added yet',0];
     if(k==='skills'){ var sk=(L.skills||[]).slice(0,3).map(function(x){ return typeof x==='string'?x:(x&&(x.name||x.skill))||''; }).filter(Boolean); return n?[sk.join(', ')+(n>3?' +'+(n-3):''),1]:['No skills yet',0]; }
     if(k==='awards') return n?[pl(n,'award','awards'),1]:['Optional — add one',0];
+    if(k==='ka') return n?[pl(n,'achievement','achievements')+(window.__kaIncludeResume===false?' · hidden':''),1]:['Optional — add one',0];
     return n?[pl(n,'point','points'),1]:['Empty',0];
   }
   function edTab(sv,L,on,role){ var n=edCount(sv[0],L);
@@ -1227,7 +1234,7 @@
     var L=LD(); if(!L) return; var ed=edBuild();
     /* the editor works on its own copy: the app rebuilds parts of the resume data from the page
        (autosave, cloud sync), which would otherwise swap out what is being edited */
-    if(!ed.open||!ed.D){ try{ if(typeof _captureResumeOutputEdits==='function') _captureResumeOutputEdits(); }catch(e){} ed.D=JSON.parse(JSON.stringify(LD())); }
+    if(!ed.open||!ed.D){ try{ if(typeof _captureResumeOutputEdits==='function') _captureResumeOutputEdits(); }catch(e){} ed.D=JSON.parse(JSON.stringify(LD())); ed.D.keyAchievements=JSON.parse(JSON.stringify(kaReal(window.__keyAchiev))); }
     ed.open=true; ed.el.classList.add('on'); edAnim(); document.documentElement.classList.add('r4g-edopen'); try{ PV.sync(); }catch(e){}
     try{ window.dispatchEvent(new Event('resize')); }catch(e){}
     edSec(sec||ed.sec); track('edit details '+(sec||''));
@@ -1250,6 +1257,7 @@
     else if(sec==='education') edItems(body,L,'education',{one:'entry',add:'+ Add education',fields:[['deg','Degree / course'],['sch','School / university'],['yr','Year'],['gpa','Grade / GPA','optional']],head:function(x){ return [x.deg,x.sch].filter(Boolean).join(' · ')||'New entry'; },blank:{deg:'',sch:'',yr:'',gpa:''}});
     else if(sec==='awards') edItems(body,L,'awards',{one:'award',add:'+ Add an award',fields:[['name','Award'],['org','Given by'],['year','Year'],['desc','Short note','optional']],head:function(x){ return x.name||'New award'; },blank:{name:'',org:'',year:'',desc:''}});
     else if(sec==='skills') edSkills(body,L);
+    else if(sec==='ka') edKA(body,L);
     else if(/^cs\d+$/.test(sec)) edCustomSec(body,L,+sec.slice(2));
     edScrollTo(sec);
   }
@@ -1315,6 +1323,15 @@
     ad.onclick=push; draw();
     var n=document.createElement('p'); n.className='enote'; n.textContent='Tap a skill to remove it.'; body.appendChild(n);
   }
+  function edKA(body,L){
+    var sw=document.createElement('label'); sw.className='eshow';
+    sw.innerHTML='<input type="checkbox"> <span>Show Key achievements on my resume</span>';
+    var cb=sw.querySelector('input'); cb.checked=window.__kaIncludeResume!==false; body.appendChild(sw);
+    cb.onchange=function(){ try{ window.pfKaToggleResume(cb.checked); }catch(e){} edApply(true); };
+    edItems(body,L,'keyAchievements',{one:'achievement',add:'+ Add an achievement',fields:[['title','Title','e.g. Revenue growth'],['desc','What you achieved','one line with the result']],
+      head:function(x){ return x.title||'New achievement'; },blank:{icon:'🏆',title:'',desc:'',link:''}});
+    var n=document.createElement('p'); n.className='enote'; n.textContent='Remove them all, or untick the box, to leave this section off your resume.'; body.appendChild(n);
+  }
   function edCustomSec(body,L,ix){
     var c=(L.customSections||[])[ix]; if(!c){ edSec('contact'); return; }
     var t=edField('Section title',c.title); body.appendChild(t.w);
@@ -1330,6 +1347,12 @@
   function edRender(){
     var L=LD(), D=G8.ed&&G8.ed.D; if(!L) return;
     if(D) Object.keys(D).forEach(function(k){ L[k]=JSON.parse(JSON.stringify(D[k])); });
+    if(D&&Array.isArray(D.keyAchievements)){ var ka=JSON.parse(JSON.stringify(kaReal(D.keyAchievements)));
+      if(JSON.stringify(ka)!==JSON.stringify(kaReal(window.__keyAchiev))){ window.__keyAchiev=ka; L.keyAchievements=ka.slice();
+        try{ localStorage.setItem('_keyAchiev',JSON.stringify(ka)); }catch(e){}
+        try{ if(window.__kaSyncData) window.__kaSyncData(); }catch(e){}
+        try{ if(window.__kaCloudSave) window.__kaCloudSave(); }catch(e){}
+        try{ if(window.pfRenderKa) window.pfRenderKa(); }catch(e){} } }
     var snap=null; try{ snap=typeof _snapResumeStyles==='function'?_snapResumeStyles():null; }catch(e){}
     try{ renderOutput(L); }catch(e){ return; }
     try{ if(typeof _applyResumeStyles==='function') _applyResumeStyles(snap); }catch(e){}
@@ -1343,7 +1366,7 @@
   function edScrollTo(sec,soft){
     try{
       var pg=document.querySelector('#resumeOutput .resume-a4-page'); if(!pg) return; var el=null;
-      var want={contact:null,summary:/summary|profile|about/i,experience:/experience|employment|work history/i,education:/education|academ|qualification/i,skills:/skill/i,awards:/award|achievement|honou?r/i}[sec];
+      var want={contact:null,summary:/summary|profile|about/i,experience:/experience|employment|work history/i,education:/education|academ|qualification/i,skills:/skill/i,awards:/award|honou?r/i,ka:/key achievement/i}[sec];
       if(/^cs\d+$/.test(sec)){ var c=(LD().customSections||[])[+sec.slice(2)]; want=c?new RegExp('^\\s*'+String(c.title||'').trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'):null; }
       if(want) el=pvHeading(want);
       if(want&&!el){ var hs=pg.querySelectorAll('.r-sec-t,h1,h2,h3,h4,h5,[class*="sec-title"],[class*="section-title"]');
