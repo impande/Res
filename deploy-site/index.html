@@ -88,7 +88,7 @@
      the landing page (step 0) — not on the previous user's resume. Payment flags,
      rating and visit counters are kept (they are not resume data). */
   (function(){
-    var KEYS=['_preSignInDraft','_lastResumeOutput','_r4uResumeData','_r4uSnapTime','_keyAchiev','_kaSeeded','_kaAutoGen','_kaIncludeResume',
+    var KEYS=['_preSignInDraft','_lastResumeOutput','_r4uResumeData','_r4uSnapTime','_keyAchiev','_kaSeeded','_kaAutoGen','_kaIncludeResume','_kaPendingEdit',
       '_r4uSecOrder','_pfCustomize','_pfCustomSections','_pfExtraLinks','_r4uResumeSlug','_r4uLastPubSig','skillHistory','r4u_biodata_v1','_pendingSignIn','_r4uWaPhone','_r4uCarryOver'];
     var SKEYS=['_r4uDl','_r4uIncomingResumeTok','_r4uIncomingJd'];
     function wipe(){
@@ -7543,6 +7543,20 @@ if ('serviceWorker' in navigator) {
        doc saved before KA existed, or a pre-KA version), KEEP whatever the user has
        locally — otherwise signing in / reloading would wipe achievements they'd
        already added (the reported data loss). Set before the underlying apply. */
+    /* A Key Achievements edit made just before a reload may not have reached the account
+       yet: for the same resume, the edit wins over the stored copy, and is saved again. */
+    try{
+      var _pe=JSON.parse(localStorage.getItem('_kaPendingEdit')||'null');
+      if(_pe){
+        var _vNow=(typeof window.__kaVid==='function')?window.__kaVid():null;
+        if(uid && data && typeof data==='object' && Date.now()-(+_pe.at||0)<120000 && (_pe.vid||null)===(_vNow||null)){
+          data=Object.assign({},data,{keyAchievements:Array.isArray(_pe.ka)?_pe.ka:[]});
+          if(_pe.inc===false) data.kaIncludeResume=false; else delete data.kaIncludeResume;
+          arguments[1]=data;
+          setTimeout(function(){ try{ if(typeof window.__kaCloudSave==='function') window.__kaCloudSave(); }catch(e){} }, 2500);
+        } else if(Date.now()-(+_pe.at||0)>=120000){ localStorage.removeItem('_kaPendingEdit'); }
+      }
+    }catch(e){}
     try{
       var _docKA = (data && Array.isArray(data.keyAchievements)) ? data.keyAchievements.filter(function(a){return a&&(a.title||a.desc);}) : [];
       if(_docKA.length){
@@ -12312,11 +12326,26 @@ window.__novaPortfolioHTML=function(d,sections){
   /* Push Key Achievements to the cloud (debounced) whenever they change, so a
      fresh login on another session/device restores them. Only when signed in;
      saves the whole resume doc (KA is part of _collectCloudData). */
-  var _kaCloudT;
-  window.__kaCloudSave=function(){ clearTimeout(_kaCloudT); _kaCloudT=setTimeout(function(){
-    try{ var uid=(window._fbAuth && _fbAuth.currentUser && _fbAuth.currentUser.uid);
-      if(uid && typeof window._saveToCloud==='function') window._saveToCloud(uid, false); }catch(e){}
-  }, 1500); };
+  var _kaCloudT, _kaPending=false;
+  function kaUid(){ try{ return (window._fbAuth && _fbAuth.currentUser && _fbAuth.currentUser.uid) || (typeof _fbUser!=='undefined' && _fbUser && _fbUser.uid) || null; }catch(e){ return null; } }
+  function kaFlush(){ _kaPending=false; clearTimeout(_kaCloudT);
+    try{ var uid=kaUid(); if(!uid) return;
+      /* a Key Achievements change is a real edit: let the save guard write it */
+      window.__r4uEdited=true; try{ _versionDirty=true; }catch(e){}
+      if(typeof window._saveToCloud==='function') window._saveToCloud(uid, false);
+      /* the open version is what loads on the next visit — save it now, not on the 15 s autosave */
+      var vid=null; try{ vid=(typeof _currentVersionId!=='undefined')?_currentVersionId:window._currentVersionId; }catch(e){}
+      if(vid && typeof window._saveCurrentVersion==='function') window._saveCurrentVersion(uid, function(){ try{ localStorage.removeItem('_kaPendingEdit'); }catch(e){} });
+    }catch(e){} }
+  function kaVid(){ try{ return ((typeof _currentVersionId!=='undefined')?_currentVersionId:window._currentVersionId)||null; }catch(e){ return null; } }
+  window.__kaVid=kaVid;
+  window.__kaCloudSave=function(){ _kaPending=true; clearTimeout(_kaCloudT);
+    /* Remember this edit until the account confirms it, so a reload that beats the save
+       doesn't bring back what was just removed. */
+    try{ if(kaUid()) localStorage.setItem('_kaPendingEdit', JSON.stringify({vid:kaVid(), at:Date.now(), ka:(window.__keyAchiev||[]).filter(function(a){return a&&(a.title||a.desc);}), inc:window.__kaIncludeResume!==false})); }catch(e){}
+    _kaCloudT=setTimeout(kaFlush, 800); };
+  window.addEventListener('pagehide',function(){ if(_kaPending) kaFlush(); });
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden'&&_kaPending) kaFlush(); });
   /* Keep the copy carried on the resume data in step with the store, so a removed
      achievement can't be adopted back from it on the next re-draw. */
   function kaSyncData(){ var A=(window.__keyAchiev||[]).filter(function(a){return a&&(a.title||a.desc);}).map(function(a){ return Object.assign({},a); });
@@ -12550,7 +12579,8 @@ window.__novaPortfolioHTML=function(d,sections){
     try{
       var ro=document.getElementById('resumeOutput');
       if(!ro || !ro.querySelector('.resume-a4-page')) return;
-      if(window.__kaIncludeResume===false) return;
+      var stale=ro.querySelector('.r-keyachiev');
+      if(window.__kaIncludeResume===false){ if(stale&&stale.parentNode) stale.parentNode.removeChild(stale); return; }
       var A=(window.__keyAchiev||[]).filter(function(a){return a&&(a.title||a.desc);});
       /* Hydrate the in-memory KA store if it's empty but the loaded resume data (or
          this device's localStorage) actually carries achievements. Covers fresh
@@ -12570,6 +12600,7 @@ window.__novaPortfolioHTML=function(d,sections){
         }
       }
       if(A.length && !ro.querySelector('.r-keyachiev')){ injectIntoResume(); }
+      else if(!A.length && stale && stale.parentNode){ stale.parentNode.removeChild(stale); }
     }catch(e){}
   }
   setInterval(ensureKAInOutput, 900);
@@ -12604,7 +12635,9 @@ window.__novaPortfolioHTML=function(d,sections){
            restore or another device. */
         if(d && typeof d==='object'){
           var ka=(window.__keyAchiev||[]).filter(function(a){return a&&(a.title||a.desc);});
-          if(ka.length) d.keyAchievements=window.__keyAchiev; else if(d.keyAchievements) delete d.keyAchievements;
+          /* Always write the list — an empty one too. The account save MERGES into the
+             stored resume, so leaving the field out kept old achievements forever. */
+          d.keyAchievements=ka.length?window.__keyAchiev:[];
           if(window.__kaIncludeResume===false) d.kaIncludeResume=false;
         }
       }catch(e){}
