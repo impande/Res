@@ -3776,26 +3776,45 @@ _anchor();})();}setTimeout(function(){URL['revokeObjectURL'](_0x231d60);},0x1d4c
   Preview Resume
 </button>
 <style id="_r4uFabInSidebar">
-/* Desktop: "Preview Resume" is a normal (non-floating) button in the left sidebar, right under
-   the step list. It used to float over the sidebar's Links / Contact rows. */
+/* Desktop: "Preview Resume" is a card in the left sidebar, right under the step list. */
 #r4fabSlot{display:none;}
 @media (min-width:769px){
   #r4fabSlot{display:block;flex:none;}
-  #r4fabSlot:has(> #previewFab:not([style*="none"])){margin:14px 0 4px;}
-  #r4fabSlot > #previewFab{position:static !important;left:auto;bottom:auto;width:100%;justify-content:center;animation:none;height:42px;}
+  #r4fabSlot:has(> #previewFab:not([style*="none"])){margin:16px 0 4px;}
+  html body #r4fabSlot > #previewFab.sb{position:static !important;left:auto;bottom:auto;animation:none !important;width:100%;height:auto;display:flex;align-items:center;gap:12px;
+    padding:10px 12px 10px 10px !important;border-radius:14px !important;text-align:left;font:inherit;cursor:pointer;
+    background:linear-gradient(180deg,#fffaf3,#fff2e0) !important;border:1px solid #f5d6a8 !important;color:#431407 !important;
+    box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 8px 18px -14px rgba(180,83,9,.6) !important;
+    transition:border-color .18s,box-shadow .18s,transform .18s !important;}
+  html body #r4fabSlot > #previewFab.sb:hover{border-color:#efb36a !important;transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 12px 22px -14px rgba(180,83,9,.7) !important;filter:none !important;}
+  html body #r4fabSlot > #previewFab.sb:active{transform:translateY(0) scale(.99) !important;}
+  html body #r4fabSlot > #previewFab.sb:focus-visible{outline:3px solid rgba(217,119,6,.45);outline-offset:2px;}
+  #previewFab.sb .pv-ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(145deg,#fbbf24,#ea580c);box-shadow:0 6px 12px -8px rgba(194,65,12,.9);}
+  #previewFab.sb .pv-ic svg{width:18px !important;height:18px !important;stroke:#fff !important;}
+  #previewFab.sb .pv-tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25;}
+  #previewFab.sb .pv-tx b{font-size:.9rem;font-weight:800;color:#431407;letter-spacing:-.005em;}
+  #previewFab.sb .pv-tx small{font-size:.74rem;font-weight:600;color:#9a6b3f;margin-top:1px;}
+  #previewFab.sb .pv-go{flex:none;width:22px;height:22px;display:grid;place-items:center;color:#c2410c;transition:transform .18s;}
+  #previewFab.sb .pv-go svg{width:16px !important;height:16px !important;stroke:currentColor !important;}
+  #previewFab.sb:hover .pv-go{transform:translateX(2px);}
 }
+@media (prefers-reduced-motion:reduce){html body #r4fabSlot > #previewFab.sb,#previewFab.sb .pv-go{transition:none !important;}}
 </style>
 <script id="_r4uFabInSidebarJs">
 (function(){
-  var mq=window.matchMedia?matchMedia('(min-width: 769px)'):null;
+  var mq=window.matchMedia?matchMedia('(min-width: 769px)'):null, orig=null;
+  var CARD='<span class="pv-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>'
+    +'<span class="pv-tx"><b>Preview Resume</b><small>See it as a PDF</small></span>'
+    +'<span class="pv-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>';
   function place(){
     var f=document.getElementById('previewFab'), sb=document.getElementById('sidebar'); if(!f||!sb) return;
+    if(orig===null) orig=f.innerHTML;
     var list=sb.querySelector('.steps-list');
     var slot=document.getElementById('r4fabSlot');
     if(!slot){ slot=document.createElement('div'); slot.id='r4fabSlot'; if(list&&list.parentNode===sb) sb.insertBefore(slot,list.nextSibling); else sb.appendChild(slot); }
     var desk=!mq||mq.matches;
-    if(desk&&f.parentNode!==slot) slot.appendChild(f);
-    else if(!desk&&f.parentNode===slot) document.body.appendChild(f);
+    if(desk&&f.parentNode!==slot){ slot.appendChild(f); f.classList.add('sb'); f.innerHTML=CARD; f.setAttribute('aria-label','Preview Resume — see it as a PDF'); }
+    else if(!desk&&f.parentNode===slot){ document.body.appendChild(f); f.classList.remove('sb'); f.innerHTML=orig; f.removeAttribute('aria-label'); }
   }
   place(); try{ mq&&(mq.addEventListener?mq.addEventListener('change',place):mq.addListener(place)); }catch(e){}
 })();
