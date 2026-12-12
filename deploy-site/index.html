@@ -13782,9 +13782,17 @@ window.__novaPortfolioHTML=function(d,sections){
       if(!busy() || ++tries>45){ clearInterval(iv); active=false; setTimeout(pump, 160); }
     }, 180);
   }
+  /* On opening the site, a resume this device already shows needs no "restored from cloud"
+     notice: keep it only when the account copy is new here (first sign-in on this device). */
+  var T0=Date.now(), hadLocal=false, signingIn=false;
+  try{ hadLocal=!!(localStorage.getItem('_r4uResumeData')||localStorage.getItem('_lastResumeOutput')); signingIn=!!(localStorage.getItem('_pendingSignIn')||sessionStorage.getItem('_pendingSignIn')); }catch(e){}
   function wrapped(msg, type){
     try{
-      var key=(type||'')+'|'+String(msg==null?'':msg);
+      var m=String(msg==null?'':msg);
+      if(/restored from cloud/i.test(m) && hadLocal && !signingIn && Date.now()-T0<20000) return;
+      /* the toast draws its own tick: drop one written into the message */
+      if(type==='success'){ var m2=m.replace(/^\s*[✓✔✅☑]\uFE0F?\s*/,''); if(m2!==m){ msg=m2; m=m2; } }
+      var key=(type||'')+'|'+m;
       var now=Date.now();
       if(last[key] && now-last[key]<5000) return;   // drop a duplicate fired within 5s
       last[key]=now;

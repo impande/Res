@@ -1593,7 +1593,11 @@
       if(first||Date.now()<(G8.quiet||0)) return; var st=$('step8'); if(!st||!st.classList.contains('active')) return;
       g8changed(); },450); }).observe(ro,{childList:true,subtree:true,characterData:true}); }catch(e){}
   }
+  /* "Resume updated" answers something the person just did — never a load or a background restore */
+  var lastGesture=0;
+  ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function(e){ if(e.isTrusted!==false) lastGesture=Date.now(); },true); });
   function g8changed(){
+    if(Date.now()-lastGesture>8000) return;
     var box=g8el('@res'), pg=document.querySelector('#resumeOutput .resume-a4-page'); if(!box||!pg) return;
     if(document.documentElement.classList.contains('r4pv-on')){ setTimeout(pvFlash,200); pg=PV.host||pg; } else { pg.classList.remove('r4g-upd'); void pg.offsetWidth; pg.classList.add('r4g-upd'); }
     if(!(G8.ed&&G8.ed.open)) track('resume updated in '+G8.on);
