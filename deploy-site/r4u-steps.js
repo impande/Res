@@ -142,9 +142,12 @@
       +'#r4gEdit .ec button{border-top:1px solid #f0e8dc}#r4gEdit .ec button:nth-child(-n+2){border-top:0}#r4gEdit .ec button:nth-child(odd){border-right:1px solid #f0e8dc}}'
     /* Back / Next sit right after the step tools, above the resume */
     /* Back / Next always sit at the bottom of the screen (they used to move up and down with the content) */
-    +'#step1>.nav-buttons,#step2>.nav-buttons,#r4sDet .r4s-nav,#r4gNav{position:sticky!important;bottom:calc(-1 * var(--r4mpb,64px));z-index:40;background:rgba(250,250,247,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-top:1px solid #ece6dc;box-shadow:0 -10px 24px -18px rgba(60,40,10,.35);padding:12px 0!important}'
+    +'#step1>.nav-buttons,#step2>.nav-buttons,#r4sDet .r4s-nav,#r4gNav{position:sticky!important;bottom:calc(-1 * var(--r4mpb,64px));z-index:40;background:rgba(250,250,247,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-top:1px solid #ece6dc;box-shadow:0 -10px 24px -18px rgba(60,40,10,.35);padding:12px 0!important;margin-bottom:0!important}'
     +'@media(max-width:768px){#step1>.nav-buttons,#step2>.nav-buttons,#r4sDet .r4s-nav,#r4gNav{bottom:0;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px))!important;margin-bottom:0!important}}'
-    +'@media(min-width:769px){html.r4g-ready #aiChatCta{bottom:96px!important}}'
+    +'@media(min-width:769px){html.r4g-ready #aiChatCta{bottom:96px!important}html.r4-navpin #main{padding-bottom:0!important}}'
+    /* phones: a fixed bar at the bottom of the screen (the page footer below the form would otherwise lift it) */
+    +'@media(max-width:768px){html.r4-navpin #step1>.nav-buttons,html.r4-navpin #step2>.nav-buttons,html.r4-navpin #r4sDet .r4s-nav,html.r4-navpin #r4gNav{position:fixed!important;left:0;right:0;bottom:0;z-index:9000;margin:0!important;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))!important}'
+      +'html.r4-navpin #main{padding-bottom:calc(var(--r4navh,84px) + 16px)!important}html.r4-navpin #r4lnCard{bottom:calc(var(--r4navh,84px) + 12px)!important}html.r4-navpin #_buildStamp{bottom:calc(var(--r4navh,84px) + 4px)!important}}'
     +'#r4gNav{margin:18px 0 10px}#r4gNav.r4g-last{grid-template-columns:minmax(0,260px)!important}#r4gNav.r4g-last>#r4gBack{grid-column:1!important}'
     +'@media(max-width:768px){#r4gNav.r4g-last{grid-template-columns:1fr!important}}'
     +'#r4gHead{display:flex;align-items:center;gap:12px;margin:18px 0 10px}'
@@ -509,7 +512,7 @@
   /* ── keep everything in step with the active internal step ── */
   var target=null, prevGroup=0;
   function sync(){
-    mpb();
+    mpb(); navWatch(); navSoon();
     if(JB.built) setTimeout(jfab,0);
     try{ var n0=curStep(); document.documentElement.classList.toggle('r4s-exp',n0===1||n0===2);   /* no floating Resume AI on Basic info and Experience */ }catch(e){}
     var n=curStep(); if(!n) return; var g=group(n);
@@ -1736,7 +1739,40 @@
   var syLast=null; setInterval(function(){ try{ var L=lastResumeData; if(L&&L!==syLast){ syLast=L; if(SY.base&&!SY.base.get(L)) syBaseNow(); } }catch(e){} },700);
 
   function mpb(){ try{ var m=$('main'); if(!m) return; var v=getComputedStyle(m).paddingBottom; if(document.documentElement.style.getPropertyValue('--r4mpb')!==v) document.documentElement.style.setProperty('--r4mpb',v); }catch(e){} }
-  mpb(); window.addEventListener('resize',function(){ clearTimeout(window.__r4mpbT); window.__r4mpbT=setTimeout(mpb,150); }); setTimeout(mpb,1500); setInterval(mpb,2000);
+  mpb(); window.addEventListener('resize',function(){ clearTimeout(window.__r4mpbT); window.__r4mpbT=setTimeout(function(){ mpb(); navFit(); },150); }); setTimeout(mpb,1500); setInterval(mpb,2000);
+  /* Back / Next always at the bottom of the screen: on a long section they stick there (CSS sticky);
+     on a short one the empty space goes above them instead of below. Re-measured whenever the
+     section's height changes. */
+  var NAVSEL='#step1>.nav-buttons,#step2>.nav-buttons,#r4sDet .r4s-nav';
+  function navFit(){
+    try{
+      var de=document.documentElement, n=curStep(); de.classList.toggle('r4-navpin',n>=1&&n<=8); mpb();
+      var all=document.querySelectorAll(NAVSEL), nav=null;
+      Array.prototype.forEach.call(all,function(e){ if(e.getClientRects().length&&getComputedStyle(e).display!=='none') nav=e; });
+      Array.prototype.forEach.call(all,function(e){ if(e!==nav&&e.style.marginTop) e.style.marginTop=''; });
+      if(!nav&&n===8){ var gn=$('r4gNav'); if(gn&&gn.getClientRects().length) nav=gn; }
+      if(!nav) return;
+      if(getComputedStyle(nav).position==='fixed'){ if(nav.style.marginTop) nav.style.marginTop=''; var hh=Math.ceil(nav.getBoundingClientRect().height)+'px'; if(de.style.getPropertyValue('--r4navh')!==hh) de.style.setProperty('--r4navh',hh); return; }
+      if(nav.id==='r4gNav') return;
+      var m=$('main'), desk=m&&getComputedStyle(m).overflowY==='auto';
+      nav.style.marginTop=''; var base=parseFloat(getComputedStyle(nav).marginTop)||0, r=nav.getBoundingClientRect(), bottom, avail;
+      if(desk){ var mr=m.getBoundingClientRect(); bottom=r.bottom-mr.top+m.scrollTop; avail=m.clientHeight; }
+      else { bottom=r.bottom+(window.pageYOffset||0); avail=window.innerHeight; }
+      var extra=Math.floor(avail-bottom);
+      if(extra>1){ var mt=base+extra; nav.style.marginTop=mt+'px';
+        /* margins can merge with the element above: correct by what is still left */
+        var r2=nav.getBoundingClientRect(), b2=desk?r2.bottom-m.getBoundingClientRect().top+m.scrollTop:r2.bottom+(window.pageYOffset||0), left=Math.floor(avail-b2);
+        if(left>0) nav.style.marginTop=(mt+left)+'px'; }
+    }catch(e){}
+  }
+  window.r4uNavFit=navFit;
+  var nfT=0; function navSoon(){ if(nfT) return; nfT=requestAnimationFrame(function(){ nfT=0; navFit(); }); }
+  function navWatch(){
+    if(typeof ResizeObserver==='undefined') return;
+    var ro=new ResizeObserver(navSoon), m=$('main');
+    ['step1','step2','r4sDet'].forEach(function(id){ var e=$(id); if(e&&!e.__r4nf){ e.__r4nf=1; ro.observe(e); } });
+    if(m&&!m.__r4nf){ m.__r4nf=1; ro.observe(m); }
+  }
   function init(){
     lnInit(); seoInit(); pvModalInit(); var pvmi=setInterval(function(){ if(PVM.init) clearInterval(pvmi); else pvModalInit(); },1500);
     if(!build()) return false;
