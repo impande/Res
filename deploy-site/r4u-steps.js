@@ -1493,15 +1493,17 @@
       });
       var obs=function(ms){ for(var i=0;i<ms.length;i++){ var m=ms[i]; if(m.type==='attributes'&&m.target===P.boxEl) continue;
         /* other code may hide stray elements in its container: put the page view back */
-        if(m.type==='attributes'&&m.target===P.host){ if(P.host.style.display==='none'){ P.host.style.removeProperty('display'); P.soon(); } continue; } if(m.type==='childList'&&m.target===(P.host&&P.host.parentNode)&&[].concat([].slice.call(m.addedNodes),[].slice.call(m.removedNodes)).every(function(n){ return n===P.host; })) continue; P.soon(); return; } };
+        if(m.type==='attributes'&&m.target===P.host){ if(P.host.style.display==='none'){ P.host.style.removeProperty('display'); P.soon(); } continue; } if(m.type==='childList'&&[].concat([].slice.call(m.addedNodes),[].slice.call(m.removedNodes)).every(function(n){ return n===P.host; })) continue; P.soon(); return; } };
       try{ cfg.watch().forEach(function(w){ if(w) new MutationObserver(obs).observe(w,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','class','src']}); }); }catch(e){}
       window.addEventListener('resize',function(){ P.soon(); });
       try{ if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',function(){ P.fontGen=(P.fontGen||0)+1; P.soon(); }); }catch(e){}
     }
     /* first draw straight away (same frame), so the plain resume never shows before the page view;
        later changes are batched */
-    P.soon=function(){ clearTimeout(P.t);
-      if(!P.busy&&!document.documentElement.classList.contains(cfg.onCls)){ try{ if(cfg.want()&&cfg.live()){ sync(); if(document.documentElement.classList.contains(cfg.onCls)) return; } }catch(e){} }
+    /* (only once at a time, and never while it is failing to measure: drawing can add/remove the
+       page view, which is itself a change it watches — immediate redraws would then never stop) */
+    P.soon=function(){ clearTimeout(P.t); var now=Date.now();
+      if(!P.busy&&!P.fails&&now-(P.now||0)>250&&!document.documentElement.classList.contains(cfg.onCls)){ P.now=now; try{ if(cfg.want()&&cfg.live()){ sync(); if(document.documentElement.classList.contains(cfg.onCls)) return; } }catch(e){} }
       P.t=setTimeout(sync,140); };
     P.off=function(){
       document.documentElement.classList.remove(cfg.onCls);
