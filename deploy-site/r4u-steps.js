@@ -1686,6 +1686,41 @@
     requestAnimationFrame(function(){ g.classList.add('on'); try{ g.querySelector('.sg-go').focus(); }catch(e){} });
     track('seo sign-in shown ('+String(from).slice(0,60)+')');
   }
+  /* ── Keep the generated resume when moving between steps ──
+     The app copies the Basic-info form over the generated resume on every step change
+     (_syncLastResumeData). That is right when the person changed something in the form, but it
+     also threw away the AI-written text, Edit-details changes and "Make it stronger" additions
+     whenever they merely visited another step. Now each section is only replaced from the form
+     if the form's version of that section changed since the resume was made. ── */
+  var SY={base:typeof WeakMap!=='undefined'?new WeakMap():null, KEYS:['summary','experience','education','skills','awards','customSections','keyAchievements','languages','certifications','projects']};
+  /* the form alone (collectData); _collectCloudData mixes in the generated resume once it has been edited */
+  function syForm(){ try{ var f=typeof collectData==='function'?collectData():window._collectCloudData(); return JSON.parse(JSON.stringify(f||{})); }catch(e){ return null; } }
+  function syPick(F,k){ var v=F?F[k]:undefined;
+    if(k==='experience') return JSON.stringify((v||[]).map(function(e){ return [e.title,e.co,e.start,e.end,(e.bullets||[]).join('\n'),e.rawDesc||'']; }));
+    if(k==='education') return JSON.stringify((v||[]).map(function(e){ return [e.deg,e.sch,e.yr,e.gpa]; }));
+    return JSON.stringify(v==null?null:v); }
+  function syBaseNow(){ try{ var L=lastResumeData; if(L&&SY.base){ var F=syForm(); if(F) SY.base.set(L,F); } }catch(e){} }
+  window.r4uFormBaseNow=syBaseNow;   /* call after writing new form content into the resume yourself */
+  function syWrap(){
+    var orig=window._syncLastResumeData; if(typeof orig!=='function'||orig.__r4keep||!SY.base) return !!(orig&&orig.__r4keep);
+    var w=function(){
+      var L=null; try{ L=lastResumeData; }catch(e){}
+      if(!L) return orig.apply(this,arguments);
+      var F=syForm(), B=SY.base.get(L), keep={};
+      if(!B&&F){ B=F; SY.base.set(L,F); }                 /* first time we see this resume: the form it came from */
+      SY.KEYS.forEach(function(k){ if(L[k]!==undefined&&F&&B&&syPick(F,k)===syPick(B,k)) keep[k]=JSON.parse(JSON.stringify(L[k])); });
+      var r=orig.apply(this,arguments);
+      try{ var L2=lastResumeData; if(L2){ var changed=false; Object.keys(keep).forEach(function(k){ if(JSON.stringify(L2[k])!==JSON.stringify(keep[k])){ L2[k]=keep[k]; changed=true; } });
+        if(F) SY.base.set(L2,F);
+        if(changed){ try{ var snap=typeof _snapResumeStyles==='function'?_snapResumeStyles():null; renderOutput(L2); if(typeof _applyResumeStyles==='function') _applyResumeStyles(snap); }catch(e){} } } }catch(e){}
+      return r;
+    };
+    w.__r4keep=1; window._syncLastResumeData=w; return true;
+  }
+  if(!syWrap()){ var syn=0, syi=setInterval(function(){ if(syWrap()||++syn>40) clearInterval(syi); },300); }
+  /* a newly generated resume: remember the form it was made from */
+  var syLast=null; setInterval(function(){ try{ var L=lastResumeData; if(L&&L!==syLast){ syLast=L; if(SY.base&&!SY.base.get(L)) syBaseNow(); } }catch(e){} },700);
+
   function init(){
     lnInit(); seoInit(); pvModalInit(); var pvmi=setInterval(function(){ if(PVM.init) clearInterval(pvmi); else pvModalInit(); },1500);
     if(!build()) return false;

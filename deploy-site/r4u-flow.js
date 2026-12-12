@@ -31,17 +31,20 @@
       education:(d.education||[]).filter(function(e){ return e&&(e.deg||e.sch||e.degree); }).map(function(e){ return {degree:e.deg||e.degree||'',school:e.sch||e.school||'',year:e.yr||e.year||'',gpa:e.gpa||''}; }),
       skills:(d.skills||[]).slice(), awards:(d.awards||[]).slice(), customSections:(d.customSections||[]).slice() };
   }
-  var D=read(), touched={};
+  var D=read(), D0=null, touched={}, finishAfter=false;
   function touch(){ for(var i=0;i<arguments.length;i++) touched[arguments[i]]=1; }
   function write(){
     try{
       if(typeof populateFormFromParsed!=='function') return;
+      /* loading the form clears the generated resume (lastResumeData); keep it, and add the answers to it */
+      var keepL=null; try{ keepL=lastResumeData; }catch(e){}
       var F=read(); for(var k in touched) F[k]=D[k];
       populateFormFromParsed({firstName:F.firstName,lastName:F.lastName,jobTitle:F.jobTitle,email:F.email,phone:F.phone,location:F.location,linkedin:F.linkedin,github:F.github,summary:F.summary,
         experience:F.experience.map(function(e){ return {title:e.title,co:e.co,start:e.start,end:e.end,bullets:e.bullets&&e.bullets.length?e.bullets:undefined}; }),
         education:F.education, skills:F.skills, awards:F.awards, customSections:F.customSections});
       try{ var jt=$('jobTitle'); if(jt) jt.dispatchEvent(new Event('input',{bubbles:true})); }catch(e){}
-      try{ if(typeof markNeedsRegen==='function') markNeedsRegen(); }catch(e){}
+      if(keepL){ try{ if(!lastResumeData) lastResumeData=keepL; }catch(e){} mergeOutput(true); }
+      else { try{ if(typeof markNeedsRegen==='function') markNeedsRegen(); }catch(e){} }
     }catch(e){ console.warn('[flow] write failed',e); }
   }
   function years(){
@@ -53,7 +56,7 @@
   function first(){ return (D.firstName||'').split(' ')[0]; }
   function fresher(){ return !D.experience.length||years()===0; }
   function secHtml(lines){ return lines.map(function(l){ return '<div>• '+esc(l)+'</div>'; }).join(''); }
-  function plain(h){ return String(h||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(); }
+  function plain(h){ return String(h||'').replace(/<br\s*\/?>/gi,' ').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').replace(/\s+([?:!.,])/g,'$1').trim(); }
 
   /* ── score: how complete and convincing the resume is ── */
   function score(){
@@ -66,9 +69,10 @@
     var numeric=bl.filter(function(b){ return num.test(b)&&!/\[X\]/.test(b); }).length; s+=Math.min(10,numeric*4);
     var x=bl.filter(function(b){ return /\[X\]/.test(b); }).length; if(!x&&bl.length) s+=6;
     if(D.education.length&&D.education[0].degree) s+=10;
-    s+=D.skills.length>=6?8:D.skills.length>=3?5:D.skills.length?2:0;
-    var b=bp(), rec=b?b.sections.filter(function(x){ return x.rec; }):[];
+    s+=Math.min(8,Math.round(D.skills.length*1.4));
+    var b=bp(), rec=b?b.sections.filter(function(x){ return x.rec; }):[], opt=b?b.sections.filter(function(x){ return !x.rec; }):[];
     if(rec.length){ var have=rec.filter(hasSec).length; s+=Math.round(12*have/rec.length); } else s+=12;
+    s+=Math.min(9,3*opt.filter(hasSec).length);   /* optional sections the job values (languages, certifications…) count too */
     if(D.linkedin||D.github) s+=4;
     return Math.max(5,Math.min(100,s));
   }
@@ -136,6 +140,8 @@
     +'#r4f .f-steps{display:flex;gap:5px}#r4f .f-steps i{flex:1;height:5px;border-radius:9px;background:#ece6dc}'
     +'#r4f .f-steps i.on{background:linear-gradient(90deg,#f59e0b,#ea580c)}'
     +'#r4f .f-edit{border:1px solid #e3dccf;background:#fff;border-radius:99px;padding:8px 14px;font-size:13px;font-weight:700;white-space:nowrap;margin-left:auto}'
+    +'#r4f .f-x{flex:none;width:38px;height:38px;margin-left:8px;border-radius:50%;border:1px solid #e3dccf;background:#fff;color:#57534e;font-size:15px;font-weight:700;cursor:pointer;display:grid;place-items:center}#r4f .f-x:hover{background:#f5f1eb;color:#1c1917}'
+    +'#r4f.f-strong .f-steps{display:none}'
     +'#r4f .f-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}'
     +'#r4f.pol .f-body{overflow:hidden}'
     +'#r4f .f-scr{max-width:560px;margin:0 auto;padding:18px max(18px,env(safe-area-inset-left)) 24px;min-height:100%;display:flex;flex-direction:column}'
@@ -278,7 +284,7 @@
   function build(){
     if(root) return; css();
     root=document.createElement('div'); root.id='r4f'; root.setAttribute('role','dialog'); root.setAttribute('aria-label','Build your resume');
-    root.innerHTML='<div class="f-top"><div class="f-logo">R4u</div><div class="f-prog"><b id="r4fStl">Step 1 of 3 · Your job</b><span class="f-steps" aria-hidden="true"><i></i><i></i><i></i></span></div><button type="button" class="f-edit" id="r4fEdit" data-track="Flow: edit everything">Edit everything</button></div>'
+    root.innerHTML='<div class="f-top"><div class="f-logo">R4u</div><div class="f-prog"><b id="r4fStl">Step 1 of 3 · Your job</b><span class="f-steps" aria-hidden="true"><i></i><i></i><i></i></span></div><button type="button" class="f-edit" id="r4fEdit" data-track="Flow: edit everything">Edit everything</button><button type="button" class="f-x" id="r4fX" aria-label="Close — your answers so far are kept" title="Close">✕</button></div>'
       +'<div class="f-body" id="r4fBody">'
       /* 1 job */
       +'<div class="f-scr" data-s="job"><h2>Let’s make your resume in 60 seconds.</h2><p class="f-sub">Two quick things, then I write it for you.</p>'
@@ -314,13 +320,14 @@
     Array.prototype.forEach.call(root.querySelectorAll('.f-scr'),function(s){ scr[s.getAttribute('data-s')]=s; });
     wire();
   }
-  var STEPNO={job:0,tell:1,write:2,reveal:2,polish:2};
+  var STEPNO={job:0,tell:1,write:2,reveal:2,polish:2}, entered='';
   var STEPLBL=['Step 1 of 3 · Your job','Step 2 of 3 · Your words','Step 3 of 3 · Your resume'];
   function show(s){
     cur=s; Object.keys(scr).forEach(function(k){ scr[k].hidden=k!==s; });
     var n=STEPNO[s];
     Array.prototype.forEach.call(root.querySelectorAll('.f-steps i'),function(i,k){ i.classList.toggle('on',k<=n); });
-    $('r4fStl').textContent=STEPLBL[n];
+    $('r4fStl').textContent=(s==='polish'&&entered==='polish')?'Make it stronger':STEPLBL[n];
+    root.classList.toggle('f-strong',s==='polish'&&entered==='polish');
     root.classList.toggle('pol',s==='polish');
     $('r4fCard').classList.remove('on'); try{ $('r4fBody').scrollTop=0; }catch(e){}
     track('screen '+s);
@@ -548,7 +555,7 @@
     if(x.kind==='link') return [{id:x.id,kind:'text',q:plain(q0.q),p:'',ph:q0.ph,check:function(v){ return /\w\.\w{2,}/.test(v)?'':'Please paste the link, or tap Skip.'; },f:function(v){ D[x.field]=v.replace(/^https?:\/\//i,'').replace(/\/$/,''); touch(x.field); return D[x.field]; }}];
     if(x.kind==='skills') return [{id:x.id,kind:'many',q:plain(q0.q),p:'Tap all that apply.',a:q0.chips,f:function(v){ D.skills=D.skills.concat(v.filter(function(s){ return D.skills.indexOf(s)<0; })); touch('skills'); return v[0]; }}];
     if(x.kind==='text') return [{id:x.id,kind:'text',multi:true,q:plain(q0.q),p:'',ph:q0.ph,f:function(v){ addSec(x.title,v.split(/\n+|;\s*/).map(function(l){ return l.trim(); }).filter(Boolean)); return v.split('\n')[0]; }}];
-    if(x.kind==='items') return [{id:x.id,kind:'text',multi:true,q:plain(q0.q).replace(/ — its name\?|\?$/,'')+': name and what it did?',p:'One line is enough.',ph:(q0.ph||'')+(x.q[1]?' — '+String(x.q[1].ph||'').replace(/^e\.g\.\s*/,''):''),f:function(v){ addSec(x.title,[v]); return v; }}];
+    if(x.kind==='items') return [{id:x.id,kind:'text',multi:true,q:'Your '+String(x.title||'project').toLowerCase().replace(/ies$/,'y').replace(/s$/,'')+': its name and what it did?',p:'One line is enough.',ph:(q0.ph||'')+(x.q[1]?' — '+String(x.q[1].ph||'').replace(/^e\.g\.\s*/,''):''),f:function(v){ addSec(x.title,[v]); return v; }}];
     /* list: one card per question; answers build one section */
     var lines=[];
     return x.q.map(function(q,i){
@@ -680,9 +687,10 @@
     timers.push(setTimeout(askPage,reduced()?0:(n?900:200)));
   }
   function finishCard(){
+    if(finishAfter&&D.email){ finishAfter=false; finish(); return; }
     var n=res.filter(Boolean).length, s=score(), box=$('r4fCardIn'); var Q=P;
     $('r4fPq').textContent='All done';
-    box.innerHTML='<div class="f-k">Score '+s+' · '+(s>=90?'ready to send':'looking good')+'</div><h5 style="margin-top:4px">Your resume is ready 🎉</h5><p>'+(n?'You completed '+n+' section'+(n===1?'':'s')+'. ':'')+'Finish to download it, or open the full editor to change any line.</p>'
+    box.innerHTML='<div class="f-k">Score '+s+' · '+(s>=90?'ready to send':s>=70?'looking good':'a good start')+'</div><h5 style="margin-top:4px">Your resume is ready 🎉</h5><p>'+(n?'You completed '+n+' section'+(n===1?'':'s')+'. ':'')+'Finish to download it, or open the full editor to change any line.</p>'
       +'<button type="button" class="f-cta" id="r4fFin3">✨ Finish and download</button><button type="button" class="f-ghost" id="r4fEdit2">Edit everything</button>';
     box.classList.remove('sw'); void box.offsetWidth; box.classList.add('sw');
     $('r4fFin3').onclick=finish; $('r4fEdit2').onclick=editAll;
@@ -691,14 +699,44 @@
 
   /* ── finish: the normal Generate step makes the final resume in the chosen design ── */
   function finish(){
-    if(!D.email){ if(cur!=='polish'){ show('polish'); $('r4fCard').classList.add('on'); renderPol([]); } P=[{key:'contact',title:'Contact details',ico:'📇',hint:'Needed before you can download your resume.',items:[cards()[0]]}]; pi=0; res=[]; askPage(); return; }
+    if(!D.email){ if(cur!=='polish'){ show('polish'); $('r4fCard').classList.add('on'); renderPol([]); } P=[{key:'contact',title:'Contact details',ico:'📇',hint:'Needed before you can download your resume.',items:[cards()[0]]}]; pi=0; res=[]; finishAfter=true; askPage(); return; }
     write(); var tpl=design; track('finish '+(tpl||''));
+    if(hasOutput()){ mergeOutput(false); close(true); try{ goToStep(8); }catch(e){} track('finish merged'); return; }
     close(true); try{ goToStep(8); }catch(e){}
     setTimeout(function(){
       try{ if(tpl&&tpl!==curTpl()&&typeof selectTemplate==='function') selectTemplate(tpl); }catch(e){}
       try{ if(typeof generateResume==='function') generateResume(); }catch(e){}
       keepSummary(D.summary);
     },350);
+  }
+  /* A resume was already generated (and may have been edited by hand): add the new answers to it
+     instead of asking the AI to write it again, which would replace those edits. */
+  function hasOutput(){ try{ return !!(lastResumeData&&document.querySelector('#resumeOutput .resume-a4-page')); }catch(e){ return false; } }
+  function same(a,b){ return JSON.stringify(a)===JSON.stringify(b); }
+  function mergeOutput(quiet){
+    var L; try{ L=lastResumeData; }catch(e){ return; } if(!L||!D0) return;
+    ['firstName','lastName','jobTitle','email','phone','location','linkedin','github'].forEach(function(k){ if(touched[k]&&D[k]&&D[k]!==D0[k]) L[k]=D[k]; });
+    if(touched.skills){ var have={}; L.skills=(L.skills||[]).slice(); L.skills.forEach(function(x){ have[String(x).toLowerCase()]=1; });
+      D.skills.forEach(function(x){ var k=String(x).toLowerCase(); if(!have[k]){ have[k]=1; L.skills.push(x); } }); }
+    if(touched.customSections){ L.customSections=(L.customSections||[]).slice();
+      D.customSections.forEach(function(c){ if(D0.customSections.some(function(o){ return same(o,c); })) return;   /* unchanged */
+        var t=String(c.title||'').toLowerCase(), i=-1; L.customSections.forEach(function(x,j){ if(String(x.title||'').toLowerCase()===t) i=j; });
+        var cp=JSON.parse(JSON.stringify(c)); if(i>=0) L.customSections[i]=cp; else L.customSections.push(cp); }); }
+    if(touched.education){ L.education=(L.education||[]).slice();
+      D.education.forEach(function(e){ if(D0.education.some(function(o){ return o.degree===e.degree&&o.school===e.school; })) return;
+        if(L.education.some(function(o){ return (o.deg||o.degree)===e.degree&&(o.sch||o.school)===e.school; })) return;   /* already added */
+        L.education.unshift({deg:e.degree,sch:e.school,yr:e.year,gpa:e.gpa}); }); }
+    if(touched.experience){   /* numbers filled into [X]: change the same line in the resume, if it is still there */
+      D0.experience.forEach(function(e0,i){ (e0.bullets||[]).forEach(function(b0,j){ var b1=D.experience[i]&&D.experience[i].bullets[j]; if(!b1||b1===b0||!/\[X\]/.test(b0)) return;
+        (L.experience||[]).forEach(function(le){ if(le&&le.bullets) le.bullets=le.bullets.map(function(x){ return x===b0?b1:x; }); }); }); }); }
+    var snap=null; try{ snap=typeof _snapResumeStyles==='function'?_snapResumeStyles():null; }catch(e){}
+    try{ renderOutput(L); }catch(e){ return; }
+    try{ if(typeof _applyResumeStyles==='function') _applyResumeStyles(snap); }catch(e){}
+    try{ manuallyEdited=true; }catch(e){}
+    try{ if(typeof _triggerPageCount==='function') _triggerPageCount(true); }catch(e){}
+    try{ var pg=document.querySelector('#resumeOutput .resume-a4-page'); if(pg){ localStorage.setItem('_lastResumeOutput',pg.outerHTML); localStorage.setItem('_r4uSnapTime',''+Date.now()); } }catch(e){}
+    try{ if(typeof window.r4uFormBaseNow==='function') window.r4uFormBaseNow(); }catch(e){}   /* the resume now includes the form's new answers */
+    if(!quiet){ try{ if(typeof showToast==='function') showToast('Added to your resume — your own edits are kept.','success'); }catch(e){} }
   }
   /* the summary written here stays (the Generate step would otherwise write a new one) */
   function keepSummary(sum){
@@ -762,21 +800,22 @@
     $('r4fGo2').onclick=function(){ var notes=$('r4fSaid').value.replace(/…/g,'').trim(); try{ if(rec) rec.stop(); }catch(e){} writing({kind:'ai',run:function(){ return draft(notes); }}); };
     $('r4fGo3').onclick=polish;
     $('r4fFin1').onclick=finish; $('r4fFin2').onclick=finish;
-    $('r4fEdit').onclick=editAll;
+    $('r4fEdit').onclick=editAll; $('r4fX').onclick=function(){ track('close'); editAll(); };
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&root&&root.classList.contains('on')&&!document.querySelector('#r4gConf.on,#_verSwitchModal')){ e.preventDefault(); track('close (esc)'); editAll(); } });
     mic();
     var rt=0; window.addEventListener('resize',function(){ if(!root.classList.contains('on')) return; clearTimeout(rt); rt=setTimeout(function(){ if(cur==='polish') renderPol([]); else if(cur==='reveal') reveal(); },200); });
   }
 
   /* ── open / close ── */
   function open(at){
-    build(); D=read(); touched={}; clearT();
+    build(); D=read(); D0=JSON.parse(JSON.stringify(D)); touched={}; clearT(); finishAfter=false;
     root.classList.add('on'); document.documentElement.style.overflow='hidden'; document.documentElement.classList.add('r4f-open');
     ls('r4u_mode','flow'); track('open'+(at?' '+at:''));
     $('r4fName').value=(D.firstName+' '+D.lastName).trim(); $('r4fJob').value=D.jobTitle;
     Array.prototype.forEach.call(root.querySelectorAll('#r4fJobs .f-chip'),function(c){ c.classList.toggle('on',c.textContent===D.jobTitle); });
     roleBadge(); jobOk();
-    design=null;
-    if(at==='polish'){ design=designs()[0]; if(pages().length) polish(); else { reveal(); } }
+    design=null; entered=at||'';
+    if(at==='polish'){ design=curTpl()||designs()[0]; if(pages().length) polish(); else { reveal(); } }
     else show('job');
   }
   function close(keep){
