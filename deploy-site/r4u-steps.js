@@ -205,6 +205,18 @@
     +'html.r4g-ready #step8 .r4n:not(#r4gNav){display:flex!important;justify-content:flex-end!important;grid-template-columns:none!important}'
     +'html.r4g-ready #step8 .r4n:not(#r4gNav)>#generateBtn{flex:0 1 320px!important;width:auto!important;max-width:100%}'
     +'@media(max-width:768px){html.r4g-ready #step8 .r4n:not(#r4gNav)>#generateBtn{flex:1 1 100%!important}}'
+    /* desktop: Regenerate is a page action — a compact button in the header, beside "Your resume is ready" */
+    +'@media(min-width:769px){html.r4g-ready #step8{position:relative}'
+    +'html.r4g-ready #step8>.step-title,html.r4g-ready #step8>.step-subtitle{padding-right:250px}'
+    +'html.r4g-ready #step8 .r4n:not(#r4gNav){position:absolute!important;top:var(--r4rgTop,6px);right:0;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;z-index:2}'
+    +'html.r4g-ready #step8 .r4n:not(#r4gNav)>#generateBtn{flex:none!important;display:inline-flex!important;align-items:center;justify-content:center;gap:0;min-height:0!important;height:42px;padding:0 18px!important;border-radius:12px!important;white-space:nowrap;transition:background .15s,border-color .15s,transform .15s}'
+    +'html.r4g-ready #step8 .r4n:not(#r4gNav)>#generateBtn::before{display:none}'
+    +'html.r4g-ready #step8 .r4n:not(#r4gNav)>#generateBtn::after{font-size:.88rem}'
+    +'html.r4g-ready #step8 .r4n:not(#r4gNav)>#generateBtn:hover{background:#fff7ed!important;border-color:#fb923c!important;transform:translateY(-1px)}'
+    +'html.r4g-ready #step8 .r4n:not(#r4gNav)>#generateBtn:focus-visible{outline:2px solid #ea580c;outline-offset:2px}}'
+    /* narrower desktops: a shorter label, so the title keeps its line */
+    +'@media(min-width:769px) and (max-width:1099px){html.r4g-ready #step8>.step-title,html.r4g-ready #step8>.step-subtitle{padding-right:160px}'
+    +'html.r4g-ready #step8 .r4n:not(#r4gNav)>#generateBtn{padding:0 14px!important}html.r4g-ready #step8 .r4n:not(#r4gNav)>#generateBtn::after{content:"\\21bb  Regenerate"}}'
     /* Download step: one tidy card — Download PDF, three matching tiles, the how-to video as a small link */
     +'html.r4g-ready #step8 .resume-bar{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;margin:0 0 14px!important;padding:16px!important;border:1px solid #ece4d8!important;border-radius:20px!important;background:var(--card-bg,#fff)!important;box-shadow:0 1px 2px rgba(40,30,10,.04),0 14px 30px -26px rgba(120,60,10,.45)!important}'
     +'html.r4g-ready #step8 .resume-bar .resume-bar-left>h3,html.r4g-ready #step8 #resumeStatus{display:none!important}'
@@ -1154,6 +1166,12 @@
     if(G8.t0==null){ G8.t0=t.textContent; G8.s0=s?s.textContent:''; }
     var tt=ready?'Your resume is ready':G8.t0, ss=ready?'Four quick steps to make it count. Every change shows on your resume straight away.':G8.s0;
     if(t.textContent!==tt) t.textContent=tt; if(s&&s.textContent!==ss) s.textContent=ss;
+    /* Regenerate sits beside the title on desktop: line it up with the title, and say what it does on hover */
+    var gb=$('generateBtn'); if(gb){
+      if(ready){ if(gb.getAttribute('title')!=='Starts again from your details'){ gb.setAttribute('title','Starts again from your details'); gb.setAttribute('aria-label','Regenerate with AI — starts again from your details'); }
+        var top=Math.max(0,Math.round(t.offsetTop+(t.offsetHeight-42)/2)); if(st.style.getPropertyValue('--r4rgTop')!==top+'px') st.style.setProperty('--r4rgTop',top+'px'); }
+      else if(gb.getAttribute('title')==='Starts again from your details'){ gb.removeAttribute('title'); gb.removeAttribute('aria-label'); }
+    }
   }
   function g8coach(){
     var c=$('r4rCoach')||G8.coach; if(!c) return; G8.coach=c;
