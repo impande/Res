@@ -556,7 +556,8 @@
   function wrap(){
     if(typeof window.goToStep!=='function'||window.goToStep.__r4s) return !!(window.goToStep&&window.goToStep.__r4s);
     var og=window.goToStep;
-    var w=function(n){ target={n:+n,ex:!!w.__ex}; w.__ex=0; var r=og.apply(this,arguments); setTimeout(sync,0); return r; };
+    /* lay the step out before the browser paints it (a later task let a half-ready frame show), then once more after */
+    var w=function(n){ target={n:+n,ex:!!w.__ex}; w.__ex=0; var r=og.apply(this,arguments); var t0=target; try{ sync(); }catch(e){} if(t0&&!target) target=null; setTimeout(sync,0); return r; };
     w.__r4s=1; window.goToStep=w; return true;
   }
 
@@ -1075,8 +1076,22 @@
   function g8el(k){ if(k==='@bar'){ var st=$('step8'); return st?st.querySelector('.resume-bar'):null; } if(k==='@res'){ var ro=$('resumeOutput'); return ro&&ro.parentElement&&!/^(s8|step)/.test(ro.parentElement.id||'')?ro.parentElement:ro; } return $(k); }
   function g8ready(){ return !!document.querySelector('#resumeOutput .resume-a4-page'); }
   function g8mk(tag,id,cls,html){ var e=document.createElement(tag); e.id=id; if(cls) e.className=cls; if(html) e.innerHTML=html; return e; }
+  /* Each tab's blocks are hidden by CSS from the current tab (html[data-r4g]), not only by the
+     .r4g-off class: a block placed late (e.g. the ATS coach on the Review tab) then never shows on
+     the wrong tab for a frame and pushes the resume down and back. */
+  function g8tabCss(){
+    if($('r4gTabCss')) return; var mem={}; Object.keys(G8M).forEach(function(k){ G8M[k].forEach(function(id){ (mem[id]=mem[id]||[]).push(k); }); });
+    var q='body:not(.pdf-printing):not(.ios-print-mode) #step8', out=[];
+    Object.keys(mem).forEach(function(id){
+      var sel=id==='@bar'?'.resume-bar':(id.charAt(0)==='@'?null:'#'+id); if(!sel) return;
+      var nots=mem[id].map(function(k){ return ':not([data-r4g="'+k+'"])'; }).join('');
+      var h='html.r4g-ready'+nots+' '+q;
+      out.push(h+' '+sel+','+h+' #s8Grid #s8Side > '+sel+','+h+' #s8Grid #s8Main > '+sel);
+    });
+    var el=document.createElement('style'); el.id='r4gTabCss'; el.textContent=out.join(',')+'{display:none!important}'; document.head.appendChild(el);
+  }
   function g8build(){
-    if(G8.built) return; var st=$('step8'); if(!st) return; G8.built=true;
+    if(G8.built) return; var st=$('step8'); if(!st) return; G8.built=true; g8tabCss();
     G8.bar=g8mk('div','r4gTabs'); G8.bar.setAttribute('role','tablist'); G8.bar.setAttribute('aria-label','Finish your resume');
     G8.intro=g8mk('div','r4gIntro');
     G8.edit=g8mk('div','r4gEdit','',
@@ -1132,7 +1147,7 @@
     var top=st.querySelector(':scope > .nav-buttons:not(#r4gNav)');
     g8place(st,G8.bar,top); g8place(st,G8.intro,G8.bar); g8place(st,G8.edit,G8.intro);
     var res=g8el('@res');
-    if(res&&res.parentNode){ if(res.previousElementSibling!==G8.head) res.parentNode.insertBefore(G8.head,res); if(res.parentNode.lastElementChild!==G8.nav) res.parentNode.appendChild(G8.nav); }
+    if(res&&res.parentNode){ if(res.previousElementSibling!==G8.head) res.parentNode.insertBefore(G8.head,res); var s8=$('step8'); if(s8&&s8.lastElementChild!==G8.nav) s8.appendChild(G8.nav); }
     [G8.bar,G8.intro,G8.nav,G8.head].forEach(function(e){ if(e.hidden!==!ready) e.hidden=!ready; });
     G8.edit.hidden=!ready||G8.on!=='review';
     document.documentElement.setAttribute('data-r4g',ready?G8.on:'');
@@ -1449,7 +1464,11 @@
       window.addEventListener('resize',function(){ P.soon(); });
       try{ if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',function(){ P.fontGen=(P.fontGen||0)+1; P.soon(); }); }catch(e){}
     }
-    P.soon=function(){ clearTimeout(P.t); P.t=setTimeout(sync,140); };
+    /* first draw straight away (same frame), so the plain resume never shows before the page view;
+       later changes are batched */
+    P.soon=function(){ clearTimeout(P.t);
+      if(!P.busy&&!document.documentElement.classList.contains(cfg.onCls)){ try{ if(cfg.want()&&cfg.live()){ sync(); if(document.documentElement.classList.contains(cfg.onCls)) return; } }catch(e){} }
+      P.t=setTimeout(sync,140); };
     P.off=function(){
       document.documentElement.classList.remove(cfg.onCls);
       if(P.host&&P.host.parentNode) P.host.parentNode.removeChild(P.host);

@@ -22,13 +22,15 @@
   H.classList.add('r4u-qr');
   /* keep the page still: block scripted scrolling while hidden and while the cloud copy re-applies */
   var W=window, oTo=W.scrollTo, oBy=W.scrollBy, oInto=Element.prototype.scrollIntoView, lockUntil=0;
+  var lastInput=0; ['pointerdown','keydown','touchstart'].forEach(function(ev){ try{ W.addEventListener(ev,function(){ lastInput=Date.now(); lockUntil=0; },true); }catch(e){} });
   function locked(){ return H.classList.contains('r4u-qr')||Date.now()<lockUntil; }
   W._r4uScrollLocked=locked;
   W.scrollTo=function(){ if(locked()) return; return oTo.apply(W,arguments); };
   W.scrollBy=function(){ if(locked()) return; return oBy.apply(W,arguments); };
   Element.prototype.scrollIntoView=function(){ if(locked()) return; return oInto.apply(this,arguments); };
   function put(){ try{ oTo.call(W,0,Y); }catch(e){} }
-  var shown=false; function show(){ if(shown) return; shown=true; H.classList.remove('r4u-qr'); put(); requestAnimationFrame(put); }
+  /* reveal everything in one frame: no element may fade or slide in on its own as the page appears */
+  var shown=false; function show(){ if(shown) return; shown=true; if(Date.now()-lastInput>800) lockUntil=Math.max(lockUntil,Date.now()+900); H.classList.add('r4u-notr'); H.classList.remove('r4u-qr'); put(); requestAnimationFrame(function(){ put(); requestAnimationFrame(function(){ setTimeout(function(){ H.classList.remove('r4u-notr'); },60); }); }); }
   setTimeout(show,4000);
   function quick(){
     var sl=W._showCloudLoader;
@@ -46,9 +48,11 @@
     /* the signed-in cloud copy arrives later: let it apply, but hold the step and the scroll position */
     if(typeof ac==='function') W._applyCloudDoc=function(){
       if(!W._r4uQuickReload) return ac.apply(this,arguments);
-      var y=W.scrollY||0, s=(typeof currentStep!=='undefined')?currentStep:null; lockUntil=Date.now()+1500;
+      var y=W.scrollY||0, s=(typeof currentStep!=='undefined')?currentStep:null, at=Date.now(); lockUntil=Date.now()+1500;
       try{ return ac.apply(this,arguments); }
-      finally{ [0,60,250,700,1600].forEach(function(ms){ setTimeout(function(){ try{ if(s!=null&&currentStep!==s&&typeof goToStep==='function') goToStep(s); }catch(e){} try{ oTo.call(W,0,y); }catch(e){} },ms); }); }
+      /* hold the step and scroll for a moment — but never against the person: once they tap or type,
+         they decide where the page goes (re-holding pulled them back from the step they had opened) */
+      finally{ [0,60,250,700,1600].forEach(function(ms){ setTimeout(function(){ if(lastInput>at) return; try{ if(s!=null&&currentStep!==s&&typeof goToStep==='function') goToStep(s); }catch(e){} try{ oTo.call(W,0,y); }catch(e){} },ms); }); }
     };
     /* open the step; hold it against late start-up resets; show once step + sign-in state are settled */
     var n=0, ok=0;
@@ -64,7 +68,7 @@
   document.addEventListener('DOMContentLoaded',function(){ setTimeout(quick,0); });
 })();
 </script>
-<style>html.r4u-qr body{visibility:hidden}</style>
+<style>html.r4u-qr body{visibility:hidden}html.r4u-qr *,html.r4u-notr *{transition:none!important}</style>
   <meta name="facebook-domain-verification" content="z75dvbk14mwrdvot8qmiqhcudibb0r" />
   <script id="_r4uLandStepJS">
 /* Remember which builder step this tab was on, so a reload returns there instead of
@@ -7513,7 +7517,10 @@ if ('serviceWorker' in navigator) {
       var bar=document.getElementById('top-sticky-bar');
       var barH=(bar&&getComputedStyle(bar).display!=='none')?bar.offsetHeight:0;
       var delta=title.getBoundingClientRect().top-main.getBoundingClientRect().top-barH-12;
-      if(delta>0) main.scrollTop=delta;       // bring stage name near the top
+      /* only when something really sits above the title: nudging it the last few pixels
+         (the scroller's own top padding) fought the other "to top" resets and made the page jump */
+      var padT=parseFloat(getComputedStyle(main).paddingTop)||0;
+      if(delta>padT+8) main.scrollTop=delta;       // bring stage name near the top
     }catch(e){}
   }
   window.goToStep=function(){
@@ -12604,6 +12611,55 @@ window.__novaPortfolioHTML=function(d,sections){
     }catch(e){}
   }
   setInterval(ensureKAInOutput, 900);
+})();
+</script>
+<script id="_r4uCloudCalmJS">
+/* The account copy arrives a moment after the page opens and is applied with the app's normal
+   "open this resume" path, which re-opens the step and scrolls to the first field — on a page the
+   person is already looking at, that reads as a flicker and a jump. For a background restore
+   (first 20 s, already in the builder, no tap just before) keep the step and the scroll position. */
+(function(){
+  var T0=Date.now(), until=0, lastTap=0;
+  ['pointerdown','keydown','touchstart'].forEach(function(ev){ document.addEventListener(ev,function(){ lastTap=Date.now(); },true); });
+  function calm(){ return Date.now()<until; }
+  function stable(v){ if(v===null||typeof v!=='object') return JSON.stringify(v===undefined?null:v);
+    if(Array.isArray(v)) return '['+v.map(stable).join(',')+']';
+    return '{'+Object.keys(v).filter(function(k){ return v[k]!==undefined&&k!=='savedAt'; }).sort().map(function(k){ return JSON.stringify(k)+':'+stable(v[k]); }).join(',')+'}'; }
+  var oInto=Element.prototype.scrollIntoView, oETo=Element.prototype.scrollTo, oWTo=window.scrollTo;
+  Element.prototype.scrollIntoView=function(){ if(calm()) return; return oInto.apply(this,arguments); };
+  if(oETo) Element.prototype.scrollTo=function(){ if(calm()) return; return oETo.apply(this,arguments); };
+  window.scrollTo=function(){ if(calm()) return; return oWTo.apply(window,arguments); };
+  var dST=Object.getOwnPropertyDescriptor(Element.prototype,'scrollTop');
+  function guardMain(){ var m=document.getElementById('main'); if(!m||m.__calm||!dST) return; m.__calm=1;
+    try{ Object.defineProperty(m,'scrollTop',{configurable:true,get:function(){ return dST.get.call(this); },set:function(v){ if(calm()) return; dST.set.call(this,v); }}); }catch(e){} }
+  function wrap(){
+    var ac=window._applyCloudDoc; if(typeof ac!=='function') return false; if(ac.__calm) return true;
+    window._applyCloudDoc=function(){
+      var s=(typeof currentStep!=='undefined')?currentStep:0;
+      if(!(Date.now()-T0<20000&&Date.now()-lastTap>1500)) return ac.apply(this,arguments);
+      var inB=s>=1;   /* already in the builder: keep the step; from the landing page: let it open the resume */
+      guardMain(); until=Date.now()+1500;
+      /* the same resume this device already shows: don't empty and refill the form (that blinks) */
+      var same=false, pf=window.populateFormFromParsed;
+      try{ var here=localStorage.getItem('_r4uResumeData'); same=!!(here&&arguments[1]&&stable(JSON.parse(here))===stable(arguments[1])); }catch(e){}
+      if(!inB) same=false;
+      if(same&&typeof pf==='function'){ try{ window.populateFormFromParsed=function(){}; }catch(e){ same=false; } }
+      /* a background restore never changes the step: the app's "open this resume" sends the page to
+         step 1 (or re-opens this one), which hides and re-shows it and restarts its fade-in */
+      var og=inB?window.goToStep:null; if(typeof og==='function'){ try{ window.goToStep=function(){}; }catch(e){ og=null; } }
+      try{ return ac.apply(this,arguments); }
+      finally{ if(og){ try{ window.goToStep=og; }catch(e){} } if(same){ try{ window.populateFormFromParsed=pf; }catch(e){} }
+        /* opened from the landing page: start at the top, no slide (its own smooth scrolls were held) */
+        if(!inB){ try{ var mm=document.getElementById('main'); if(mm&&dST) dST.set.call(mm,0); }catch(e){} try{ oWTo.call(window,0,0); }catch(e){} }
+        else try{ if(typeof currentStep!=='undefined'&&currentStep!==s){
+          /* the step on screen is still the right one: just put the record back (re-opening it would blink) */
+          var act=document.querySelector('.step-content.active');
+          if(act&&act.id==='step'+s&&document.querySelectorAll('.step-content.active').length===1){ try{ currentStep=s; }catch(e){} try{ window.currentStep=s; }catch(e){} }
+          else if(typeof goToStep==='function') goToStep(s); } }catch(e){} until=Date.now()+1500; }
+    };
+    window._applyCloudDoc.__calm=1; return true;
+  }
+  if(!wrap()){ var n=0, iv=setInterval(function(){ if(wrap()||++n>100) clearInterval(iv); },100); }
 })();
 </script>
 <script id="_r4uSecOrderPersistJS">
@@ -17940,7 +17996,9 @@ html.r4u-fab-on #main{padding-bottom:64px}
   function card(){
     var bar=document.getElementById('r4uAskBar'), next=document.getElementById('_r4uNextBar');
     /* the Generate tabs may hide "Use this resume for" (another tab) — that still counts as shown */
-    var show=hasResume()&&next&&(next.offsetParent!==null||(next.classList.contains('r4g-off')&&next.classList.contains('show')));
+    /* (hidden only by the Generate tabs counts as shown too — waiting for its "show" class made
+       this card blink out and back while the page settled) */
+    var show=hasResume()&&next&&(next.offsetParent!==null||next.classList.contains('r4g-off'));
     if(!show){ if(bar) bar.style.display='none'; return; }
     if(!bar){
       bar=document.createElement('button'); bar.type='button'; bar.id='r4uAskBar';
@@ -17994,7 +18052,12 @@ html.r4u-fab-on #main{padding-bottom:64px}
   }
   var dq=0; function dodgeSoon(){ if(dq) return; dq=requestAnimationFrame(function(){ dq=0; dodge(); }); }
   window.addEventListener('scroll',dodgeSoon,{passive:true}); window.addEventListener('resize',dodgeSoon);
-  function start(){ watchPanel(); card(); fabTick(); setInterval(function(){ card(); fabTick(); },700); document.addEventListener('focusin',function(e){ if(fab&&fab.contains(e.target)) return; fabTick(); }); document.addEventListener('click',function(){ setTimeout(fabTick,60); },true); window.addEventListener('popstate',function(){ setTimeout(fabTick,60); }); document.addEventListener('focusout',function(){ setTimeout(fabTick,60); }); }
+  function start(){ watchPanel(); card(); fabTick(); setInterval(function(){ card(); fabTick(); },700);
+    /* place the chat card in the same frame the Generate page opens or the resume appears, not on the timer */
+    (function hook(n){ var g=window.goToStep; if(typeof g!=='function'||g.__askc){ if(!g&&n<100) setTimeout(function(){ hook(n+1); },100); return; }
+      window.goToStep=function(){ var r=g.apply(this,arguments); try{ card(); }catch(e){} return r; }; window.goToStep.__askc=true; })(0);
+    (function watch(n){ var ro=document.getElementById('resumeOutput'); if(!ro){ if(n<100) setTimeout(function(){ watch(n+1); },150); return; }
+      try{ new MutationObserver(function(){ try{ card(); }catch(e){} }).observe(ro,{childList:true}); }catch(e){} })(0); document.addEventListener('focusin',function(e){ if(fab&&fab.contains(e.target)) return; fabTick(); }); document.addEventListener('click',function(){ setTimeout(fabTick,60); },true); window.addEventListener('popstate',function(){ setTimeout(fabTick,60); }); document.addEventListener('focusout',function(){ setTimeout(fabTick,60); }); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
 })();
 </script>
@@ -19045,6 +19108,12 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
   }
   setInterval(sync,700); document.addEventListener('DOMContentLoaded',sync); setTimeout(sync,300);
   window.addEventListener('resize',function(){ setTimeout(edges,200); });
+  /* fold in the same frame the resume appears / Generate opens (the timer alone showed the full
+     picker for a moment, then folded it and moved everything under it) */
+  (function watch(n){ var ro=document.getElementById('resumeOutput'); if(!ro){ if(n<100) setTimeout(function(){ watch(n+1); },150); return; }
+    try{ new MutationObserver(function(){ try{ sync(); }catch(e){} }).observe(ro,{childList:true}); }catch(e){} })(0);
+  (function hook(n){ var g=window.goToStep; if(typeof g!=='function'||g.__tplf){ if(!g&&n<100) setTimeout(function(){ hook(n+1); },100); return; }
+    window.goToStep=function(){ var r=g.apply(this,arguments); try{ sync(); }catch(e){} return r; }; window.goToStep.__tplf=true; })(0);
 })();
 </script>
 <script>
@@ -19182,6 +19251,8 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
     var M=document.getElementById('s8Main'), S=document.getElementById('s8Side');
     var oldT=document.getElementById('s8Top'); if(oldT){ ['_r4uWaConnectRow','tplSection'].forEach(function(k){ var e=el(k); if(e&&e.parentNode===oldT) s.insertBefore(e, oldT); }); oldT.remove(); }
     ['@bar','_r4uJdTailorBar','_r4uRoastBar','_r4uNextBar'].forEach(function(k){ var e=el(k); if(e&&e.parentNode!==S) S.appendChild(e); });
+    /* the chat card follows "Use this resume for": move it in the same pass so it never jumps */
+    var nx=document.getElementById('_r4uNextBar'), ask=document.getElementById('r4uAskBar'); if(nx&&ask&&nx.parentNode===S&&nx.nextElementSibling!==ask) S.insertBefore(ask,nx.nextSibling);
     ['pageCountStrip','r4uFsRow','pageAdvisorPanel','sumCard','editHint','@res','clSection'].forEach(function(k){ var e=el(k); if(e&&e.parentNode!==M) M.appendChild(e); });
     var gg=document.getElementById('s8Grid'); if(gg){ gg.classList.toggle('hub2', s.clientWidth<960); }
   }
@@ -19191,9 +19262,18 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
     ORDER.forEach(function(k){ var e=el(k); if(e) s.insertBefore(e, anchor); });
     if(g) g.remove(); if(T) T.remove();
   }
-  function sync(){ try{ var s=step(); if(!s) return; if(document.body.classList.contains('pdf-printing')||document.body.classList.contains('ios-print-mode')){ unbuild(); return; } if(wide()) build(); else unbuild(); }catch(e){} }
+  function sync(){ try{ var s=step(); if(!s) return; if(document.body.classList.contains('pdf-printing')||document.body.classList.contains('ios-print-mode')){ unbuild(); return; }
+      /* a hidden step keeps its layout: taking it apart on leave made every visit start in one
+         column and rearrange half a second later */
+      if(!s.classList.contains('active')) return;
+      if(wide()) build(); else unbuild(); }catch(e){} }
   setInterval(sync,500); window.addEventListener('resize',function(){ setTimeout(sync,50); });
   window._r4uS8Sync=sync;
+  /* lay the step out in the same frame it opens, and when the resume first appears */
+  (function hookStep(n){ var g=window.goToStep; if(typeof g!=='function'||g.__s8){ if(!g&&n<100) setTimeout(function(){ hookStep(n+1); },100); return; }
+    window.goToStep=function(){ var r=g.apply(this,arguments); try{ var s=step(); if(s&&s.classList.contains('active')) sync(); }catch(e){} return r; }; window.goToStep.__s8=true; })(0);
+  (function watchRes(n){ var ro=document.getElementById('resumeOutput'); if(!ro){ if(n<100) setTimeout(function(){ watchRes(n+1); },150); return; }
+    try{ new MutationObserver(function(){ var s=step(); if(s&&s.classList.contains('active')&&!document.getElementById('s8Grid')) sync(); }).observe(ro,{childList:true}); }catch(e){} })(0);
 })();
 </script>
 <script id="_r4uGenLoader">
