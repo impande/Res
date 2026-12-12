@@ -200,6 +200,11 @@
     +'html.r4g-ready #step8 .r4n>#generateBtn::before{content:"Starts again from your details";font-size:.7rem}'
     +'html.r4g-ready #step8 .r4n>#generateBtn::after{content:"\\21bb  Regenerate with AI";font-size:.92rem;font-weight:750}'
     +'html.r4g-ready #step8 #generateBtn .regen-badge{font-size:.6rem}'
+    /* only one Back: the pinned bar at the bottom has it, so the top row keeps just Regenerate */
+    +'html.r4g-ready #step8 .r4n:not(#r4gNav)>button:not(#generateBtn){display:none!important}'
+    +'html.r4g-ready #step8 .r4n:not(#r4gNav){display:flex!important;justify-content:flex-end!important;grid-template-columns:none!important}'
+    +'html.r4g-ready #step8 .r4n:not(#r4gNav)>#generateBtn{flex:0 1 320px!important;width:auto!important;max-width:100%}'
+    +'@media(max-width:768px){html.r4g-ready #step8 .r4n:not(#r4gNav)>#generateBtn{flex:1 1 100%!important}}'
     /* Download step: one tidy card — Download PDF, three matching tiles, the how-to video as a small link */
     +'html.r4g-ready #step8 .resume-bar{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;margin:0 0 14px!important;padding:16px!important;border:1px solid #ece4d8!important;border-radius:20px!important;background:var(--card-bg,#fff)!important;box-shadow:0 1px 2px rgba(40,30,10,.04),0 14px 30px -26px rgba(120,60,10,.45)!important}'
     +'html.r4g-ready #step8 .resume-bar .resume-bar-left>h3,html.r4g-ready #step8 #resumeStatus{display:none!important}'
