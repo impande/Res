@@ -144,7 +144,8 @@
     /* Back / Next always sit at the bottom of the screen (they used to move up and down with the content) */
     +'#step1>.nav-buttons,#step2>.nav-buttons,#r4sDet .r4s-nav,#r4gNav{position:sticky!important;bottom:calc(-1 * var(--r4mpb,64px));z-index:40;background:rgba(250,250,247,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-top:1px solid #ece6dc;box-shadow:0 -10px 24px -18px rgba(60,40,10,.35);padding:12px 0!important;margin-bottom:0!important}'
     +'@media(max-width:768px){#step1>.nav-buttons,#step2>.nav-buttons,#r4sDet .r4s-nav,#r4gNav{bottom:0;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px))!important;margin-bottom:0!important}}'
-    +'@media(min-width:769px){html.r4g-ready #aiChatCta{bottom:96px!important}html.r4-navpin #main{padding-bottom:0!important}}'
+    +'@media(min-width:769px){html.r4g-ready #aiChatCta{bottom:calc(var(--r4navh,78px) + 16px)!important}html.r4-navpin #main{padding-bottom:0!important}}'
+    +'html.r4-navpin #r4uFab,html.r4-navpin #r4uFab.up{bottom:calc(var(--r4navh,78px) + 14px + env(safe-area-inset-bottom,0px))!important}'
     /* phones: a fixed bar at the bottom of the screen (the page footer below the form would otherwise lift it) */
     +'@media(max-width:768px){html.r4-navpin #step1>.nav-buttons,html.r4-navpin #step2>.nav-buttons,html.r4-navpin #r4sDet .r4s-nav,html.r4-navpin #r4gNav{position:fixed!important;left:0;right:0;bottom:0;z-index:9000;margin:0!important;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))!important}'
       +'html.r4-navpin #main{padding-bottom:calc(var(--r4navh,84px) + 16px)!important}html.r4-navpin #r4lnCard{bottom:calc(var(--r4navh,84px) + 12px)!important}html.r4-navpin #_buildStamp{bottom:calc(var(--r4navh,84px) + 4px)!important}}'
@@ -1752,7 +1753,8 @@
       Array.prototype.forEach.call(all,function(e){ if(e!==nav&&e.style.marginTop) e.style.marginTop=''; });
       if(!nav&&n===8){ var gn=$('r4gNav'); if(gn&&gn.getClientRects().length) nav=gn; }
       if(!nav) return;
-      if(getComputedStyle(nav).position==='fixed'){ if(nav.style.marginTop) nav.style.marginTop=''; var hh=Math.ceil(nav.getBoundingClientRect().height)+'px'; if(de.style.getPropertyValue('--r4navh')!==hh) de.style.setProperty('--r4navh',hh); return; }
+      var hh=Math.ceil(nav.getBoundingClientRect().height)+'px'; if(de.style.getPropertyValue('--r4navh')!==hh) de.style.setProperty('--r4navh',hh);
+      if(getComputedStyle(nav).position==='fixed'){ if(nav.style.marginTop) nav.style.marginTop=''; return; }
       if(nav.id==='r4gNav') return;
       var m=$('main'), desk=m&&getComputedStyle(m).overflowY==='auto';
       nav.style.marginTop=''; var base=parseFloat(getComputedStyle(nav).marginTop)||0, r=nav.getBoundingClientRect(), bottom, avail;
