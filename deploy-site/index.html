@@ -3775,22 +3775,23 @@ _anchor();})();}setTimeout(function(){URL['revokeObjectURL'](_0x231d60);},0x1d4c
   Preview Resume
 </button>
 <style id="_r4uFabInSidebar">
-/* Desktop: "Preview Resume" is pinned to the top-right of the page (level with the step title),
-   aligned to the content's right edge, and stays there while the page scrolls.
-   (Fixed to the window's bottom-left it used to cover the sidebar's Links / Contact rows.) */
+/* Desktop: "Preview Resume" is a normal (non-floating) button in the left sidebar, right under
+   the step list. It used to float over the sidebar's Links / Contact rows. */
 #r4fabSlot{display:none;}
 @media (min-width:769px){
-  #r4fabSlot{display:flex;justify-content:flex-end;position:sticky;top:-24px;height:0;margin:-24px 0 24px;z-index:60;pointer-events:none;}
-  #r4fabSlot > #previewFab{position:static !important;left:auto;bottom:auto;pointer-events:auto;animation:none;height:40px;
-    box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 10px 24px -10px rgba(120,53,15,.55),0 2px 6px rgba(0,0,0,.08) !important;}
+  #r4fabSlot{display:block;flex:none;}
+  #r4fabSlot:has(> #previewFab:not([style*="none"])){margin:14px 0 4px;}
+  #r4fabSlot > #previewFab{position:static !important;left:auto;bottom:auto;width:100%;justify-content:center;animation:none;height:42px;}
 }
 </style>
 <script id="_r4uFabInSidebarJs">
 (function(){
   var mq=window.matchMedia?matchMedia('(min-width: 769px)'):null;
   function place(){
-    var f=document.getElementById('previewFab'), m=document.getElementById('main'); if(!f||!m) return;
-    var slot=document.getElementById('r4fabSlot'); if(!slot){ slot=document.createElement('div'); slot.id='r4fabSlot'; m.insertBefore(slot,m.firstChild); }
+    var f=document.getElementById('previewFab'), sb=document.getElementById('sidebar'); if(!f||!sb) return;
+    var list=sb.querySelector('.steps-list');
+    var slot=document.getElementById('r4fabSlot');
+    if(!slot){ slot=document.createElement('div'); slot.id='r4fabSlot'; if(list&&list.parentNode===sb) sb.insertBefore(slot,list.nextSibling); else sb.appendChild(slot); }
     var desk=!mq||mq.matches;
     if(desk&&f.parentNode!==slot) slot.appendChild(f);
     else if(!desk&&f.parentNode===slot) document.body.appendChild(f);
