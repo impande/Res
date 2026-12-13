@@ -37,6 +37,7 @@
   OA.newSeed = function () { return Math.floor(Math.random() * 2147483647) + 1; };
 
   /* ---------- dates / daily ---------- */
+  var dailyAt = 0; /* when the last daily-challenge score was recorded (the round's result follows it) */
   function today(off) { var d = new Date(); if (off) d.setDate(d.getDate() + off); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   OA.today = today;
   OA.daily = {
@@ -50,7 +51,7 @@
       var d = OA.load('daily', {}); var t = today(); var isBest = false;
       if (d.date === t) { if (score > d.best) { d.best = score; isBest = true; } }
       else { d.streak = (d.date === today(-1) ? (d.streak || 0) : 0) + 1; d.date = t; d.best = score; isBest = true; }
-      OA.save('daily', d); return { best: d.best, isBest: isBest, streak: d.streak };
+      OA.save('daily', d); dailyAt = Date.now(); return { best: d.best, isBest: isBest, streak: d.streak };
     },
     /* "Resets in 5h 12m" */
     resetsIn: function () { var n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); var s = (m - n) / 1000; return Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm'; }
@@ -353,8 +354,27 @@
        next: {label:'Next level →', fn}, again: {label:'Play again', fn}, menu: {label:'Levels', fn},
        tip: 'html'                                         // small line under the buttons (e.g. resume CTA)
      }) */
+  /* office career (career.js): count the round once, even if the results screen is redrawn */
+  function careerNews(res, delay) {
+    if (!res) return; var t = delay || 0;
+    function later(fn) { setTimeout(fn, t); t += 650; }
+    if (res.promoted) later(function () { OA.toast('🎉 Promoted to ' + res.promoted.e + ' ' + esc(res.promoted.name) + '!', 'gold'); OA.sfx('levelup'); OA.buzz([20, 30, 20]); });
+    (res.missions || []).forEach(function (m) { later(function () { OA.toast('✓ Mission done: ' + esc(m.t) + ' · +40 XP', 'gold'); OA.sfx('coin'); }); });
+    if (res.perfect) later(function () { OA.toast('🎉 All 3 missions done · +60 XP bonus', 'gold'); OA.sfx('levelup'); });
+    var se = res.streakEv || {};
+    if (se.saved) later(function () { OA.toast('☕ A chai break saved your streak!'); });
+    if (se.freeze) later(function () { OA.toast('☕ 7 days in a row: you earned a chai break (saves 1 missed day)', 'gold'); });
+    (res.badges || []).forEach(function (b) { later(function () { OA.toast(b.e + ' Badge unlocked: ' + esc(b.name), 'gold'); OA.sfx('star', 2); }); });
+  }
+  OA.careerNews = careerNews;
   OA.result = function (r) {
     var vs = r.share && r.share.score != null ? OA.challenge.versus(r.share.score) : null;
+    var car = null, carNew = false;
+    if (window.OAC) {
+      if (!r.__car) { try { r.__car = window.OAC.round({ slug: G.slug, win: r.win !== false, stars: r.stars, best: !!(r.best && r.best.isBest), daily: Date.now() - dailyAt < 120000 }); dailyAt = 0; carNew = true;
+        if (vs && vs.won) { var rv = window.OAC.mark('rival'); r.__car.badges = r.__car.badges.concat(rv.badges); } } catch (e) { r.__car = null; } }
+      car = r.__car;
+    }
     var fmt = r.fmt || OA.fmt;
     var h = '<div class="oa-res-top ' + (r.win === false ? 'lose' : 'win') + '"><div class="oa-m-emoji big">' + (r.emoji || '🏆') + '</div>' +
       '<h2>' + esc(r.title || '') + '</h2>' + (r.sub ? '<p class="oa-m-sub">' + r.sub + '</p>' : '') + '</div>';
@@ -363,6 +383,7 @@
     if (r.rank) h += '<div class="oa-rank">' + r.rank + '</div>';
     if (vs) h += '<div class="oa-vs ' + (vs.won ? 'won' : vs.tie ? 'tie' : 'lost') + '"><b>' + (vs.won ? '🎉 You beat ' + esc(vs.name) + '!' : vs.tie ? '🤝 Tie with ' + esc(vs.name) + '!' : '😅 ' + esc(vs.name) + ' wins this time') + '</b><span>' + esc(vs.name) + ': ' + fmt(vs.theirs) + ' · You: ' + fmt(vs.mine) + '</span></div>';
     if (r.stats && r.stats.length) h += '<dl class="oa-stats">' + r.stats.map(function (s) { return '<div><dt>' + esc(s[0]) + '</dt><dd>' + esc(s[1]) + '</dd></div>'; }).join('') + '</dl>';
+    if (car) { try { h += window.OAC.strip(car, G.slug); } catch (e) {} }
     h += '<div class="oa-actions">';
     if (r.share) h += '<a class="oa-btn wa" target="_blank" rel="noopener" href="#" data-share>' + (vs && !vs.won ? '🔁 Send ' + esc(vs.name) + ' a rematch' : '💬 Challenge friends on WhatsApp') + '</a>';
     if (r.next) h += '<button class="oa-btn" type="button" data-next>' + esc(r.next.label || 'Next level →') + '</button>';
@@ -380,12 +401,14 @@
     var a = m.querySelector('[data-share]');
     function setHref() { if (a) a.href = OA.shareHref(r.share); }
     setHref();
+    if (a && window.OAC) a.addEventListener('click', function () { if (r.__shared) return; r.__shared = 1; try { careerNews(window.OAC.mark('share'), 300); } catch (e) {} });
     if (a) a.addEventListener('click', function (e) { if (!OA.playerName()) { e.preventDefault(); OA.askName(function () { setHref(); window.open(a.href, '_blank', 'noopener'); OA.result(r); }); } else { OA.sfx('tap'); } });
     var nm = m.querySelector('[data-name]'); if (nm) nm.addEventListener('click', function () { OA.askName(function () { OA.result(r); }); });
     [['[data-next]', r.next], ['[data-again]', r.again], ['[data-menu]', r.menu]].forEach(function (p) { var b = m.querySelector(p[0]); if (b && p[1]) b.addEventListener('click', function () { OA.sfx('tap'); OA.closeModal(); OA.music.duck(false); if (vs) OA.challenge.clear(); p[1].fn && p[1].fn(); }); });
     if (r.stars != null) for (var k = 0; k < r.stars; k++) (function (k) { setTimeout(function () { OA.sfx('star', k); OA.buzz(15); }, 200 + k * 180); })(k);
     if (r.win !== false) { OA.sfx('win'); if (r.confetti !== false) OA.confetti(); OA.buzz([30, 40, 30]); } else { OA.sfx('lose'); OA.buzz(120); }
     OA.music.duck(true);
+    if (carNew) careerNews(car, 1300);
     return m;
   };
 
@@ -500,7 +523,19 @@
   };
 
   /* ---------- init ---------- */
-  OA.init = function (o) { G.slug = o.slug || G.slug; G.name = o.name || G.name; OA.game = G; return OA; };
+  OA.init = function (o) {
+    G.slug = o.slug || G.slug; G.name = o.name || G.name; OA.game = G;
+    /* one gentle nudge per visit: game of the day, or a streak that needs today's round */
+    if (window.OAC) setTimeout(function () {
+      try {
+        var k = 'oa:nudge:' + G.slug; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1');
+        var g = window.OAC.gotd(), st = window.OAC.streak();
+        if (g && g.slug === G.slug) OA.toast('📰 Game of the day: 2× XP on every round today!', 'gold');
+        else if (st.alive && st.at && st.n > 0) OA.toast('🔥 ' + st.n + '-day streak: play a round today to keep it');
+      } catch (e) {}
+    }, 1600);
+    return OA;
+  };
   OA.SITE = SITE;
   window.OA = OA;
 })();
