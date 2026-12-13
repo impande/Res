@@ -18556,6 +18556,12 @@ html body .preview-modal-title{color:#1c1917 !important;}
 html body .preview-modal-close{color:#57534e !important;background:#f5f5f4 !important;}
 html body .preview-modal-close:hover{color:#9a3412 !important;background:#ffedd5 !important;}
 html body .preview-modal-body{background:#f6f3ee !important;}
+/* Fit the preview sheet in the VISIBLE screen. Phone browsers count their toolbars in vh, so a
+   92vh bottom sheet grew taller than the screen and its top (title and ✕ close) hid behind the
+   address bar. --r4vvh is the visible height (set below); 100dvh where the script can't run. */
+html body .preview-modal-overlay{top:0 !important;bottom:auto !important;height:100vh;height:var(--r4vvh,100dvh) !important;}
+html body .preview-modal{max-height:92vh;max-height:calc(var(--r4vvh,100dvh) * .92 - env(safe-area-inset-top,0px)) !important;}
+@media(min-width:521px){ html body .preview-modal{max-height:88vh;max-height:calc(var(--r4vvh,100dvh) * .88) !important;} }
 html body #previewTplSelect{background:#fff !important;color:#1c1917 !important;border-color:#fdba74 !important;box-shadow:0 0 0 3px rgba(249,115,22,.08) !important;}
 html body #previewTplSelect option{background-color:#fff !important;color:#1c1917 !important;}
 
@@ -19074,6 +19080,14 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
   .r4rip{display:none;}
 }
 </style>
+<script id="_r4uVisibleHeight">
+/* the visible screen height (phone toolbars excluded) for sheets that must fit on screen */
+(function(){
+  function set(){ try{ var vv=window.visualViewport, h=Math.round((vv&&vv.scale<=1.01)?vv.height:window.innerHeight); if(h>200) document.documentElement.style.setProperty('--r4vvh',h+'px'); }catch(e){} }
+  set();
+  try{ window.addEventListener('resize',set); window.addEventListener('orientationchange',function(){ setTimeout(set,250); }); if(window.visualViewport) window.visualViewport.addEventListener('resize',set); }catch(e){}
+})();
+</script>
 <script id="_r4uCtaFx">
 /* Tap ripple on the themed buttons (playful feedback on touch + click). */
 (function(){
