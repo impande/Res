@@ -9949,7 +9949,20 @@ if ('serviceWorker' in navigator) {
 #_authDropdown.r4am .drop-section-title{display:flex!important;align-items:center;justify-content:space-between;padding:14px 18px 6px!important;font-size:.7rem!important;letter-spacing:.08em!important;text-transform:uppercase;color:#8a8178!important;font-weight:800!important}
 #_authDropdown.r4am .drop-section-title .r4am-n{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#f3efe9;color:#78716c;font-size:.68rem;letter-spacing:0;display:inline-grid;place-items:center;box-sizing:border-box}
 #_authDropdown.r4am #_versionListItems{background:#fff!important;border:0!important;padding:0 8px 8px!important}
-#_authDropdown.r4am #_versionListItems>div:not(.drop-ver-item):not(.r4am-more){display:none!important}
+#_authDropdown.r4am #_versionListItems>div:not(.drop-ver-item):not(.r4am-more):not(.r4am-load):not(.r4am-empty){display:none!important}
+#_authDropdown.r4am #_versionListItems>.r4am-load{display:flex!important;flex-direction:column;gap:6px;padding:4px 6px 6px}
+#_authDropdown .r4am-load .sk{display:flex;align-items:center;gap:10px;padding:8px 6px}
+#_authDropdown .r4am-load .sk i{flex:none;width:32px;height:32px;border-radius:10px;background:#f1ece4}
+#_authDropdown .r4am-load .sk p{flex:1;margin:0;display:flex;flex-direction:column;gap:6px}
+#_authDropdown .r4am-load .sk b{display:block;height:10px;border-radius:6px;background:#f1ece4;width:70%}
+#_authDropdown .r4am-load .sk b+b{width:42%;height:8px}
+#_authDropdown .r4am-load .sk i,#_authDropdown .r4am-load .sk b{background:linear-gradient(90deg,#f3eee6 0%,#faf7f2 40%,#f3eee6 80%);background-size:220% 100%;animation:r4amSk 1.2s ease-in-out infinite}
+@keyframes r4amSk{0%{background-position:120% 0}100%{background-position:-120% 0}}
+@media(prefers-reduced-motion:reduce){#_authDropdown .r4am-load .sk i,#_authDropdown .r4am-load .sk b{animation:none}}
+#_authDropdown .r4am-load .lt{font-size:.78rem;font-weight:600;color:#a8a29e;padding:0 6px 2px}
+#_authDropdown .r4am-load.err .lt{color:#b45309;padding:8px 6px}
+#_authDropdown.r4am #_versionListItems>.r4am-empty{display:flex!important;flex-direction:column;gap:2px;padding:10px 12px 12px;font-size:.84rem;color:#57534e}
+#_authDropdown .r4am-empty b{font-weight:700;color:#292524}#_authDropdown .r4am-empty span{font-size:.78rem;color:#a8a29e}#_authDropdown .r4am-empty em{font-style:normal;font-weight:700;color:#b45309}
 #_authDropdown.r4am .drop-ver-item{position:relative;margin:2px 0!important;padding:9px 6px 9px 10px!important;gap:11px!important;align-items:center!important;border:1px solid transparent!important;border-radius:12px!important;background:transparent!important;cursor:pointer;font-weight:400!important}
 #_authDropdown.r4am .drop-ver-item:hover{background:#faf7f2!important}
 #_authDropdown.r4am .drop-ver-item.is-current{background:#fff7ec!important;border-color:#f6d9ae!important}
@@ -10006,9 +10019,19 @@ if ('serviceWorker' in navigator) {
     r.addEventListener('click',function(e){ if(e.target.closest('.drop-ver-menu')||e.target.closest('.r4v-main')) return; try{ window._dvSwitch(main); }catch(x){} });
     r.addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ')&&e.target===r){ e.preventDefault(); try{ window._dvSwitch(main); }catch(x){} } });
   }
+  /* while the saved versions load (they come from the account a moment after the menu opens),
+     say so instead of leaving a blank gap; say so too when there are none, or when it can't load */
+  function state(L,rows){
+    var empty=!rows.length&&/no saved versions/i.test(L.textContent||''), load=L.querySelector(':scope > .r4am-load'), none=L.querySelector(':scope > .r4am-empty');
+    if(rows.length){ if(load) load.remove(); if(none) none.remove(); clearTimeout(L.__r4t); return; }
+    if(empty){ if(load) load.remove(); clearTimeout(L.__r4t); if(!none){ none=document.createElement('div'); none.className='r4am-empty'; none.innerHTML='<b>No saved resumes yet</b><span>Tap <em>Save now</em> and this resume will be kept here.</span>'; L.appendChild(none); } return; }
+    if(!load){ load=document.createElement('div'); load.className='r4am-load'; load.setAttribute('role','status');
+      load.innerHTML='<div class="sk"><i></i><p><b></b><b></b></p></div><div class="sk"><i></i><p><b></b><b></b></p></div><span class="lt">Loading your saved resumes…</span>'; L.appendChild(load);
+      clearTimeout(L.__r4t); L.__r4t=setTimeout(function(){ var l=L.querySelector(':scope > .r4am-load'); if(l){ l.classList.add('err'); l.innerHTML='<span class="lt">Couldn’t load your saved resumes. Check your connection and open this menu again.</span>'; } },10000); }
+  }
   function list(dd){
     var L=dd.querySelector('#_versionListItems'); if(!L) return;
-    var rows=[].slice.call(L.querySelectorAll('.drop-ver-item')); rows.forEach(row);
+    var rows=[].slice.call(L.querySelectorAll('.drop-ver-item')); rows.forEach(row); state(L,rows);
     var t=dd.querySelector('.drop-section-title');
     if(t&&rows.length){ t.innerHTML='<span>Your resumes</span><span class="r4am-n">'+rows.length+'</span>'; }
     var more=L.querySelector('.r4am-more');
@@ -10029,6 +10052,10 @@ if ('serviceWorker' in navigator) {
         if(sv) acts.appendChild(sv);
         if(head&&head.nextSibling) dd.insertBefore(acts,head.nextSibling); else dd.appendChild(acts);
       }
+      /* versions already fetched in this visit show straight away; the fresh copy replaces them */
+      var L0=dd.querySelector('#_versionListItems');
+      if(L0&&!L0.querySelector('.drop-ver-item')){ var cache=null; try{ cache=(typeof _resumeVersions!=='undefined'&&_resumeVersions)||window._resumeVersions; }catch(e){ cache=window._resumeVersions; }
+        if(cache&&cache.length&&typeof window._renderVersionList==='function'){ try{ window._renderVersionList(L0,cache,(window._fbUser||{}).uid); }catch(e){} } }
       list(dd);
       var L=dd.querySelector('#_versionListItems');
       if(L&&!L.__r4mo){ L.__r4mo=1; try{ new MutationObserver(function(){ list(dd); }).observe(L,{childList:true}); }catch(e){} }
