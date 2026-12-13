@@ -13,6 +13,16 @@
     var o=JSON.parse(sessionStorage.getItem('_r4uLastStep')||'null');
     var fresh=o&&o.s>=1&&o.s<=8&&(Date.now()-o.t)<6*3600*1000;
     var has=!!(localStorage.getItem('_preSignInDraft')||localStorage.getItem('_r4uResumeData'));
+    /* a signed-in person coming back in a new session (new tab / app reopened) to the home page:
+       open their resume straight away (finished → Generate, half-filled → the form), hidden until
+       it is ready, instead of the home page followed by a jump when the account copy arrives */
+    if(!fresh&&has){
+      var acct=localStorage.getItem('_r4uHadAccount')==='1';
+      var home=/^\/(index\.html)?$/.test(location.pathname)&&!location.hash&&!/[?&](?!utm_|gclid|fbclid)[^=&]+=/.test(location.search);
+      var rd=null; try{ rd=JSON.parse(localStorage.getItem('_r4uResumeData')||'null'); }catch(e){}
+      var full=!!(rd&&(rd.summary||(rd.experience&&rd.experience.length)));
+      if(acct&&home){ o={s:full?8:1,t:Date.now()}; fresh=true; }
+    }
     if(!(fresh&&has)) return;
   }catch(e){ return; }
   var q=window._r4uQuickReload={step:o.s}, H=document.documentElement, T0=Date.now();
