@@ -1320,14 +1320,32 @@
     var body=ed.el.querySelector('.ebody'); body.innerHTML=''; body.scrollTop=0;
     if(sec==='contact') edContact(body,L);
     else if(sec==='summary') edSummary(body,L);
-    else if(sec==='experience') edItems(body,L,'experience',{one:'job',add:'+ Add a job',fields:[['title','Job title'],['company','Company'],['startDate','Start','e.g. Jan 2021'],['endDate','End','Present']],bullets:'bullets',head:function(x){ return [x.title,x.company].filter(Boolean).join(' · ')||'New job'; },blank:{title:'',company:'',startDate:'',endDate:'',bullets:[]},top:true});
-    else if(sec==='education') edItems(body,L,'education',{one:'entry',add:'+ Add education',fields:[['deg','Degree / course'],['sch','School / university'],['yr','Year'],['gpa','Grade / GPA','optional']],head:function(x){ return [x.deg,x.sch].filter(Boolean).join(' · ')||'New entry'; },blank:{deg:'',sch:'',yr:'',gpa:''}});
-    else if(sec==='awards') edItems(body,L,'awards',{one:'award',add:'+ Add an award',fields:[['name','Award'],['org','Given by'],['year','Year'],['desc','Short note','optional']],head:function(x){ return x.name||'New award'; },blank:{name:'',org:'',year:'',desc:''}});
+    else if(sec==='experience') edItems(body,L,'experience',{one:'job',add:'+ Add a job',fields:[['title','Job title'],['company','Company'],['startDate','Start','e.g. Jan 2021'],['endDate','End','Present']],bullets:'bullets',alias:ED_AL.experience,head:function(x){ return [edGet(x,'title',ED_AL.experience),edGet(x,'company',ED_AL.experience)].filter(Boolean).join(' · ')||'New job'; },blank:{title:'',company:'',co:'',startDate:'',start:'',endDate:'',end:'',bullets:[]},top:true});
+    else if(sec==='education') edItems(body,L,'education',{one:'entry',add:'+ Add education',fields:[['deg','Degree / course'],['sch','School / university'],['yr','Year'],['gpa','Grade / GPA','optional']],alias:ED_AL.education,head:function(x){ return [edGet(x,'deg',ED_AL.education),edGet(x,'sch',ED_AL.education)].filter(Boolean).join(' · ')||'New entry'; },blank:{deg:'',sch:'',yr:'',gpa:''}});
+    else if(sec==='awards') edItems(body,L,'awards',{one:'award',add:'+ Add an award',fields:[['name','Award'],['org','Given by'],['year','Year'],['desc','Short note','optional']],alias:ED_AL.awards,head:function(x){ return edGet(x,'name',ED_AL.awards)||'New award'; },blank:{name:'',org:'',year:'',desc:''}});
     else if(sec==='skills') edSkills(body,L);
     else if(sec==='ka') edKA(body,L);
     else if(/^cs\d+$/.test(sec)) edCustomSec(body,L,+sec.slice(2));
     edScrollTo(sec);
   }
+  /* The same detail can be stored under the AI's names (company, startDate…) or the form's (co, start…);
+     the resume shows the first one present, in this order. Read what the resume shows, write every name. */
+  var ED_AL={experience:{company:['co','company'],startDate:['start','startDate'],endDate:['end','endDate']},
+    education:{deg:['deg','degree'],sch:['sch','school','institution'],yr:['yr','year'],gpa:['gpa','grade']},
+    awards:{name:['name','title'],org:['org','issuer'],year:['year','date'],desc:['desc','description']}};
+  function edGet(x,k,al){ var ks=(al&&al[k])||[k]; for(var i=0;i<ks.length;i++){ var v=x[ks[i]]; if(v!=null&&String(v).trim()!=='') return String(v); } return ''; }
+  function edSet(x,k,v,al){ var ks=(al&&al[k])||[k]; ks.forEach(function(n){ if(n===ks[0]||n===k||(n in x)) x[n]=v; }); x[k]=v; }
+  /* before the resume is drawn: fill an empty copy of a detail from its other name, so an empty
+     form-side field (co, start…) can never hide the value the AI stored (company, startDate…) */
+  function edNorm(d){
+    if(!d||typeof d!=='object') return d;
+    [['experience',ED_AL.experience],['education',ED_AL.education],['awards',ED_AL.awards]].forEach(function(sv){ var arr=d[sv[0]]; if(!Array.isArray(arr)) return;
+      arr.forEach(function(x){ if(!x||typeof x!=='object') return; Object.keys(sv[1]).forEach(function(k){ var ks=sv[1][k], v=edGet(x,k,sv[1]); if(!v) return;
+        ks.forEach(function(n){ if(n in x&&(x[n]==null||String(x[n]).trim()==='')) x[n]=v; }); if(!(ks[0] in x)) x[ks[0]]=v; }); }); });
+    return d;
+  }
+  (function wrapRO(n){ var f=window.renderOutput; if(typeof f!=='function'||f.__edn){ if(!f&&n<100) setTimeout(function(){ wrapRO(n+1); },150); return; }
+    var w=function(d){ try{ edNorm(d); }catch(e){} return f.apply(this,arguments); }; for(var k in f){ try{ w[k]=f[k]; }catch(e){} } w.__edn=1; window.renderOutput=w; })(0);
   function edField(lbl,val,ph,multi){ var w=document.createElement('label'); w.className='ef';
     w.innerHTML='<span>'+esc(lbl)+'</span>'+(multi?'<textarea rows="'+multi+'"></textarea>':'<input type="text">');
     var i=w.querySelector('input,textarea'); i.value=val==null?'':String(val); if(ph) i.placeholder=ph; return {w:w,i:i}; }
@@ -1359,8 +1377,8 @@
         var card=document.createElement('details'); card.className='eitem'; if(ix===openIx||(openIx==null&&ix===0)) card.open=true;
         var sm=document.createElement('summary'); sm.textContent=o.head(x); card.appendChild(sm);
         var g=document.createElement('div'); g.className='eg2'; card.appendChild(g);
-        o.fields.forEach(function(f){ var fx=edField(f[1],x[f[0]],f[2]); g.appendChild(fx.w);
-          fx.i.addEventListener('input',function(){ x[f[0]]=fx.i.value; sm.textContent=o.head(x); edApply(); }); });
+        o.fields.forEach(function(f){ var fx=edField(f[1],edGet(x,f[0],o.alias),f[2]); g.appendChild(fx.w);
+          fx.i.addEventListener('input',function(){ edSet(x,f[0],fx.i.value,o.alias); sm.textContent=o.head(x); edApply(); }); });
         if(o.bullets){ var bx=edField('What you did — one point per line',(x[o.bullets]||[]).join('\n'),'Led…\nGrew…\nCut…',6); bx.w.classList.add('ewide'); card.appendChild(bx.w);
           bx.i.addEventListener('input',function(){ x[o.bullets]=lines(bx.i.value); edApply(); }); }
         var row=document.createElement('div'); row.className='erow';
