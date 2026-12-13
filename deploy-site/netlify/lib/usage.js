@@ -55,6 +55,9 @@ const SERVICES = [
 function serviceOf(u) {
   const h = u.hostname.toLowerCase();
   if (h === redisHost() || /upstash\.io$/.test(h)) return 'Upstash Redis';
+  /* Jooble: the job search API is /api/<key>; anything else is a check that a listing we
+     are about to send is still open (lib/jobs.js), counted on its own line */
+  if (/jooble\.org$/.test(h) && !/^\/api\//.test(u.pathname)) return 'Jooble link checks';
   for (const [re, name] of SERVICES) if (re.test(h)) return name;
   return clean(h.replace(/^www\./, ''), 60);
 }
@@ -110,7 +113,9 @@ if (typeof realFetch === 'function' && !realFetch.__usage) {
     let res;
     try { res = await realFetch(input, init); }
     catch (e) { add(store, 'err|' + svc, 1); throw e; }
-    if (!res.ok) add(store, 'err|' + svc, 1);
+    /* a failure is an error reply: redirects are normal (link checks don't follow them), and a
+       link check finding a closed listing (404/410) is the check doing its job */
+    if (res.status >= 400 && !(svc === 'Jooble link checks' && res.status < 500)) add(store, 'err|' + svc, 1);
     if (svc === 'Upstash Redis') add(store, 'u|' + svc, redisCmds(u, typeof body === 'string' ? body : ''));
     else if (/Anthropic|Groq/.test(svc) && /json/.test(res.headers.get('content-type') || '')) {
       try {
