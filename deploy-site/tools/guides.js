@@ -8,13 +8,13 @@
  * Videos: /media/how/<slug>[-v].(mp4|webm) — 9:16 cut on portrait screens. */
 (function () {
   if (window.R4UGuide) return;
-  var V = 'v=3';
+  var V = 'v=4';
   var G = [
-    { s: 'build-your-resume', t: 'Build your resume', d: '0:49', b: 'Add your details step by step and generate a polished resume.' },
-    { s: 'ai-bullet-points', t: 'AI bullet points', d: '0:46', b: 'Let AI write strong, quantified bullet points for each role.' },
-    { s: 'templates', t: 'Choose a template', d: '0:40', b: 'Browse 100+ ATS-friendly designs and switch anytime.' },
-    { s: 'ats-score', t: 'Check your ATS score', d: '0:53', b: 'See your score out of 100 and fix weak lines in one tap.' },
-    { s: 'download-and-share', t: 'Download & share', d: '0:49', b: 'Get a PDF or Word file, or share a QR link.' },
+    { s: 'build-your-resume', t: 'Build your resume', d: '1:03', b: 'Add your details step by step and generate a polished resume.' },
+    { s: 'ai-bullet-points', t: 'AI bullet points', d: '0:52', b: 'Let AI write strong, quantified bullet points for each role.' },
+    { s: 'templates', t: 'Choose a template', d: '0:44', b: 'Browse 100+ ATS-friendly designs and switch anytime.' },
+    { s: 'ats-score', t: 'Check your ATS score', d: '0:36', b: 'See your score out of 100 and fix weak lines in one tap.' },
+    { s: 'download-and-share', t: 'Download & share', d: '0:45', b: 'Get a PDF or Word file, or share a QR link.' },
     { s: 'job-alerts', t: 'Daily job alerts', d: '0:53', b: 'Fresh jobs for your role on WhatsApp every morning.' },
     { s: 'interview-practice', t: 'Interview practice', d: '1:11', b: 'Get likely questions, then practise on WhatsApp.' }
   ];

@@ -14,6 +14,7 @@
  */
 
 const { aiFetch } = require('./usage.js');
+const { roleGuidance } = require('./role-guide.js');
 
 const SYS = {
   score:    'You are a strict ATS (Applicant Tracking System) screener and veteran recruiter. Grade resumes rigorously, consistently and honestly: reward specific, quantified, action-led achievements; penalise vagueness, filler, missing metrics, unfinished placeholder brackets and over-length. Follow the scoring rubric and exact JSON shape in the user message. Output only that JSON — no prose, no markdown, no code fences.',
@@ -116,6 +117,8 @@ async function runAI(body, opts) {
       }
       if (note) base.system += '\n\nPERSONALIZATION —' + note;
     }
+    // Role tailoring (from the builder's role profile): how recruiters for this role expect it written.
+    if ((task === 'generate' || task === 'rewrite' || task === 'skills') && body.role) base.system += roleGuidance(body.role);
     base.messages = [{ role: 'user', content: prompt }];
   }
 

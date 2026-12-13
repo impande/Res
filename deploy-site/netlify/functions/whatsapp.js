@@ -656,8 +656,8 @@ exports.handler = wrap('whatsapp', async (event) => {
   const MENU = '📝 *Your resume* — reply with a number:\n1️⃣  Edit my saved resume\n2️⃣  Start a fresh one\n3️⃣  Import a PDF (just send it here)\n0️⃣  Main menu';
   const MENU_NEW = '📝 *Your resume* — reply with a number:\n1️⃣  Build it by chat (about 5 minutes)\n2️⃣  Import a PDF or photo of an existing resume\n0️⃣  Main menu';
   const GUIDES = () => '🎬 *Video guides* — short videos, one feature at a time:\n\n' +
-    [['Build your resume', 'build-your-resume', '0:49'], ['AI bullet points', 'ai-bullet-points', '0:46'], ['Choose a template', 'templates', '0:40'],
-     ['Check your ATS score', 'ats-score', '0:53'], ['Download & share', 'download-and-share', '0:49'], ['Daily job alerts', 'job-alerts', '0:53'],
+    [['Build your resume', 'build-your-resume', '1:03'], ['AI bullet points', 'ai-bullet-points', '0:52'], ['Choose a template', 'templates', '0:44'],
+     ['Check your ATS score', 'ats-score', '0:36'], ['Download & share', 'download-and-share', '0:45'], ['Daily job alerts', 'job-alerts', '0:53'],
      ['Interview practice', 'interview-practice', '1:11']]
       .map((g, i) => (i + 1) + '. *' + g[0] + '* (' + g[2] + ')\n' + base + '/how-it-works/' + g[1] + '/').join('\n') +
     '\n\nAll guides: ' + base + '/how-it-works/\n\n_Reply *menu* for the main menu._';
