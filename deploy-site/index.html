@@ -7609,7 +7609,11 @@ if ('serviceWorker' in navigator) {
            Without this the cloud restore rendered the resume into step 7's output but
            left the user stranded on the landing page, unable to see what just loaded. */
         var _land=(typeof window._r4uLandStep==='function')?window._r4uLandStep():8;
-        if(typeof goToStep==='function' && typeof currentStep!=='undefined' && currentStep!==_land){
+        /* a background catch-up of the resume this device already had, while the person is on the
+           home page in a new tab (no sign-in): nothing new to show, so don't pull them away (_r4uCloudCalmJS) */
+        var _stay=function(){ return window.__r4uStayHome&&Date.now()<window.__r4uStayHome&&typeof currentStep!=='undefined'&&currentStep===0; };
+        if(_stay()){ /* stay */ }
+        else if(typeof goToStep==='function' && typeof currentStep!=='undefined' && currentStep!==_land){
           try{ goToStep(_land); }catch(e){}
           /* The async account load can be followed by a late landing/init reset that
              drops the user back to step 0. For a short window, re-assert step 7 — but
@@ -7619,7 +7623,7 @@ if ('serviceWorker' in navigator) {
             if(++_rn>8){ clearInterval(_riv); return; }
             try{
               var _ro=document.getElementById('resumeOutput');
-              if(typeof currentStep!=='undefined' && currentStep===0 && _ro && _ro.querySelector('.resume-a4-page')){
+              if(typeof currentStep!=='undefined' && currentStep===0 && _ro && _ro.querySelector('.resume-a4-page') && !_stay()){
                 goToStep(_land);
               }
             }catch(e){}
@@ -9079,7 +9083,7 @@ if ('serviceWorker' in navigator) {
     try{ var dl=document.getElementById('dlActions'); if(dl) dl.style.display='none'; }catch(e){}
     try{ if(typeof goToStep==='function') goToStep(1,true); }catch(e){}
     try{ window.scrollTo(0,0); }catch(e){}
-    try{ if(typeof showToast==='function') showToast('Started a new resume — your previous one is saved in your versions.','success'); }catch(e){}
+    try{ if(typeof showToast==='function') showToast(detach&&!_uid()?'Started a new resume.':'Started a new resume — your previous one is saved in your versions.','success'); }catch(e){}
   }
   function _newResume(){
     try{ if(typeof _captureResumeOutputEdits==='function') _captureResumeOutputEdits(); }catch(e){}
@@ -12640,6 +12644,90 @@ window.__novaPortfolioHTML=function(d,sections){
   setInterval(ensureKAInOutput, 900);
 })();
 </script>
+<script id="_r4uOpenSavedJS">
+/* A returning visitor who is not signed in opens a new tab and taps "Build my resume": open the resume
+   this device saved last time (finished: on Generate; half-filled: the form with their details) instead
+   of an empty form that looks like their work is gone. A short notice offers a fresh start.
+   Signed-in visitors already get their resume from their account, and first-time visitors see no change. */
+(function(){
+  function saved(){
+    var d=null, dr=null;
+    try{ d=JSON.parse(localStorage.getItem('_r4uResumeData')||'null'); }catch(e){}
+    try{ dr=JSON.parse(localStorage.getItem('_preSignInDraft')||'null'); }catch(e){}
+    var full=!!(d&&(d.summary||(d.experience&&d.experience.length)));
+    var some=function(o){ return !!(o&&typeof o==='object'&&(o.firstName||o.name||o.jobTitle||o.email||(o.experience&&o.experience.length))); };
+    if(full) return { full:true, d:d };
+    if(some(d)) return { full:false, d:d };
+    if(some(dr)) return { full:false, d:dr };
+    return null;
+  }
+  function formEmpty(){
+    try{ var fn=document.getElementById('firstName'); if(fn&&String(fn.value||'').trim()) return false; }catch(e){}
+    try{ if(typeof lastResumeData!=='undefined'&&lastResumeData) return false; }catch(e){}
+    try{ if(document.querySelector('#resumeOutput .resume-a4-page')) return false; }catch(e){}
+    return true;
+  }
+  function onHome(){ try{ return typeof currentStep==='undefined'||currentStep===0; }catch(e){ return true; } }
+  function track(l){ try{ if(window.r4t) window.r4t('open_saved',l); }catch(e){} }
+  function notice(){
+    if(document.getElementById('r4uBackNote')) return;
+    var css=document.createElement('style'); css.textContent=''
+      +'#r4uBackNote{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);z-index:100040;width:min(440px,calc(100vw - 24px));box-sizing:border-box;'
+      +'background:#fff;color:#1c1917;border:1px solid #e7e5e4;border-radius:14px;box-shadow:0 18px 40px -16px rgba(0,0,0,.35);padding:12px 12px 12px 14px;display:flex;gap:10px;align-items:flex-start;font:500 .88rem/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;animation:r4uBn .22s ease-out}'
+      +'@keyframes r4uBn{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}'
+      +'#r4uBackNote b{display:block;font-weight:700;margin-bottom:2px}#r4uBackNote .bt{flex:1;min-width:0}'
+      +'#r4uBackNote .ba{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}'
+      +'#r4uBackNote button{font:inherit;font-size:.82rem;font-weight:700;border-radius:10px;padding:7px 11px;cursor:pointer}'
+      +'#r4uBackNote .bn{background:#fff7ed;color:#9a3412;border:1.5px solid #fdba74}#r4uBackNote .bn.sure{background:#9a3412;color:#fff;border-color:#9a3412}'
+      +'#r4uBackNote .bk{background:#ea580c;color:#fff;border:1.5px solid #ea580c}'
+      +'#r4uBackNote .bx{background:none;border:0;color:#78716c;font-size:1.1rem;line-height:1;padding:2px 4px}'
+      +'#r4uBackNote button:focus-visible{outline:2px solid #ea580c;outline-offset:2px}'
+      +'@media (prefers-reduced-motion:reduce){#r4uBackNote{animation:none}}';
+    document.head.appendChild(css);
+    var n=document.createElement('div'); n.id='r4uBackNote'; n.setAttribute('role','status');
+    n.innerHTML='<div class="bt"><b>Welcome back!</b>We opened the resume saved on this device, so you can carry on where you left off.'
+      +'<div class="ba"><button type="button" class="bk">Keep going</button><button type="button" class="bn">Start a new one</button></div></div>'
+      +'<button type="button" class="bx" aria-label="Close">×</button>';
+    document.body.appendChild(n);
+    var t=setTimeout(close,12000), sure=0;
+    function close(){ clearTimeout(t); if(n.parentNode) n.parentNode.removeChild(n); }
+    n.querySelector('.bx').onclick=close; n.querySelector('.bk').onclick=close;
+    var bn=n.querySelector('.bn');
+    bn.onclick=function(){
+      if(!sure){ sure=1; bn.classList.add('sure'); bn.textContent='Tap again to clear it and start blank'; clearTimeout(t); t=setTimeout(close,12000); return; }
+      close(); track('start new');
+      var signedIn=false; try{ signedIn=!!(window._fbUser&&window._fbUser.uid); }catch(e){}
+      if(!signedIn){ try{ if(typeof window._r4uWipeLocalResume==='function') window._r4uWipeLocalResume(); }catch(e){} }
+      try{ if(typeof window._r4uNewResume==='function') window._r4uNewResume(); else if(typeof populateFormFromParsed==='function'){ populateFormFromParsed({}); goToStep(1); } }catch(e){}
+    };
+  }
+  function wrap(){
+    var sb=window.startBuild; if(typeof sb!=='function') return false; if(sb.__r4uSaved) return true;
+    var w=function(){
+      /* only the person's own tap on a build button: uploads, pasted text and hand-offs from the
+         guide pages also come through here and must still open a fresh step 1 for the new resume */
+      var ev=window.event, btn=!!(ev&&ev.type==='click'&&ev.target&&ev.target.closest&&ev.target.closest('[onclick*="startBuild"]'));
+      var s=null; try{ if(btn&&onHome()&&formEmpty()) s=saved(); }catch(e){ s=null; }
+      if(!s) return sb.apply(this,arguments);
+      window.__r4uStayHome=0;
+      if(s.full&&typeof window._applyCloudDoc==='function'){
+        /* the same path a sign-in uses: fills the form, draws the resume and opens it */
+        window.__r4uOpenSaved=Date.now();
+        try{ window._applyCloudDoc(null,s.d,{template:s.d.template}); }catch(e){}
+        try{ if(onHome()&&typeof goToStep==='function') goToStep(typeof window._r4uLandStep==='function'?window._r4uLandStep():8); }catch(e){}
+        if(onHome()) { var r=sb.apply(this,arguments); notice(); track('resume'); return r; }
+        notice(); track('resume'); return;
+      }
+      var r2=sb.apply(this,arguments);
+      try{ if(typeof populateFormFromParsed==='function') populateFormFromParsed(s.d); }catch(e){}
+      notice(); track('draft'); return r2;
+    };
+    w.__r4uSaved=1; for(var k in sb){ try{ w[k]=sb[k]; }catch(e){} }
+    window.startBuild=w; return true;
+  }
+  if(!wrap()){ var n=0, iv=setInterval(function(){ if(wrap()||++n>200) clearInterval(iv); },50); }
+})();
+</script>
 <script id="_r4uCloudCalmJS">
 /* The account copy arrives a moment after the page opens and is applied with the app's normal
    "open this resume" path, which re-opens the step and scrolls to the first field — on a page the
@@ -12648,6 +12736,12 @@ window.__novaPortfolioHTML=function(d,sections){
 (function(){
   var T0=Date.now(), until=0, lastTap=0;
   ['pointerdown','keydown','touchstart'].forEach(function(ev){ document.addEventListener(ev,function(){ lastTap=Date.now(); },true); });
+  /* a sign-in the person asked for (this load came back from it, or it starts on this page): that one
+     should open their resume. Otherwise the account copy is just catching up in the background. */
+  var signIn=false, hadLocal=false;
+  try{ hadLocal=!!localStorage.getItem('_r4uResumeData'); }catch(e){}
+  try{ var ps=localStorage.getItem('_pendingSignIn')||sessionStorage.getItem('_pendingSignIn'); signIn=!!ps&&!(Date.now()-parseInt(ps,10)>600000); }catch(e){}
+  try{ var oSet=Storage.prototype.setItem; Storage.prototype.setItem=function(k){ if(k==='_pendingSignIn') signIn=true; return oSet.apply(this,arguments); }; }catch(e){}
   function calm(){ return Date.now()<until; }
   function stable(v){ if(v===null||typeof v!=='object') return JSON.stringify(v===undefined?null:v);
     if(Array.isArray(v)) return '['+v.map(stable).join(',')+']';
@@ -12664,7 +12758,12 @@ window.__novaPortfolioHTML=function(d,sections){
     window._applyCloudDoc=function(){
       var s=(typeof currentStep!=='undefined')?currentStep:0;
       if(!(Date.now()-T0<20000&&Date.now()-lastTap>1500)) return ac.apply(this,arguments);
+      if(window.__r4uOpenSaved&&Date.now()-window.__r4uOpenSaved<3000) return ac.apply(this,arguments);
       var inB=s>=1;   /* already in the builder: keep the step; from the landing page: let it open the resume */
+      /* on the home page without a sign-in (e.g. a new tab): the account copy only catches the data up.
+         Stay on the home page where the person is reading; their resume is there when they open the builder. */
+      var stay=!inB&&!signIn&&hadLocal, wy=window.pageYOffset||0;
+      if(stay) window.__r4uStayHome=Date.now()+6000;
       guardMain(); until=Date.now()+1500;
       /* the same resume this device already shows: don't empty and refill the form (that blinks) */
       var same=false, pf=window.populateFormFromParsed;
@@ -12673,11 +12772,14 @@ window.__novaPortfolioHTML=function(d,sections){
       if(same&&typeof pf==='function'){ try{ window.populateFormFromParsed=function(){}; }catch(e){ same=false; } }
       /* a background restore never changes the step: the app's "open this resume" sends the page to
          step 1 (or re-opens this one), which hides and re-shows it and restarts its fade-in */
-      var og=inB?window.goToStep:null; if(typeof og==='function'){ try{ window.goToStep=function(){}; }catch(e){ og=null; } }
+      var og=(inB||stay)?window.goToStep:null; if(typeof og==='function'){ try{ window.goToStep=function(){}; }catch(e){ og=null; } }
+      var osb=stay?window.startBuild:null; if(typeof osb==='function'){ try{ window.startBuild=function(){}; }catch(e){ osb=null; } }
       try{ return ac.apply(this,arguments); }
-      finally{ if(og){ try{ window.goToStep=og; }catch(e){} } if(same){ try{ window.populateFormFromParsed=pf; }catch(e){} }
+      finally{ if(og){ try{ window.goToStep=og; }catch(e){} } if(osb){ try{ window.startBuild=osb; }catch(e){} } if(same){ try{ window.populateFormFromParsed=pf; }catch(e){} }
+        /* stayed on the home page: keep the reading position */
+        if(stay){ try{ if(Math.abs((window.pageYOffset||0)-wy)>2) oWTo.call(window,0,wy); }catch(e){} }
         /* opened from the landing page: start at the top, no slide (its own smooth scrolls were held) */
-        if(!inB){ try{ var mm=document.getElementById('main'); if(mm&&dST) dST.set.call(mm,0); }catch(e){} try{ oWTo.call(window,0,0); }catch(e){} }
+        else if(!inB){ try{ var mm=document.getElementById('main'); if(mm&&dST) dST.set.call(mm,0); }catch(e){} try{ oWTo.call(window,0,0); }catch(e){} }
         else try{ if(typeof currentStep!=='undefined'&&currentStep!==s){
           /* the step on screen is still the right one: just put the record back (re-opening it would blink) */
           var act=document.querySelector('.step-content.active');
