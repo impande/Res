@@ -561,13 +561,17 @@
     }
     prevGroup=g;
   }
-  function go(n,ex){ var w=window.goToStep; try{ if(ex) w.__ex=1; w(n); }catch(e){} }
+  /* "open exactly this section" travels in a flag of ours: other wrappers may sit outside ours */
+  var goEx=false, wrapped=false;
+  function go(n,ex){ goEx=!!ex; try{ window.goToStep(n); }catch(e){} goEx=false; }
   function wrap(){
-    if(typeof window.goToStep!=='function'||window.goToStep.__r4s) return !!(window.goToStep&&window.goToStep.__r4s);
+    if(wrapped) return true;
+    if(typeof window.goToStep!=='function') return false;
+    if(window.goToStep.__r4s){ wrapped=true; return true; }
     var og=window.goToStep;
     /* lay the step out before the browser paints it (a later task let a half-ready frame show), then once more after */
-    var w=function(n){ target={n:+n,ex:!!w.__ex}; w.__ex=0; var r=og.apply(this,arguments); var t0=target; try{ sync(); }catch(e){} if(t0&&!target) target=null; setTimeout(sync,0); return r; };
-    w.__r4s=1; window.goToStep=w; return true;
+    var w=function(n){ target={n:+n,ex:goEx||!!w.__ex}; w.__ex=0; goEx=false; var r=og.apply(this,arguments); var t0=target; try{ sync(); }catch(e){} if(t0&&!target) target=null; setTimeout(sync,0); return r; };
+    w.__r4s=1; window.goToStep=w; wrapped=true; return true;
   }
 
 
@@ -1915,7 +1919,9 @@
   function init(){
     lnInit(); seoInit(); pvModalInit(); var pvmi=setInterval(function(){ if(PVM.init) clearInterval(pvmi); else pvModalInit(); },1500);
     if(!build()) return false;
-    wrap(); hits();
+    /* on the live site the page's own scripts can finish loading after this file: keep trying until goToStep exists */
+    if(!wrap()){ var wn=0, wi=setInterval(function(){ if(wrap()||++wn>300) clearInterval(wi); },50); }
+    hits();
     Array.prototype.forEach.call(document.querySelectorAll('.step-content'),function(s){ try{ new MutationObserver(function(){ setTimeout(sync,0); }).observe(s,{attributes:true,attributeFilter:['class']}); }catch(e){} });
     var st=$('mhdrStep'), f=$('mhdrBarFill');
     try{ if(st) new MutationObserver(header).observe(st,{childList:true,characterData:true,subtree:true}); }catch(e){}
@@ -2040,12 +2046,18 @@
     if(!x) return;
     if(kind==='resume'){ try{ edOpen(x.sec); }catch(e){} setTimeout(function(){ var ed=$('r4gEd'); var f=ed&&Array.prototype.filter.call(ed.querySelectorAll('input,textarea'),function(i){ return phIn(i.value).length; })[0]; phFocus(f); },380); return; }
     phPass=Date.now(); try{ if(curStep()!==x.step) goToStep(x.step); }catch(e){}
-    setTimeout(function(){ phFocus(x.el); },260);
+    setTimeout(function(){ var e=phLive(x); if(e) e.__phX=x; phFocus(e); },260);
+  }
+  /* the field may have been redrawn when its step opened: find the live one */
+  function phLive(x){
+    var el=x.el; if(el&&el.isConnected&&el.offsetParent!==null) return el;
+    try{ var L=phForm(x.step,x.step), m=L.filter(function(y){ return y.where===x.where&&y.text===x.text; })[0]||L.filter(function(y){ return y.where===x.where; })[0]||L[0]; if(m) return m.el; }catch(e){}
+    return el;
   }
   function phFocus(el){
     if(!el) return; try{ el.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){}
     el.classList.remove('r4ph-flash'); void el.offsetWidth; el.classList.add('r4ph-flash');
-    setTimeout(function(){ try{ el.focus({preventScroll:true});
+    setTimeout(function(){ try{ if(!el.isConnected&&el.__phX) el=phLive(el.__phX); el.focus({preventScroll:true});
       if(el.isContentEditable){ var r=document.createRange(), sel=window.getSelection(), w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,null,false), n; while((n=w.nextNode())){ var i=n.nodeValue.search(PHR); if(i>=0){ var m=n.nodeValue.match(PHR)[0]; r.setStart(n,i); r.setEnd(n,i+m.length); sel.removeAllRanges(); sel.addRange(r); break; } } }
       else if(el.setSelectionRange){ var v=el.value, j=v.search(PHR); if(j>=0) el.setSelectionRange(j,j+v.match(PHR)[0].length); }
     }catch(e){} },420);
