@@ -7609,7 +7609,11 @@ if ('serviceWorker' in navigator) {
            Without this the cloud restore rendered the resume into step 7's output but
            left the user stranded on the landing page, unable to see what just loaded. */
         var _land=(typeof window._r4uLandStep==='function')?window._r4uLandStep():8;
-        if(typeof goToStep==='function' && typeof currentStep!=='undefined' && currentStep!==_land){
+        /* a background catch-up of the resume this device already had, while the person is on the
+           home page in a new tab (no sign-in): nothing new to show, so don't pull them away (_r4uCloudCalmJS) */
+        var _stay=function(){ return window.__r4uStayHome&&Date.now()<window.__r4uStayHome&&typeof currentStep!=='undefined'&&currentStep===0; };
+        if(_stay()){ /* stay */ }
+        else if(typeof goToStep==='function' && typeof currentStep!=='undefined' && currentStep!==_land){
           try{ goToStep(_land); }catch(e){}
           /* The async account load can be followed by a late landing/init reset that
              drops the user back to step 0. For a short window, re-assert step 7 — but
@@ -7619,7 +7623,7 @@ if ('serviceWorker' in navigator) {
             if(++_rn>8){ clearInterval(_riv); return; }
             try{
               var _ro=document.getElementById('resumeOutput');
-              if(typeof currentStep!=='undefined' && currentStep===0 && _ro && _ro.querySelector('.resume-a4-page')){
+              if(typeof currentStep!=='undefined' && currentStep===0 && _ro && _ro.querySelector('.resume-a4-page') && !_stay()){
                 goToStep(_land);
               }
             }catch(e){}
@@ -12648,6 +12652,12 @@ window.__novaPortfolioHTML=function(d,sections){
 (function(){
   var T0=Date.now(), until=0, lastTap=0;
   ['pointerdown','keydown','touchstart'].forEach(function(ev){ document.addEventListener(ev,function(){ lastTap=Date.now(); },true); });
+  /* a sign-in the person asked for (this load came back from it, or it starts on this page): that one
+     should open their resume. Otherwise the account copy is just catching up in the background. */
+  var signIn=false, hadLocal=false;
+  try{ hadLocal=!!localStorage.getItem('_r4uResumeData'); }catch(e){}
+  try{ var ps=localStorage.getItem('_pendingSignIn')||sessionStorage.getItem('_pendingSignIn'); signIn=!!ps&&!(Date.now()-parseInt(ps,10)>600000); }catch(e){}
+  try{ var oSet=Storage.prototype.setItem; Storage.prototype.setItem=function(k){ if(k==='_pendingSignIn') signIn=true; return oSet.apply(this,arguments); }; }catch(e){}
   function calm(){ return Date.now()<until; }
   function stable(v){ if(v===null||typeof v!=='object') return JSON.stringify(v===undefined?null:v);
     if(Array.isArray(v)) return '['+v.map(stable).join(',')+']';
@@ -12665,6 +12675,10 @@ window.__novaPortfolioHTML=function(d,sections){
       var s=(typeof currentStep!=='undefined')?currentStep:0;
       if(!(Date.now()-T0<20000&&Date.now()-lastTap>1500)) return ac.apply(this,arguments);
       var inB=s>=1;   /* already in the builder: keep the step; from the landing page: let it open the resume */
+      /* on the home page without a sign-in (e.g. a new tab): the account copy only catches the data up.
+         Stay on the home page where the person is reading; their resume is there when they open the builder. */
+      var stay=!inB&&!signIn&&hadLocal, wy=window.pageYOffset||0;
+      if(stay) window.__r4uStayHome=Date.now()+6000;
       guardMain(); until=Date.now()+1500;
       /* the same resume this device already shows: don't empty and refill the form (that blinks) */
       var same=false, pf=window.populateFormFromParsed;
@@ -12673,11 +12687,14 @@ window.__novaPortfolioHTML=function(d,sections){
       if(same&&typeof pf==='function'){ try{ window.populateFormFromParsed=function(){}; }catch(e){ same=false; } }
       /* a background restore never changes the step: the app's "open this resume" sends the page to
          step 1 (or re-opens this one), which hides and re-shows it and restarts its fade-in */
-      var og=inB?window.goToStep:null; if(typeof og==='function'){ try{ window.goToStep=function(){}; }catch(e){ og=null; } }
+      var og=(inB||stay)?window.goToStep:null; if(typeof og==='function'){ try{ window.goToStep=function(){}; }catch(e){ og=null; } }
+      var osb=stay?window.startBuild:null; if(typeof osb==='function'){ try{ window.startBuild=function(){}; }catch(e){ osb=null; } }
       try{ return ac.apply(this,arguments); }
-      finally{ if(og){ try{ window.goToStep=og; }catch(e){} } if(same){ try{ window.populateFormFromParsed=pf; }catch(e){} }
+      finally{ if(og){ try{ window.goToStep=og; }catch(e){} } if(osb){ try{ window.startBuild=osb; }catch(e){} } if(same){ try{ window.populateFormFromParsed=pf; }catch(e){} }
+        /* stayed on the home page: keep the reading position */
+        if(stay){ try{ if(Math.abs((window.pageYOffset||0)-wy)>2) oWTo.call(window,0,wy); }catch(e){} }
         /* opened from the landing page: start at the top, no slide (its own smooth scrolls were held) */
-        if(!inB){ try{ var mm=document.getElementById('main'); if(mm&&dST) dST.set.call(mm,0); }catch(e){} try{ oWTo.call(window,0,0); }catch(e){} }
+        else if(!inB){ try{ var mm=document.getElementById('main'); if(mm&&dST) dST.set.call(mm,0); }catch(e){} try{ oWTo.call(window,0,0); }catch(e){} }
         else try{ if(typeof currentStep!=='undefined'&&currentStep!==s){
           /* the step on screen is still the right one: just put the record back (re-opening it would blink) */
           var act=document.querySelector('.step-content.active');
