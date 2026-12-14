@@ -702,32 +702,38 @@ function fixTk(tk,how){const s=S;const i=s.tks.indexOf(tk);if(i<0)return;s.tks.s
   if(tk.type==='server'){s.freeze=.09;OA.shake(stage);say('Rack '+'ABC'[tk.seat.cell]+' rebooted. The smell of burning dust fades. +'+pts);}
   else if(how!=='quiet')say((intern?'The intern fixed it for ':FIXL[s.closed%FIXL.length]+' ')+seatName(tk.seat)+(intern?'.':' is happy again.')+(s.combo>=3&&!intern?' Combo ×'+s.combo+'!':''));
   if(s.tut&&s.closed>=4){s.tut=false;OA.save('tutDone',true);}}
-function failTk(tk){const s=S;const i=s.tks.indexOf(tk);if(i<0)return;s.tks.splice(i,1);tk.seat.tk=null;tk.seat.angryT=2.4;if(s.hold&&s.hold.tk===tk)s.hold=null;
-  complain(tk.type==='urgent'?2:1,tk.fl===s.view?bubblePos(tk):{x:279,y:40},seatName(tk.seat)+(tk.type==='urgent'?' (the boss!) is furious about the printout':' emailed your boss about the '+TY[tk.type].n.toLowerCase())+': '+MAILS[(s.complaints+tk.id)%MAILS.length]);}
-function complain(n,p,msg){const s=S;s.complaints+=n;s.satN+=n;s.combo=0;s.comboT=0;s.mails.push({x:p.x,y:p.y,age:0});stamp(p.x-30,p.y+34,'ESCALATED','#dc2626');
-  SND.mail();OA.buzz(90);OA.shake(stage);s.youT=1.4;s.youMood='sad';say(msg);if(s.complaints>=s.limit)endRound(false);}
-function wrong(tk,msg){tk.shake=.35;tk.life=Math.max(.3,tk.life-.25);sfx('error');OA.buzz(30);say(msg);}
-function tapTk(tk){tk.need--;tk.shake=.12;SND.paper();const b=bubblePos(tk);burst(b.x,b.y+10,3,['#fff','#e2e8f0'],'paper');OA.buzz(8);if(tk.need<=0)fixTk(tk);}
-function doSwipe(tk,dir){if(tk.type==='phish'){if(dir==='down'){sfx('whoosh');fixTk(tk);}else wrong(tk,'Swipe DOWN to drop the phishing mail in the bin.');}
-  else if(tk.type==='wifi'){if(S.kit.cable||dir===tk.dir){SND.plug();fixTk(tk);}else wrong(tk,'Wrong way! That cable goes '+ARW[tk.dir]+'.');}}
+/* first-time coaching: a ticket type gets an on-desk gesture hint until the player has fixed it once */
+function coached(type){const s=S;if(s.demo)return;const i=s.coach.indexOf(type);if(i<0)return;s.coach.splice(i,1);const co=OA.load('coached',[]);if(co.indexOf(type)<0){co.push(type);OA.save('coached',co);}}
+function stepDone(tk){if(tk.type==='ceo'&&tk.si<2){tk.si++;tk.need=0;tk.shake=.25;tk.life=Math.min(tk.max,tk.life+tk.max*.12);const b=bubblePos(tk);burst(b.x,b.y,8,['#fde68a','#4ade80']);snd('coin');OA.buzz(12);
+  note("CEO's laptop: step "+(tk.si+1)+'/3, '+(tk.si===1?'now HOLD (updates)':'now SWIPE '+(S.kit.cable?'':ARW[tk.dir]+' ')+'(charger)'),'good',1);say(tk.si===1?'Tabs closed. Now hold the desk to install 112 updates.':'Updates done. Now swipe to plug in the charger.');return;}
+  fixTk(tk);}
+function failTk(tk){const s=S;const i=s.tks.indexOf(tk);if(i<0)return;s.tks.splice(i,1);tk.seat.tk=null;tk.seat.angryT=2.4;if(s.hold&&s.hold.tk===tk)s.hold=null;const big=tk.type==='urgent'||tk.type==='ceo';
+  complain(big?2:1,tk.fl===s.view?bubblePos(tk):{x:279,y:40},seatName(tk.seat)+(tk.type==='urgent'?' (the boss!) is furious about the printout':tk.type==='ceo'?' (the CEO!) presented from his phone and blamed IT':' emailed your boss about the '+TY[tk.type].n.toLowerCase())+': '+MAILS[(s.complaints+tk.id)%MAILS.length],seatName(tk.seat)+(big?' is FURIOUS (2 complaints)':' escalated'));}
+function complain(n,p,msg,who){const s=S;const c0=s.combo;s.complaints+=n;s.satN+=n;s.combo=0;s.comboT=0;s.mails.push({x:p.x,y:p.y,age:0});stamp(p.x-30,p.y+34,'ESCALATED','#dc2626');
+  SND.mail();OA.buzz(90);OA.shake(stage);s.youT=1.4;s.youMood='sad';say(msg);const left=s.limit-s.complaints;
+  note((who||'Complaint')+' · '+Math.min(s.complaints,s.limit)+'/'+s.limit+(left===1?' · last chance!':c0>=3?' · combo lost':''),'bad',3);if(s.complaints>=s.limit)endRound(false);}
+function wrong(tk,msg,short){tk.shake=.35;tk.life=Math.max(.3,tk.life-.25);sfx('error');OA.buzz(30);say(msg);if(short)note(short,'bad',1);}
+function tapTk(tk){tk.need--;tk.shake=.12;SND.paper();const b=bubblePos(tk);burst(b.x,b.y+10,3,tk.type==='mute'?['#5eead4','#fff']:['#fff','#e2e8f0'],tk.type==='mute'?'dot':'paper');OA.buzz(8);if(tk.need<=0)stepDone(tk);}
+function doSwipe(tk,dir){if(tk.type==='phish'){if(dir==='down'){sfx('whoosh');fixTk(tk);}else wrong(tk,'Swipe DOWN to drop the phishing mail in the bin.','Swipe DOWN ↓ to bin it');}
+  else if(tk.type==='wifi'||tk.type==='ceo'){if(S.kit.cable||dir===tk.dir){SND.plug();stepDone(tk);}else wrong(tk,'Wrong way! That cable goes '+ARW[tk.dir]+'.','Wrong way! Swipe '+ARW[tk.dir]);}}
 function offon(tk){if(tk.st===0){tk.st=1;tk.stT=.75;SND.off();say('Switched off. Wait for the green light, then tap ON.');}
-  else if(tk.st===1){tk.st=0;wrong(tk,'Too soon! It is still shutting down. Tap OFF again and wait for green.');}
+  else if(tk.st===1){tk.st=0;wrong(tk,'Too soon! It is still shutting down. Tap OFF again and wait for green.','Too soon! Wait for the GREEN light');}
   else{snd('power');fixTk(tk);}}
 function spreadPhish(tk){const s=S;if(s.tks.filter(t=>t.type==='phish').length>=4)return;const f=s.F[tk.fl];const c=tk.seat.cell;const nb=[c%3<2?c+1:-1,c+3,c%3>0?c-1:-1,c-3];
-  for(const n of nb){const seat=f.seats.find(x=>x.cell===n);if(seat&&!seat.tk){addTk(seat,'phish',{});sfx('error');say(seatName(seat)+' clicked the phishing link too! Bin it fast.');return;}}}
+  for(const n of nb){const seat=f.seats.find(x=>x.cell===n);if(seat&&!seat.tk){addTk(seat,'phish',{});sfx('error');say(seatName(seat)+' clicked the phishing link too! Bin it fast.');note('Phishing spread to '+seatName(seat)+'!','bad',1);return;}}}
 function fixVPN(){const s=S;const v=s.tks.filter(t=>t.type==='vpn');if(!v.length)return;v.forEach(t=>fixTk(t,'quiet'));s.freeze=.1;snd('power');SND.chime(s.combo);SND.stamp();OA.buzz([20,30,20]);OA.shake(stage);
   floatAt(116,40,'VPN back ×'+v.length+'!','#fde68a');burst(116,26,20,['#4ade80','#60a5fa','#fde68a']);say('VPN is back! '+v.length+' people reconnected at once.');}
-function fixQueue(q){const s=S;s.queue.splice(s.queue.indexOf(q),1);const pts=award(clamp(q.life/q.max,0,1),1);stamp(120,520,'PASSWORD RESET','#16a34a');burst(150,515,12,['#4ade80','#fde68a']);
+function fixQueue(q){const s=S;s.queue.splice(s.queue.indexOf(q),1);const pts=award(clamp(q.life/q.max,0,1),1);coached('pass');stamp(120,520,'PASSWORD RESET','#16a34a');burst(150,515,12,['#4ade80','#fde68a']);
   floatAt(150,505,'+'+pts,'#bbf7d0');SND.chime(s.combo);SND.stamp();OA.buzz(15);say('New password for '+q.name+'. (They will forget it by Monday.)');}
-function failQueue(q){const s=S;s.queue.splice(s.queue.indexOf(q),1);if(s.pad)s.pad.prog=0;complain(1,{x:150,y:500},q.name+' gave up on the password queue and emailed HR: '+MAILS[s.complaints%MAILS.length]);}
+function failQueue(q){const s=S;s.queue.splice(s.queue.indexOf(q),1);if(s.pad)s.pad.prog=0;complain(1,{x:150,y:500},q.name+' gave up on the password queue and emailed HR: '+MAILS[s.complaints%MAILS.length],q.name+' gave up waiting');}
 function openPad(){if(!S.queue.length){say('No one is waiting in the password queue.');return;}S.pad={prog:0,shake:0};sfx('pop');const q=S.queue[0];say('Password reset for '+q.name+': tap '+q.seq.map(i=>SYMN[i]).join(', ')+'.');}
 function padKey(i){const s=S,q=s.queue[0];if(!q){s.pad=null;return;}if(q.seq[s.pad.prog]===i){s.pad.prog++;SND.key(i);if(s.pad.prog>=3){fixQueue(q);s.pad.prog=0;if(!s.queue.length)s.pad=null;else say('Next: '+s.queue[0].name+': '+s.queue[0].seq.map(k=>SYMN[k]).join(', ')+'.');}}
-  else{s.pad.prog=0;s.pad.shake=.3;sfx('error');say('Wrong symbol. Start again: '+q.seq.map(k=>SYMN[k]).join(', ')+'.');}}
+  else{s.pad.prog=0;s.pad.shake=.3;sfx('error');OA.buzz(30);say('Wrong symbol. Start again: '+q.seq.map(k=>SYMN[k]).join(', ')+'.');note('Wrong symbol! Start again from the first','bad',1);}}
 function startHold(tk){if(tk==='router'&&!S.tks.some(t=>t.type==='vpn')){say('The router is fine. No VPN problems right now.');return;}S.hold={tk:tk,p:0,tick:0};}
-function act(seat){const tk=seat.tk;if(!tk)return;const g=TY[tk.type].g;
+function act(seat){const tk=seat.tk;if(!tk)return;const g=gOf(tk);
   if(g==='tap')tapTk(tk);else if(g==='hold')startHold(tk);else if(g==='offon')offon(tk);
-  else if(g==='drag'){tk.shake=.2;S.cartPulse=1;say(seatName(seat)+' needs a new '+(TY[tk.type].item==='kb'?'keyboard':'mouse')+'. Drag it from the spares cart.');}
-  else if(g==='router'){S.routerPulse=1;say('VPN problems are fixed at the router on the wall. Hold it.');}}
+  else if(g==='drag'){tk.shake=.2;S.cartPulse=1;const it=TY[tk.type].item==='kb'?'keyboard':'mouse';say(seatName(seat)+' needs a new '+it+'. Drag it from the spares cart.');note('Drag a '+it+' from the SPARES cart ↘',null,1);}
+  else if(g==='router'){S.routerPulse=1;say('VPN problems are fixed at the router on the wall. Hold it.');note('VPN: hold the ROUTER on the wall ↖',null,1);}}
 function goFloor(id){const s=S;if(!s||!s.F[id]||s.view===id)return;s.view=id;s.flash=.22;s.sel=null;if(s.hold&&s.hold.tk!=='router')s.hold=null;sfx('whoosh');say(FLN[id]+'.');paintLift(true);}
 
 /* ---------- effects ---------- */
@@ -736,7 +742,7 @@ function smoke(x,y){S.fx.push({x:x+(Math.random()-.5)*30,y:y,vx:(Math.random()-.
 function stamp(x,y,t,c){S.stamps.push({x:clamp(x,8,W-90),y:y,t:t,c:c,age:0,rot:(Math.random()-.5)*.35});if(S.stamps.length>6)S.stamps.shift();}
 function floatAt(x,y,t,c){const r=cv.getBoundingClientRect();OA.floatText(r.left+x*r.width/W,r.top+y*r.height/H,t,c);}
 function fxUpdate(dt){const s=S;s.fx=s.fx.filter(p=>{p.age+=dt;if(p.k==='smoke'){p.x+=p.vx*dt;p.y+=p.vy*dt;p.sz+=dt*10;}else{p.vy+=320*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=dt*8;}return p.age<p.life;});
-  s.stamps=s.stamps.filter(m=>(m.age+=dt)<1.15);s.mails=s.mails.filter(m=>(m.age+=dt)<.8);if(s.flash>0)s.flash-=dt;if(s.banner){s.banner.age+=dt;if(s.banner.age>s.banner.dur)s.banner=null;}}
+  s.stamps=s.stamps.filter(m=>(m.age+=dt)<1.15);s.mails=s.mails.filter(m=>(m.age+=dt)<.8);if(s.flash>0)s.flash-=dt;if(s.banner){s.banner.age+=dt;if(s.banner.age>s.banner.dur)s.banner=null;}if(s.note){s.note.age+=dt;if(s.note.age>s.note.dur)s.note=null;}}
 
 /* ---------- update ---------- */
 function demoUpdate(dt){const s=S,f=s.F[0];s.dT=(s.dT||1)-dt;if(s.dT<=0){s.dT=1+Math.random()*1.2;const free=f.seats.filter(x=>!x.tk);if(free.length&&s.tks.length<3){const seat=free[Math.floor(Math.random()*free.length)];const tk=addTk(seat,['wifi','printer','bsod','coffee','mouse','offon'][Math.floor(Math.random()*6)],{dir:'right'});tk.max=tk.life=4;tk.need=3;tk.fixAt=1.6+Math.random()*1.6;}}
@@ -751,13 +757,13 @@ function update(dt){const s=S;if(!s)return;s.time+=dt;fxUpdate(dt);
     const m=e.mix;s.hasDrag=s.hasDrag||!!(m.coffee||m.mouse);s.hasVpn=!!m.vpn;s.hasPass=!!m.pass;}
   const h=hourNow(s);
   if(!s.cfg.endless){if(s.lastH<13&&h>=13){s.banner={t:'LUNCH HOUR',sub:'Fewer tickets. Eat something.',age:0,dur:1.6};say('1 PM: lunch hour. Tickets slow down for a bit.');sfx('ding');}
-    if(s.lastH<17&&h>=17){say('5 PM. One hour to go!');sfx('beep');}}
+    if(s.lastH<17&&h>=17){say('5 PM. One hour to go!');sfx('beep');note('5 PM · Final hour! Hang in there','warn',2);}}
   s.lastH=h;
   while(s.si<s.sched.length&&s.sched[s.si].t<=s.t)spawn(s.sched[s.si++]);
   const fire=s.tks.some(t=>t.type==='server');if(fire){s.alarmT-=dt;if(s.alarmT<=0){s.alarmT=1.2;SND.alarm();}}else s.alarmT=0;s.fire=fire;
   const drain=fire?1.35:1;
   for(const tk of s.tks.slice()){tk.age+=dt;if(tk.shake>0)tk.shake-=dt;
-    if(tk.type==='offon'&&tk.st>0){tk.stT-=dt;if(tk.stT<=0){if(tk.st===1){tk.st=2;tk.stT=1.15;SND.ready();}else{tk.st=0;say('Too slow, it froze again. Tap OFF, wait for green, tap ON.');}}}
+    if(tk.type==='offon'&&tk.st>0){tk.stT-=dt;if(tk.stT<=0){if(tk.st===1){tk.st=2;tk.stT=1.15;SND.ready();}else{tk.st=0;say('Too slow, it froze again. Tap OFF, wait for green, tap ON.');if(tk.fl===s.view)note('Too slow! It froze again. Tap OFF','bad',1);}}}
     if(tk.type==='phish'){tk.spread-=dt;if(tk.spread<=0){tk.spread=5.5;spreadPhish(tk);}}
     if(tk.type==='server'&&Math.random()<dt*9&&tk.fl===s.view){const b=bubblePos(tk);smoke(b.x,b.y+40);}
     if(!(s.tut&&s.closed<2))tk.life-=dt*(tk.type==='server'?1:drain);
@@ -765,15 +771,15 @@ function update(dt){const s=S;if(!s)return;s.time+=dt;fxUpdate(dt);
   for(const q of s.queue.slice()){q.age+=dt;q.life-=dt*drain;if(q.life<=0)failQueue(q);if(s.over)return;}
   if(s.pad&&s.pad.shake>0)s.pad.shake-=dt;
   if(s.hold){const hd=s.hold;hd.p+=dt/holdTime(hd.tk);hd.tick-=dt;if(hd.tick<=0){hd.tick=.1;SND.tick(hd.p);}
-    if(hd.tk!=='router'&&s.tks.indexOf(hd.tk)<0)s.hold=null;else if(hd.p>=1){s.hold=null;if(hd.tk==='router')fixVPN();else fixTk(hd.tk);}}
-  if(s.comboT>0){s.comboT-=dt;if(s.comboT<=0)s.combo=0;}
+    if(hd.tk!=='router'&&s.tks.indexOf(hd.tk)<0)s.hold=null;else if(hd.p>=1){s.hold=null;if(hd.tk==='router')fixVPN();else stepDone(hd.tk);}}
+  if(s.comboT>0){s.comboT-=dt;if(s.comboT<=0){if(s.combo>=3)note('Combo ×'+s.combo+' ended. Fix faster to keep it','warn');s.combo=0;}}
   internUpdate(dt);
   if(s.youT>0){s.youT-=dt;if(s.youT<=0)s.youMood='neutral';}
   s.order.forEach(id=>s.F[id].seats.forEach(x=>{x.happyT-=dt;x.angryT-=dt;}));
   if(s.cartPulse>0)s.cartPulse-=dt;if(s.routerPulse>0)s.routerPulse-=dt;
   if(!s.cfg.endless&&s.t>=s.cfg.len)endRound(true);}
 function internUpdate(dt){const s=S,lv=s.kit.intern||0;if(!lv)return;const cd=[0,14,9][lv];const it=s.intern||(s.intern={st:'idle',cd:cd,t:0,tk:null});
-  if(it.st==='idle'){it.cd-=dt;if(it.cd<=0){const c=s.tks.filter(t=>['server','urgent','vpn'].indexOf(t.type)<0).sort((a,b)=>a.life/a.max-b.life/b.max)[0];if(c){it.st='walk';it.tk=c;it.t=0;}else it.cd=1;}}
+  if(it.st==='idle'){it.cd-=dt;if(it.cd<=0){const c=s.tks.filter(t=>['server','urgent','vpn','ceo'].indexOf(t.type)<0).sort((a,b)=>a.life/a.max-b.life/b.max)[0];if(c){it.st='walk';it.tk=c;it.t=0;}else it.cd=1;}}
   else if(it.st==='walk'){it.t+=dt;if(s.tks.indexOf(it.tk)<0){it.st='back';it.t=0;}else if(it.t>=1.2){fixTk(it.tk,'intern');it.st='back';it.t=0;}}
   else{it.t+=dt;if(it.t>=.6){it.st='idle';it.cd=cd;}}}
 
@@ -799,23 +805,26 @@ function drawPerson(s,f,seat){const r=seatRect(f,seat),mood=moodOf(s,seat);const
   if(mood==='angry'&&!RM)dx=Math.sin(s.time*40)*1.3;if(seat.happyT>1.2&&!RM)dy-=(seat.happyT-1.2)*16;X.drawImage(sp,r.x+14+dx,r.y+28+dy,64,90);}
 function scr(x,y,c){poly([x+72,y+66.5,x+105,y+71.6,x+105,y+94,x+72,y+89.5],c,0);}
 function drawDesk(s,f,seat){const r=seatRect(f,seat),x=r.x,y=r.y,tk=seat.tk,t=s.time;let c='#1e40af';
-  if(tk){const ty=tk.type;c=ty==='bsod'?'#1d4ed8':ty==='wifi'?'#475569':ty==='offon'?(tk.st===0?'#94a3b8':'#020617'):ty==='vpn'?'#7c2d12':ty==='phish'?(Math.sin(t*10)>0?'#b91c1c':'#7f1d1d'):'#1e40af';}
+  if(tk){const ty=tk.type;c=ty==='bsod'?'#1d4ed8':ty==='wifi'?'#475569':ty==='offon'?(tk.st===0?'#94a3b8':'#020617'):ty==='vpn'?'#7c2d12':ty==='phish'?(Math.sin(t*10)>0?'#b91c1c':'#7f1d1d'):ty==='mute'?'#134e4a':ty==='ceo'?'#111827':'#1e40af';}
   else if(seat.happyT>0)c='#15803d';scr(x,y,c);
   X.save();X.globalAlpha=.85;
   if(!tk&&seat.happyT<=0){for(let i=0;i<3;i++){X.fillStyle=['#93c5fd','#fde68a','#86efac'][i];X.fillRect(x+76,y+73+i*6,10+((seat.cell*7+i*5)%14),2);}}
   else if(tk&&tk.type==='bsod')txt(':(',x+88,y+81,10,'#fff');
   else if(tk&&tk.type==='offon'){if(tk.st===0){poly([x+84,y+74,x+92,y+74,x+88,y+80],'#fff',0);poly([x+84,y+87,x+92,y+87,x+88,y+81],'#fff',0);}else if(tk.st===2)circ(x+88,y+81,4+Math.sin(t*14),'#4ade80',0);}
   else if(tk&&tk.type==='wifi'){for(let i=0;i<3;i++)circ(x+82+i*6,y+81,1.6,Math.floor(t*4)%3===i?'#fff':'#94a3b8',0);}
+  else if(tk&&tk.type==='mute'){for(let i=0;i<4;i++){X.fillStyle=i===0&&Math.sin(t*8)>0?'#fde68a':'#5eead4';X.fillRect(x+76+(i%2)*13,y+72+Math.floor(i/2)*10,11,8);}}
+  else if(tk&&tk.type==='ceo')txt(tk.si<2?'0%':'⚡',x+88,y+81,9,tk.si<2?'#f87171':'#fde047');
   else if(!tk)txt('✓',x+88,y+81,13,'#fff');
   X.restore();
   if(tk&&tk.type==='coffee'){ell(x+48,y+104,13,4,'#92400e',0);X.save();X.translate(x+64,y+97);X.rotate(1.3);box(-4,-5,8,9,1.5,'#fff',1.4);X.restore();}
   if(tk&&tk.type==='mouse'){ell(x+70,y+104,4,3,'#cbd5e1',1.2);}}
-function chipTxt(tk){switch(tk.type){case 'printer':case 'urgent':return 'TAP ×'+tk.need;case 'bsod':case 'server':return 'HOLD';case 'wifi':return S.kit.cable?'SWIPE':'SWIPE '+ARW[tk.dir];case 'phish':return 'SWIPE ↓ BIN';
+function chipTxt(tk){switch(tk.type){case 'printer':case 'urgent':case 'mute':return 'TAP ×'+tk.need;
+  case 'ceo':return (tk.si+1)+'/3 '+(tk.si===0?'TAP ×'+tk.need:tk.si===1?'HOLD':S.kit.cable?'SWIPE':'SWIPE '+ARW[tk.dir]);case 'bsod':case 'server':return 'HOLD';case 'wifi':return S.kit.cable?'SWIPE':'SWIPE '+ARW[tk.dir];case 'phish':return 'SWIPE ↓ BIN';
   case 'coffee':return 'DRAG KEYBOARD';case 'mouse':return 'DRAG MOUSE';case 'offon':return tk.st===0?'TAP OFF':tk.st===1?'WAIT…':'TAP ON!';case 'vpn':return 'HOLD ROUTER';}return '';}
 function drawBubble(s,f,seat,tk){const b=bubblePos(tk),r=seatRect(f,seat);const frac=clamp(tk.life/tk.max,0,1);let sc=1;if(!RM&&tk.age<.25){const q=tk.age/.25;sc=1+2.2*Math.pow(q-1,3)+1.2*Math.pow(q-1,2);sc=Math.max(.05,sc);}
   let x=b.x,y=b.y;if(tk.shake>0&&!RM)x+=Math.sin(tk.age*60)*3;if(frac<.3&&!RM)y+=Math.sin(s.time*18)*1;
   X.save();X.translate(x,y);X.scale(sc,sc);
-  const urg=tk.type==='urgent';if(urg&&!RM){X.globalAlpha=.35+.25*Math.sin(s.time*10);circ(0,0,31,'#fbbf24',0);X.globalAlpha=1;}
+  const urg=tk.type==='urgent'||tk.type==='ceo';if(urg&&!RM){X.globalAlpha=.35+.25*Math.sin(s.time*10);circ(0,0,31,'#fbbf24',0);X.globalAlpha=1;}
   X.beginPath();X.arc(0,0,23.5,0,7);X.lineWidth=6.5;X.strokeStyle='#0b1020';X.stroke();
   X.beginPath();X.arc(0,0,23.5,-PI/2,-PI/2+PI*2*frac);X.lineWidth=4.2;X.strokeStyle=frac>.6?'#4ade80':frac>.3?'#fbbf24':'#f87171';X.stroke();
   if(f.kind!=='server')poly([-12,12,-20,26,-4,17],urg?'#fde68a':'#fff8e7',2);
@@ -824,10 +833,11 @@ function drawBubble(s,f,seat,tk){const b=bubblePos(tk),r=seatRect(f,seat);const 
   if(s.hold&&s.hold.tk===tk){X.beginPath();X.arc(0,0,16.5,-PI/2,-PI/2+PI*2*s.hold.p);X.lineWidth=4;X.strokeStyle='#3b82f6';X.stroke();}
   if(tk.type==='offon'&&tk.st===1){X.fillStyle='rgba(2,6,23,.6)';X.beginPath();X.arc(0,0,18,0,7);X.fill();X.beginPath();X.arc(0,0,12,-PI/2,-PI/2+PI*2*(1-tk.stT/.75));X.lineWidth=3;X.strokeStyle='#e2e8f0';X.stroke();}
   if(tk.type==='offon'&&tk.st===2){X.beginPath();X.arc(0,0,19+(RM?0:Math.sin(s.time*16)*1.5),0,7);X.lineWidth=4;X.strokeStyle='#22c55e';X.stroke();}
-  if(urg){box(-22,-31,44,12,4,'#ef4444',1.6);txt('URGENT',0,-25,8.5,'#fff');}
+  if(urg){box(-22,-31,44,12,4,tk.type==='ceo'?'#7c3aed':'#ef4444',1.6);txt(tk.type==='ceo'?'CEO':'URGENT',0,-25,8.5,'#fff');}
   X.restore();
-  const ct=chipTxt(tk);X.font='800 8.5px "Baloo 2",system-ui,sans-serif';const w=X.measureText(ct).width+12;const cxp=clamp(b.x,r.x+w/2+2,Math.min(W,r.x+CW)-w/2-2),cy=b.y+31;
-  box(cxp-w/2,cy-6.5,w,13,6.5,tk.type==='offon'&&tk.st===2?'#16a34a':'#0b1020',1.4);txt(ct,cxp,cy+.5,8.5,tk.type==='offon'&&tk.st===2?'#fff':'#fde68a');}
+  /* action chip: bigger text so it stays readable on a 300px-wide phone canvas */
+  const ct=chipTxt(tk);X.font='800 10.5px "Baloo 2",system-ui,sans-serif';const w=Math.min(CW-4,X.measureText(ct).width+12);const cxp=clamp(b.x,r.x+w/2+2,Math.min(W,r.x+CW)-w/2-2),cy=b.y+32;const go=tk.type==='offon'&&tk.st===2;
+  box(cxp-w/2,cy-8,w,16,8,go?'#16a34a':'#0b1020',1.4);txt(ct,cxp,cy+.5,10.5,go?'#fff':'#fde68a');}
 function drawRacks(s,f){f.seats.forEach(seat=>{const x=seat.cell*CW,y=FY;const tk=seat.tk;for(let u=0;u<9;u++)for(let v=0;v<3;v++){const on=Math.sin(s.time*(3+v)+u*1.7+seat.cell*3)>-.2;circ(x+78+v*6,y+68+u*22,1.7,tk?(on?'#ef4444':'#450a0a'):(on?'#4ade80':'#14532d'),0);}
   if(tk){X.save();X.globalAlpha=.18+.12*Math.sin(s.time*9);X.fillStyle='#ef4444';X.fillRect(x+16,y+48,88,222);X.restore();poly([x+40,y+50,x+48,y+32,x+56,y+44,x+62,y+26,x+70,y+44,x+76,y+36,x+82,y+50],'#f97316',2);poly([x+52,y+50,x+60,y+38,x+68,y+50],'#fde047',0);}});}
 function drawYou(s){const sp=youSpr(s.youMood,s.youMood==='happy'&&s.combo>=3?'arms-up':s.pad?'phone':'stand');if(sp){const dy=RM?0:Math.sin(s.time*2)*1;X.drawImage(sp,-4,470+dy,62,87);}}
@@ -853,10 +863,26 @@ function drawPad(s){const q=s.queue[0];if(!q)return;X.fillStyle='rgba(5,8,18,.55
   for(let i=0;i<4;i++){const x=38+i*74;box(x,394,62,62,14,'#2b3a6b',2.4);X.fillStyle='rgba(255,255,255,.1)';X.fillRect(x+6,398,50,3);symb(i,x+31,425,16);txt(String(i+1),x+52,446,8,'#9aa6c8');}
   circ(316,268,12,'#2b3a6b',2);txt('×',316,267,16,'#fff');X.restore();}
 function symb(i,x,y,r){if(i===0)poly([x,y-r,x+r,y+r*.8,x-r,y+r*.8],SYMC[0],2);else if(i===1)circ(x,y,r*.9,SYMC[1],2);else if(i===2)box(x-r*.8,y-r*.8,r*1.6,r*1.6,3,SYMC[2],2);else{X.beginPath();for(let k=0;k<10;k++){const a=-PI/2+k*PI/5,rr2=k%2?r*.45:r;X.lineTo(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2);}X.closePath();fs(SYMC[3],2);}}
-function drawHint(s){if(!s.tut||s.over)return;const tk=s.tks.find(t=>t.fl===s.view);if(!tk)return;const b=bubblePos(tk),r=seatRect(s.F[tk.fl],tk.seat);const g=TY[tk.type].g;let x=r.x+50,y=r.y+80,t=s.time%1.2;
-  if(g==='swipe'){const d=tk.dir==='left'?-1:1;if(tk.dir==='up'){y-=t*40;}else x+=d*(t*50-20);}else if(g==='tap'){}
-  X.save();X.globalAlpha=t<1?1:0;circ(x,y,(g==='tap'?9-Math.abs(Math.sin(s.time*7))*2:9),'rgba(255,255,255,.92)',2.2);X.restore();
-  box(r.x+4,r.y+136,112,16,8,'#fbbf24',1.6);txt(g==='swipe'?'Swipe '+ARW[tk.dir]+' on the desk':'Tap the desk '+tk.need+'×',r.x+60,r.y+144.5,9,'#3b2506');}
+/* on-desk gesture coach: a ghost finger + label for each problem type until the player has fixed it once */
+function hintOf(tk){const g=gOf(tk);switch(g){case 'tap':return ['tap',(tk.type==='ceo'?'Close the tabs: tap ':'Tap the desk ')+tk.need+'×'];
+  case 'hold':return ['hold',tk.type==='ceo'?'Hold to install updates':'Press & hold till the ring fills'];
+  case 'swipe':return ['swipe',tk.type==='phish'?'Swipe ↓ down to bin it':S.kit.cable?'Swipe across the desk':'Swipe '+ARW[tk.dir]+' across the desk'];
+  case 'drag':return ['drag','Drag a '+(TY[tk.type].item==='kb'?'keyboard':'mouse')+' from SPARES'];
+  case 'offon':return ['tap',tk.st===0?'Tap to switch it OFF':tk.st===1?'Wait for the green light…':'Tap ON now!'];
+  case 'router':return ['router','Hold the router (top wall)'];}return ['tap',''];}
+function hintLabel(cx0,y,t){X.font='800 10.5px "Baloo 2",system-ui,sans-serif';const w=X.measureText(t).width+16;const cx=clamp(cx0,w/2+3,W-w/2-3);box(cx-w/2,y,w,18,9,'#fbbf24',1.6);txt(t,cx,y+9.5,10.5,'#3b2506');}
+function drawHint(s){if(s.over||s.pad||s.demo)return;const t=s.time%1.2;const tk=s.tks.find(x=>x.fl===s.view&&(s.tut||s.coach.indexOf(x.type)>=0));
+  if(!tk){if(s.queue.length&&s.coach.indexOf('pass')>=0){X.save();X.globalAlpha=t<1?1:0;circ(160,540,9-Math.abs(Math.sin(s.time*7))*2,'rgba(255,255,255,.92)',2.2);X.restore();hintLabel(160,464,'Tap the IT HELPDESK counter');}return;}
+  const f=s.F[tk.fl],r=seatRect(f,tk.seat),h=hintOf(tk),k=h[0],srv=f.kind==='server';let x=r.x+(srv?60:50),y=r.y+(srv?150:80);
+  if(k==='swipe'){const d=tk.type==='phish'?'down':S.kit.cable?'right':tk.dir;const v={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}[d];x+=v[0]*(t*50-20);y+=v[1]*(t*50-20);}
+  else if(k==='drag'){const p=Math.min(1,t);x=lerp(TY[tk.type].item==='kb'?244:292,x,p);y=lerp(526,y,p);}
+  else if(k==='router'){x=116;y=22;}
+  X.save();X.globalAlpha=t<1?1:0;if(k==='hold'||k==='router'){X.beginPath();X.arc(x,y,9+t*16,0,7);X.strokeStyle='rgba(96,165,250,'+Math.max(0,1-t)+')';X.lineWidth=3;X.stroke();}
+  circ(x,y,k==='tap'?9-Math.abs(Math.sin(s.time*7))*2:9,'rgba(255,255,255,.92)',2.2);X.restore();
+  hintLabel(r.x+60,srv?r.y+r.h-22:r.y+134,h[1]);}
+function drawNote(s){const n=s.note;if(!n||s.demo)return;const t=n.age,a=t<.15?t/.15:t>n.dur-.35?Math.max(0,(n.dur-t)/.35):1;X.save();X.globalAlpha=a;
+  X.font='800 12.5px "Baloo 2",system-ui,sans-serif';const w=Math.min(W-10,X.measureText(n.t).width+26),y=BY-8+(RM||t>=.15?0:(1-t/.15)*10);
+  box(W/2-w/2,y-12,w,24,12,'rgba(11,16,32,.93)',0);X.lineWidth=2;X.strokeStyle=n.c;rr(W/2-w/2,y-12,w,24,12);X.stroke();txt(n.t,W/2,y+1,12.5,n.c);X.restore();}
 function drawBanner(s){const b=s.banner;if(!b)return;const t=b.age,d=b.dur;const a=t<.2?t/.2:t>d-.3?Math.max(0,(d-t)/.3):1;const off=RM?0:(t<.2?(1-t/.2)*-60:t>d-.3?(t-(d-.3))/.3*60:0);
   X.save();X.globalAlpha=a;X.fillStyle='rgba(11,16,32,.82)';X.fillRect(0,250,W,74);X.fillStyle='#fbbf24';X.fillRect(0,250,W,3);X.fillRect(0,321,W,3);
   X.translate(off,0);X.lineWidth=6;X.strokeStyle=INK;X.font='800 32px "Baloo 2",system-ui,sans-serif';X.textAlign='center';X.textBaseline='middle';X.strokeText(b.t,180,280);txt(b.t,180,280,32,'#fde047');txt(b.sub||'',180,305,11,'#c7d5ff',null,600,'Inter,system-ui,sans-serif');X.restore();}
@@ -873,7 +899,7 @@ function render(){const s=S;if(!s||!cv.width)return;X=cx;X.setTransform(K,0,0,K,
   if(s.fire){circ(196,12,6,Math.sin(s.time*10)>0?'#ef4444':'#7f1d1d',1.6);}
   if(s.flash>0){X.fillStyle='rgba(5,8,18,'+(s.flash/.22*.7)+')';X.fillRect(0,0,W,H);}
   if(s.pad)drawPad(s);if(s.drag){const tgt=hitSeat(s.drag);if(tgt){const r=seatRect(f,tgt);X.save();X.strokeStyle=tgt.tk&&TY[tgt.tk.type].item===s.drag.item?'#4ade80':'rgba(255,255,255,.35)';X.lineWidth=3;rr(r.x+3,r.y+3,r.w-6,r.h-6,12);X.stroke();X.restore();}shadow(s.drag.x,s.drag.y+6,18,5);drawItem(s.drag.item,s.drag.x,s.drag.y-16,1.35);}
-  drawHint(s);drawBanner(s);}
+  drawHint(s);drawBanner(s);drawNote(s);}
 
 /* ---------- HUD, lift, ticket list ---------- */
 const hc={};function setT(id,v){if(hc[id]!==v){hc[id]=v;$(id).textContent=v;}}
@@ -889,8 +915,8 @@ function paintLift(force){const s=S,el=$('lift');if(!s||s.demo||s.order.length<2
   s.order.forEach(id=>{const bt=el.querySelector('[data-f="'+id+'"]');const n=s.tks.filter(t=>t.fl===id).length;const hot=s.tks.some(t=>t.fl===id&&t.life/t.max<.35)&&id!==s.view;
     bt.className=(id===s.view?'on':'')+(hot?' hot':'');bt.setAttribute('aria-label',FLN[id]+', '+n+' open ticket'+(n===1?'':'s'));bt.setAttribute('aria-pressed',String(id===s.view));bt.querySelector('i').textContent=n||'';});}
 $('lift').addEventListener('click',e=>{const b=e.target.closest('button');if(b)goFloor(+b.dataset.f);});
-let tlKey='';function tlist(){const s=S;const key=s.tks.map(t=>t.id+t.type+t.need+t.st).join(',')+'|'+s.queue.map(q=>q.name).join(',')+s.view;if(key===tlKey)return;tlKey=key;
-  $('tlist').innerHTML=s.tks.map(t=>`<li data-f="${t.fl}" data-d="${t.seat.cell+1}" data-type="${t.type}" data-dir="${t.dir}" data-st="${t.st}">${FLN[t.fl]}, desk ${t.seat.cell+1}, ${seatName(t.seat)}: ${TY[t.type].n}</li>`).join('')+s.queue.map(q=>`<li data-type="pass" data-seq="${q.seq.map(i=>i+1).join('')}">Password queue: ${q.name}, ${q.seq.map(i=>SYMN[i]).join(' ')}</li>`).join('');}
+let tlKey='';function tlist(){const s=S;const key=s.tks.map(t=>t.id+t.type+t.need+t.st+'s'+t.si).join(',')+'|'+s.queue.map(q=>q.name).join(',')+s.view;if(key===tlKey)return;tlKey=key;
+  $('tlist').innerHTML=s.tks.map(t=>`<li data-f="${t.fl}" data-d="${t.seat.cell+1}" data-type="${t.type}" data-dir="${t.dir}" data-st="${t.st}" data-si="${t.si}">${FLN[t.fl]}, desk ${t.seat.cell+1}, ${seatName(t.seat)}: ${TY[t.type].n}</li>`).join('')+s.queue.map(q=>`<li data-type="pass" data-seq="${q.seq.map(i=>i+1).join('')}">Password queue: ${q.name}, ${q.seq.map(i=>SYMN[i]).join(' ')}</li>`).join('');}
 
 /* ---------- input ---------- */
 function toL(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
@@ -903,15 +929,15 @@ cv.addEventListener('pointerdown',e=>{if(!playing())return;e.preventDefault();tr
   if(s.hasDrag){const it=inR(p,214,508,56,40)?'kb':inR(p,274,504,36,44)?'mouse':null;if(it){s.drag={item:it,x:p.x,y:p.y};sfx('pop');return;}}
   if(s.hasVpn&&inR(p,92,4,50,44)){startHold('router');return;}
   if(s.hasPass&&inR(p,100,486,112,104)){openPad();return;}
-  const seat=hitSeat(p);if(!seat)return;s.sel=null;if(seat.tk&&TY[seat.tk.type].g==='swipe'){s.ptr.sw=seat.tk;return;}act(seat);});
+  const seat=hitSeat(p);if(!seat)return;s.sel=null;if(seat.tk&&gOf(seat.tk)==='swipe'){s.ptr.sw=seat.tk;return;}act(seat);});
 cv.addEventListener('pointermove',e=>{const s=S;if(!s||!s.ptr||s.ptr.id!==e.pointerId||!playing())return;const p=toL(e);
   if(s.drag){s.drag.x=p.x;s.drag.y=p.y;return;}
   if(s.ptr.sw&&!s.ptr.done){const dx=p.x-s.ptr.x0,dy=p.y-s.ptr.y0;if(Math.hypot(dx,dy)>24){s.ptr.done=true;const dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');if(s.tks.indexOf(s.ptr.sw)>=0)doSwipe(s.ptr.sw,dir);}}
-  if(s.hold&&s.hold.tk!=='router'){const f=s.F[s.view];const r=seatRect(f,s.hold.tk.seat);if(!inR(p,r.x-14,r.y-14,r.w+28,r.h+28)){s.hold=null;say('Keep holding to finish the reboot.');}}});
+  if(s.hold&&s.hold.tk!=='router'){const f=s.F[s.view];const r=seatRect(f,s.hold.tk.seat);if(!inR(p,r.x-14,r.y-14,r.w+28,r.h+28)){s.hold=null;say('Keep holding to finish the reboot.');note('Keep your finger on the desk while holding','bad',1);}}});
 function ptrEnd(e){const s=S;if(!s||!s.ptr||s.ptr.id!==e.pointerId)return;const p=toL(e);
-  if(s.drag&&playing()){const seat=hitSeat(p);const it=s.drag.item;s.drag=null;if(seat&&seat.tk&&TY[seat.tk.type].item===it){sfx('slide');fixTk(seat.tk);}else if(seat&&seat.tk&&TY[seat.tk.type].g==='drag')wrong(seat.tk,'Wrong spare! '+seatName(seat)+' needs a new '+(it==='kb'?'mouse':'keyboard')+'.');else sfx('slide');}
-  s.drag=null;if(s.hold){if(s.hold.p<1)say('Let go too early. Hold until the blue ring is full.');s.hold=null;}
-  if(s.ptr.sw&&!s.ptr.done&&playing()&&s.tks.indexOf(s.ptr.sw)>=0){s.ptr.sw.shake=.2;say(s.ptr.sw.type==='phish'?'Swipe down on the desk to bin it.':'Swipe '+(s.kit.cable?'':ARW[s.ptr.sw.dir]+' ')+'across the desk to plug the cable in.');}
+  if(s.drag&&playing()){const seat=hitSeat(p);const it=s.drag.item;s.drag=null;if(seat&&seat.tk&&TY[seat.tk.type].item===it){sfx('slide');fixTk(seat.tk);}else if(seat&&seat.tk&&TY[seat.tk.type].g==='drag')wrong(seat.tk,'Wrong spare! '+seatName(seat)+' needs a new '+(it==='kb'?'mouse':'keyboard')+'.','Wrong spare! They need a '+(it==='kb'?'mouse':'keyboard'));else sfx('slide');}
+  s.drag=null;if(s.hold){if(s.hold.p<1){say('Let go too early. Hold until the blue ring is full.');note('Let go too early! Hold till the ring fills','bad',1);}s.hold=null;}
+  if(s.ptr.sw&&!s.ptr.done&&playing()&&s.tks.indexOf(s.ptr.sw)>=0){s.ptr.sw.shake=.2;say(s.ptr.sw.type==='phish'?'Swipe down on the desk to bin it.':'Swipe '+(s.kit.cable?'':ARW[s.ptr.sw.dir]+' ')+'across the desk to plug the cable in.');note(s.ptr.sw.type==='phish'?'Swipe DOWN ↓ on the desk to bin it':'Swipe '+(s.kit.cable?'':ARW[s.ptr.sw.dir]+' ')+'across the desk, don\'t just tap',null,1);}
   s.ptr=null;}
 cv.addEventListener('pointerup',ptrEnd);cv.addEventListener('pointercancel',ptrEnd);
 function selSeat(){const s=S,f=s.F[s.view];let seat=s.sel!=null?f.seats.find(x=>x.cell===s.sel):null;if(!seat||!seat.tk){const c=f.seats.filter(x=>x.tk).sort((a,b)=>a.tk.life/a.tk.max-b.tk.life/b.tk.max)[0];if(c){seat=c;s.sel=c.cell;}}return seat;}
@@ -927,7 +953,7 @@ document.addEventListener('keydown',e=>{if(e.target&&/INPUT|TEXTAREA/.test(e.tar
   if((k==='p'||k==='P')&&s.hasPass){openPad();return;}
   if((k==='r'||k==='R')&&s.hasVpn){if(!rep&&!keyHeld.r){keyHeld.r=1;startHold('router');}return;}
   const dirs={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};
-  if(dirs[k]){e.preventDefault();if(rep)return;const seat=selSeat();if(seat&&seat.tk&&TY[seat.tk.type].g==='swipe')doSwipe(seat.tk,dirs[k]);return;}
+  if(dirs[k]){e.preventDefault();if(rep)return;const seat=selSeat();if(seat&&seat.tk&&gOf(seat.tk)==='swipe')doSwipe(seat.tk,dirs[k]);return;}
   if(k==='k'||k==='K'||k==='m'||k==='M'){const seat=selSeat();const it=/k/i.test(k)?'kb':'mouse';if(seat&&seat.tk){if(TY[seat.tk.type].item===it){sfx('slide');fixTk(seat.tk);}else if(TY[seat.tk.type].g==='drag')wrong(seat.tk,'Wrong spare! Try '+(it==='kb'?'M for mouse':'K for keyboard')+'.');}return;}
   if(k===' '||k==='Enter'){e.preventDefault();if(rep)return;if(keyHeld.sp)return;keyHeld.sp=1;const seat=selSeat();if(seat)act(seat);}});
 document.addEventListener('keyup',e=>{const s=S;if(e.key===' '||e.key==='Enter'){keyHeld.sp=0;if(s&&s.hold&&s.hold.tk!=='router'){s.hold=null;}}if(e.key==='r'||e.key==='R'){keyHeld.r=0;if(s&&s.hold&&s.hold.tk==='router')s.hold=null;}});
@@ -937,6 +963,7 @@ function loop(t){rafId=requestAnimationFrame(loop);const dt=Math.min(.05,(t-last
 const opaque=()=>curScr&&curScr!=='sTitle'&&curScr!=='sIntro'&&curScr!=='sPause';
 function startLoop(){if(!rafId){last=performance.now();rafId=requestAnimationFrame(loop);}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(rafId);rafId=0;if(playing())pause();}else startLoop();});
+addEventListener('blur',()=>{if(playing())pause();});
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(fit,120);});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{LC={};});
 
@@ -968,11 +995,12 @@ $('sTitle').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if
   else if(a==='daily'){OA.challenge.clear();prepare('daily',{seed:OA.daily.seed()});}
   else if(a==='levels')showLevels();else if(a==='shop')showShop(0);else if(a==='coll')showColl();});
 let lvPage=-1;
-function showLevels(pg){const stars=OA.levels.total(),nx=OA.levels.next();if(pg==null)pg=OA.levels.currentPage(20);lvPage=Math.max(0,pg);const P=OA.levels.page(lvPage,20);let tiles='';
+function showLevels(pg){const stars=OA.levels.total(),nx=OA.levels.next(),life=OA.load('life',{t:0,d:0});if(pg==null)pg=OA.levels.currentPage(20);lvPage=Math.max(0,pg);const P=OA.levels.page(lvPage,20);let tiles='';
   for(let n=P.from;n<=P.to;n++){const d=dayDef(n),un=n<=nx,st=OA.levels.stars(n);
     tiles+=`<button class="lv${n===nx?' cur':''}${d.ms?' msd':''}" type="button" data-l="${n}" ${un?'':'disabled'} aria-label="Day ${n}, ${OA.esc(d.name)}${un?', '+st+' stars':', locked'}">${un?'':'<span class="lk">🔒</span>'}${d.ms?'<span class="mk">🏅</span>':''}<span class="n">Day ${n}</span>${icImg(dayIcon(d))}<span class="lvn">${OA.esc(d.name)}</span><span class="st"><em>${'★'.repeat(st)}</em>${'★'.repeat(3-st)}</span></button>`;}
   $('sLevels').innerHTML=`<div class="scr-h"><button class="back" type="button" data-a="title" aria-label="Back">←</button><h2>Career</h2><span class="pill">★ ${stars}</span></div>
   <p class="sub">The shifts never end at Jugaad Systems. Every 10th day is a milestone: Audit Day or Office Move Day. Stars unlock outfits and mascots.</p>
+  ${life.d?`<p class="life">Lifetime: <b>${OA.fmt(life.t)}</b> tickets closed in <b>${OA.fmt(life.d)}</b> shifts</p>`:''}
   <div class="pg"><button class="back" type="button" data-p="${lvPage-1}" ${lvPage?'':'disabled'} aria-label="Previous days">‹</button><b>Days ${P.from}–${P.to}</b><button class="back" type="button" data-p="${lvPage+1}" aria-label="Next days">›</button></div>
   <div class="lv-grid">${tiles}</div>
   <button class="oa-btn ghost" type="button" data-a="shop">🧰 Tool shop · ₹${OA.fmt(OA.load('budget',0))}</button>`;show('sLevels');}
@@ -996,8 +1024,8 @@ $('sColl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   const id=b.dataset.c,u=OA.unlocks.all().find(x=>x.id===id);if(!u)return;if(!u.unlocked){snd('error');OA.toast('Earn '+u.need+' stars to unlock '+OA.esc(u.name),'bad');return;}
   OA.save(id[0]==='o'?'outfit':'mascot',id);snd('pop');OA.buzz(12);const st=$('sColl').scrollTop;showColl();$('sColl').scrollTop=st;});
 /* round setup */
-function prepare(mode,o){OA.closeModal();let cfg;if(mode==='level')cfg=dayDef(o.level);else if(mode==='daily')cfg=dailyCfg(o.seed);else cfg={endless:true,limit:5,name:'Endless overtime',line:'No 6 PM here. The office keeps growing until 5 angry emails end your shift.',nw:[]};
-  const seed=o.seed||OA.newSeed();S=newState(mode,{cfg:cfg,seed:seed,level:o.level,challenge:o.challenge});S.isToday=mode==='daily'&&seed===OA.daily.seed();fit();showIntro();}
+function prepare(mode,o,quick){OA.closeModal();let cfg;if(mode==='level')cfg=dayDef(o.level);else if(mode==='daily')cfg=dailyCfg(o.seed);else cfg={endless:true,limit:5,name:'Endless overtime',line:'No 6 PM here. The office keeps growing until 5 angry emails end your shift.',nw:[]};
+  const seed=o.seed||OA.newSeed();S=newState(mode,{cfg:cfg,seed:seed,level:o.level,challenge:o.challenge});S.isToday=mode==='daily'&&seed===OA.daily.seed();fit();if(quick)go();else showIntro();}
 function showIntro(){const s=S,c=s.cfg,seen=OA.load('seen',[]);const mix=c.endless?Object.keys(endlessAt(999).mix):Object.keys(c.mix);
   const nw=(c.nw||[]).filter(k=>MECH[k]);const unseen=mix.filter(k=>seen.indexOf(k)<0&&nw.indexOf(k)<0);const intro=nw.concat(unseen.slice(0,nw.length?0:2));
   const tag=s.mode==='level'?(c.ms?'🏅 MILESTONE · DAY ':'DAY ')+s.level:s.mode==='daily'?'DAILY · '+OA.today():'ENDLESS';
@@ -1008,26 +1036,31 @@ function showIntro(){const s=S,c=s.cfg,seen=OA.load('seen',[]);const mix=c.endle
    <div class="mix">${mix.map(k=>`<span class="${nw.indexOf(k)>=0?'new':''}">${icImg(k)}${MECH[k][4]}</span>`).join('')}</div>
    ${c.endless?`<p class="fl">Desks, a second floor and the server room open as you survive. Best: <b>${OA.fmt(OA.best('endless'))}</b></p>`:`<div class="thr"><div><b>★</b>Finish the day</div><div><b>★★</b>${c.st[0]}% happy</div><div><b>★★★</b>${c.st[1]}% happy</div></div>`}
    <p class="fl">${s.limit} angry emails and your shift is over.</p>
-   <button class="oa-btn" type="button" data-a="go" data-focus>Start shift · 9:00 AM</button>
-   <button class="oa-link" type="button" data-a="back">Back</button></div>`;
+   <div class="go"><button class="oa-btn" type="button" data-a="go" data-focus>Start shift · 9:00 AM</button>
+   <button class="oa-link" type="button" data-a="back">Back</button></div></div>`;
   show('sIntro');say((s.mode==='level'?'Day '+s.level+': ':'')+c.name+'. '+c.line);}
 $('sIntro').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;snd('tap');if(b.dataset.a==='go')go();else if(S.mode==='level'&&!S.challenge)showLevels();else showTitle();});
 function go(){const s=S;show(null);s.run=true;stage.classList.add('playing');OA.music.play('arcade');OA.music.duck(false);sfx('whistle');
-  const seen=OA.load('seen',[]);const mix=s.cfg.endless?Object.keys(endlessAt(999).mix):Object.keys(s.cfg.mix);OA.save('seen',seen.concat(mix.filter(k=>seen.indexOf(k)<0)));
+  const seen=OA.load('seen',[]);const mix=s.cfg.endless?Object.keys(endlessAt(999).mix):Object.keys(s.cfg.mix);
+  let co=OA.load('coached',null);if(!co){co=seen.slice();OA.save('coached',co);}s.coach=mix.concat(s.hasPass?['pass']:[]).filter((k,i,a)=>co.indexOf(k)<0&&a.indexOf(k)===i);
+  OA.save('seen',seen.concat(mix.filter(k=>seen.indexOf(k)<0)));
   s.banner={t:s.mode==='level'?'DAY '+s.level:s.mode==='daily'?'DAILY SHIFT':'OVERTIME!',sub:'9:00 AM · Clock in!',age:0,dur:1.6};
   hc.m=null;tlKey='';paintLift(true);say('Shift started. '+(s.tut?'Fix problems by tapping or swiping the desk with the bubble.':'Keep everyone happy until 6 PM.'));try{cv.focus();}catch(_){}}
 function pause(){const s=S;if(!s||s.paused||s.over||s.demo)return;s.paused=true;s.hold=null;s.drag=null;OA.music.duck(true);
   $('sPause').innerHTML=`<div class="card"><h2>Paused</h2><p class="fl">${s.mode==='level'?'Day '+s.level+' · ':''}${fmtH(hourNow(s))} · ${OA.fmt(s.points)} points</p><div class="paus"><button class="oa-btn" type="button" data-a="resume" data-focus>Resume</button><button class="oa-btn ghost" type="button" data-a="restart">Restart shift</button><button class="oa-btn ghost" type="button" data-a="quit">Quit to menu</button></div></div>`;show('sPause');}
 function resume(){if(!S)return;S.paused=false;show(null);OA.music.duck(false);last=performance.now();}
 $('pauseBtn').addEventListener('click',()=>{snd('tap');if(S&&S.paused)resume();else pause();});
-$('sPause').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;snd('tap');const a=b.dataset.a;if(a==='resume')resume();else if(a==='restart'){const s=S;prepare(s.mode,{level:s.level,seed:s.challenge||s.mode==='daily'?s.seed:0,challenge:s.challenge});}else{OA.music.stop();showTitle();}});
+$('sPause').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;snd('tap');const a=b.dataset.a;if(a==='resume')resume();else if(a==='restart'){const s=S;prepare(s.mode,{level:s.level,seed:s.challenge||s.mode==='daily'?s.seed:0,challenge:s.challenge},true);}else{OA.music.stop();showTitle();}});
 function endRound(win){const s=S;if(s.over)return;s.over=true;s.win=win;s.hold=null;s.drag=null;s.pad=null;
   if(win){s.banner={t:'6 PM!',sub:'Shift over. Laptop shut. Go home.',age:0,dur:1.5};snd('cheer');snd('levelup');}
   else{s.banner={t:'ESCALATED!',sub:'Too many angry emails',age:0,dur:1.5};snd('crash');OA.shake(stage,'big');OA.buzz([60,40,140]);}
   setTimeout(showResult,1350);}
-function rankOf(ppm){return ppm<200?'🥲 Ctrl+Alt+Defeated':ppm<400?'🔌 Cable Untangler':ppm<650?'🖨️ Printer Whisperer':ppm<900?'🧯 Server Firefighter':ppm<1150?'🦸 Helpdesk Hero':'👑 Sysadmin Supreme';}
+/* rank = how well you ran the shift (happiness and complaints, or survival time in endless), not raw points, so the top title means something */
+const RANKS=['🥲 Ctrl+Alt+Defeated','🔌 Cable Untangler','🖨️ Printer Whisperer','🧯 Server Firefighter','🦸 Helpdesk Hero','👑 Sysadmin Supreme'];
+function rankOf(s,sat){let i;if(s.mode==='endless'){const m=s.t/60;i=m<.75?0:m<1.5?1:m<2.5?2:m<3.5?3:m<5?4:5;}
+  else if(!s.win)i=s.t<s.cfg.len*.4?0:1;else i=sat<80?1:sat<88?2:sat<94?3:(sat<97||s.complaints)?4:5;return RANKS[i];}
 function showResult(){const s=S;if(S!==s||!s.over)return;const sat=Math.round(satPct()),pts=s.points,mode=s.mode,h=hourNow(s);
-  const ppm=pts/Math.max(.5,s.t/60);let stars=null,best=null,next=null,emoji,title,sub,text,stats;
+  let stars=null,best=null,next=null,emoji,title,sub,text,stats;
   const gain=Math.round(pts/(mode==='level'&&s.win?5:10))+(mode==='level'&&s.win?0:0);let starGain=0,msBonus=0;
   if(mode==='level'){stars=s.win?(sat>=s.cfg.st[1]?3:sat>=s.cfg.st[0]?2:1):0;const prev=OA.levels.bestOf(s.level);
     if(s.win){const r=OA.levels.complete(s.level,stars,pts);starGain=r.newStars;if(s.cfg.ms)msBonus=150;OA.levels.milestone(s.level,'Day');}best={isBest:prev!=null&&pts>prev,best:prev==null?pts:Math.max(prev,pts)};
@@ -1039,9 +1072,10 @@ function showResult(){const s=S;if(S!==s||!s.over)return;const sat=Math.round(sa
   else{if(s.isToday){const d=OA.daily.record(pts);best={isBest:d.isBest&&d.best===pts&&s.challenge===false,best:d.best};s.streak=d.streak;}emoji='🛠️';title=s.win?'Daily shift done!':'Daily shift escalated';sub=`${OA.today()} · new shift in ${OA.daily.resetsIn()}`;text=`Today's IT Helpdesk Hero shift: ${OA.fmt(pts)} points, ${s.closed} tickets, ${sat}% happy 🛠️ Same office, same chaos. Beat me?`;}
   const bud=OA.load('budget',0)+gain+starGain*30+msBonus;OA.save('budget',bud);
   const life=OA.load('life',{t:0,d:0});life.t+=s.closed;life.d++;OA.save('life',life);
+  const needy=Object.keys(s.who).sort((a,b)=>s.who[b]-s.who[a])[0];if(needy&&s.who[needy]>=3)sub+='<br>Most needy colleague: <b>'+OA.esc(needy)+'</b> ('+s.who[needy]+' tickets)';
   stats=[['Tickets',s.closed],['Happy',sat+'%'],['Best combo','×'+Math.max(1,s.bestCombo)]];sub+='<br><b style="color:#fde68a">+₹'+OA.fmt(gain+starGain*30+msBonus)+' IT budget'+(msBonus?' (milestone bonus!)':'')+'</b>'+(mode==='daily'&&s.streak?' · 🔥 '+s.streak+'-day streak':'');
-  const replay=()=>prepare(mode,{level:s.level,seed:(s.challenge||mode==='daily')?s.seed:0,challenge:false});
-  OA.result({emoji:emoji,title:title,sub:sub,win:mode==='level'?s.win:pts>0,stars:stars,score:pts,scoreLabel:'points',rank:rankOf(ppm),stats:stats,best:best,
+  const replay=()=>prepare(mode,{level:s.level,seed:(s.challenge||mode==='daily')?s.seed:0,challenge:false},true);
+  OA.result({emoji:emoji,title:title,sub:sub,win:mode==='level'?s.win:pts>0,stars:stars,score:pts,scoreLabel:'points',rank:rankOf(s,sat),stats:stats,best:best,
     share:{text:text,score:pts,seed:s.seed,mode:mode,level:mode==='level'?s.level:undefined,label:'points'},
     next:next,again:{label:mode==='level'?(s.win?'Replay day':'Retry day'):mode==='daily'?'Play again':'New shift',fn:replay},
     menu:{label:mode==='level'?'Days':'Menu',fn:()=>{OA.music.stop();if(mode==='level')showLevels();else showTitle();}},
