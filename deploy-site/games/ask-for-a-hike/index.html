@@ -258,7 +258,7 @@ canvas.sc{display:block;width:100%;aspect-ratio:36/25;height:auto;background:#1e
 .cline{font-size:.7rem;color:var(--muted);margin-top:2px}
 .cline b{color:#fecaca;letter-spacing:2px}
 .tac{display:grid;gap:6px}
-.tb{position:relative;border:1px solid var(--line);background:linear-gradient(180deg,#24315c,#1a2446);color:var(--ink);border-radius:14px;padding:6px 2px 6px;cursor:pointer;text-align:center;box-shadow:0 4px 0 #0a0f1e;min-width:0;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:filter .15s}
+.tb{position:relative;border:1px solid var(--line);background:linear-gradient(180deg,#24315c,#1a2446);color:var(--ink);border-radius:14px;padding:5px 2px;cursor:pointer;text-align:center;box-shadow:0 4px 0 #0a0f1e;min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:filter .15s}
 .tb:hover{filter:brightness(1.12)}
 .tb:active{transform:translateY(3px);box-shadow:0 1px 0 #0a0f1e}
 .tb[disabled]{opacity:.45;cursor:default;filter:none;transform:none}
@@ -276,6 +276,23 @@ canvas.sc{display:block;width:100%;aspect-ratio:36/25;height:auto;background:#1e
 .bc small{display:block;font:800 .62rem/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;color:#7c5a12}
 .trayx{border:0;background:none;color:var(--muted);font:600 .8rem var(--body);text-decoration:underline;cursor:pointer;padding:4px}
 .take{font-size:1.1rem}
+.take .tst{font-size:.85rem;letter-spacing:1px;margin-left:2px}
+.take.ready{animation:afReady 1.4s ease-in-out infinite}
+@keyframes afReady{0%,100%{box-shadow:0 4px 0 #b45309,0 0 0 0 rgba(251,191,36,.0)}50%{box-shadow:0 4px 0 #b45309,0 0 0 6px rgba(251,191,36,.35)}}
+.legend{margin:-2px 0 0;font:600 .66rem/1.3 var(--body);color:var(--muted);text-align:center}
+.legend i{font-style:normal;color:#4ade80}.legend u{text-decoration:none;color:#f87171}
+.tray:not([hidden])~.legend{display:none}
+.coach{display:block;background:linear-gradient(135deg,#fef3c7,#fde68a);color:#3b2506;border:2px solid #1b2036;border-radius:14px;padding:7px 10px;font:700 .8rem/1.3 var(--body);box-shadow:0 3px 0 #0a0f1e;animation:oa-pop .35s both}
+.coach[hidden]{display:none}
+.coach b{font-family:var(--display)}
+.tb.hint,.take.hint{animation:afHint 1s ease-in-out infinite;border-color:var(--gold)}
+@keyframes afHint{0%,100%{box-shadow:0 4px 0 #0a0f1e,0 0 0 0 rgba(251,191,36,.7)}50%{box-shadow:0 4px 0 #0a0f1e,0 0 0 7px rgba(251,191,36,0)}}
+.chip.news{border-color:#fbbf24;color:#fde68a}
+.bub.think #bubTxt{display:inline-block;animation:afDots .9s steps(1) infinite}
+@keyframes afDots{0%{opacity:.35}50%{opacity:1}}
+.reveal{font-size:.78rem;background:#eef2ff;border-left:3px solid #6366f1;border-radius:6px;padding:6px 8px;margin-top:6px;color:#1e1b4b}
+.reveal b{color:#4338ca}
+.lskip{display:block;text-align:center;font-size:.68rem;color:#6b7280;margin-top:6px}
 .status{min-height:1.2em;margin:0;font-size:.74rem;color:var(--muted);text-align:center}
 /* letter */
 .lwrap{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;justify-content:center;padding:8px;background:rgba(5,8,18,.55);opacity:0;transition:opacity .3s;pointer-events:none}
@@ -337,7 +354,7 @@ canvas.sc{display:block;width:100%;aspect-ratio:36/25;height:auto;background:#1e
 .ci .lk{position:absolute;left:50%;top:34px;transform:translateX(-50%);font:800 .8rem var(--display);background:#0b1022;border:1px solid var(--line);border-radius:99px;padding:3px 8px;white-space:nowrap;color:var(--gold)}
 .cnote{font-size:.8rem;color:var(--muted);margin:0}
 @media (max-width:360px){.logo .l2{font-size:2.9rem}.tb b{font-size:.72rem}.dash{grid-template-columns:104px minmax(0,1fr)}.pay .hk{font-size:1.8rem}}
-@media (prefers-reduced-motion:reduce){.scr.on,.perks span,.stamp.go,.gauge.beat,.gauge.hot #needleg,.scene.danger::after{animation:none!important}.stamp.go{opacity:.9;transform:rotate(-14deg)}.letter,.lwrap,#needle{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.take.ready,.tb.hint,.take.hint,.coach,.bub.think #bubTxt,.scr.on,.perks span,.stamp.go,.gauge.beat,.gauge.hot #needleg,.scene.danger::after{animation:none!important}.stamp.go{opacity:.9;transform:rotate(-14deg)}.letter,.lwrap,#needle{transition:none!important}}
 </style>
 <style id="g-page">
 .g-nav{max-width:520px;margin:0 auto 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;font:600 .82rem/1.3 "Inter",system-ui,sans-serif}
@@ -427,7 +444,7 @@ canvas.sc{display:block;width:100%;aspect-ratio:36/25;height:auto;background:#1e
     <div class="scene" id="scene">
       <canvas class="sc" id="cvMeet" aria-hidden="true"></canvas>
       <div class="bub" id="bub"><span class="dir" id="bubDir"></span><span id="bubTxt"></span></div>
-      <div class="chips"><span class="chip warn" id="chTurns" hidden></span><span class="chip band" id="chBand" hidden></span></div>
+      <div class="chips"><span class="chip warn" id="chTurns" hidden></span><span class="chip band" id="chBand" hidden></span><span class="chip news" id="chNews" hidden></span></div>
       <div class="ybub" id="ybub"></div>
       <div class="you" id="youAv" aria-hidden="true"></div><span class="you-tag" aria-hidden="true">YOU</span>
     </div>
@@ -452,8 +469,10 @@ canvas.sc{display:block;width:100%;aspect-ratio:36/25;height:auto;background:#1e
         <div class="perks" id="perks"></div>
       </div>
     </div>
+    <div class="coach" id="coach" role="note" hidden></div>
     <div class="tac" id="tac"></div>
     <div class="tray" id="tray" hidden></div>
+    <p class="legend" aria-hidden="true"><i>▲</i> raises the hike · <u>●</u> stresses the boss · <i>♥</i> calms the boss</p>
     <button class="oa-btn take" id="bTake" type="button">🤝 Take the deal</button>
     <p class="status" id="st" aria-live="polite"></p>
     <div class="lwrap" id="lwrap"></div>
@@ -498,9 +517,11 @@ var TAC={
   data:{ic:'📊',n:'Market data',r:2,k:1,lv:4},
   silence:{ic:'🤐',n:'Stay silent',r:1,k:1,lv:5},
   bluff:{ic:'🃏',n:'Fake offer',r:3,k:3,lv:6},
+  anchor:{ic:'🎯',n:'Anchor high',r:2,k:2,lv:10},
   promo:{ic:'🚀',n:'Promotion',r:3,k:2,lv:13}
 };
-var TORDER=['ach','perk','flatter','data','silence','bluff','promo'];
+var TORDER=['ach','perk','flatter','data','silence','bluff','anchor','promo'];
+var TDESC={ach:'Pick a brag card. Raises the hike, stresses the boss.',perk:'Ask for a perk instead of cash. Mild stress.',flatter:'Butter up the boss. Can calm or backfire.',data:'Show a salary benchmark. Can raise the budget.',silence:'Say nothing. Some bosses fill the gap.',bluff:'Claim an outside offer. Big win or big stress.',anchor:'Say a big number. Best as your very first move.',promo:'Ask for a title. Needs two strong wins first.'};
 var CARDS={
   numbers:{ic:'📈',lab:'Numbers',list:[['Cut our cloud bill by 18%',5],['Closed ₹40 lakh of new business',5],['Shipped the app 3 weeks early',4],['Brought the ticket backlog down 60%',4],['Raised client rating from 3.9 to 4.6',4]]},
   effort:{ic:'⏰',lab:'Effort',list:[['Worked 14 weekends this year',3],['Never took a single sick leave',2],['Stayed back for every release night',3],['Took client calls on my honeymoon',3],['Came in all through the Diwali rush',2]]},
@@ -538,8 +559,15 @@ var L={
   bust:['“No hike this year. Market is tough.”','“Let’s revisit this next year.”','“HR says the budget is frozen. Sorry.”'],
   timeout:['“Sorry, I have another call. Let’s close at {o}%.”'],
   callGood:['“Haan? The deal closed? Wonderful! …Sorry, where were we? I’m in a great mood.”'],
-  callBad:['“What? The client cancelled?! …Yes, YOU. What do you want?”']
+  callBad:['“What? The client cancelled?! …Yes, YOU. What do you want?”'],
+  anchorGood:['“{x}%?! Are you mad? …Okay, okay. Let me see what I can stretch.”','“{x}% is a fantasy. But fine, I hear you. Let me revisit.”'],
+  anchorLate:['“NOW you name a number? After all this?”','“Interesting number. Very interesting. No.”'],
+  anchorRepeat:['“Yes, yes, {x}%. You said. Twice now.”'],
+  idle:['“Take your time. I have… one more minute.”','“*checks Teams notifications*”','“Arre, say something na.”','“Should I tell HR we’re done?”','“*opens the bell-curve sheet again*”']
 };
+L.achMeh.push('“Good, good. Keep it up. Next year for sure.”');
+L.over.push('“Bell curve, you know. Normalisation ho gaya.”','“The bucket is full. Even I can’t change the bucket.”');
+L.bust.push('“You’re in the ‘meets expectations’ bucket. Final.”','“Let’s take this offline. Forever.”');
 var YOU_FLAT=['“Honestly, you’re the best manager I’ve had.”','“I’ve learned so much from you this year.”','“Your strategy talk last week was brilliant.”'];
 /* aff: numbers/effort/team (brag multipliers), data, silence (+gives / -annoys), bluff (fold chance), flatter (+calms / -backfires), perk */
 var BOSSES=[
@@ -609,6 +637,7 @@ var MECH={
  6:['🃏','The outside-offer bluff','Claim another company wants you. If the boss folds, the budget jumps. If they call your bluff, stress shoots up. Some bosses never fold.'],
  7:['📋','Policy band','HR shows the band up front. Feelings don’t move a policy bot, but benchmarks and retention cases can open a higher band.'],
  8:['🧨','Short fuse','This boss starts already stressed. Calm him down first, then ask.'],
+ 10:['🎯','Anchor high','Anchor high as your FIRST move: the first number said out loud stretches the budget. Say it late and it just sounds desperate.'],
  9:['🛑','“Final offer”','Some bosses say “final offer” when it isn’t. A real final offer looks different from a smug bluff. Watch the body language.'],
  11:['📱','Phone calls','A mid-meeting call changes the mood. Good news? Push. Bad news? Go quiet or close the deal.'],
  12:['📉','Layoff season','The meeting opens at 0% and cash is nearly frozen. Perks and timing matter more than ever.'],
@@ -623,6 +652,7 @@ var TIPS={
  silence:'After you ask, pause. Silence makes the other side fill the gap.',
  numbers:'Numbers beat adjectives. “Cut costs 18%” lands better than “worked very hard”.',
  promo:'Build the case first, then ask for the title. Proof before promotion.',
+ anchor:'Anchor first: the first number said aloud shapes the whole negotiation.',
  gen:'The biggest jumps often come from switching jobs, so keep your resume ready.'
 };
 var OUTFITS=[
@@ -925,7 +955,7 @@ function show(name,title,sub,back){
   active=name==='title'?hero:name==='meet'?meet:null;
   if(name==='title'||name==='meet') (name==='title'?hero:meet).dirty=1;
   if(name!=='meet') OA.music.play('chill');
-  try{ window.scrollTo({top:Math.max(0,$('afh').getBoundingClientRect().top+window.scrollY-60),behavior:RM?'auto':'smooth'}); }catch(e){}
+  try{ window.scrollTo({top:Math.max(0,$('afh').getBoundingClientRect().top+window.scrollY-(name==='meet'?6:60)),behavior:RM?'auto':'smooth'}); }catch(e){}
 }
 $('back').addEventListener('click',function(){ OA.sfx('tap'); if(backFn) backFn(); });
 $('ctl').appendChild(OA.controls());
@@ -939,7 +969,7 @@ function goTitle(){
   var cb=OA.best('career'); $('stCareer').textContent=cb?lpa(cb/1e5):'—';
   $('bCareerS').textContent=cb?'Best '+lpa(cb/1e5):'Endless years, job switches';
   var di=dailyBoss(OA.daily.seed()); dailyB=BOSSES[di]; $('dailyFace').innerHTML=bossFace(dailyB,'smug');
-  var db=OA.daily.best(); $('bDailyS').innerHTML=esc(dailyB.name)+(db!=null?' · <span class="dn">best +'+db+'%</span>':' · resets in '+OA.daily.resetsIn());
+  var db=OA.daily.best(); $('bDailyS').innerHTML=esc(dailyB.name)+(db!=null?' · <span class="dn">best +'+db+'%</span>':' · '+esc(dailyMods(OA.daily.seed()).news.split(' · ')[0].toLowerCase()));
   $('chal').innerHTML=inc?OA.challengeBanner():'';
   var bp=$('bPlay'); if(inc){ bp.innerHTML='⚔️ Accept challenge<span class="bt-s">'+esc(inc.m==='career'?'Career mode':inc.m==='daily'?'Daily boss':'Boss '+(+inc.l||1))+' · same boss, same luck</span>'; } else bp.innerHTML=nx>1?'▶ Continue · Boss '+nx+'<span class="bt-s">'+esc(bossDef(nx).name)+' · '+esc(bossDef(nx).title)+'</span>':'Appraisal season<span class="bt-s">Start with Boss 1 · endless bosses</span>';
   var mi=$('mile'); mi.hidden=!ms; if(ms) mi.textContent='🏅 Boss '+ms+' milestone cleared · ★ '+tot+' earned';
@@ -997,13 +1027,14 @@ function dossierHtml(B,opt){
   if(B.gen) h+='<div class="rules"><span>📅 '+esc(B.theme)+'</span>'+(B.mods||[]).map(function(m){ return '<span>'+MODS[m]+'</span>'; }).join('')+'</div>';
   if(opt.targets) h+='<div class="targets"><div>+'+B.stars[0]+'%<small>★</small></div><div>+'+B.stars[1]+'%<small>★★</small></div><div>+'+B.stars[2]+'%<small>★★★</small></div></div>';
   h+='</div>';
-  if(opt.mech){ var m=opt.mech; h+='<div class="mech"><span class="mi">'+m[0]+'</span><div><b><small>NEW</small>'+esc(m[1])+'</b><p>'+esc(m[2])+'</p></div></div>'; }
+  if(opt.mech){ var m=opt.mech; h+='<div class="mech"><span class="mi">'+m[0]+'</span><div><b><small>'+(m[3]||'NEW')+'</small>'+esc(m[1])+'</b><p>'+esc(m[2])+'</p></div></div>'; }
   return h;
 }
 var pending=null;
 function goDossier(n,seed){
   var B=bossDef(n); var bestSt=OA.levels.stars(n);
   var mech=MECH[n]||(B.big?['🏆','Big Boss · milestone '+n,'A tougher boss with more rules and less patience. Beat it to save your milestone and earn +2 bonus ★ toward outfits and cabins.']:null);
+  if(n>=10&&!OA.load('seenAnchor',0)){ OA.save('seenAnchor',1); if(n>10) mech=MECH[10]; }
   $('dosBody').innerHTML=dossierHtml(B,{tacs:tacticsFor(n),targets:1,mech:mech})+(bestSt?'<p class="foot-note">Your best: '+'★'.repeat(bestSt)+' · +'+OA.levels.bestOf(n)+'%</p>':'');
   pending=function(){ startMeeting({mode:'level',lvl:n,seed:seed||OA.newSeed(),B:B}); };
   $('bEnter').textContent='Enter the cabin →';
@@ -1027,12 +1058,12 @@ $('s-coll').addEventListener('click',function(e){ var b=e.target.closest('.ci');
 /* ---------------- meeting ---------------- */
 var M=null, hbT=null;
 function pickL(key,R){ var B=M.B; var arr=(B.say&&B.say[key])||L[key]; return arr[Math.floor(R()*arr.length)]; }
-function fill(s){ return s.replace('{o}',M.offer).replace('{c}',M.cap); }
+function fill(s){ return s.replace('{o}',M.offer).replace('{c}',M.cap).replace('{x}',M.anchorX||''); }
 function pkg(){ return M.offer+M.perks.reduce(function(a,p){return a+p[1];},0); }
 function startMeeting(cfg){
   var B0=cfg.B||BOSSES[cfg.bi], md=cfg.mods||{}, B=Object.assign({},B0,md.over||{}); var rs=OA.rng(cfg.seed+':setup');
   M={mode:cfg.mode,lvl:cfg.lvl,seed:cfg.seed,B:B,cfg:cfg,base:md.base||B.base,offer:(md.open!=null?md.open:B.open),cap:Math.max(1,B.cap+(md.capAdd||0)+rs.int(3)-1),pat:clamp(B.pat+(md.patAdd||0)+rs.int(9)-4,25,100),
-    drainMul:md.drainMul||1,turn:0,used:{},perks:[],perkIdx:0,butter:1,strong:0,final:null,finalSaid:0,fakeDone:0,over:false,busy:false,tells:0,flags:{},
+    drainMul:md.drainMul||1,turn:0,used:{},perks:[],perkIdx:0,butter:1,strong:0,final:null,finalSaid:0,fakeDone:0,over:false,busy:true,tells:0,flags:{},tellAt:null,afterTell:0,idleN:0,lastAct:now(),news:md.news||null,
     tacs:cfg.mode==='level'?tacticsFor(cfg.lvl):TORDER.slice(),turnsLeft:B.turns||null,band:B.band,calls:B.calls?{turn:2+rs.int(2),good:rs()<.55}:null};
   M.open=M.offer; M.cap=Math.max(M.cap,M.offer+1);
   M.deck=['numbers','effort','team'].map(function(t){ var it=rs.pick(CARDS[t].list); return {t:t,txt:it[0],s:it[1]}; }); M.deck=rs.shuffle(M.deck);
@@ -1041,12 +1072,23 @@ function startMeeting(cfg){
   $('lwrap').className='lwrap'; $('lwrap').innerHTML=''; $('tray').hidden=true; $('tac').hidden=false; $('ybub').className='ybub';
   var t1=cfg.mode==='career'?(cfg.yearLabel||'Career'):cfg.mode==='daily'?'Daily boss':'Boss '+cfg.lvl;
   show('meet',t1+' · '+(md.name||B.name),(md.title||B.title)+' · '+(md.co||B.co),function(){ leaveMeeting(); });
+  $('afh').querySelector('.legend').hidden=OA.levels.total()>=9;
+  var cn=$('chNews'); cn.hidden=!M.news; cn.textContent=M.news?'📰 '+M.news:'';
+  M.coach=cfg.mode==='level'&&cfg.lvl<=2&&!OA.load('coached',0)?1:0; coach('');
   renderTactics(); renderDash(true);
   $('scene').classList.remove('danger');
   OA.music.play('tense');
-  M.busy=true; setTimeout(function(){ if(!M) return; say(fill(pickL('intro',OA.rng(M.seed+':intro'))),''); M.busy=false; renderTactics(); status('Meeting started. Offer on the table: '+M.offer+'%.'+(window.matchMedia&&matchMedia('(pointer:fine)').matches?' Keys 1–7 pick a move, T takes the deal.':'')); },450);
+  var M0=M; setTimeout(function(){ if(M!==M0) return; say(fill(pickL('intro',OA.rng(M.seed+':intro'))),''); M.busy=false; M.lastAct=now(); renderTactics(); status('Meeting started. Offer on the table: '+M.offer+'%.'+(window.matchMedia&&matchMedia('(pointer:fine)').matches?' Keys 1–'+M.tacs.length+' pick a move, T takes the deal.':''));
+    if(M.coach) coach('👉 Tap <b>🏆 Show wins</b> to brag. Each win raises your hike… and the boss’s stress.','ach'); },450);
   clearTimeout(hbT); heartbeat();
 }
+/* first-meeting coach: a short hint above the moves, with the relevant button pulsing */
+function coach(html,target){
+  var c=$('coach'); c.hidden=!html; c.innerHTML=html||''; if(M) M.hint=html?target||null:null;
+  $('bTake').classList.toggle('hint',!!html&&target==='take'); if(M&&M.tacs) renderTactics();
+}
+/* the boss gets bored if you think too long (flavour only, no stress) */
+setInterval(function(){ if(!M||M.over||M.busy||cur!=='meet'||document.hidden||M.idleN>=2) return; if(now()-M.lastAct>11000){ M.idleN++; M.lastAct=now(); say(pickL('idle',Math.random),M.idleN>1?'drums fingers':''); meet.do('lean'); } },1000);
 function leaveMeeting(){
   if(!M||M.over){ backOut(); return; }
   var m=OA.modal('<div class="oa-m-emoji">🚪</div><h2>Walk out of the meeting?</h2><p class="oa-m-sub">The offer on the table will be lost.</p><div class="oa-actions"><button class="oa-btn" type="button" data-stay autofocus>Stay and negotiate</button><button class="oa-btn ghost" type="button" data-go>Walk out</button></div>',{label:'Leave meeting',dismiss:true});
@@ -1062,12 +1104,15 @@ function renderTactics(){
     if(k==='ach'){ ct='<span class="ct">'+M.deck.length+'</span>'; if(!M.deck.length) dis=true; }
     if(k==='perk'){ var left=M.B.perks.length-M.perkIdx; ct='<span class="ct">'+left+'</span>'; }
     var pip='<i>'+(T.r?'▲'.repeat(T.r):'♥')+'</i> <u>'+'●'.repeat(T.k)+'</u>';
-    h+='<button type="button" class="tb" data-k="'+k+'"'+(dis?' disabled':'')+' aria-label="'+esc(T.n)+'"><span class="k" aria-hidden="true">'+(i+1)+'</span>'+ct+'<span class="ic" aria-hidden="true">'+T.ic+'</span><b>'+esc(T.n)+'</b><span class="pip" aria-hidden="true">'+pip+'</span></button>'; n++; });
+    h+='<button type="button" class="tb'+(M.hint===k&&!dis?' hint':'')+'" data-k="'+k+'"'+(dis?' disabled':'')+' aria-label="'+esc(T.n+(ct?' ('+ct.replace(/<[^>]+>/g,'')+' left)':'')+'. '+TDESC[k])+'" title="'+esc(TDESC[k])+'"><span class="k" aria-hidden="true">'+(i+1)+'</span>'+ct+'<span class="ic" aria-hidden="true">'+T.ic+'</span><b>'+esc(T.n)+'</b><span class="pip" aria-hidden="true">'+pip+'</span></button>'; n++; });
   var tac=$('tac'); tac.innerHTML=h; tac.style.gridTemplateColumns='repeat('+Math.min(4,n)+',minmax(0,1fr))';
-  var tk=$('bTake'); tk.disabled=M.busy||M.over; tk.innerHTML='🤝 Take the deal · +'+pkg()+'%';
+  var tk=$('bTake'), p=pkg(), ns=M.mode==='level'?starsFor(p):0; tk.disabled=M.busy||M.over;
+  tk.innerHTML='🤝 Take the deal · +'+p+'%'+(ns?'<span class="tst" aria-label="'+ns+' stars">'+'★'.repeat(ns)+'</span>':'');
+  tk.classList.toggle('ready',ns===3&&!tk.disabled);
 }
 $('tac').addEventListener('click',function(e){ var b=e.target.closest('.tb'); if(!b||b.disabled) return; var k=b.dataset.k; if(k==='ach'){ openTray(); return; } act(k); });
 $('bTake').addEventListener('click',function(){ if(!M||M.busy||M.over) return; takeDeal(); });
+function starsFor(p){ var st=M.B.stars; return p>=st[2]?3:p>=st[1]?2:p>=st[0]?1:0; }
 function openTray(){
   if(!M||M.busy) return; OA.sfx('slide');
   var h=M.deck.map(function(cd,i){ var C=CARDS[cd.t]; return '<button type="button" class="bc" data-i="'+i+'"><span class="bi">'+C.ic+'</span><span><small>'+(i+1)+' · '+C.lab+' · '+(cd.s>=5?'big':cd.s>=3?'solid':'small')+' win</small>'+esc(cd.txt)+'</span></button>'; }).join('');
@@ -1105,7 +1150,7 @@ function tickCtc(to,instant){
 }
 var typeT=null;
 function say(text,dir){
-  var b=$('bub'), tx=$('bubTxt'); $('bubDir').textContent=dir?'*'+dir+'*':''; b.classList.add('pop'); clearInterval(typeT);
+  var b=$('bub'), tx=$('bubTxt'); $('bubDir').textContent=dir?'*'+dir+'*':''; b.classList.add('pop'); b.classList.toggle('think',text==='…'); clearInterval(typeT);
   setTimeout(function(){ b.classList.remove('pop'); },40);
   if(RM){ tx.textContent=text; return; }
   var i=0; tx.textContent=''; typeT=setInterval(function(){ i+=2; tx.textContent=text.slice(0,i); if(i%6===0) OA.sfx('type'); if(i>=text.length) clearInterval(typeT); },22);
@@ -1117,7 +1162,7 @@ setInterval(baseMood,300);
 
 function act(id,arg){
   if(!M||M.busy||M.over) return;
-  M.busy=true; M.turn++; renderTactics();
+  M.busy=true; M.turn++; M.lastAct=now(); $('chNews').hidden=true; if(M.tellAt!=null&&id!=='perk'&&id!=='flatter') M.afterTell++; renderTactics();
   var n=(M.used[id]=(M.used[id]||0)+1), B=M.B, A=B.aff, R=function(k){ return OA.rng(M.seed+':'+id+':'+n+':'+k)(); };
   var o={gain:0,cost:0,mood:'neutral',line:'',react:'pop',fx:null,you:'',perk:null,intel:null,snd:'tap'}, jit=.8+R('j')*.5, lR=function(){ return R('l'); };
   if(id==='ach'){ var cd=arg; M.deck.splice(M.deck.indexOf(cd),1); var m=A[cd.t]; o.you='“'+cd.txt+'.”'; o.intel=cd.t; o.gain=cd.s*m*(.85+R('g')*.35); o.cost=11*jit;
@@ -1145,12 +1190,16 @@ function act(id,arg){
     if(ff>0){ o.cost=-16*ff; o.mood='happy'; o.line=pickL('flatGood',lR); M.butter=1.3; o.fx='spark'; }
     else if(ff<0){ o.cost=14*(-ff)+4; o.mood='angry'; o.react='shake'; o.line=pickL(n>=3?'flatOver':'flatBad',lR); }
     else { o.line=pickL('flatZero',lR); } }
+  else if(id==='anchor'){ if(!M.anchorX) M.anchorX=Math.max(10,Math.round((M.offer+12+R('x')*6)/5)*5); o.you='“To be honest, I was expecting '+M.anchorX+'%.”'; o.snd='power'; M.flags.anchor=1;
+    if(n>1){ o.cost=14; o.mood='angry'; o.react='shake'; o.line=pickL('anchorRepeat',lR); }
+    else if(M.turn===1){ M.cap+=3; o.gain=2+R('g')*2; o.cost=9*jit; o.mood='shocked'; o.react='jump'; o.line=pickL('anchorGood',lR); o.fx='bang'; M.flags.anchorWin=1; }
+    else { M.cap+=1; o.gain=1; o.cost=16*jit; o.mood='smug'; o.react='lean'; o.line=pickL('anchorLate',lR); } }
   else if(id==='promo'){ o.you='“I’d like to discuss a promotion to Senior.”'; o.snd='power';
     if(n>1){ o.cost=15; o.line=pickL('promoRepeat',lR); }
     else if(M.strong>=2){ M.cap+=8; o.gain=7+R('g')*3; o.mood='happy'; o.react='jump'; o.line=pickL('promoGood',lR); M.flags.promo=1; o.fx='spark'; if(M.final) M.final=null; }
     else { o.cost=30; o.mood='angry'; o.react='shake'; o.line=pickL('promoBad',lR); } }
   /* real final offer blocks normal pushes */
-  if(M.final==='real'&&(id==='ach'||id==='data'||id==='silence')){ o.gain=0; o.cost=Math.max(0,o.cost)+22; o.line=pickL('finalPush',lR); o.mood='angry'; o.react='shake'; o.fx=null; }
+  if(M.final==='real'&&(id==='ach'||id==='data'||id==='silence'||id==='anchor')){ o.gain=0; o.cost=Math.max(0,o.cost)+22; o.line=pickL('finalPush',lR); o.mood='angry'; o.react='shake'; o.fx=null; }
   else if(M.final==='fake') M.final=null;
   if(o.gain>0&&id!=='flatter'){ o.gain*=M.butter; M.butter=1; }
   var over=false;
@@ -1160,8 +1209,12 @@ function act(id,arg){
   youSay(o.you);
   if(o.snd==='silence'){ OA.sfx('tick'); setTimeout(function(){OA.sfx('tick');},300); setTimeout(function(){OA.sfx('tick');},600); } else OA.sfx(o.snd==='slide'||o.snd==='whoosh'||o.snd==='ding'||o.snd==='power'?o.snd:'tap');
   if(o.fx==='paper') meet.burst('paper',3,40,230);
-  say('…','');
-  setTimeout(function(){ if(!M) return; resolve(o,id,over); },o.snd==='silence'?1000:750);
+  var wait=o.snd==='silence'?1000:750;
+  if(id==='bluff'&&n===1){ /* suspense: will the boss fold or call it? */
+    wait=1600; say('…','stares at you without blinking'); flash('neutral',1600); meet.fx.glance=now()+1500; status('The boss is deciding whether to believe you…');
+    [0,.35,.65,.9,1.1,1.25].forEach(function(t,i){ OA.sfx.tone({f:300+i*70,type:'square',dur:.05,vol:.07,at:t}); }); OA.buzz([10,300,10,250,10]);
+  } else say('…','');
+  var M0=M; setTimeout(function(){ if(M!==M0) return; resolve(o,id,over); },wait);
 }
 function resolve(o,id,over){
   var B=M.B, t=now(), prevPat=M.pat;
@@ -1170,20 +1223,24 @@ function resolve(o,id,over){
   if(o.intel&&learn(B.id,o.intel)&&M.mode!=='career'){ var rt=rate(o.intel,B.aff[o.intel]); OA.toast('🔍 Intel: '+B.name+' → '+INTEL_ROWS.filter(function(r){return r[0]===o.intel;})[0][1]+': '+rt[1],rt[0]==='g'?'good':rt[0]==='b'?'bad':''); }
   var dir='', room=M.cap-M.offer;
   if(M.pat>0&&!over&&o.mood!=='angry'&&M.pat<35&&o.cost>0) { o.mood='angry'; }
+  if(M.pat>0&&M.pat<35&&o.cost>0) dir=prevPat>=35?'goes red in the face':'clenches the jaw, voice rising';
   flash(o.mood); meet.do(o.react);
   if(o.fx==='spark') meet.fx.spark=t+1600; if(o.fx==='sweat') meet.fx.sweat=t+2000; if(o.fx==='bang'){ meet.fx.bang=t+1200; meet.freeze=t+120; }
   if(o.mood==='angry') meet.fx.puff=t+1600;
   /* budget tell */
-  if(room<=1&&M.offer>M.open&&!M.band){ dir=B.tell[0]; var tf=B.tell[1]; if(tf==='phone'){ meet.pose='phone'; meet.fx.phone=t+2400; } else meet.fx[tf]=t+2600; if(learn(B.id,'tell')&&M.mode!=='career') OA.toast('🔍 Tell spotted: '+B.name+' '+B.tell[0],'gold'); }
+  if(room<=1&&M.offer>M.open&&!M.band){ dir=B.tell[0]; if(M.tellAt==null){ M.tellAt=pkg(); if(M.coach) coach('👀 <b>Budget tell!</b> The boss is nearly out of money. More pushing only adds stress. Time to take the deal?','take'); } var tf=B.tell[1]; if(tf==='phone'){ meet.pose='phone'; meet.fx.phone=t+2400; } else meet.fx[tf]=t+2600; if(learn(B.id,'tell')&&M.mode!=='career') OA.toast('🔍 Tell spotted: '+B.name+' '+B.tell[0],'gold'); }
   say(fill(o.line),dir);
-  if(o.gain>0){ OA.sfx('coin'); meet.burst('coin',Math.min(12,3+o.gain),meet.bx,110); var hk=$('hk'); hk.classList.add('bump'); setTimeout(function(){hk.classList.remove('bump');},180); var r=hk.getBoundingClientRect(); OA.floatText(r.left+r.width/2,r.top,'+'+o.gain+'%','#fde68a'); OA.buzz(12); }
+  if(o.gain>0){ OA.sfx('coin'); meet.burst('coin',Math.min(12,3+o.gain),meet.bx,DESK-8); var hk=$('hk'); hk.classList.add('bump'); setTimeout(function(){hk.classList.remove('bump');},180); var r=hk.getBoundingClientRect(); OA.floatText(r.left+r.width/2,r.top,'+'+o.gain+'%','#fde68a'); OA.buzz(12); }
   if(o.perk){ var r2=$('perks').getBoundingClientRect(); OA.floatText(r2.left+60,r2.top,'+ '+o.perk[0],'#bbf7d0'); }
   if(o.cost>0){ tension(o.cost); if(o.cost>=25){ OA.shake($('scene')); OA.buzz([20,30,20]); } }
   else if(o.cost<0){ OA.sfx('pop'); }
   if(o.mood==='angry'&&o.react==='shake') OA.shake($('scene'));
   status('Boss: '+fill(o.line).replace(/[“”*]/g,'')+(dir?' (Tell: the boss '+dir+'.)':'')+' Package +'+pkg()+'%. Stress '+Math.round(100-M.pat)+'%.');
-  renderDash();
   if(M.turnsLeft!=null) M.turnsLeft--;
+  renderDash();
+  if(M.coach&&M.tellAt==null){ if(o.gain>0&&!M.coached1){ M.coached1=1; coach('📈 Hike up, stress up. Push on for more ★, or tap <b>🤝 Take the deal</b> to lock it in.'); }
+    else if(M.pat<=55&&!M.coached2){ M.coached2=1; coach('⚠️ If the needle hits red, you walk out with <b>0%</b>. Know when to stop.'); }
+    if(!M.deck.length&&M.tacs.length===1) coach('All your wins are on the table. Tap <b>🤝 Take the deal</b>.','take'); }
   var next=[];
   if(M.pat<=0){ setTimeout(function(){ endMeeting('bust'); },900); return; }
   /* final offer statements */
@@ -1193,7 +1250,7 @@ function resolve(o,id,over){
   }
   if(M.calls&&M.turn===M.calls.turn&&!M.calls.done){ M.calls.done=1; next.push(phoneCall); }
   if(M.turnsLeft===0) next.push(function(){ say(fill(pickL('timeout',Math.random)),'looks at the calendar'); setTimeout(function(){ endMeeting('timeout'); },1300); return true; });
-  var i=0; (function run(){ if(!M) return; if(i>=next.length){ M.busy=false; renderTactics(); return; } var fn=next[i++]; setTimeout(function(){ if(!M) return; var stop=fn(); if(stop) return; setTimeout(run,600); },1100); })();
+  var i=0, M0=M; (function run(){ if(M!==M0||M.over) return; if(i>=next.length){ if(M.pat<=0) return; M.busy=false; M.lastAct=now(); renderTactics(); return; } var fn=next[i++]; setTimeout(function(){ if(M!==M0||M.over) return; var stop=fn(); if(stop===true) return; setTimeout(run,600+(+stop||0)); },1100); })();
 }
 function phoneCall(){
   var good=M.calls.good; OA.sfx('beep'); setTimeout(function(){OA.sfx('beep');},180); setTimeout(function(){OA.sfx('beep');},700); setTimeout(function(){OA.sfx('beep');},880);
@@ -1203,6 +1260,7 @@ function phoneCall(){
     if(good){ M.pat=clamp(M.pat+25,0,100); M.butter=1.3; M.cap+=1; flash('happy',2600); meet.fx.spark=now()+2000; say(pickL('callGood',Math.random),'beaming after the call'); status('Good news on the phone. The boss is in a great mood.'); }
     else { M.pat=clamp(M.pat-20,0,100); flash('angry',2600); meet.fx.puff=now()+2000; tension(20); say(pickL('callBad',Math.random),'slams the phone down'); status('Bad news on the phone. The boss is stressed.'); }
     renderDash(); if(M.pat<=0) setTimeout(function(){ endMeeting('bust'); },900); },1300);
+  return 1400;
 }
 function tension(c){ var d=Math.min(1,c/40); OA.sfx.tone({f:150+60*d,f2:90,type:'sawtooth',dur:.45,vol:.05+.08*d}); OA.sfx.noise({dur:.3,vol:.06+.1*d,type:'lowpass',f:500}); var g=$('gauge'); g.classList.remove('beat'); void g.offsetWidth; g.classList.add('beat'); }
 function heartbeat(){
@@ -1212,16 +1270,18 @@ function heartbeat(){
 }
 function takeDeal(){ OA.sfx('tap'); M.busy=true; youSay('“Okay. I’ll take it.”'); renderTactics(); setTimeout(function(){ endMeeting('deal'); },500); }
 document.addEventListener('keydown',function(e){
-  if(cur!=='meet'||!M||M.busy||M.over||document.querySelector('.oa-modal-bg')) return; if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('.oa-modal-bg')) return;
   var k=e.key;
+  if(cur==='meet'&&M&&M.over&&M.skip&&(k==='Enter'||k===' ')){ e.preventDefault(); M.skip(); return; }
+  if(cur!=='meet'||!M||M.busy||M.over) return;
   if(!$('tray').hidden){ if(k==='Escape'){ closeTray(); e.preventDefault(); } else if(/^[1-3]$/.test(k)&&M.deck[+k-1]){ var cd=M.deck[+k-1]; closeTray(); act('ach',cd); e.preventDefault(); } return; }
-  if(/^[1-7]$/.test(k)){ var id=M.tacs[+k-1]; if(!id) return; e.preventDefault(); if(id==='ach'){ if(M.deck.length) openTray(); } else act(id); }
+  if(/^[1-8]$/.test(k)){ var id=M.tacs[+k-1]; if(!id) return; e.preventDefault(); if(id==='ach'){ if(M.deck.length) openTray(); } else act(id); }
   else if(k==='t'||k==='T'){ e.preventDefault(); takeDeal(); }
 });
 
 /* ---------- end of meeting: letter + stamp ---------- */
 function endMeeting(kind){
-  if(!M||M.over) return; M.over=true; M.busy=true; clearTimeout(hbT); $('scene').classList.remove('danger'); closeTray(); renderTactics();
+  if(!M||M.over) return; M.over=true; M.busy=true; clearTimeout(hbT); $('scene').classList.remove('danger'); closeTray(); coach(''); renderTactics();
   var B=M.B, bust=kind==='bust', t=now();
   if(bust){ M.offer=0; M.perks=[]; meet.mood='angry'; meet.do('shake'); meet.fx.puff=t+3000; meet.freeze=t+140; OA.sfx('crash'); OA.shake($('scene'),'big'); OA.buzz([80,50,120]);
     say(B.layoff&&M.mode==='level'?pickL('bust',Math.random):pickL('bust',Math.random),'slams the file shut'); status('The boss lost patience. No hike this year.'); }
@@ -1233,7 +1293,7 @@ function endMeeting(kind){
 function sigSvg(){ return '<svg viewBox="0 0 110 34" aria-hidden="true"><path d="M4 24 C14 4 20 30 28 14 S40 28 46 12 C50 4 54 26 62 18 S80 8 84 22 L104 16" fill="none" stroke="#1e3a8a" stroke-width="2" stroke-linecap="round"/></svg>'; }
 function showLetter(bust){
   var B=M.B, cfg=M.cfg, md=cfg.mods||{}, p=bust?0:pkg(), nb=M.base*(1+p/100), name=OA.playerName()||'Team Member';
-  var tip=TIPS[bust?'bust':M.flags.caught?'caught':M.flags.promo?'promo':M.flags.perks&&M.perks.length>=2?'perks':M.flags.silence&&p>0?'silence':M.flags.data?'data':M.flags.numbers?'numbers':'gen'];
+  var tip=TIPS[bust?'bust':M.flags.caught?'caught':M.flags.promo?'promo':M.flags.anchorWin?'anchor':M.flags.perks&&M.perks.length>=2?'perks':M.flags.silence&&p>0?'silence':M.flags.data?'data':M.flags.numbers?'numbers':'gen'];
   M.tip=tip;
   var rows='<tr><td>Current CTC</td><td>'+lpa(M.base)+'</td></tr>';
   if(!bust){ rows+='<tr><td>Cash hike</td><td>+'+M.offer+'%</td></tr>'; M.perks.forEach(function(x){ rows+='<tr><td>'+esc(x[0])+'</td><td>+'+x[1]+'% value</td></tr>'; }); }
@@ -1243,14 +1303,23 @@ function showLetter(bust){
     '<h3>'+(bust?'Appraisal outcome':(md.sw?'Offer of employment':'Revised compensation'))+'</h3><p>Dear <b>'+esc(name)+'</b>,</p>'+
     '<p>'+(bust?'After careful consideration, your compensation remains unchanged this cycle.':(md.sw?'We are delighted to offer you the role, effective 1st of next month.':'We are pleased to revise your compensation, effective 1st April.'))+'</p>'+
     '<table class="lt">'+rows+'</table><div class="sig">'+'<span>'+sigSvg()+esc(md.name||B.name)+', '+esc(md.title||B.title)+'</span><span>Ref: '+(M.seed%100000)+'</span></div>'+
-    '<div class="ps">💡 '+esc(tip)+'</div>'+(cont?'<button class="oa-btn" type="button" id="bCont">'+(bust&&CAR.strikes>=2?'See my career →':'Next year →')+'</button>':'')+
-    '<div class="stamp'+(bust?' bad':'')+'">'+(bust?'NO HIKE':'DEAL!')+'</div></div>';
+    revealHtml(bust)+'<div class="ps">💡 '+esc(tip)+'</div>'+(cont?'<button class="oa-btn" type="button" id="bCont">'+(bust&&CAR.strikes>=2?'See my career →':'Next year →')+'</button>':'')+
+    (cont?'':'<span class="lskip">Tap to see your result</span>')+'<div class="stamp'+(bust?' bad':'')+'">'+(bust?'NO HIKE':'DEAL!')+'</div></div>';
   var w=$('lwrap'); w.innerHTML=h; OA.sfx('whoosh');
   requestAnimationFrame(function(){ requestAnimationFrame(function(){ w.classList.add('on'); }); });
   setTimeout(function(){ var s=w.querySelector('.stamp'); s.classList.add('go'); setTimeout(function(){ OA.sfx('hit'); OA.sfx.noise({dur:.15,vol:.5,type:'lowpass',f:900}); OA.shake(w.querySelector('.letter'),'big'); OA.buzz(bust?[60,40,60]:40); },200); },750);
   var bc=w.querySelector('#bCont'); if(bc) bc.addEventListener('click',function(){ OA.sfx('tap'); careerNext(bust,p); });
-  if(!cont) setTimeout(function(){ finish(bust,p); },2000);
+  if(!cont){ var M0=M, done=false, go=function(){ if(done||M!==M0) return; done=true; w.removeEventListener('click',go); finish(bust,p); };
+    setTimeout(function(){ w.addEventListener('click',go); },400); M.skip=go; setTimeout(go,2600); }
 }
+/* after the meeting: show what was really left in the budget (the push-your-luck reveal) */
+function revealHtml(bust){
+  var left=Math.max(0,M.cap-M.offer), pl=M.B.perks.length-M.perkIdx;
+  M.left=bust?null:left;
+  if(bust) return '<div class="reveal">🔍 '+(M.tellAt!=null?'The budget tell showed at <b>+'+M.tellAt+'%</b>. You pushed <b>'+M.afterTell+'</b> more time'+(M.afterTell===1?'':'s')+'.':'Stress hit 100% after <b>'+M.turn+'</b> move'+(M.turn===1?'':'s')+'. Watch the needle and close earlier.')+'</div>';
+  return '<div class="reveal">🔍 Hidden budget: up to <b>+'+M.cap+'%</b> cash. '+(left<=0?'<b>You squeezed every rupee!</b>':'You left <b>'+left+'%</b> on the table.')+(pl>0&&M.tacs.indexOf('perk')>=0?' '+pl+' perk'+(pl===1?'':'s')+' never asked for.':'')+'</div>';
+}
+function leftLine(bust){ if(bust) return M.tellAt!=null?'<br><span style="font-size:.8rem;color:#fecaca">The budget tell showed at +'+M.tellAt+'%. You kept pushing.</span>':''; return M.left!=null?'<br><span style="font-size:.8rem;color:#c7d2fe">'+(M.left<=0?'🎯 You squeezed the whole budget':'💰 '+M.left+'% was still in the budget')+'</span>':''; }
 function rankFor(p,bust){ if(bust) return '🚪 Walked Out Empty'; return p>=26?'😈 HR’s Worst Nightmare':p>=19?'🦈 Negotiation Shark':p>=13?'🥷 Appraisal Ninja':p>=8?'😎 Smooth Talker':p>=3?'🙂 Polite Accepter':'🍪 Chai-Biscuit Settler'; }
 function finish(bust,p){
   var B=M.B, mode=M.mode, lvl=M.lvl, seed=M.seed, used=M.turn, pat=Math.round(M.pat), tip=M.tip, cash=bust?0:M.offer, perkV=bust?0:p-M.offer;
@@ -1258,28 +1327,37 @@ function finish(bust,p){
   var tipHtml='Real hikes start with a strong resume: <a href="/">build yours free →</a>';
   if(mode==='level'){
     var st=B.stars, stars=bust?0:p>=st[2]?3:p>=st[1]?2:p>=st[0]?1:0, old=OA.levels.bestOf(lvl);
+    if(stars>0) OA.save('coached',1);
     var res=OA.levels.complete(lvl,stars,p); var mile=stars>0?OA.levels.milestone(lvl,'Boss'):false; var fresh=OA.unlocks.fresh();
     fresh.forEach(function(u,i){ setTimeout(function(){ OA.toast('🔓 Unlocked: '+u.name+' ('+(u.type==='out'?'outfit':'cabin')+')','gold'); OA.sfx('levelup'); },900+i*700); });
     OA.result({emoji:bust?'😤':mile?'🏆':stars===3?'🦈':stars?'🤝':'😬',title:bust?'No hike this year':mile?'Big Boss beaten! +'+p+'%':stars?'Deal at +'+p+'%!':'Deal… but too small',
-      sub:(mile?'<b style="color:#e9d5ff">🏅 Boss '+lvl+' milestone saved · +2 bonus ★</b><br>':'')+'Boss '+lvl+': '+esc(B.name)+' · '+esc(B.title)+'<br>'+lpa(M.base)+' → <b style="color:#fde68a">'+lpa(M.base*(1+p/100))+'</b><br><span style="font-size:.8rem">💡 '+esc(tip)+'</span>',
+      sub:(mile?'<b style="color:#e9d5ff">🏅 Boss '+lvl+' milestone saved · +2 bonus ★</b><br>':'')+'Boss '+lvl+': '+esc(B.name)+' · '+esc(B.title)+'<br>'+lpa(M.base)+' → <b style="color:#fde68a">'+lpa(M.base*(1+p/100))+'</b>'+leftLine(bust)+(!bust&&stars<3?'<br><span style="font-size:.8rem;color:#bbf7d0">Next ★ at +'+st[stars]+'%</span>':'')+'<br><span style="font-size:.8rem">💡 '+esc(tip)+'</span>',
       win:stars>0,stars:stars,score:p,scoreLabel:'package hike',fmt:function(v){ return '+'+Math.round(v)+'%'; },rank:rankFor(p,bust),stats:stats,
       best:{isBest:old!=null&&p>old,best:Math.max(old||0,p)},
       share:{text:bust?'Pushed '+B.name+' ('+B.title+') too far and got a 0% hike in Ask for a Hike 😅 Can you read the boss better?':(mile?'Beat Big Boss '+lvl+' in Ask for a Hike with a +'+p+'% hike 🏆 Your turn?':'Got a +'+p+'% hike out of '+B.name+' (Boss '+lvl+') in Ask for a Hike 💸 Can you out-negotiate me?'),score:p,seed:seed,mode:'level',level:lvl,label:'percent hike'},
       next:stars>0?{label:'Next: Boss '+(lvl+1)+' →',fn:function(){ goDossier(lvl+1); }}:null,
-      again:{label:stars?'Replay':'Try again',fn:function(){ goDossier(lvl); }},menu:{label:'Bosses',fn:goLevels},tip:tipHtml});
+      again:{label:stars?'Replay':'Try again',fn:function(){ startMeeting({mode:'level',lvl:lvl,seed:OA.newSeed(),B:bossDef(lvl)}); }},menu:{label:'Bosses',fn:goLevels},tip:tipHtml});
   } else if(mode==='daily'){
     var rec=M.cfg.record?OA.daily.record(p):null;
-    OA.result({emoji:bust?'😤':'📅',title:bust?'Daily boss wins today':'Daily deal: +'+p+'%',sub:'Today’s boss: '+esc(B.name)+' ('+esc(B.title)+')'+(rec?'<br>Streak: '+rec.streak+' day'+(rec.streak===1?'':'s')+' 🔥 · resets in '+OA.daily.resetsIn():'')+'<br><span style="font-size:.8rem">💡 '+esc(tip)+'</span>',
+    OA.result({emoji:bust?'😤':'📅',title:bust?'Daily boss wins today':'Daily deal: +'+p+'%',sub:'Today’s boss: '+esc(B.name)+' ('+esc(B.title)+')'+leftLine(bust)+(rec?'<br>Streak: '+rec.streak+' day'+(rec.streak===1?'':'s')+' 🔥 · resets in '+OA.daily.resetsIn():'')+'<br><span style="font-size:.8rem">💡 '+esc(tip)+'</span>',
       win:!bust,score:p,scoreLabel:'package hike',fmt:function(v){ return '+'+Math.round(v)+'%'; },rank:rankFor(p,bust),stats:stats,best:rec?{isBest:rec.isBest&&p>0,best:rec.best}:null,
       share:{text:bust?'Today’s boss in Ask for a Hike gave me 0% 😤 Same boss for you. Do better?':'Today’s boss in Ask for a Hike gave me +'+p+'% 📅 Same boss, same luck for you. Beat me?',score:p,seed:seed,mode:'daily',label:'percent hike'},
-      again:{label:'Retry daily',fn:function(){ startDaily(seed,M?M.cfg.record:true); }},menu:{label:'Menu',fn:goTitle},tip:tipHtml});
+      again:{label:'Retry daily',fn:function(){ startDaily(seed,M?M.cfg.record:true,true); }},menu:{label:'Menu',fn:goTitle},tip:tipHtml});
   }
 }
 
 /* ---------- daily ---------- */
-function startDaily(seed,record){
-  var bi=dailyBoss(seed), r=OA.rng(seed+':dmod'); var B=BOSSES[bi];
-  startMeeting({mode:'daily',seed:seed,bi:bi,record:!!record,mods:{capAdd:r.int(5)-2,patAdd:r.int(13)-6}});
+function dailyMods(seed){ var r=OA.rng(seed+':dmod'), ca=r.int(5)-2, pa=r.int(13)-6;
+  return {capAdd:ca,patAdd:pa,news:(ca>=1?'Loose budget':ca<=-1?'Tight budget':'Normal budget')+' · '+(pa>=3?'calm boss':pa<=-3?'cranky boss':'so-so mood'),
+    headline:(ca>=1?'Record quarter, so the budget is loose':ca<=-1?'Cost-cutting week, so the budget is tight':'A normal budget week')+(pa>=3?', and the boss slept well.':pa<=-3?', and the boss is cranky.':', and the boss is in a so-so mood.')}; }
+function startDaily(seed,record,direct){
+  var bi=dailyBoss(seed), B=BOSSES[bi], md=dailyMods(seed);
+  var go=function(){ startMeeting({mode:'daily',seed:seed,bi:bi,record:!!record,mods:md}); };
+  if(direct){ go(); return; }
+  var db=OA.daily.best();
+  $('dosBody').innerHTML=dossierHtml(B,{tacs:TORDER,mech:['📰','Today’s twist',md.headline+' Same boss and same luck for everyone today. Your best deal counts for the daily streak.'+(record&&db!=null?' Your best today: +'+db+'%.':''),'DAILY']});
+  pending=go; $('bEnter').textContent='Enter today’s cabin →';
+  show('dossier','Daily boss · '+B.name,B.title+' · resets in '+OA.daily.resetsIn(),goTitle);
 }
 
 /* ---------- career ---------- */
