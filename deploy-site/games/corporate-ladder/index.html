@@ -122,12 +122,12 @@ body{margin:0;background:var(--night);background-image:radial-gradient(ellipse 1
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:10px;padding-bottom:20px;overflow-x:hidden}
 .cl,.cl *{box-sizing:border-box}
 .cl{position:relative;max-width:480px;margin:0 auto;-webkit-tap-highlight-color:transparent}
-.cl button{font-family:inherit}
+.cl button{font-family:inherit;touch-action:manipulation}
 .cl :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .cl img{display:block}
 /* header */
 .cl-hd{display:flex;align-items:center;gap:8px;min-height:46px;margin-bottom:6px}
-.cl-ib{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--floor);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 0 #0a0f1e;transition:transform .08s}
+.cl-ib{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--floor);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 0 #0a0f1e;transition:transform .08s}
 .cl-ib:active{transform:translateY(2px);box-shadow:0 1px 0 #0a0f1e}
 .cl-ib svg{width:20px;height:20px}
 .cl-ib[hidden]{display:none}
@@ -331,7 +331,7 @@ body{margin:0;background:var(--night);background-image:radial-gradient(ellipse 1
 .stamp.ok{color:var(--green)}.stamp.no{color:var(--red)}
 @keyframes clStamp{from{transform:translate(-50%,-50%) rotate(-8deg) scale(2.4);opacity:0}to{transform:translate(-50%,-50%) rotate(-8deg) scale(1);opacity:1}}
 /* footer under the board */
-.pfoot{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;margin-top:8px;background:rgba(13,19,36,.6);border:1px solid var(--line);border-radius:16px;padding:7px 10px}
+.pfoot{display:grid;grid-template-columns:auto 1fr auto auto;gap:9px;align-items:center;margin-top:8px;background:rgba(13,19,36,.6);border:1px solid var(--line);border-radius:16px;padding:7px 10px}
 .nx{display:flex;align-items:center;gap:7px;font:800 .6rem/1.15 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .nx img{width:36px;height:36px;transition:transform .2s}
 .nx img.chg{animation:clPopT .3s}
@@ -346,10 +346,39 @@ body{margin:0;background:var(--night);background-image:radial-gradient(ellipse 1
 .sc span{display:block;font:800 .6rem var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .sc b{font:800 1.2rem/1 var(--display);font-variant-numeric:tabular-nums}
 .sc em{display:block;font-style:normal;font:800 .7rem var(--body);color:#fdba74;min-height:1em}
+.undo{position:relative;flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--floor);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 0 #0a0f1e;padding:0}
+.undo svg{width:22px;height:22px}
+.undo i{position:absolute;top:-7px;right:-7px;min-width:19px;height:19px;border-radius:99px;background:var(--gold);color:var(--gold-ink);font:800 .7rem/15px var(--display);font-style:normal;text-align:center;border:2px solid var(--night)}
+.undo:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #0a0f1e}
+.undo:disabled{opacity:.38;cursor:default;box-shadow:none}
+.undo:disabled i{background:#475569;color:#e2e8f0}
+/* coach + hints */
+.coach{position:absolute;left:8px;right:8px;top:5px;min-height:calc(var(--sh,90px) - 12px);z-index:8;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .25s}
+.coach.on{opacity:1;transform:none}
+.coach p{margin:0;max-width:100%;display:flex;align-items:center;gap:9px;background:rgba(13,19,36,.9);border:1.5px solid rgba(251,191,36,.65);color:#fff;border-radius:14px;padding:7px 12px;font:700 .86rem/1.25 var(--body);box-shadow:0 10px 24px -10px #000}
+.coach b{color:#fde68a}
+.arena.slim .coach{left:5px;right:5px;top:3px;min-height:calc(var(--sh,60px) - 6px)}.arena.slim .coach p{font-size:.74rem;line-height:1.2;padding:4px 9px}.arena.slim .coach .hand{font-size:1.1rem}
+.coach .hand{flex:none;font-size:1.45rem;line-height:1;animation:clHand 1.5s ease-in-out infinite}
+@keyframes clHand{0%,12%{transform:translate(var(--hx0,-9px),var(--hy0,0))}55%,70%{transform:translate(var(--hx1,11px),var(--hy1,0))}100%{transform:translate(var(--hx0,-9px),var(--hy0,0))}}
+.hint{position:absolute;z-index:8;width:48px;height:48px;margin:-24px 0 0 -24px;pointer-events:none;opacity:0;transition:opacity .3s}
+.hint.on{opacity:1;animation:clNudge 1s ease-in-out infinite}
+.hint svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 0 rgba(5,8,18,.7))}
+.hint.d0{left:50%;top:11%;--hx:0;--hy:-7px}.hint.d0 svg{transform:rotate(-90deg)}
+.hint.d1{left:89%;top:50%;--hx:7px;--hy:0}
+.hint.d2{left:50%;top:89%;--hx:0;--hy:7px}.hint.d2 svg{transform:rotate(90deg)}
+.hint.d3{left:11%;top:50%;--hx:-7px;--hy:0}.hint.d3 svg{transform:rotate(180deg)}
+@keyframes clNudge{50%{transform:translate(var(--hx),var(--hy))}}
+.tin.hl{animation:clHl 1s ease-in-out infinite}
+@keyframes clHl{50%{filter:drop-shadow(0 3px 0 rgba(5,8,18,.55)) drop-shadow(0 0 9px #fde68a) brightness(1.12)}}
+.arena.tight::after{content:"";position:absolute;inset:0;z-index:9;border-radius:22px;pointer-events:none;box-shadow:inset 0 0 0 3px rgba(248,113,113,.75),inset 0 0 46px rgba(248,113,113,.32);animation:clTight 1.1s ease-in-out infinite}
+@keyframes clTight{50%{opacity:.45}}
+.arena.rew .tiles,.arena.rew #tiles{animation:clRew .32s ease-out}
+@keyframes clRew{0%{filter:saturate(.2) brightness(1.4);transform:scale(.985)}100%{filter:none;transform:none}}
 .status{margin:6px 0 0;min-height:1.3em;text-align:center;font-size:.8rem;color:var(--muted)}
 .pz .oa-actions{margin-top:10px}
-@media (max-width:370px){.logo .l2{font-size:2.8rem}.gl{font-size:.74rem}.mv{width:74px}.lvg{gap:6px}}
-@media (prefers-reduced-motion:reduce){.cl-scr.on,.hb,.tw,.drift,.lv.cur,.tin,.promo .rays,.card,.combo.go,.stamp,.mv.low b,.gl.tick.hot,.arena{animation:none!important}.tile{transition:none}}
+@media (max-width:440px){.cl-hd-t .hfl{display:none}}
+@media (max-width:370px){.pfoot{gap:6px;padding:7px 8px}.nx span{display:none}.logo .l2{font-size:2.8rem}.gl{font-size:.74rem}.mv{width:74px}.lvg{gap:6px}}
+@media (prefers-reduced-motion:reduce){.cl-scr.on,.hb,.tw,.drift,.lv.cur,.tin,.promo .rays,.card,.combo.go,.stamp,.mv.low b,.gl.tick.hot,.arena,.hint.on,.coach .hand,.arena.tight::after,#tiles{animation:none!important}.tile{transition:none}}
 </style>
 <style id="g-page">
 .g-nav{max-width:520px;margin:0 auto 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;font:600 .82rem/1.3 "Inter",system-ui,sans-serif}
@@ -443,20 +472,23 @@ body{margin:0;background:var(--night);background-image:radial-gradient(ellipse 1
         <div class="layer" id="tiles"></div>
         <canvas class="fx" id="fxC" aria-hidden="true"></canvas>
         <div class="combo" id="combo" aria-hidden="true"></div>
+        <div class="hint" id="hint" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21.5" fill="rgba(13,19,36,.78)" stroke="#fbbf24" stroke-width="3"/><path d="M13 24h19M24 14.5l9.5 9.5-9.5 9.5" stroke="#fde68a" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
       </div>
       <div class="promo" id="promo" aria-hidden="true"><div class="rays"></div><img class="pi" id="promoI" alt=""><div class="pr" id="promoT">PROMOTED!</div><div class="pn" id="promoN"></div><div class="ps" id="promoS"></div></div>
+      <div class="coach" id="coach" aria-hidden="true"></div>
       <div class="ovl" id="ovl" hidden></div>
     </div>
     <div class="pfoot">
       <div class="nx"><img id="nextI" alt="" width="36" height="36"><span>Next<br>hire</span></div>
       <div class="lad"><small id="ladT">Top title</small><div class="rungs" id="rungs"></div></div>
       <div class="sc"><span>Score</span><b id="scN">0</b><em id="chainE"></em></div>
+      <button class="undo" id="bUndo" type="button" aria-label="Undo last move" title="Undo last move (U)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H10" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><i id="undoN">1</i></button>
     </div>
     <p class="status" id="status" aria-live="polite"></p>
   </section>
 </div>
 <section class="g-promo" aria-labelledby="promo-h"><div class="gpe"><img src="/logo-mark.svg?v=4" alt="" width="26" height="26">Made by Resume For You</div><h2 id="promo-h">Climb the real corporate ladder</h2><p>Promotions and job switches start with a resume that shows impact. Resume For You writes ATS-friendly bullet points for your role in minutes.</p><ul><li>ATS-friendly templates recruiters in India read</li><li>AI writes your summary and bullet points</li><li>Download a polished PDF in minutes</li></ul><div class="gpb"><a class="gp1" href="/">Build my resume free →</a><a class="gp2" href="/ats-score-checker/">Check my ATS score</a></div></section>
-<section class="g-about" aria-labelledby="about-h"><h2 id="about-h">Corporate Ladder: A 2048 game with an office twist</h2><p>Corporate Ladder is a free <strong>2048 game</strong> where the numbers are job titles. Swipe to slide every badge on the board, and two matching titles merge into the next rank: Intern, Trainee, Associate, Team Lead, Manager, Director, VP and finally CEO. Unlike the classic 2048 puzzle, each level has a goal, a move limit and office surprises like coffee, appraisal letters and pink slips.</p><ul class="g-feat"><li>20 career levels across 4 office floors, each with a new twist</li><li>Drawn portraits for every rank, from intern lanyard to CEO gold tie</li><li>Endless mode and a Daily board that is the same for everyone</li><li>5 unlockable office themes: startup, co-working, MNC, govt office, boardroom</li><li>Challenge friends on WhatsApp to beat your score on the same board</li></ul><h2 id="howto">How to play Corporate Ladder</h2><ol><li>Swipe or use the arrow keys to slide every badge. Two matching titles merge into the next rank: Intern, Trainee, Associate and up to CEO.</li><li>Career mode never ends: each level has a goal and a move limit, and the moves you have left decide your stars. Every 10th level is a milestone.</li><li>Watch for coffee (+1 rank), appraisal letters (+2), pink slips, frozen hires, locked cabins, the water cooler, training rooms and the corner office.</li><li>Your progress saves itself: tap Continue to pick up at your next level, even mid-level. Also play the Daily board or Endless, and challenge friends on WhatsApp.</li></ol><p>Free to play, no download and no sign-up. Works on phones and laptops. When you finish, challenge your friends on WhatsApp.</p><h2>Corporate Ladder FAQ</h2><div class="g-faq"><details><summary>Is Corporate Ladder like 2048?</summary><p>Yes. It plays like the 2048 merge puzzle: swipe to slide tiles and merge matching ones. Instead of numbers you merge job titles, and each level adds goals and office power tiles.</p></details><details><summary>Can I play Corporate Ladder on my phone?</summary><p>Yes. Swipe on your phone or use the arrow keys on a laptop. It runs in the browser with no download.</p></details><details><summary>What is the highest rank?</summary><p>CEO. Reaching CEO in Endless mode is the ultimate goal, and the Daily board lets you compare scores with friends.</p></details></div><h2>Career tip</h2><p>Climbing the real ladder needs a resume that shows impact. <a href="/how-to-make-resume-for-first-job/">See how to write one</a> or <a href="/">build yours free</a>.</p><div class="g-guides"><a href="/resume-format-for-experienced/">📄 Resume format for experienced professionals →</a><a href="/skills-to-put-on-a-resume/">📄 Skills to put on a resume →</a></div><h2>More free office games</h2><div class="g-more"><a href="/games/commute-dash/">🛵 Commute Dash</a><a href="/games/who-stole-my-tiffin/">🕵️ Who Stole My Tiffin?</a><a href="/games/chai-tapri-tycoon/">☕ Chai Tapri Tycoon</a><a href="/games/ask-for-a-hike/">💸 Ask for a Hike</a><a href="/games/sneak-out-at-6/">🕕 Sneak Out at 6</a><a href="/games/it-helpdesk-hero/">🛠️ IT Helpdesk Hero</a><a href="/games/office-cricket/">🏏 Office Cricket</a><a href="/games/typing-race/">⌨️ Typing Race</a><a href="/games/inbox-zero/">📧 Inbox Zero</a><a href="/games/naukri-life/">🎲 Naukri Life</a><a href="/games/">🎮 All games</a></div></section>
+<section class="g-about" aria-labelledby="about-h"><h2 id="about-h">Corporate Ladder: A 2048 game with an office twist</h2><p>Corporate Ladder is a free <strong>2048 game</strong> where the numbers are job titles. Swipe to slide every badge on the board, and two matching titles merge into the next rank: Intern, Trainee, Associate, Team Lead, Manager, Director, VP and finally CEO. Unlike the classic 2048 puzzle, each level has a goal, a move limit and office surprises like coffee, appraisal letters and pink slips.</p><ul class="g-feat"><li>20 career levels across 4 office floors, each with a new twist</li><li>Drawn portraits for every rank, from intern lanyard to CEO gold tie</li><li>Endless mode and a Daily board that is the same for everyone</li><li>5 unlockable office themes: startup, co-working, MNC, govt office, boardroom</li><li>Challenge friends on WhatsApp to beat your score on the same board</li></ul><h2 id="howto">How to play Corporate Ladder</h2><ol><li>Swipe or use the arrow keys to slide every badge. Two matching titles merge into the next rank: Intern, Trainee, Associate and up to CEO. Made a bad swipe? Every round gives you one free Undo.</li><li>Career mode never ends: each level has a goal and a move limit, and the moves you have left decide your stars. Every 10th level is a milestone.</li><li>Watch for coffee (+1 rank), appraisal letters (+2), pink slips, frozen hires, locked cabins, the water cooler, training rooms and the corner office.</li><li>Your progress saves itself: tap Continue to pick up at your next level, even mid-level. Also play the Daily board or Endless, and challenge friends on WhatsApp.</li></ol><p>Free to play, no download and no sign-up. Works on phones and laptops. When you finish, challenge your friends on WhatsApp.</p><h2>Corporate Ladder FAQ</h2><div class="g-faq"><details><summary>Is Corporate Ladder like 2048?</summary><p>Yes. It plays like the 2048 merge puzzle: swipe to slide tiles and merge matching ones. Instead of numbers you merge job titles, and each level adds goals and office power tiles.</p></details><details><summary>Can I play Corporate Ladder on my phone?</summary><p>Yes. Swipe on your phone or use the arrow keys on a laptop. It runs in the browser with no download.</p></details><details><summary>What is the highest rank?</summary><p>CEO. Reaching CEO in Endless mode is the ultimate goal, and the Daily board lets you compare scores with friends.</p></details></div><h2>Career tip</h2><p>Climbing the real ladder needs a resume that shows impact. <a href="/how-to-make-resume-for-first-job/">See how to write one</a> or <a href="/">build yours free</a>.</p><div class="g-guides"><a href="/resume-format-for-experienced/">📄 Resume format for experienced professionals →</a><a href="/skills-to-put-on-a-resume/">📄 Skills to put on a resume →</a></div><h2>More free office games</h2><div class="g-more"><a href="/games/commute-dash/">🛵 Commute Dash</a><a href="/games/who-stole-my-tiffin/">🕵️ Who Stole My Tiffin?</a><a href="/games/chai-tapri-tycoon/">☕ Chai Tapri Tycoon</a><a href="/games/ask-for-a-hike/">💸 Ask for a Hike</a><a href="/games/sneak-out-at-6/">🕕 Sneak Out at 6</a><a href="/games/it-helpdesk-hero/">🛠️ IT Helpdesk Hero</a><a href="/games/office-cricket/">🏏 Office Cricket</a><a href="/games/typing-race/">⌨️ Typing Race</a><a href="/games/inbox-zero/">📧 Inbox Zero</a><a href="/games/naukri-life/">🎲 Naukri Life</a><a href="/games/">🎮 All games</a></div></section>
 <div class="g-foot"><style>
 .r4u-lfoot{background:#14142a;color:#cfcfe0;padding:38px 24px;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;text-align:center;border-top:1px solid rgba(255,255,255,0.08);}
 .r4u-lfoot .r4u-lfoot-links{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;margin:0 0 14px;}
@@ -554,6 +586,7 @@ body{margin:0;background:var(--night);background-image:radial-gradient(ellipse 1
       var idx = lineIdx(N, dir, i), seg = [];
       for (var j = 0; j <= N; j++) { var ix = idx[j]; if (j === N || st.walls[ix] || (cells[ix] && cells[ix].ice > 0)) { if (seg.length) proc(seg); seg = []; } else seg.push(ix); }
     }
+    if (dry) out.cells = cells;
     return out;
   }
   function canMove(st) { for (var d = 0; d < 4; d++) if (slide(st, d, true).changed) return true; return false; }
@@ -978,7 +1011,7 @@ body{margin:0;background:var(--night);background-image:radial-gradient(ellipse 1
     ['Title', 'Levels', 'Coll', 'Play'].forEach(function (k) { $('s' + k).classList.toggle('on', k.toLowerCase() === name); });
     $('hBack').hidden = name === 'title'; $('hPause').hidden = name !== 'play';
     $('hTitle').innerHTML = title || '';
-    if (name !== 'play') { loopStop(); P.live = false; }
+    if (name !== 'play') { loopStop(); P.live = false; if (P.st) { hideHint(); coach(''); } }
     try { window.scrollTo({ top: Math.max(0, cl.getBoundingClientRect().top + window.scrollY - 8), behavior: RM ? 'auto' : 'smooth' }); } catch (e) {}
   }
   function starsTitle() { return '<span class="cl-chip" title="Career stars">★ <b>' + OA.fmt(OA.levels.total()) + '</b></span>'; }
@@ -1049,7 +1082,7 @@ body{margin:0;background:var(--night);background-image:radial-gradient(ellipse 1
     if (ch) { var m = ch.m === 'E' || ch.m === 'D' ? ch.m : 'L'; startRound(m, { lv: Math.max(1, Math.floor(+ch.l) || 1), seed: ch.s >>> 0, chal: true }); return; }
     startRound('L', { lv: nextLevel() });
   });
-  $('bEndless').addEventListener('click', function () { OA.sfx('tap'); OA.challenge.clear(); var run = OA.load('run', null); startRound('E', run && run.d ? { seed: run.s, replay: run.d } : {}); });
+  $('bEndless').addEventListener('click', function () { OA.sfx('tap'); OA.challenge.clear(); var run = OA.load('run', null); startRound('E', run && run.d ? { seed: run.s, replay: run.d, undoUsed: run.u } : {}); });
   $('bDaily').addEventListener('click', function () { OA.sfx('tap'); OA.challenge.clear(); startRound('D', {}); });
   $('bLevels').addEventListener('click', function () { OA.sfx('tap'); lvPage = null; renderLevels(); });
   $('bColl').addEventListener('click', function () { OA.sfx('tap'); renderColl(); });
@@ -1059,22 +1092,61 @@ body{margin:0;background:var(--night);background-image:radial-gradient(ellipse 1
   /* ---------- round setup ---------- */
   function cfgFor(mode, lv) { return mode === 'L' ? levelDef(lv) : mode === 'E' ? ENDLESS : DAILY; }
   function startRound(mode, o) {
-    o = o || {}; flushPending();
+    o = o || {}; flushPending(); hideHint(); clearTimeout(P.coachT);
     if (!o.chal && OA.challenge.incoming()) OA.challenge.clear();
     var lv = o.lv || 1, cfg = cfgFor(mode, lv), seed = o.seed || (mode === 'D' ? OA.daily.seed() : OA.newSeed());
-    if (!o.chal && !o.fresh && !o.replay && (mode === 'L' || mode === 'D')) { var sv = OA.load(mode === 'L' ? 'lrun' : 'drun', null); if (sv && sv.d && (mode === 'L' ? sv.l === lv : sv.s === (seed >>> 0))) { seed = sv.s; o.replay = sv.d; o.resumed = true; } }
-    P = { st: newRound(cfg, seed), mode: mode, lv: lv, cfg: cfg, seed: seed >>> 0, live: false, ended: false, pend: null, pendFn: null, lock: 0, dirs: '', tier: 0, chal: !!o.chal };
+    if (!o.chal && !o.fresh && !o.replay && (mode === 'L' || mode === 'D')) { var sv = OA.load(mode === 'L' ? 'lrun' : 'drun', null); if (sv && sv.d && (mode === 'L' ? sv.l === lv : sv.s === (seed >>> 0))) { seed = sv.s; o.replay = sv.d; o.resumed = true; o.undoUsed = sv.u; } }
+    P = { st: newRound(cfg, seed), mode: mode, lv: lv, cfg: cfg, seed: seed >>> 0, live: false, ended: false, pend: null, pendFn: null, lock: 0, dirs: '', tier: 0, chal: !!o.chal, undo: o.undoUsed ? 0 : 1, hintT: 0, coachT: 0 };
     if (o.replay) { for (var i = 0; i < o.replay.length; i++) { if (!doMove(P.st, +o.replay[i])) break; P.dirs += o.replay[i]; } }
     P.tier = tierOf(P.st.top);
-    var title = mode === 'L' ? '<small>Level ' + lv + ' · ' + floorName(chapOf(lv)) + '</small>' + (cfg.n.length > 17 ? '<span class="lt">' + esc(cfg.n) + '</span>' : esc(cfg.n)) : mode === 'E' ? '<small>Endless</small>Climb to CEO' : '<small>Daily board</small>' + new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    hideHint(); coach(''); arena.classList.remove('tight');
+    var title = mode === 'L' ? '<small>Level ' + lv + '<span class="hfl"> · ' + floorName(chapOf(lv)) + '</span></small>' + (cfg.n.length > 17 ? '<span class="lt">' + esc(cfg.n) + '</span>' : esc(cfg.n)) : mode === 'E' ? '<small>Endless</small>Climb to CEO' : '<small>Daily board</small>' + new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
     show('play', title);
     arena.style.setProperty('--arena', TH[theme()].arena);
-    layout(true); hud(); status(mode === 'L' ? 'Level ' + lv + ': ' + cfg.n + '.' : '');
+    lastGoalHTML = ''; hud(); layout(true); hud(); undoUI(); status(mode === 'L' ? 'Level ' + lv + ': ' + cfg.n + '.' : '');
     P.resumed = !!o.resumed; if (o.resumed) OA.toast('Shift resumed where you left off', 'good');
-    if (mode === 'L') introCard(); else if (mode === 'D' && !o.replay) dailyCard(); else go();
+    if (mode === 'L' && o.quick) { go(); coach('🎯 Goal: ' + P.cfg.goals.map(function (g) { return goalText(g); }).join(' · '), 2600); }
+    else if (mode === 'L') introCard(); else if (mode === 'D' && !o.replay) dailyCard(); else go();
     loopStart();
   }
-  function go() { ovl.hidden = true; ovl.innerHTML = ''; P.live = true; OA.music.play(P.mode === 'D' ? 'arcade' : 'chill'); try { board.focus({ preventScroll: true }); } catch (e) {} }
+  function go() {
+    ovl.hidden = true; ovl.innerHTML = ''; P.live = true; OA.music.play(P.mode === 'D' ? 'arcade' : 'chill'); try { board.focus({ preventScroll: true }); } catch (e) {}
+    P.tut = P.mode === 'L' && P.lv === 1 && !P.st.moves && !OA.levels.highest() && !P.chal;
+    if (P.tut) { showHint(true); } else armHint();
+    undoUI();
+  }
+  /* ---------- coaching: first-play tutorial, idle hints ---------- */
+  var COARSE = false; try { COARSE = matchMedia('(pointer:coarse)').matches; } catch (e) {}
+  var ARW = ['↑', '→', '↓', '←'];
+  function coach(html, ms, hand) {
+    var c = $('coach'); clearTimeout(P.coachT);
+    if (!html) { c.classList.remove('on'); return; }
+    c.innerHTML = '<p>' + (hand ? '<span class="hand" style="' + hand + '">' + (COARSE ? '👆' : '⌨️') + '</span>' : '') + '<span>' + html + '</span></p>'; void c.offsetWidth; c.classList.add('on');
+    if (ms) P.coachT = setTimeout(function () { c.classList.remove('on'); }, ms);
+  }
+  function bestDir(st) {
+    var best = null;
+    [2, 3, 1, 0].forEach(function (d) {
+      var r = slide(st, d, true); if (!r.changed) return; var sc = 1, ids = [];
+      r.ev.forEach(function (e) { sc += e.k === 'slip' ? 8 : 10 + e.r * 3; });
+      var pr = 0; if (!r.ev.length) r.cells.forEach(function (t, i) { if (t && t.k === 'b' && !t.ice) nbrs(st.N, i).forEach(function (j) { var u = r.cells[j]; if (j > i && u && u.k === 'b' && !u.ice && u.r === t.r) { pr = Math.max(pr, t.r); sc += 2 + t.r * 0.1; } }); });
+      r.anims.forEach(function (a) { if (a.die) ids.push(a.id); }); r.ev.forEach(function (e) { if (e.id) ids.push(e.id); });
+      if (!best || sc > best.sc) best = { d: d, sc: sc, ids: ids, ev: r.ev, pr: pr };
+    });
+    return best;
+  }
+  function hideHint() { if (!P) return; clearTimeout(P.hintT); $('hint').className = 'hint'; Array.prototype.forEach.call(tilesL.querySelectorAll('.tin.hl'), function (t) { t.classList.remove('hl'); }); }
+  function armHint() { clearTimeout(P.hintT); if (!P.live || P.ended) return; P.hintT = setTimeout(function () { showHint(false); }, P.mode === 'L' && P.lv <= 5 ? 5000 : 14000); }
+  function showHint(tut) {
+    if (!P.live || P.ended || modalOpen() || screen !== 'play' || !ovl.hidden) return;
+    var b = bestDir(P.st); if (!b) return;
+    var h = $('hint'); h.className = 'hint d' + b.d; void h.offsetWidth; h.classList.add('on');
+    b.ids.forEach(function (id) { var el = tEl[id]; if (el) el._tin.classList.add('hl'); });
+    var how = COARSE ? 'Swipe ' + ARW[b.d] : 'Press ' + ARW[b.d], mg = b.ev.filter(function (e) { return e.k !== 'slip'; })[0];
+    var hv = ['--hx0:0;--hy0:9px;--hx1:0;--hy1:-11px', '', '--hx0:0;--hy0:-9px;--hx1:0;--hy1:11px', '--hx0:9px;--hx1:-11px'][b.d];
+    if (tut) coach('<b>' + (COARSE ? 'Swipe' : 'Use the arrow keys') + '</b> to slide every badge. Two matching titles <b>merge</b> into the next rank.', 0, hv);
+    else coach('💡 ' + how + (mg ? ' to make a <b>' + RK[mg.r].n + '</b>' : b.ev.length ? ' to clear a pink slip' : b.pr ? ' to line up two <b>' + RK[b.pr].n + 's</b>' : ''), 3500);
+  }
   function goalIcon(g) { return g.t === 'rank' ? A.face(g.r) : g.t === 'slips' ? A.slip(1) : g.t === 'thaw' ? A.ice(2) : g.t === 'open' ? A.cabin() : g.t === 'corner' ? A.target() : A.train(); }
   function goalText(g, long) {
     if (g.t === 'rank') return (long ? 'Get one badge to ' : 'Reach ') + '<b>' + RK[g.r].n + '</b>';
@@ -1102,9 +1174,12 @@ body{margin:0;background:var(--night);background-image:radial-gradient(ellipse 1
   /* ---------- layout + rendering ---------- */
   function layout(full) {
     var W = arena.clientWidth || 358, N = P.st.N, side = W < 400 ? 8 : 14;
-    var B = Math.floor(Math.max(250, Math.min(W - side * 2, 460, (window.innerHeight || 800) - 300)));
-    var SH = Math.round(Math.max(74, Math.min(104, W * 0.25)));
-    arena.style.height = (SH + B + 10) + 'px';
+    /* fit header + HUD + scene + board + footer + status in one screen: shrink the scene strip first, then the board */
+    var top = (document.querySelector('.cl-hd').offsetHeight || 46) + 6 + (document.querySelector('.hud').offsetHeight || 60) + 8, pf = document.querySelector('.pfoot');
+    var avail = (window.innerHeight || 800) - 8 - top - ((pf && pf.offsetHeight) || 62) - 8 - 30 - 10;
+    var B = Math.floor(Math.max(250, Math.min(W - side * 2, 460))), SH = Math.round(Math.max(74, Math.min(104, W * 0.25)));
+    if (SH + B > avail) { SH = Math.max(50, avail - B); if (SH + B > avail) B = Math.floor(Math.max(250, avail - SH)); }
+    arena.style.height = (SH + B + 10) + 'px'; arena.style.setProperty('--sh', SH + 'px'); arena.classList.toggle('slim', SH < 72);
     board.style.width = B + 'px'; board.style.height = B + 'px'; board.style.left = Math.round((W - B) / 2) + 'px'; board.style.top = (SH - 2) + 'px';
     var Pd = Math.round(B * 0.035), G = Math.max(5, Math.round(B * (N > 4 ? 0.018 : 0.024))), cell = (B - 2 * Pd - (N - 1) * G) / N;
     geo = { B: B, N: N, P: Pd, G: G, cell: cell, x: function (i) { return Pd + (i % N) * (cell + G); }, y: function (i) { return Pd + Math.floor(i / N) * (cell + G); } };
@@ -1190,6 +1265,10 @@ body{margin:0;background:var(--night);background-image:radial-gradient(ellipse 1
     $('scN').textContent = OA.fmt(st.score);
     $('chainE').textContent = st.chain >= 3 ? '🔥 streak ×' + st.chain : '';
   }
+  function undoUI() {
+    var b = $('bUndo'); if (!b || !P.st) return; var can = P.live && !P.ended && P.dirs.length > 0 && P.undo > 0;
+    b.disabled = !can; $('undoN').textContent = P.undo; b.setAttribute('aria-label', 'Undo last move, ' + P.undo + ' left'); b.hidden = false;
+  }
   var stT = 0; function status(s) { var e = $('status'); e.textContent = s; }
 
   /* ---------- input ---------- */
@@ -1202,12 +1281,32 @@ body{margin:0;background:var(--night);background-image:radial-gradient(ellipse 1
     flushPending(); if (P.ended) return;
     var res = doMove(P.st, dir);
     if (!res) { arena.classList.remove('nl', 'nr', 'nu', 'nd'); void arena.offsetWidth; arena.classList.add(['nu', 'nr', 'nd', 'nl'][dir]); OA.sfx.tone({ f: 110, f2: 70, type: 'sine', dur: 0.08, vol: 0.35 }); OA.buzz(6); return; }
-    P.dirs += dir; if (!P.chal) { if (P.mode === 'E') OA.save('run', { s: P.seed, d: P.dirs, sc: P.st.score }); else if (P.mode === 'L') OA.save('lrun', { l: P.lv, s: P.seed, d: P.dirs }); else OA.save('drun', { s: P.seed, d: P.dirs }); }
+    P.dirs += dir; saveRun(); hideHint(); if (!P.tut) coach('');
     var A2 = {}; res.anims.forEach(function (a) { A2[a.id] = a; });
     Object.keys(A2).forEach(function (id) { var a = A2[id], el = tEl[id]; if (!el) return; if (+el.dataset.i !== a.to) { el._moved = 1; place(el, a.to); } if (a.die) el.classList.add(a.die === 'slip' ? 'shred' : 'die'); });
     OA.sfx('slide');
     P.pendFn = function () { finish(res, dir); }; P.pend = setTimeout(function () { var f = P.pendFn; P.pend = null; P.pendFn = null; if (f) f(); }, SL);
   }
+  function saveRun() {
+    if (P.chal) return; var u = P.undo > 0 ? 0 : 1;
+    if (P.mode === 'E') OA.save('run', { s: P.seed, d: P.dirs, sc: P.st.score, u: u }); else if (P.mode === 'L') OA.save('lrun', { l: P.lv, s: P.seed, d: P.dirs, u: u }); else OA.save('drun', { s: P.seed, d: P.dirs, u: u });
+  }
+  /* one undo per round: rebuild the floor from the seed, replaying every move except the last */
+  function undo() {
+    if (!P.st || !P.live || P.ended || P.undo <= 0 || !P.dirs.length || modalOpen() || screen !== 'play') return;
+    flushPending(); if (P.ended) return;
+    var d = P.dirs.slice(0, -1), st = newRound(P.cfg, P.seed);
+    for (var i = 0; i < d.length; i++) doMove(st, +d[i]);
+    P.st = st; P.dirs = d; P.undo--; P.queued = null; P.lock = 0; P.tut = false;
+    var ti = tierOf(st.top); if (ti !== P.tier) { P.tier = ti; fadeScene(); }
+    hideHint(); coach('↩️ Taken offline. That move never happened.', 1800); PS.length = 0;
+    layout(true); lastGoalHTML = ''; hud(); arena.classList.toggle('tight', empties(st).length <= 1);
+    arena.classList.remove('rew'); void arena.offsetWidth; arena.classList.add('rew');
+    OA.sfx('swipe'); OA.sfx.tone({ f: 880, f2: 330, type: 'triangle', dur: 0.22, vol: 0.22 }); OA.buzz(15);
+    saveRun(); undoUI(); armHint();
+    status('Move undone. ' + (P.cfg.moves ? (P.cfg.moves - st.moves) + ' moves left. ' : '') + 'No undos left this round.');
+  }
+  $('bUndo').addEventListener('click', function () { undo(); });
   function center(i) { return { x: geo.x(i) + geo.cell / 2, y: geo.y(i) + geo.cell / 2 }; }
   function clientAt(i) { var b = board.getBoundingClientRect(), c = center(i); return { x: b.left + c.x, y: b.top + c.y }; }
   function finish(res, dir) {
@@ -1246,8 +1345,14 @@ body{margin:0;background:var(--night);background-image:radial-gradient(ellipse 1
     if (res.promo) promote(res.promo);
     hud();
     var left2 = P.cfg.moves ? P.cfg.moves - st.moves : 0;
-    status((msgs.length ? msgs.slice(0, 2).join('. ') + '. ' : 'Moved ' + DIRN[dir] + '. ') + (P.cfg.moves ? left2 + ' moves left.' : ''));
-    checkEnd();
+    var free = empties(st).length;
+    status((msgs.length ? msgs.slice(0, 2).join('. ') + '. ' : 'Moved ' + DIRN[dir] + '. ') + (P.cfg.moves ? left2 + ' moves left.' : '') + (free <= 1 ? ' Floor almost full!' : ''));
+    arena.classList.toggle('tight', free <= 1);
+    if (P.tut) {
+      if (res.m) { P.tut = false; var fm = res.ev.filter(function (e) { return e.k === 'merge'; })[0], gr = RK[(P.cfg.goals[0] || {}).r || 4].n; coach((fm ? 'Nice! Two ' + RK[fm.r - 1].n + 's became a <b>' + RK[fm.r].n + '</b>. ' : 'Promoted! ') + 'Keep merging up to <b>' + gr + '</b>.', 3800); armHint(); }
+      else if (st.moves >= 1) showHint(true);
+    } else armHint();
+    checkEnd(); undoUI();
   }
   function promote(r) {
     var ever = OA.load('topEver', 0), high = r > ever; if (high) OA.save('topEver', r);
@@ -1272,22 +1377,23 @@ body{margin:0;background:var(--night);background-image:radial-gradient(ellipse 1
     if (!canMove(st)) { if (P.mode === 'L') return lose('stuck'); return endScore('stuck'); }
   }
   function stamp(txt, ok) { var s = document.createElement('div'); s.className = 'stamp ' + (ok ? 'ok' : 'no'); s.textContent = txt; arena.appendChild(s); setTimeout(function () { s.remove(); }, 1500); }
+  var TIPS = ['Park your most senior badge in a corner and build the ladder beside it.', 'Stick to two directions, like down and left. Use the others only when stuck.', 'Check the Next hire preview before every swipe.', 'Set up two merges in one swipe: combos score big.', 'Slide coffee into your top badge, not a junior one.', 'Stuck on a bad swipe? Tap Undo: one free take-back every round.', 'Keep a row full so it cannot slide and shuffle your seniors.'];
   var TIP = 'Real promotions need a strong resume: <a href="/">build yours free →</a>';
   function shareFor(score, text) { return { text: text, score: score, seed: P.seed, mode: P.mode, level: P.mode === 'L' ? P.lv : undefined, label: 'points' }; }
   function bestCombo() { return P.st.bestCombo > 1 ? '×' + P.st.bestCombo : '–'; }
   function win() {
-    P.ended = true; P.live = false; var st = P.st, L = P.cfg, left = L.moves - st.moves, stars = starsFor(left), bonus = left * (L.mile ? 50 : 25), score = st.score + bonus;
-    var res = OA.levels.complete(P.lv, stars, score); if (!P.chal) OA.save('lrun', null);
+    P.ended = true; P.live = false; hideHint(); var st = P.st, L = P.cfg, left = L.moves - st.moves, stars = starsFor(left), bonus = left * (L.mile ? 50 : 25), score = st.score + bonus;
+    var prevBest = OA.levels.bestOf(P.lv), res = OA.levels.complete(P.lv, stars, score); if (!P.chal) OA.save('lrun', null);
     var wait = Math.max(0, (P.promoEnd || 0) - performance.now() - 250);
     setTimeout(function () { stamp('GOAL MET!', true); OA.sfx('ding'); OA.buzz([20, 30, 20]); }, wait);
     var lv = P.lv, fresh = OA.unlocks.fresh();
     setTimeout(function () {
       OA.result({ emoji: L.mile ? '🏅' : stars === 3 ? '🏆' : '💼', title: L.mile ? 'Milestone ' + lv + ' cleared!' : 'Level ' + lv + ' cleared!', sub: esc(L.n) + ' · ' + left + ' move' + (left === 1 ? '' : 's') + ' to spare', win: true, stars: stars, score: score, scoreLabel: 'points', rank: FUN[st.top],
         stats: [['Moves used', st.moves], ['Top title', RK[st.top].n], ['Bonus', '+' + OA.fmt(bonus)]],
-        best: { isBest: false, best: Math.max(score, OA.levels.bestOf(lv) || 0) },
+        best: { isBest: prevBest != null && score > prevBest, best: Math.max(score, prevBest || 0) },
         share: shareFor(score, 'Cleared level ' + lv + ' (' + L.n + ') of Corporate Ladder with ' + '⭐'.repeat(stars) + ' and ' + left + ' moves to spare 🏢 Your turn!'),
         next: { label: 'Next: Level ' + (lv + 1) + ' →', fn: function () { startRound('L', { lv: lv + 1 }); } },
-        again: { label: 'Replay', fn: function () { startRound('L', { lv: lv, fresh: true }); } }, menu: { label: 'Levels', fn: function () { lvPage = null; renderLevels(); } }, tip: TIP });
+        again: { label: 'Replay', fn: function () { startRound('L', { lv: lv, fresh: true, quick: true }); } }, menu: { label: 'Levels', fn: function () { lvPage = null; renderLevels(); } }, tip: TIP });
       if (OA.levels.milestone(lv, 'Level')) status('Milestone reached: level ' + lv + '.');
       if (fresh.length) setTimeout(function () { OA.toast('🎉 New office' + (fresh.length > 1 ? 's' : '') + ' unlocked: ' + fresh.map(function (u) { return esc(u.name); }).join(', ') + '! Try it in Collection', 'gold'); }, 600);
       if (fresh.length) OA.save('collNew', 1);
@@ -1295,18 +1401,20 @@ body{margin:0;background:var(--night);background-image:radial-gradient(ellipse 1
     }, (RM ? 300 : 1000) + wait);
   }
   function lose(why) {
-    P.ended = true; P.live = false; var st = P.st, L = P.cfg, lv = P.lv; if (!P.chal) OA.save('lrun', null);
-    var need = L.goals.filter(function (g) { return !goalState(st, g).done; }).map(function (g) { return goalText(g).replace(/<\/?b>/g, ''); });
+    P.ended = true; P.live = false; hideHint(); var st = P.st, L = P.cfg, lv = P.lv; if (!P.chal) OA.save('lrun', null);
+    var open = L.goals.filter(function (g) { return !goalState(st, g).done; }), need = open.map(function (g) { return goalText(g).replace(/<\/?b>/g, ''); });
+    var near = open.length === 1 ? (open[0].t === 'rank' || open[0].t === 'corner' ? (st.top >= open[0].r - 1 ? (open[0].t === 'rank' ? 'So close: one promotion short of ' + RK[open[0].r].n + '!' : 'So close: you had the rank, just not in the corner!') : '') : (goalState(st, open[0]).need - goalState(st, open[0]).have === 1 ? 'So close: just one more to go!' : '')) : '';
+    var tip = TIPS[(lv + st.moves) % TIPS.length];
     stamp(why === 'stuck' ? 'NO DESKS LEFT' : 'OUT OF MOVES', false); OA.buzz(80);
     setTimeout(function () {
-      OA.result({ emoji: why === 'stuck' ? '🗄️' : '⏰', title: why === 'stuck' ? 'Floor is full!' : 'Out of moves', sub: 'Still to do: ' + esc(need.join(', ')) + '.', win: false, score: st.score, scoreLabel: 'points', rank: FUN[st.top],
+      OA.result({ emoji: why === 'stuck' ? '🗄️' : '⏰', title: why === 'stuck' ? 'Floor is full!' : 'Out of moves', sub: (near ? '<b>' + esc(near) + '</b> ' : '') + (near && open[0].t === 'rank' ? '' : 'Still to do: ' + esc(need.join(', ')) + '.') + '<br><small>💡 ' + esc(tip) + '</small>', win: false, score: st.score, scoreLabel: 'points', rank: FUN[st.top],
         stats: [['Top title', RK[st.top].n], ['Merges', st.merges], ['Best combo', bestCombo()]],
         share: shareFor(st.score, 'Level ' + lv + ' of Corporate Ladder (' + L.n + ') beat me. Reached ' + RK[st.top].n + ' though 🏢 Can you clear it?'),
-        again: { label: 'Try again', fn: function () { startRound('L', { lv: lv, fresh: true }); } }, menu: { label: 'Levels', fn: function () { lvPage = null; renderLevels(); } }, tip: TIP });
+        again: { label: 'Try again', fn: function () { startRound('L', { lv: lv, fresh: true, quick: true }); } }, menu: { label: 'Levels', fn: function () { lvPage = null; renderLevels(); } }, tip: TIP });
     }, RM ? 300 : 1100);
   }
   function endScore(why) {
-    P.ended = true; P.live = false; var st = P.st, mode = P.mode, best, extra = [];
+    P.ended = true; P.live = false; hideHint(); var st = P.st, mode = P.mode, best, extra = [];
     if (mode === 'E') { if (!P.chal) OA.save('run', null); best = OA.submitBest(st.score, 'endless'); }
     else if (!P.chal) OA.save('drun', null);
     if (mode === 'E') {} else if (P.seed === (OA.daily.seed() >>> 0)) { var d = OA.daily.record(st.score); best = { isBest: d.isBest, best: d.best }; extra.push(['Day streak', d.streak + '🔥']); }
@@ -1321,15 +1429,16 @@ body{margin:0;background:var(--night);background-image:radial-gradient(ellipse 1
     }, RM ? 300 : 1000);
   }
   function pause() {
-    if (screen !== 'play') return renderTitle();
+    if (screen !== 'play') { hideHint(); return renderTitle(); }
+    hideHint();
     if (P.ended) return renderTitle();
     var left = P.cfg.moves ? (P.cfg.moves - P.st.moves) + ' moves left' : P.st.moves + ' moves so far';
     var m = OA.modal('<div class="oa-m-emoji">☕</div><h2>Chai break</h2><p class="oa-m-sub">' + (P.mode === 'L' ? 'Level ' + P.lv + ' · ' : '') + left + (P.chal ? '' : ' · progress saved') + '</p><div class="oa-actions pz"><button class="oa-btn" type="button" data-a="r" autofocus>Back to work</button><div class="oa-row"><button class="oa-btn ghost" type="button" data-a="s">Restart</button><button class="oa-btn ghost" type="button" data-a="m">Menu</button></div></div>', { label: 'Paused', dismiss: true, cls: 'pz' });
     m.addEventListener('click', function (e) {
       var b = e.target.closest('[data-a]'); if (!b) return; OA.sfx('tap'); OA.closeModal(); var a = b.dataset.a;
       if (a === 's') { if (!P.chal) OA.save(P.mode === 'E' ? 'run' : P.mode === 'L' ? 'lrun' : 'drun', null); startRound(P.mode, { lv: P.lv, seed: P.mode === 'D' || P.chal ? P.seed : 0, chal: P.chal, fresh: true }); }
-      else if (a === 'm') { flushPending(); OA.music.stop(); renderTitle(); }
-      else setTimeout(function () { try { board.focus({ preventScroll: true }); } catch (e) {} }, 220);
+      else if (a === 'm') { flushPending(); hideHint(); coach(''); OA.music.stop(); renderTitle(); }
+      else { armHint(); setTimeout(function () { try { board.focus({ preventScroll: true }); } catch (e) {} }, 220); }
     });
   }
 
@@ -1337,13 +1446,18 @@ body{margin:0;background:var(--night);background-image:radial-gradient(ellipse 1
   document.addEventListener('keydown', function (e) {
     if (screen !== 'play' || modalOpen()) return; if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     var k = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3 }[e.key];
+    if (k != null && /^Arrow/.test(e.key)) e.preventDefault();
     if (k != null && P.live) { e.preventDefault(); move(k); }
+    else if ((e.key === 'u' || e.key === 'U' || (e.key === 'z' && (e.ctrlKey || e.metaKey))) && P.live) { e.preventDefault(); undo(); }
     else if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && P.live) { e.preventDefault(); pause(); }
   });
   var sw = null;
   arena.addEventListener('pointerdown', function (e) { if (!P.live || e.target.closest('.ovl')) return; sw = { x: e.clientX, y: e.clientY, id: e.pointerId, done: false }; try { arena.setPointerCapture(e.pointerId); } catch (er) {} });
   arena.addEventListener('pointermove', function (e) { if (!sw || sw.done || e.pointerId !== sw.id) return; var dx = e.clientX - sw.x, dy = e.clientY - sw.y; if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return; sw.done = true; move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0)); });
-  function swEnd(e) { if (sw && e.pointerId === sw.id) sw = null; }
+  function swEnd(e) {
+    if (!sw || e.pointerId !== sw.id) return; var s0 = sw; sw = null;
+    if (e.type === 'pointerup' && !s0.done) { var dx = e.clientX - s0.x, dy = e.clientY - s0.y; if (Math.max(Math.abs(dx), Math.abs(dy)) >= 14) move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0)); }
+  }
   arena.addEventListener('pointerup', swEnd); arena.addEventListener('pointercancel', swEnd);
 
   /* ---------- particles + scene loop ---------- */
