@@ -1269,7 +1269,7 @@ function showIntro(){
  }
  if(R.chal){ var c=OA.challenge.incoming(); if(c) h+='<p><b>'+esc(c.n)+'</b> scored <b>'+fmt(c.sc)+'</b> on this exact inbox. Beat it!</p>'; }
  h+='<button type="button" class="oa-btn" data-go>'+(R.mode==='level'?'Clock in ▶':'Start ▶')+'</button></div>';
- overlay(h,{go:function(){ begin(); }});
+ overlay(h,{go:function(){ begin(); }},'big',stage);
 }
 function evidence(e){ if(e.L&&isBad(e.L[1])) return urlHTML(e.L[1]); if(isBad(e.addr)) return addrHTML(e); var a=(e.A||[]).filter(isBad)[0]; if(a) return '<div class="real bad"><span class="rl">⚠ Real file name</span>'+mark(a)+'</div>'; return ''; }
 function lesson(e,act){
@@ -1285,7 +1285,7 @@ function lesson(e,act){
 function pause(){
  if(!R||R.ended||R.paused) return; R.paused='pause'; OA.sfx('tap');
  overlay('<div class="ovc"><div class="kick">Paused</div><h3>Chai break</h3><p>Your inbox will wait. Probably.</p><button type="button" class="oa-btn" data-go>Resume</button><div class="oa-row"><button type="button" class="oa-btn ghost" data-re>Restart</button><button type="button" class="oa-btn ghost" data-quit>Quit</button></div></div>',
- {go:function(){ closeOv(); R.paused=false; },re:function(){ restart(); },quit:function(){ quit(); }});
+ {go:function(){ closeOv(); R.paused=false; },re:function(){ restart(); },quit:function(){ quit(); }},'big',stage);
 }
 function restart(){ var o={mode:R.mode,level:R.lv,seed:(R.chal||R.mode==='daily')?R.seed:OA.newSeed(),chal:R.chal,quick:true}; startRound(o); }
 function quit(){ var m=R.mode; R.ended=true; cleanup(); OA.music.play('chill'); go(m==='level'?'levels':'title'); }
