@@ -277,7 +277,8 @@ body{margin:0;background:var(--night) radial-gradient(ellipse at 50% -10%,#24305
 .v-chase{padding:0 12px 12px;gap:10px}
 .v-chase{justify-content:center}.cz{position:relative;flex:none;width:100%;aspect-ratio:360/260;border-radius:16px;overflow:hidden;border:2px solid var(--k);background:#111827;touch-action:none}
 .cz>svg{position:absolute;inset:0;width:100%;height:100%}
-.cz .run{position:absolute;transform:translateX(-50%);z-index:1}
+.cz .run{position:absolute;transform:translateX(-50%);z-index:1;transition:left .5s ease-out,bottom .5s ease-out,width .5s ease-out}
+.ctm{height:8px;border-radius:9px;background:#0b1020;border:1px solid var(--line);overflow:hidden;flex:none}.ctm i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#f87171,#fbbf24);transform-origin:left;animation:ctm var(--t,3.5s) linear forwards}@keyframes ctm{to{transform:scaleX(0)}}
 .cz .run svg{width:100%;height:auto;display:block;animation:runb .32s ease-in-out infinite alternate}
 @keyframes runb{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-6px) rotate(4deg)}}
 .cz.go>svg,.cz.go .run{animation:dash .45s ease-in both}
@@ -831,19 +832,22 @@ function startChase(){
 function renderChase(first){
   var s=C.S[C.e],fin=CH.k>=3,side=fin?0:C.forks[CH.k],dots='';
   for(var i=0;i<4;i++)dots+='<i class="'+(i<CH.res.length?(CH.res[i]?'ok':'no'):(i===CH.k?'now':''))+'"></i>';
-  var run='<div class="run" style="left:'+(fin?50:(side?61:39))+'%;bottom:'+(fin?31:34)+'%;width:'+(fin?'22%':'13%')+'">'+pSvg(s,fin?'shocked':'happy',{sweat:fin,pose:fin?'arms-up':'stand'})+'</div>';
+  var dash=!fin&&!RM,run='<div class="run" style="left:'+(fin||dash?50:(side?61:39))+'%;bottom:'+(fin?31:dash?2:34)+'%;width:'+(fin?'22%':dash?'24%':'13%')+'">'+pSvg(s,fin?'shocked':'happy',{sweat:fin,pose:fin?'arms-up':'stand'})+'</div>',timed=!fin&&!TUT;
   var h='<p class="prompt"><span>'+(fin?'Cornered! Grab '+esc(s.p.n.split(' ')[0])+'!':'Follow the rice trail!')+'</span><small>'+(fin?'Tap GRAB! (or press Space)':'Which door did '+esc(s.p.n.split(' ')[0])+' run to? Tap that side or use ← →')+'</small></p>';
-  h+='<div class="dots" aria-hidden="true">'+dots+'</div><div class="cz'+(first?'':' come')+'" id="cz">'+chaseSvg(side,[C.doors[CH.k*2]||'STAIRS',C.doors[CH.k*2+1]||'LIFT'],fin)+run+'</div>';
+  h+='<div class="dots" aria-hidden="true">'+dots+'</div>'+(timed?'<div class="ctm" aria-hidden="true"><i style="--t:'+CHT+'ms"></i></div>':'')+'<div class="cz'+(first?'':' come')+'" id="cz">'+chaseSvg(side,[C.doors[CH.k*2]||'STAIRS',C.doors[CH.k*2+1]||'LIFT'],fin)+run+'</div>';
   h+=fin?'<button class="oa-btn red grab" type="button" data-act="grab">GRAB!</button>':'<div class="paths"><button class="oa-btn ghost" type="button" data-act="path" data-v="0">◀ Left</button><button class="oa-btn ghost" type="button" data-act="path" data-v="1">Right ▶</button></div>';
   $('#vChase').innerHTML=h;say(fin?'Cornered. Grab the thief.':'Fork '+(CH.k+1)+' of 3. Follow the rice trail: left or right?');
+  if(dash)setTimeout(function(){var r=$('.cz .run');if(r){r.style.left=(side?61:39)+'%';r.style.bottom='34%';r.style.width='13%';}},60);
+  var tok=CH.tok=(CH.tok||0)+1,k0=CH.k;if(timed)setTimeout(function(){if(CH&&CH.tok===tok&&CH.k===k0&&!CH.lock&&!CH.done&&VIEW==='chase')path(1-C.forks[k0],1);},CHT);
   var cz=$('#cz'),x0=null;
   cz.addEventListener('pointerdown',function(e){x0=e.clientX;});
   cz.addEventListener('pointerup',function(e){if(x0==null)return;var dx=e.clientX-x0;x0=null;if(CH.k>=3){if(Math.abs(dx)<20)grab();return;}
     var r=cz.getBoundingClientRect(),v=Math.abs(dx)>40?(dx>0?1:0):Math.abs(dx)<20?(e.clientX-r.left<r.width/2?0:1):-1;if(v>=0&&tutAllowed('path',String(v)))path(v);});
   if(TUT)tutStep();
 }
-function path(v){if(!CH||CH.done||CH.k>=3||CH.lock)return;CH.lock=1;var ok=+v===C.forks[CH.k];CH.res.push(ok);
-  if(ok){OA.sfx('whoosh');OA.buzz(12);G.chase++;}else{OA.sfx('error');OA.buzz(60);OA.shake(stage);var p=$('#vChase .prompt');p&&(p.innerHTML='<span class="bad">Wrong way! Dead end.</span><small>You double back… the thief gains a step.</small>');}
+var CHT=3500;
+function path(v,slow){if(!CH||CH.done||CH.k>=3||CH.lock)return;CH.lock=1;var ok=+v===C.forks[CH.k];CH.res.push(ok);
+  if(ok){OA.sfx('whoosh');OA.buzz(12);G.chase++;}else{OA.sfx('error');OA.buzz(60);OA.shake(stage);var p=$('#vChase .prompt');p&&(p.innerHTML=slow?'<span class="bad">Too slow!</span><small>The thief gains a step. Follow the rice faster!</small>':'<span class="bad">Wrong way! Dead end.</span><small>You double back… the thief gains a step.</small>');}
   var cz=$('#cz');if(cz&&!RM&&ok)cz.classList.add('go');
   setTimeout(function(){CH.k++;CH.lock=0;renderChase();},RM?80:(ok?450:900));}
 function grab(){if(!CH||CH.done||CH.k<3)return;CH.done=true;CH.res.push(true);OA.sfx('crash');OA.sfx('cheer');OA.buzz([50,30,80]);OA.shake(stage,'big');
