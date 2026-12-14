@@ -234,7 +234,7 @@ body{margin:0;background:var(--night) radial-gradient(ellipse at 50% -10%,#24305
 .sus.many{flex-wrap:nowrap;align-items:center;gap:6px;padding:30px 6px 10px}
 .sus.many .sc{width:auto;flex:1 1 0;min-width:0;max-width:120px;padding:4px 4px 6px;border-radius:11px}
 .sus.many .sc .ph{aspect-ratio:80/116;border-radius:7px}
-.sus.many .sc b{font-size:.76rem;line-height:1.05;margin-top:3px;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.1em}
+.sus.many .sc b{font-size:.76rem;line-height:1.05;margin-top:3px;white-space:normal;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.1em}
 .sus.many .sc small{font-size:.6rem}
 .sus.many .sc small.why{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .sus.many .stamp{font-size:.6rem;padding:3px 4px 1px;border-width:2px}
@@ -267,6 +267,7 @@ body{margin:0;background:var(--night) radial-gradient(ellipse at 50% -10%,#24305
 .cd .vstamp{position:absolute;left:50%;bottom:8px;transform:translateX(-50%) rotate(-8deg);font:800 .8rem/1 var(--d);padding:3px 7px 1px;border:2.5px solid;border-radius:6px;background:rgba(255,255,255,.9);animation:stampin2 .4s cubic-bezier(.2,1.6,.4,1) both;z-index:2}
 @keyframes stampin2{0%{transform:translateX(-50%) rotate(-8deg) scale(2.4);opacity:0}}
 .vstamp.ok{color:#15803d}.vstamp.no{color:#dc2626}
+.clues.c4 .cd{height:148px}.clues.c4 .cd.up .in{gap:2px;padding:6px 4px}.clues.c4 .cd.up .in svg{width:30px;height:30px}.clues.c4 .cd.up p{font-size:.68rem;line-height:1.2}.clues.c4 .cd .vstamp{bottom:auto;top:4px}
 .cd:not(.down):not(.up){visibility:hidden}
 .bbar{flex:none;display:flex;gap:10px;padding:8px 0 12px}
 .bbar .menu{width:60px;flex:none;padding:0}
@@ -351,6 +352,7 @@ body{margin:0;background:var(--night) radial-gradient(ellipse at 50% -10%,#24305
 .thm:disabled .pv{filter:grayscale(.8) brightness(.5)}
 @media (prefers-reduced-motion:reduce){.view,.ovl,.opan,.bob,.spot,.logo b,.pnl,.stamp,.vstamp,.cd .in,.sc,.hand svg,.cz .run svg,.grab,.stop.cur,.lu .stp2,.say,.bbar .acc{animation:none!important;transition:none!important}}
 @media (max-width:370px){.logo b{font-size:2.9rem}.cd p{font-size:.7rem}.sc b{font-size:.9rem}}
+@media (max-width:380px){.sus.many .sc b{font-size:.68rem;letter-spacing:-.02em}}
 </style>
 <style id="g-page">
 .g-nav{max-width:520px;margin:0 auto 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;font:600 .82rem/1.3 "Inter",system-ui,sans-serif}
@@ -692,7 +694,7 @@ function renderTitle(){
   $('#tArt').innerHTML=titleArt();
   var lm=OA.levels.lastMilestone(),sn=seasonOf(n);
   var ds=OA.daily.streak();
-  $('#tInfo').innerHTML='<p class="t-tag">Who ate the lunch? <b>Flip clues, catch the thief!</b></p><div class="t-chips"><span class="pill">★ <b>'+tot+'</b></span>'+(lm?'<span class="pill">🏅 Case <b>'+lm+'</b> milestone</span>':'<span class="pill">Season <b>'+sn+'</b></span>')+(ds?'<span class="pill hot">🔥 <b>'+ds+'</b>-day daily streak</span>':'')+'</div>';
+  $('#tInfo').innerHTML='<p class="t-tag">Who ate the lunch? <b>Flip clues, catch the thief!</b></p><div class="t-chips"><span class="pill">★ <b>'+tot+'</b></span>'+(lm?'<span class="pill">🏅 Case <b>'+lm+'</b> milestone</span>':'<span class="pill">Season <b>'+sn+'</b></span>')+(ds?'<span class="pill hot">🔥 Daily streak <b>'+ds+'</b></span>':'')+'</div>';
   var h='';
   if(inc)h+=OA.challengeBanner()+'<button class="oa-btn big" type="button" data-act="chal">Accept challenge</button>';
   else h+='<button class="oa-btn big col" type="button" data-act="start">'+(fresh?'Start the investigation':'Continue · Case '+n)+(fresh?'':'<small>Season '+sn+' · '+esc(floorOf(n))+'</small>')+'</button>';
@@ -729,7 +731,7 @@ function openCase(num,seed,mode){
 /* ================= board ================= */
 function begin(){
   C=PEND.c;G={mode:PEND.mode,num:C.num,flipped:[],out:C.S.map(function(){return null;}),wrong:[],hearts:3,sel:-1,busy:false,lucky:false,chase:0,wit:null,quip:null};
-  $('#clues').style.gridTemplateColumns='repeat('+C.cards.length+',minmax(0,1fr))';
+  $('#clues').style.gridTemplateColumns='repeat('+C.cards.length+',minmax(0,1fr))';$('#clues').className='clues'+(C.cards.length>3?' c4':'');
   renderSus();renderClues();show('board',caseTitle());
   var intro=C.P&&C.P.intro;
   tell('Tap a clue card to flip it','Colleagues who don\'t match get cleared. '+C.min+' clues = ★★★');
