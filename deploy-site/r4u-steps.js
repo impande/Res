@@ -148,6 +148,10 @@
     +'html.r4-navpin #r4uFab,html.r4-navpin #r4uFab.up{bottom:calc(var(--r4navh,78px) + 14px + env(safe-area-inset-bottom,0px))!important}'
     /* phones: a fixed bar at the bottom of the screen (the page footer below the form would otherwise lift it) */
     +'@media(max-width:768px){html.r4-navpin #step1>.nav-buttons,html.r4-navpin #step2>.nav-buttons,html.r4-navpin #r4sDet .r4s-nav,html.r4-navpin #r4gNav{position:fixed!important;left:0;right:0;bottom:0;z-index:9000;margin:0!important;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))!important}'
+    /* phones: the pinned bar is solid (a 95% see-through blur showed the page behind as a grey smudge),
+       and a lone Next button (no Back yet) spans the whole bar instead of leaving the left half empty */
+    +'@media(max-width:768px){html.r4-navpin #step1>.nav-buttons,html.r4-navpin #step2>.nav-buttons,html.r4-navpin #r4sDet .r4s-nav,html.r4-navpin #r4gNav{background:#fafaf7!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}'
+    +'.r4n.r4-solo>.btn-primary{grid-column:1 / -1!important}}'
       +'html.r4-navpin #main{padding-bottom:calc(var(--r4navh,84px) + 16px)!important}html.r4-navpin #r4lnCard{bottom:calc(var(--r4navh,84px) + 12px)!important}html.r4-navpin #_buildStamp{bottom:calc(var(--r4navh,84px) + 4px)!important}}'
     +'#r4gNav{margin:18px 0 10px}#r4gNav.r4g-last{grid-template-columns:minmax(0,260px)!important}#r4gNav.r4g-last>#r4gBack{grid-column:1!important}'
     +'@media(max-width:768px){#r4gNav.r4g-last{grid-template-columns:1fr!important}}'
@@ -982,7 +986,8 @@
     var bk=$('r4pBack'), nx=$('r4pNext');
     bk.style.display=i>0?'':'none'; if(i>0) bk.innerHTML=lbl('Back','← '+S1T[S1O[i-1]][1]);
     nx.innerHTML=lbl('Next',(i<S1O.length-1?S1T[S1O[i+1]][1]:'Experience')+' →');
-    nx.style.gridColumn=i>0?'':'2';   /* stays on the right when there is no Back */
+    nx.style.gridColumn=i>0?'':'2';   /* stays on the right when there is no Back (desktop) */
+    try{ nx.parentNode.classList.toggle('r4-solo',i===0); }catch(e){}   /* phones: full width when alone */
     var sec=$('mhdrSection'); if(sec&&curStep()===1){ sec.textContent=S1T[S1.on][1]; }
   }
   function s1top(){
