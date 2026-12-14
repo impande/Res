@@ -306,6 +306,15 @@ button{font-family:inherit;color:inherit}
 .ct-boosts{position:absolute;left:8px;top:8px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;max-width:56%}
 .ct-boosts span{background:rgba(13,19,36,.86);border:1px solid #f59e0b;color:#fde68a;border-radius:99px;font:700 .7rem/1 var(--body);padding:5px 8px;white-space:nowrap}
 .ct-boosts span.cool{border-color:#60a5fa;color:#bfdbfe}
+.ct-boosts span.hot{border-color:#fb923c;color:#fed7aa;background:rgba(67,20,7,.88)}
+.ty-item.best{border-color:rgba(74,222,128,.7);box-shadow:0 0 0 1px rgba(74,222,128,.35)}
+.ty-it b[data-best]::after{content:attr(data-best);display:inline-block;margin-left:6px;vertical-align:2px;font:800 .58rem/1 var(--body);letter-spacing:.04em;text-transform:uppercase;color:#052e16;background:#4ade80;border-radius:99px;padding:3px 6px}
+.ty-days{display:flex;justify-content:center;gap:4px;margin:2px 0 8px}
+.ty-days span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:.95rem;background:var(--night2);border:1px solid var(--line);filter:grayscale(1);opacity:.45}
+.ty-days span.on{filter:none;opacity:1;border-color:var(--gold);background:rgba(251,191,36,.15)}
+.ct-mode small.ty-dtag{color:#86efac;animation:ty-dtag 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.ct-mode small.ty-dtag{animation:none}}
+@keyframes ty-dtag{50%{opacity:.6}}
 .ty-ev{position:absolute;z-index:4;right:10px;top:12%;display:flex;align-items:center;gap:8px;max-width:64%;min-height:56px;border:2px solid #1b2036;border-radius:16px;padding:6px 10px 6px 6px;cursor:pointer;color:var(--gold-ink);text-align:left;background:linear-gradient(180deg,#fde68a,#fbbf24 55%,#f59e0b);box-shadow:0 4px 0 #1b2036;animation:ty-evbob 1.2s ease-in-out infinite;font:800 .86rem/1.1 var(--display)}
 .ty-ev svg{width:36px;height:36px;flex:none}
 .ty-ev small{display:block;font:600 .68rem/1.2 var(--body);opacity:.85}
@@ -334,7 +343,7 @@ button{font-family:inherit;color:inherit}
 .ty-goals .tg-done .ty-bar b{background:#4ade80}
 .ty-goals .tg-done .ty-gv{color:#86efac}
 .ty-how{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;padding:6px 9px;border-radius:10px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.25);font:500 .74rem/1.35 var(--body);color:#e2e8f8}
-.ty-how button{flex:none;border:0;border-radius:99px;padding:6px 11px;min-height:32px;font:800 .76rem var(--display);color:#3b2506;background:linear-gradient(180deg,#fde68a,#fbbf24);cursor:pointer;touch-action:manipulation}
+.ty-how button{flex:none;border:0;border-radius:99px;padding:6px 12px;min-height:44px;font:800 .76rem var(--display);color:#3b2506;background:linear-gradient(180deg,#fde68a,#fbbf24);cursor:pointer;touch-action:manipulation}
 @media (max-width:380px){.ty-goals .tg{padding:5px 8px}.ty-goals .tg-l>b{font-size:.8rem}.ty-how{padding:5px 8px;font-size:.7rem}.ty-how button{padding:5px 10px}.ty-how .hw-t{display:none}.ty-goals .tg-l .ty-gv{font-size:.66rem}}
 .ty-how button:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
 .ty-sell{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;width:min(calc(100% - 24px),496px);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 14px;border-radius:16px;background:rgba(13,19,36,.94);border:1px solid rgba(251,191,36,.45);box-shadow:0 14px 30px -14px rgba(0,0,0,.9);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -1646,7 +1655,7 @@ function shiftHud(){
     else if(it==='noodles'){ sub=nd.s==='idle'?'Tap to cook':nd.s==='cook'?'Cooking…':'Serve!'; cl=nd.s==='ready'?'ready':nd.s==='cook'?'wait':''; p=nd.s==='cook'?nd.t/2:nd.s==='ready'?1:0; }
     else sub='Ready';
     setT(b.querySelector('.sub'),sub); var c2='ct-st'+(cl?' '+cl:'')+(b.classList.contains('hit')?' hit':''); if(b.className!==c2) b.className=c2;
-    b.querySelector('.bar i').style.width=(clamp(p,0,1)*100).toFixed(0)+'%'; b.setAttribute('aria-label',ITEMS[it].n+': '+sub); });
+    var bw=(clamp(p,0,1)*100).toFixed(0)+'%', bi=b.querySelector('.bar i'); if(bi._w!==bw){ bi._w=bw; bi.style.width=bw; } if(b._al!==sub){ b._al=sub; b.setAttribute('aria-label',ITEMS[it].n+': '+sub); } });
   var o=''; for(i=0;i<4;i++){ var c=SH.slots[i]; if(c&&c.st!=='out'&&c.st!=='done'){ var parts=[]; for(var k in c.need){ var lf=c.need[k]-(c.got[k]||0); if(lf>0) parts.push(lf+' '+ITEMS[k].n.toLowerCase()); } o+='<li>Seat '+(i+1)+': '+(c.d.reg?(c.d.tag||CHAR[c.d.reg])+' (regular)':(c.d.vip?'film star ':c.d.bulk?'wedding uncle ':'')+(ROLEN[c.d.role]||''))+' wants '+(parts.join(', ')||'nothing more')+'</li>'; } }
   setH($('rOrders'),o);
   if(SH.tut) tutCheckLeft();
@@ -1790,22 +1799,22 @@ var MENU=[
   {id:'masala',n:'Masala chai',ic:'leaf',f:'Elaichi, adrak and a secret pinch. Taps earn 2×.',c:100,tap:2,city:1},
   {id:'adrak',n:'Adrak-elaichi blend',ic:'ginger',f:'Clears the sinuses and the sprint backlog. Taps 2×.',c:1500,tap:2,city:1},
   {id:'cutting',n:'Speed-pour cutting',ic:'glass',f:'Half glass, double speed. Each tap also earns 3% of your ₹/sec.',c:2e4,pct:.03,city:2},
-  {id:'samosa',n:'Samosa',ic:'samosa',f:'Chai without samosa is a stand-up without a punchline. Everything 1.5×.',c:2500,all:1.5,city:3},
-  {id:'bun',n:'Bun maska',ic:'bun',f:'Soft bun, extra butter, zero regrets. Everything 1.6×.',c:4e5,all:1.6,city:6},
-  {id:'maggi',n:'Masala noodles',ic:'maggi',f:'"Two-minute" noodles, eleven-minute wait. Everything 1.8×.',c:2e7,all:1.8,city:7},
-  {id:'dadi',n:'Dadi\'s secret recipe',ic:'scroll',f:'Never written down until now. Everything 2×.',c:5e10,all:2,city:9}
+  {id:'samosa',n:'Samosa',ic:'samosa',f:'Chai without samosa is a stand-up without a punchline. Staff earn 1.5×.',c:2500,all:1.5,city:3},
+  {id:'bun',n:'Bun maska',ic:'bun',f:'Soft bun, extra butter, zero regrets. Staff earn 1.6×.',c:4e5,all:1.6,city:6},
+  {id:'maggi',n:'Masala noodles',ic:'maggi',f:'"Two-minute" noodles, eleven-minute wait. Staff earn 1.8×.',c:2e7,all:1.8,city:7},
+  {id:'dadi',n:'Dadi\'s secret recipe',ic:'scroll',f:'Never written down until now. Staff earn 2×.',c:5e10,all:2,city:9}
 ];
 var UPS=[
   {id:'biscuit',n:'Biscuit jar',ic:'jar',f:'Dunk-friendly. Chotu and Kettle Didi earn 2×.',c:400,biz:['chhotu','didi'],x:2,city:2},
-  {id:'qr',n:'QR code payments',ic:'qr',f:'No more "bhaiya, change nahi hai". Everything 1.25×.',c:8000,all:1.25,city:2},
+  {id:'qr',n:'QR code payments',ic:'qr',f:'No more "bhaiya, change nahi hai". Staff earn 1.25×.',c:8000,all:1.25,city:2},
   {id:'kulhad',n:'Kulhad cups',ic:'kulhad',f:'Clay cups make everything taste like a hill station. Taps 3×.',c:3e4,tap:3,city:2},
-  {id:'led',n:'LED signboard',ic:'led',f:'Visible from the 14th-floor stand-up. Everything 1.5×.',c:3e5,all:1.5,city:3},
+  {id:'led',n:'LED signboard',ic:'led',f:'Visible from the 14th-floor stand-up. Staff earn 1.5×.',c:3e5,all:1.5,city:3},
   {id:'combo',n:'Combo board',ic:'combo',f:'"Combo le lo, sir." Samosa Bhaiya and Cashier Uncle 2×.',c:2e6,biz:['bhaiya','cashier'],x:2,city:4},
-  {id:'jingle',n:'Radio jingle',ic:'radio',f:'"Ek cutting, full setting!" Stuck in every head. Everything 2×.',c:3e7,all:2,city:5},
+  {id:'jingle',n:'Radio jingle',ic:'radio',f:'"Ek cutting, full setting!" Stuck in every head. Staff earn 2×.',c:3e7,all:2,city:5},
   {id:'tieup',n:'Office tie-ups',ic:'scooter',f:'Every cafeteria wants you. Riders and managers 2×.',c:2e8,biz:['rider','manager'],x:2,city:6},
-  {id:'golden',n:'Golden kulhad',ic:'goldcup',f:'For display only. Mostly. Everything 2×, taps 5×.',c:3e9,all:2,tap:5,city:9},
+  {id:'golden',n:'Golden kulhad',ic:'goldcup',f:'For display only. Mostly. Staff earn 2×, taps 5×.',c:3e9,all:2,tap:5,city:9},
   {id:'seriesb',n:'Series B round',ic:'chart',f:'The founders finally buy chairs. Partners and Plant Head 2×.',c:4e10,biz:['partner','line'],x:2,city:10},
-  {id:'somm',n:'Chai sommelier course',ic:'cap',f:'"Robust, with notes of monsoon." Everything 2×.',c:5e11,all:2,city:11}
+  {id:'somm',n:'Chai sommelier course',ic:'cap',f:'"Robust, with notes of monsoon." Staff earn 2×.',c:5e11,all:2,city:11}
 ];
 var STAGES=[
   {n:'Tapri cart',m:1,d:'One kettle, one stove, big dreams.'},
@@ -1879,7 +1888,8 @@ function newRun(ci){ return {c:ci,cash:0,life:0,served:0,staff:{},menu:{},ups:{}
 function okRun(r,ci){ var n=newRun(ci); if(!r||typeof r!=='object') return n; ['cash','life','served','stage','ev','hyg','play','saved','seed','evN'].forEach(function(k){ var v=+r[k]; if(isFinite(v)&&v>=0) n[k]=v; }); n.stage=Math.min(4,Math.floor(n.stage)); ['staff','menu','ups'].forEach(function(k){ if(r[k]&&typeof r[k]==='object') for(var j in r[k]){ var v=+r[k][j]; if(isFinite(v)&&v>0) n[k][j]=k==='staff'?Math.floor(v):1; } }); if(Array.isArray(r.done)) n.done=[r.done[0]?1:0,r.done[1]?1:0,r.done[2]?1:0]; return n; }
 var D=(function(){ var t=OA.load('tycoon',null); if(!t||typeof t!=='object') t={};
   var d=t.fromV2&&typeof t.fromV2==='object'?t.fromV2:t, fromOld=!!t.fromV2;
-  var out={v:1,mile:Math.max(0,Math.floor(+t.mile)||0),cur:Math.max(1,Math.floor(+d.cur)||1),runs:{},seen:d.seen&&typeof d.seen==='object'?d.seen:{},tab:['staff','menu','ups'].indexOf(d.tab)>=0?d.tab:'menu',qty:d.qty===10?10:1,tut:fromOld?true:!!t.tut,stars:{},story:(t.story&&typeof t.story==='object')?t.story:{},mb:!!t.mb};
+  var out={v:1,mile:Math.max(0,Math.floor(+t.mile)||0),cur:Math.max(1,Math.floor(+d.cur)||1),runs:{},seen:d.seen&&typeof d.seen==='object'?d.seen:{},tab:['staff','menu','ups'].indexOf(d.tab)>=0?d.tab:'menu',qty:d.qty===10?10:1,tut:fromOld?true:!!t.tut,stars:{},story:(t.story&&typeof t.story==='object')?t.story:{},mb:!!t.mb,
+    daily:(t.daily&&typeof t.daily==='object'&&typeof t.daily.d==='string')?{d:t.daily.d,s:Math.max(1,Math.floor(+t.daily.s)||1)}:null};
   if(d.runs&&typeof d.runs==='object') for(var k in d.runs){ var ci=+k; if(ci>=1&&ci<=100000&&d.runs[k]) out.runs[ci]=okRun(d.runs[k],ci); }
   var st=t.stars&&typeof t.stars==='object'?t.stars:{}; for(k in st){ var s=Math.floor(+st[k]); if(+k>=1&&+k<=100000&&s>0) out.stars[k]=Math.min(3,s); }
   if(!out.runs[out.cur]) out.runs[out.cur]=newRun(out.cur);
@@ -1897,7 +1907,8 @@ function renderHud(){
   var cs=money(R.cash); setT($('tyCash'),cs); $('tyCash').classList.toggle('long',cs.length>10);
   var lr=liveRate(); setT($('tyRate'),lr>0?'+'+money(lr,true)+' every second':'Tap the stall to sell chai');
   var showC=R.c>1||R.done[0]||tTotal()>0; $('tyCities').hidden=!showC; if(showC) setT($('tyCities'),'Cities ★'+tTotal());
-  var b=boosts.map(function(x){ return '<span>'+esc(x.lbl)+' · '+Math.ceil(x.t)+'s</span>'; });
+  var b=boosts.map(function(x){ return '<span>'+esc(x.lbl)+' · '+Math.ceil(x.t)+'s</span>'; }), cn=comboLive();
+  if(cn>=5) b.unshift('<span class="hot">🔥 Combo '+cn+(comboM()>1?' · taps +'+Math.round((comboM()-1)*100)+'%':'')+'</span>');
   if(mod('peak')) b.push('<span class="cool">'+(peakM()>1?'Peak hour ×2':'Quiet night ×0.5')+'</span>');
   setH($('boosts'),b.join(''));
 }
@@ -1913,8 +1924,8 @@ function goalHow(g,v){
     case 'staff': return {t:'Open Staff and hire. Each person hired counts towards this goal.',tab:'staff',b:'Hire staff →'};
     case 'menu': return {t:'Add '+MENU_NAME[g[1]]+' from the Menu tab — every order gets bigger.',tab:'menu',b:'Open Menu →'};
     case 'rate': return {t:'This is what you earn every second. Hire staff and buy upgrades to raise it.',tab:'staff',b:'Hire staff →'};
-    case 'events': return {t:'When a gold event bubble pops up on the street, tap it before it fades.'};
-    case 'hyg': return {t:'When the food inspector visits, tap the spills before he walks past to earn a hygiene star.'};
+    case 'events': return {t:'When a gold event bubble pops up on the street, tap it before it fades.'+(EV.live?' One is live right now: tap it!':evOn()?' Next one in about '+Math.max(5,Math.ceil(EV.next/5)*5)+'s.':'')};
+    case 'hyg': return {t:'The food inspector turns up as a gold event bubble. Tap it, then deep-clean (or wing it) to earn a hygiene star.'+(EV.live?' An event is live right now!':'')};
     case 'stage': var sn=stageNeed(g); if(sn.done) return null;
       if(!sn.ok) return {t:'The '+sn.name+' unlocks in a later city. Finish the other goals and open the next city.'};
       if(R.cash>=sn.cost) return {t:'You have enough cash! Build the '+sn.name+' for '+money(sn.cost)+'.',act:'expand',b:'Open the '+sn.name.toLowerCase()+' now →'};
@@ -1970,22 +1981,31 @@ function buildShop(){
   STAFF.forEach(function(s){ mkRow('staff',s,$('tyP-staff')); }); MENU.forEach(function(m){ mkRow('menu',m,$('tyP-menu')); }); UPS.forEach(function(u){ mkRow('ups',u,$('tyP-ups')); });
   ['staff','menu','ups'].forEach(function(k){ var p=document.createElement('p'); p.className='ty-note'; p.id='tyP-'+k+'-n'; $('tyP-'+k).appendChild(p); });
 }
+/* what a purchase would add: ₹/sec from staff and the value of one tap (tried on the run, then undone) */
+function gainOf(r){ var o=r.o, r0=baseRate(), t0=tapBase(), r1, t1;
+  if(r.kind==='staff'){ var n=own(o.id); R.staff[o.id]=n+D.qty; r1=baseRate(); t1=tapBase(); if(n) R.staff[o.id]=n; else delete R.staff[o.id]; }
+  else { var bag=r.kind==='menu'?R.menu:R.ups; bag[o.id]=1; r1=baseRate(); t1=tapBase(); delete bag[o.id]; }
+  return {dr:Math.max(0,r1-r0),dt:Math.max(0,t1-t0),t0:t0,t1:t1}; }
 function renderShop(){
-  var q=D.qty, avail={staff:0,menu:0,ups:0}, hid={staff:0,menu:0,ups:0};
+  var q=D.qty, avail={staff:0,menu:0,ups:0}, hid={staff:0,menu:0,ups:0}, best=null, bestV=1e300, nAff=0;
   ROWS.forEach(function(r){
-    var o=r.o, show=true, lockTxt='', cost=0, got=false;
+    var o=r.o, show=true, lockTxt='', cost=0, got=false, gn=null;
     if(r.kind==='staff'){ var a=staffAvail(o); if(a==='hidden') show=false; else if(a) lockTxt=a; else cost=staffCost(o,q);
       var n=own(o.id); r.cn.hidden=!n; setT(r.cn,n>999?'999+':String(n));
-      setT(r.em,show&&!lockTxt?'+'+money(staffRate(o),true)+'/sec each':''); }
-    else { if(R.c<o.city) show=false; got=hasU(o.id); cost=o.c; setT(r.em,''); }
+      setT(r.em,show&&!lockTxt?'+'+money(staffRate(o),true)+'/sec each':''); if(show&&!lockTxt) gn=gainOf(r); }
+    else { if(R.c<o.city) show=false; got=hasU(o.id); cost=o.c;
+      if(show&&!got){ gn=gainOf(r); var pt=[]; if(gn.dr>=.01) pt.push('+'+money(gn.dr,true)+'/sec'); if(gn.dt>=.01) pt.push('taps '+money(gn.t0,true)+' → '+money(gn.t1,true)); setT(r.em,pt.join(' · ')); } else setT(r.em,''); }
     r.el.hidden=!show; if(!show){ hid[r.kind]++; return; }
     r.el.classList.toggle('lock',!!lockTxt); r.el.classList.toggle('got',got);
     r.lk.hidden=!lockTxt; r.btn.hidden=!!lockTxt; if(lockTxt){ setT(r.lk,lockTxt); return; }
     if(got){ setH(r.btn,'✓ Owned'); r.btn.disabled=true; r.btn.setAttribute('aria-label',o.n+' owned'); return; }
     setH(r.btn,'<small>'+(r.kind==='staff'?(q>1?'Hire ×'+q:'Hire'):r.kind==='menu'?'Add':'Buy')+'</small>'+money(cost));
-    r.btn.disabled=R.cash<cost; if(R.cash>=cost) avail[r.kind]++;
+    r.btn.disabled=R.cash<cost; if(R.cash>=cost){ avail[r.kind]++; nAff++;
+      /* "best value": quickest payback, counting one tap a second alongside the staff income */
+      var g=gn?gn.dr+gn.dt:0; if(g>0&&cost/g<bestV){ bestV=cost/g; best=r; } }
     r.btn.setAttribute('aria-label',(r.kind==='staff'?'Hire '+q+' '+o.n:'Buy '+o.n)+' for '+money(cost));
   });
+  ROWS.forEach(function(r){ var on=r===best&&nAff>1&&!TT; if(r.el.classList.contains('best')!==on){ r.el.classList.toggle('best',on); var bb=r.el.querySelector('.ty-it b'); if(on) bb.setAttribute('data-best','Best value'); else bb.removeAttribute('data-best'); } });
   ['staff','menu','ups'].forEach(function(k){ setT($('tyP-'+k+'-n'),hid[k]?'More unlock in later cities.':''); var d=$('tyT-'+k).querySelector('.dot'); d.hidden=!avail[k]||D.tab===k; setT(d,String(avail[k])); });
   $('tyQty').hidden=staffCount()<10;
 }
@@ -2021,13 +2041,20 @@ function expand(){
 function afterChange(){ checkGoals(); renderShop(); renderExp(); renderGoal(); renderHud(); saveAll(); tutCheck(); }
 
 /* ---------- brewing ---------- */
+/* tap combo: quick taps in a row (under 0.65s apart) build a streak; every 10 taps adds +10% per tap, up to +50% */
+var CB={n:0,t:0};
+function comboM(){ return 1+Math.min(.5,Math.floor(CB.n/10)*.1); }
+function comboLive(){ if(CB.n&&performance.now()-CB.t>650) CB.n=0; return CB.n; }
 function brew(){
-  if(mode!=='play') return;
-  var v=tapValue(), G=geo(R.stage); earn(v); R.served++; SC.pourT=0; SC.heat+=.35; snd('pour'); OA.buzz(6);
+  if(mode!=='play') return 0;
+  var now=performance.now(); CB.n=now-CB.t<650?CB.n+1:1; CB.t=now;
+  var v=tapValue()*comboM(), G=geo(R.stage); earn(v); R.served++; SC.pourT=0; SC.heat+=.35; snd('pour'); OA.buzz(6);
   serveFront(G.cupx,G.ct-12,R.stage); var last=SC.parts[SC.parts.length-1]; if(last) last.t=-.16;
-  popText(G.kx+(VR()-.5)*70,G.ct-48-VR()*22,'+'+money(v),bAll()*bTap()>1?'#fb923c':'#fde68a',bAll()*bTap()>1);
+  var hot=bAll()*bTap()*comboM()>1;
+  popText(G.kx+(VR()-.5)*70,G.ct-48-VR()*22,'+'+money(v),hot?'#fb923c':'#fde68a',hot);
+  if(CB.n>=10&&CB.n%10===0){ popText(G.kx-40,G.ct-96,'COMBO ×'+CB.n+(CB.n<=50?' · taps +'+Math.round((comboM()-1)*100)+'%':''),'#fdba74',true); snd('coin',Math.min(6,CB.n/10)); sparks(G.kx,G.ct-60,10,'#fb923c'); if(CB.n===50) OA.buzz([10,30,10]); }
   var c=$('tyCash'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
-  $('hint').hidden=true; tutCheck();
+  $('hint').hidden=true; tutCheck(); return v;
 }
 var brewBtn=$('brew');
 brewBtn.addEventListener('pointerdown',function(e){ if(e.button>0) return; e.preventDefault(); brew(); });
@@ -2037,7 +2064,7 @@ brewBtn.addEventListener('click',function(e){ if(e.detail===0) brew(); });
 var sellBar=document.createElement('div'); sellBar.className='ty-sell'; sellBar.hidden=true;
 sellBar.innerHTML='<button type="button" class="ty-sell-ev" id="tySellEv" hidden></button><div class="ty-sell-c"><small id="tySellLbl">Cash in the galla</small><b id="tySellCash">₹0</b></div><button type="button" id="tySellB" aria-label="Sell a cup of chai">☕ Sell chai</button>';
 document.body.appendChild(sellBar);
-function sellTap(e){ if(mode!=='play') return; var v=tapValue(); brew(); try{ var r=$('tySellB').getBoundingClientRect(); OA.floatText(r.left+r.width/2,r.top-6,'+'+money(v)); }catch(er){} syncSell(); }
+function sellTap(e){ if(mode!=='play') return; var v=brew(); try{ var r=$('tySellB').getBoundingClientRect(); OA.floatText(r.left+r.width/2,r.top-6,'+'+money(v)); }catch(er){} syncSell(); }
 $('tySellB').addEventListener('pointerdown',function(e){ if(e.button>0) return; e.preventDefault(); sellTap(e); });
 $('tySellB').addEventListener('click',function(e){ if(e.detail===0) sellTap(e); });
 /* live events also show in the bar, so they can be caught while shopping */
@@ -2049,8 +2076,9 @@ function syncSellEv(on){
   if(!show) b._n=-1;
   if(b.hidden===show) b.hidden=!show;
   document.body.classList.toggle('ty-sell-ev-on',show);
-  var l=$('tySellLbl'), bt=boosts.length?boosts.map(function(x){ return x.lbl+' · '+Math.ceil(x.t)+'s'; }).join(' · '):'';
-  setT(l,bt?'⚡ '+bt:'Cash in the galla'); l.classList.toggle('boost',!!bt);
+  var l=$('tySellLbl'), bt=boosts.length?boosts.map(function(x){ return x.lbl+' · '+Math.ceil(x.t)+'s'; }).join(' · '):'', cn=comboLive();
+  if(cn>=10) bt='🔥 Combo '+cn+' · taps +'+Math.round((comboM()-1)*100)+'%'+(bt?' · '+bt:'');
+  setT(l,bt?(cn>=10?bt:'⚡ '+bt):'Cash in the galla'); l.classList.toggle('boost',!!bt);
 }
 function syncSell(){
   var on=false;
@@ -2072,12 +2100,14 @@ function checkGoals(){
   var stars=R.done[0]?R.done[0]+R.done[1]+R.done[2]:0;
   if(R.done[0]) D.stars[R.c]=Math.max(tStars(R.c),stars);
   saveAll(); renderGoal();
-  if(newly.indexOf(0)>=0){ if(R.c%10===0&&R.c>D.mile){ D.mile=R.c; R.cash+=Math.max(1000,baseRate()*120); saveAll(); OA.toast('🏅 Milestone: City '+R.c+' conquered! Bonus cash in the galla.','gold'); OA.sfx('levelup'); OA.confetti({count:90}); } setTimeout(function(){ cityResult(stars===3?'all':'main'); },650); }
-  else if(R.done[0]){ OA.toast('★ Star '+stars+' earned at '+esc(city().n)+'!','gold'); OA.sfx('star',stars-1); if(stars===3) setTimeout(function(){ cityResult('all'); },650); }
+  if(newly.indexOf(0)>=0){ if(R.c%10===0&&R.c>D.mile){ D.mile=R.c; R.cash+=Math.max(1000,baseRate()*120); saveAll(); OA.toast('🏅 Milestone: City '+R.c+' conquered! Bonus cash in the galla.','gold'); OA.sfx('levelup'); OA.confetti({count:90}); } pendRes=stars===3?'all':'main'; setTimeout(function(){ if(pendRes&&!document.querySelector('.oa-modal-bg')) cityResult(pendRes); },650); }
+  else if(R.done[0]){ OA.toast('★ Star '+stars+' earned at '+esc(city().n)+'!','gold'); OA.sfx('star',stars-1); if(stars===3){ pendRes='all'; setTimeout(function(){ if(pendRes&&!document.querySelector('.oa-modal-bg')) cityResult(pendRes); },650); } }
   else { OA.toast('Goal done: '+esc(goalText(g[newly[0]]))+'!','good'); OA.sfx('ding'); }
 }
+/* a city result waits if the player left the screen in the moment it was won: it shows on the next visit */
+var pendRes=null;
 function cityResult(kind){
-  if(mode!=='play') return;
+  if(mode!=='play') return; pendRes=null;
   var C=city(), stars=R.done[0]+R.done[1]+R.done[2], ci=R.c, f=OA.unlocks.fresh();
   var sub=C.g.map(function(g,i){ return (R.done[i]?'✓ ':'○ ')+esc(goalText(g)); }).join('<br>')+unlockLine(f);
   OA.result({emoji:stars===3?'🏆':'☕',title:kind==='all'?'Three stars at '+C.n+'!':C.n+' conquered!',sub:sub,stars:stars,win:true,
@@ -2148,8 +2178,23 @@ function offline(gap,modal){
   if(gap<60||!modal){ earn(r*gap*(gap<60?1:.5)); R.served+=cupsRate()*gap*(gap<60?1:.5); return false; }
   var s=Math.min(gap,8*3600), g=r*s*.5; earn(g); R.served+=cupsRate()*s*.5;
   var m=OA.modal('<div class="ct-mart">'+portrait('intern',{mood:'sleepy'})+'</div><h2>Welcome back!</h2><p class="oa-m-sub">While you were away ('+dur(gap)+(gap>s?', capped at 8h':'')+'), your staff at '+esc(city().n)+' earned</p><div class="ty-offv">'+money(g)+'</div><p class="oa-m-sub">Chotu ran things at half speed. He also finished the biscuits.</p><div class="oa-actions"><button class="oa-btn" type="button" data-ok autofocus>Collect</button></div>',{label:'Offline earnings'});
-  m.querySelector('[data-ok]').onclick=function(){ OA.closeModal(); snd('kaching'); if(mode==='play') afterChange(); };
+  OA.countUp(m.querySelector('.ty-offv'),g,900,function(v){ return money(v); });
+  m.querySelector('[data-ok]').onclick=function(){ OA.closeModal(); snd('kaching'); OA.buzz([12,24,12]); if(mode==='play'){ coinBurst(180,120,8,R.stage); afterChange(); } };
   saveAll(); return true;
+}
+
+/* ---------- daily order: once a day, ~2 min of sales as a gift + a 90s morning rush; the streak grows it ---------- */
+var dailyWait=0;
+function anyRun(){ for(var k in D.runs) if(D.runs[k].life>0) return true; return false; }
+function dailyReady(){ return !!D.tut&&anyRun()&&(!D.daily||D.daily.d!==OA.today()); }
+function dailyStreak(){ return D.daily&&D.daily.d===OA.today(-1)?D.daily.s+1:1; }
+function dailyBonus(){
+  if(!dailyReady()) return;
+  var s=dailyStreak(), k=Math.min(s,7), g=Math.max(200,baseRate()*120+tapBase()*20)*(1+.1*(k-1)); D.daily={d:OA.today(),s:s}; earn(g); saveAll();
+  var dots=''; for(var i=1;i<=7;i++) dots+='<span class="'+(i<=k?'on':'')+'">'+(i===7?'🎁':'☕')+'</span>';
+  var m=OA.modal('<div class="ct-mart">'+icon('daily')+'</div><h2>Morning chai order!</h2><p class="oa-m-sub">The office crowd is back at '+esc(city().n)+'. '+(s>1?'Day <b>'+s+'</b> in a row!':'Come back daily to grow your streak.')+'</p><div class="ty-offv">'+money(g)+'</div><div class="ty-days" role="img" aria-label="Streak: day '+s+'">'+dots+'</div><p class="oa-m-sub">Plus a <b>Morning rush</b>: sales 2× for 90 seconds. Tomorrow’s order is bigger (up to +60% on day 7).</p><div class="oa-actions"><button class="oa-btn" type="button" data-ok autofocus>Let\u2019s brew!</button></div>',{label:'Daily chai order'});
+  addBoost('morning','Morning rush ×2',{all:2},90); OA.countUp(m.querySelector('.ty-offv'),g,900,function(v){ return money(v); }); OA.sfx('levelup');
+  m.querySelector('[data-ok]').onclick=function(){ OA.closeModal(); snd('kaching'); OA.buzz([15,30,15]); var G=geo(R.stage); coinBurst(180,120,10,R.stage); sparks(G.kx,G.ct-40,24); say('<b>Morning rush!</b> Sales 2× for 90 seconds.'); afterChange(); };
 }
 
 /* ---------- cities ---------- */
@@ -2214,7 +2259,7 @@ function tutPoint(){
   tHand.style.left=(x-sec.left)+'px'; tHand.style.top=(y-sec.top)+'px';
 }
 function tutCheck(){ if(TT&&TSTEPS[TT.s]&&TSTEPS[TT.s].done()) setTimeout(function(){ if(TT&&TSTEPS[TT.s]&&TSTEPS[TT.s].done()) tutNext(); },350); }
-function tutEnd(){ TT=null; D.tut=true; saveAll(); var t=$('tyTip'); if(t) t.remove(); if(tHand) tHand.hidden=true; var TS=TSTORY[R.c]||city().story; if(TS&&!D.story['c'+R.c]){ D.story['c'+R.c]=1; saveAll(); setTimeout(function(){ scene(TS); },500); } }
+function tutEnd(){ TT=null; D.tut=true; if(!D.daily) D.daily={d:OA.today(),s:1}; saveAll(); var t=$('tyTip'); if(t) t.remove(); if(tHand) tHand.hidden=true; var TS=TSTORY[R.c]||city().story; if(TS&&!D.story['c'+R.c]){ D.story['c'+R.c]=1; saveAll(); setTimeout(function(){ scene(TS); },500); } }
 
 /* ---------- module API ---------- */
 function tick(dt){
@@ -2236,9 +2281,11 @@ function frame(dt,tn,demo){
   if(!stageEl.hidden&&cv.width){
     var lr=liveRate(), match=boosts.some(function(b){ return b.id==='match'; });
     sceneStep(dt,R.stage,{spawnEvery:demo?2.2:clamp(4-Math.log(1+lr)/Math.LN10*.55,.8,4)*(boosts.length?.6:1),staffEvery:demo?1.7:(staffCount()?clamp(3.2/(1+Math.log(1+cupsRate()*4)/Math.LN2),.45,3.2):0),capCol:match?'#2563eb':null});
-    renderIdle(ctx,tn,dt,sceneRun(),demo?null:{rain:boosts.some(function(b){ return b.id==='rain'; }),fest:boosts.some(function(b){ return b.id==='fest'; })});
+    if(stageVis) renderIdle(ctx,tn,dt,sceneRun(),demo?null:{rain:boosts.some(function(b){ return b.id==='rain'; }),fest:boosts.some(function(b){ return b.id==='fest'; })});
   }
-  if(mode==='play'){ renderHud(); uiT+=dt; if(uiT>.25&&!PRESS){ uiT=0; checkGoals(); renderShop(); renderExp(); renderGoal(); tutCheck(); if(TT) tutPoint(); } }
+  if(mode==='play'){ renderHud(); uiT+=dt; if(uiT>.25&&!PRESS){ uiT=0; checkGoals(); renderShop(); renderExp(); renderGoal(); tutCheck(); if(TT) tutPoint();
+    var mo=!!document.querySelector('.oa-modal-bg'); if(pendRes&&!mo&&!BREWING){ cityResult(pendRes); mo=true; }
+    dailyWait-=.25; if(dailyWait<=0&&!mo&&!TT&&!BREWING&&!pendRes&&dailyReady()) dailyBonus(); } }
   saveT+=dt; if(saveT>5){ saveT=0; saveAll(); }
 }
 buildShop();
@@ -2250,14 +2297,14 @@ return {
   onShow:function(s){
     if(s==='play'){ OA.music.play(decoMusic()); $('barT').innerHTML='<small>City '+R.c+(city().mile?' · Milestone':'')+'</small>'+esc(city().n); setTab(D.tab); setQty(D.qty); renderHud(); renderGoal(); renderExp(); renderShop();
       $('hint').hidden=R.served>=5||!D.tut; say(R.served<5?'Tap the stall to pour a cutting chai.':'Welcome back to <b>'+esc(city().n)+'</b>. Kettle is still warm.');
-      if(!D.tut) setTimeout(tutStart,300); }
+      if(!D.tut) setTimeout(tutStart,300); dailyWait=1.5; }
     if(s==='cities'){ $('barT').innerHTML='<small>My Tapri</small>Cities'; renderCities(); }
   },
   leave:function(){ if(EV.el){ EV.el.remove(); EV.el=null; EV.live=null; evSchedule(false); } TT=null; var t=$('tyTip'); if(t) t.remove(); if(tHand) tHand.hidden=true; },
   away:function(modal){ var gap=(Date.now()-R.saved)/1000; if(gap>2) return offline(gap,modal); return false; },
-  label:function(){ var any=false; for(var k in D.runs) if(D.runs[k].life>0) any=true; if(!any) return 'New · one kettle'; return 'Continue · City '+D.cur; },
+  label:function(){ if(!anyRun()) return 'New · one kettle'; return 'Continue · City '+D.cur; }, dailyReady:dailyReady,
   mile:function(){ return D.mile||0; },
-  stage:function(){ return R.stage; }, started:function(){ var a=false; for(var k in D.runs) if(D.runs[k].life>0) a=true; return a; }
+  stage:function(){ return R.stage; }, started:anyRun
 };
 })();
 
@@ -2272,7 +2319,7 @@ function renderTitle(){
   var last=OA.load('lastMode',null);
   $('mYatra').className='ct-mode'+(last==='yatra'?' last':''); $('mTapri').className='ct-mode'+(last==='tapri'?' last':'');
   $('mYatra').innerHTML=(last==='yatra'?'<span class="tag">Last played</span>':'')+mapArt()+'<b>Chai Yatra</b><span>Endless chai adventure</span><i>'+(!Y.tut&&c===0?'New · start here':'Continue · Stop '+(cs+1))+'</i>'+(OA.levels.lastMilestone()?'<small class="ms">🏅 Stop '+OA.levels.lastMilestone()+' milestone</small>':'')+(c>=12?'<small class="ms">'+esc('Season '+seasonOf(cs+1)+': '+seasonName(seasonOf(cs+1)))+'</small>':'');
-  $('mTapri').innerHTML=(last==='tapri'?'<span class="tag">Last played</span>':'')+tokenSVG(Math.min(3,TY.stage()))+'<b>My Tapri</b><span>Run your own chai business</span><i>'+esc(TY.label())+'</i>'+(TY.mile()?'<small class="ms">🏅 City '+TY.mile()+' milestone</small>':'');
+  $('mTapri').innerHTML=(last==='tapri'?'<span class="tag">Last played</span>':'')+tokenSVG(Math.min(3,TY.stage()))+'<b>My Tapri</b><span>Run your own chai business</span><i>'+esc(TY.label())+'</i>'+(TY.mile()?'<small class="ms">🏅 City '+TY.mile()+' milestone</small>':'')+(TY.dailyReady()?'<small class="ms ty-dtag">🎁 Daily order waiting</small>':'');
   $('mYatra').setAttribute('aria-label','Chai Yatra: adventure across 12 stops. '+$('mYatra').querySelector('i').textContent);
   $('mTapri').setAttribute('aria-label','My Tapri: run your own chai business. '+$('mTapri').querySelector('i').textContent);
   var db=OA.daily.best(), sk=OA.daily.streak();
@@ -2489,13 +2536,15 @@ function showScreen(s,o){
 
 /* ---------- main loop ---------- */
 var lastT=performance.now();
+/* the stall scene is only drawn while it is on screen (shopping lower down, reading the guide): saves battery */
+var stageVis=true; try{ new IntersectionObserver(function(es){ stageVis=es[es.length-1].isIntersecting; }).observe(stageEl); }catch(e){}
 function demoRun(){ var c=cleared(), S0=SD(curStop()); return {c:curStop()+1,lm:S0.lm,night:!!S0.night,stage:stallStage(),staff:Y.up.chotu?{chotu:1}:{},menu:{masala:1,samosa:1,bun:c>=1,maggi:c>=5}}; }
 function frame(now){
   var dt=Math.min(.1,Math.max(0,(now-lastT)/1000)); lastT=now; var tn=now/1000;
   if(!document.hidden) TY.tick(dt);
   if(!document.hidden&&!stageEl.hidden&&cv.width){
     if(mode==='title'&&OA.load('lastMode','yatra')==='tapri'&&TY.started()) TY.frame(dt,tn,true);
-    else if(mode==='title'){ var run=demoRun(); sceneStep(dt,run.stage,{spawnEvery:2.2,staffEvery:1.7}); renderIdle(ctx,tn,dt,run,null); }
+    else if(mode==='title'){ var run=demoRun(); sceneStep(dt,run.stage,{spawnEvery:2.2,staffEvery:1.7}); if(stageVis) renderIdle(ctx,tn,dt,run,null); }
     else if(mode==='play') TY.frame(dt,tn,false);
     else if(mode==='shift'&&SH){ shiftStep(dt); if(SH){ renderShift(ctx,tn,dt); shiftHud(); } }
   }
