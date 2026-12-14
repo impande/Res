@@ -1832,7 +1832,8 @@ var EVENTS={
   insp:{n:'Food inspector!',s:'Tap to meet him',ic:'clip'},
   brew:{n:'Masterbrew order',s:'Brew the perfect cup',ic:'brew'},
   cow:{n:'A cow at the stall!',s:'Tap to decide',ic:'cow'},
-  vlog:{n:'Food vlogger',s:'Tap to decide',ic:'phone'}
+  vlog:{n:'Food vlogger',s:'Tap to decide',ic:'phone'},
+  rush:{n:'Rush hour!',s:'Customers 4× for 25s',ic:'rush'}
 };
 
 function saveAll(){ R.saved=Date.now(); OA.save('tycoon',D); }
@@ -1866,6 +1867,10 @@ function baseRate(){ var t=0; for(var i=0;i<STAFF.length;i++){ var s=STAFF[i]; i
 function peakM(){ if(!mod('peak')) return 1; return nightAt(todNow({night:city().night}))>.5?.5:2; }
 function bAll(){ var m=1; boosts.forEach(function(b){ if(b.all) m*=b.all; }); return m; }
 function bTap(){ var m=1; boosts.forEach(function(b){ if(b.tap) m*=b.tap; }); return m; }
+/* rush hour: every tap and every staff cup serves several customers at once */
+function bCust(){ var m=1; boosts.forEach(function(b){ if(b.cust) m*=b.cust; }); return m; }
+/* a "Serve N customers" goal still open in this city */
+function servedOpen(){ var G=city().g||[]; for(var i=0;i<G.length;i++){ if(G[i][0]==='served'&&!R.done[i]&&goalVal(G[i])<goalNeed(G[i])) return true; } return false; }
 function liveRate(){ return baseRate()*bAll()*peakM(); }
 function tapBase(){ var v=10*mod('tap',1), p=0; for(var i=0;i<ALLUP.length;i++){ var u=ALLUP[i]; if(hasU(u.id)){ if(u.tap) v*=u.tap; if(u.pct) p+=u.pct; } } return v*fame()*stageM()*(1+.1*R.hyg)+p*baseRate(); }
 function tapValue(){ return tapBase()*bAll()*bTap()*peakM(); }
@@ -1919,7 +1924,7 @@ function stageNeed(g){ if(R.stage>=g[1]) return {done:true}; var ns=STAGES[R.sta
 function goalHow(g,v){
   var need=goalNeed(g), left=Math.max(0,need-v);
   switch(g[0]){
-    case 'served': var cr=cupsRate(); return {t:'Every tap on the stall serves 1 customer. Staff serve customers every second'+(cr>0?' — you serve '+(cr<10?cr.toFixed(1):cnt(Math.round(cr)))+'/sec now, '+etaTxt(left/cr)+' to go.':'. Hire staff to serve even while you\u2019re away.'),tab:'staff',b:'Hire staff →'};
+    case 'served': var cr=cupsRate(); return {t:'Every tap on the stall serves 1 customer'+(evOn()?' (4 during a ⏰ Rush hour — catch the gold bubble)':'')+'. Staff serve customers every second'+(cr>0?' — you serve '+(cr<10?cr.toFixed(1):cnt(Math.round(cr)))+'/sec now, '+etaTxt(left/cr)+' to go.':'. Hire staff to serve even while you\u2019re away.'),tab:'staff',b:'Hire staff →'};
     case 'earn': var lr=liveRate(); return {t:'Every sale counts. Menu items and upgrades raise what each cup earns; staff keep earning while you\u2019re away'+(lr>0?' ('+etaTxt(left/lr)+' at this pace).':'.'),tab:'ups',b:'Upgrades →'};
     case 'staff': return {t:'Open Staff and hire. Each person hired counts towards this goal.',tab:'staff',b:'Hire staff →'};
     case 'menu': return {t:'Add '+MENU_NAME[g[1]]+' from the Menu tab — every order gets bigger.',tab:'menu',b:'Open Menu →'};
@@ -2048,7 +2053,7 @@ function comboLive(){ if(CB.n&&performance.now()-CB.t>650) CB.n=0; return CB.n; 
 function brew(){
   if(mode!=='play') return 0;
   var now=performance.now(); CB.n=now-CB.t<650?CB.n+1:1; CB.t=now;
-  var v=tapValue()*comboM(), G=geo(R.stage); earn(v); R.served++; SC.pourT=0; SC.heat+=.35; snd('pour'); OA.buzz(6);
+  var v=tapValue()*comboM(), G=geo(R.stage); earn(v); R.served+=bCust(); SC.pourT=0; SC.heat+=.35; snd('pour'); OA.buzz(6);
   serveFront(G.cupx,G.ct-12,R.stage); var last=SC.parts[SC.parts.length-1]; if(last) last.t=-.16;
   var hot=bAll()*bTap()*comboM()>1;
   popText(G.kx+(VR()-.5)*70,G.ct-48-VR()*22,'+'+money(v),hot?'#fb923c':'#fde68a',hot);
@@ -2126,9 +2131,10 @@ function evOn(){ return R.c>=2; }
 function evSchedule(first){ var r=OA.rng(R.seed+R.evN*7919+11); EV.next=(first?16+r()*10:40+r()*40)/mod('evFreq',1); }
 function pickEv(){
   if(!D.mb) return 'brew';
+  if(servedOpen()&&R.evN%2===0) return 'rush';
   if(R.c<4){ var q=OA.rng(R.seed+R.evN*31337)(); return q<.5?'brew':q<.75?'cow':'vlog'; }
   if(mod('fest')) return 'fest';
-  var r=OA.rng(R.seed+R.evN*104729+3), w={rain:20,match:14,fest:18,reel:22,insp:R.c>=8&&R.hyg<5?16:0,brew:16,cow:9,vlog:9}, cw=city().evW, k, tot=0;
+  var r=OA.rng(R.seed+R.evN*104729+3), w={rain:20,match:14,fest:18,rush:14,reel:22,insp:R.c>=8&&R.hyg<5?16:0,brew:16,cow:9,vlog:9}, cw=city().evW, k, tot=0;
   if(cw) for(k in cw) w[k]*=cw[k]; for(k in w) tot+=w[k]; var x=r()*tot; for(k in w){ x-=w[k]; if(x<=0) return k; } return 'reel';
 }
 function spawnEv(){
@@ -2139,12 +2145,13 @@ function spawnEv(){
   stageEl.appendChild(b); EV.el=b; snd('bell'); OA.buzz(20); say('<b>'+esc(E.n)+'</b> Tap the gold bubble before it fades!');
 }
 function clearEv(){ if(EV.el) EV.el.remove(); EV.el=null; EV.live=null; evSchedule(false); }
-function addBoost(id,lbl,o,t){ boosts=boosts.filter(function(x){ return x.id!==id; }); boosts.push({id:id,lbl:lbl,all:o.all,tap:o.tap,t:t}); }
+function addBoost(id,lbl,o,t){ boosts=boosts.filter(function(x){ return x.id!==id; }); boosts.push({id:id,lbl:lbl,all:o.all,tap:o.tap,cust:o.cust,t:t}); }
 function collectEv(){
   if(!EV.live) return; var id=EV.live.id, dm=mod('evDur',1); clearEv(); R.ev++; OA.sfx('power'); OA.buzz([15,30,15]);
   var G=geo(R.stage); sparks(G.kx,G.ct-60,24);
   if(id==='rain'){ addBoost('rain','Rain ×3',{all:3},20*dm); snd('thunder'); say('<b>Baarish!</b> Everyone wants chai: sales 3× for '+20*dm+'s.'); }
   else if(id==='match'){ addBoost('match','Match crowd · taps ×7',{tap:7},15*dm); OA.sfx('cheer'); say('<b>Last over on TV!</b> Taps 7×. Tap tap tap!'); }
+  else if(id==='rush'){ addBoost('rush','Rush hour · customers ×4',{cust:4,all:2},25*dm); OA.sfx('cheer'); say('<b>Office rush hour!</b> Everyone wants chai at once: every tap and every staff cup serves 4 customers, sales 2× for '+25*dm+'s.'); }
   else if(id==='fest'){ addBoost('fest','Fest ×2',{all:2},30*dm); OA.sfx('cheer'); say('<b>IT park fest!</b> Sales 2× for '+30*dm+'s.'); }
   else if(id==='reel'){ var g=Math.max(500,baseRate()*90+tapBase()*25); earn(g); OA.toast('Your chai reel went viral: +'+money(g),'gold'); say('A food blogger called your chai <b>"a whole vibe"</b>. +'+money(g)+'.'); coinBurst(30,120,8,R.stage); }
   else if(id==='insp') inspector();
@@ -2264,7 +2271,7 @@ function tutEnd(){ TT=null; D.tut=true; if(!D.daily) D.daily={d:OA.today(),s:1};
 /* ---------- module API ---------- */
 function tick(dt){
   if(mode==='play') R.play+=dt;
-  earn(liveRate()*dt); R.served+=cupsRate()*dt;
+  earn(liveRate()*dt); R.served+=cupsRate()*bCust()*dt;
   for(var i=boosts.length-1;i>=0;i--){ boosts[i].t-=dt; if(boosts[i].t<=0){ boosts.splice(i,1); if(!boosts.length&&mode==='play') say('Rush over. Back to regular chai traffic.'); } }
   if(mode==='play'&&evOn()&&!TT){
     if(EV.live){ EV.live.t-=dt; if(EV.live.t<=0){ var n=EVENTS[EV.live.id].n; clearEv(); say('The '+esc(n.replace(/!$/,''))+' moment passed. Another will come.'); } }
@@ -2280,7 +2287,7 @@ function sceneRun(){ var C=city(), crew=[]; for(var i=0;i<STAFF.length&&crew.len
 function frame(dt,tn,demo){
   if(!stageEl.hidden&&cv.width){
     var lr=liveRate(), match=boosts.some(function(b){ return b.id==='match'; });
-    sceneStep(dt,R.stage,{spawnEvery:demo?2.2:clamp(4-Math.log(1+lr)/Math.LN10*.55,.8,4)*(boosts.length?.6:1),staffEvery:demo?1.7:(staffCount()?clamp(3.2/(1+Math.log(1+cupsRate()*4)/Math.LN2),.45,3.2):0),capCol:match?'#2563eb':null});
+    sceneStep(dt,R.stage,{spawnEvery:demo?2.2:clamp(4-Math.log(1+lr)/Math.LN10*.55,.8,4)*(boosts.length?.6:1)*(bCust()>1?.55:1),staffEvery:demo?1.7:(staffCount()?clamp(3.2/(1+Math.log(1+cupsRate()*4)/Math.LN2),.45,3.2):0),capCol:match?'#2563eb':null});
     if(stageVis) renderIdle(ctx,tn,dt,sceneRun(),demo?null:{rain:boosts.some(function(b){ return b.id==='rain'; }),fest:boosts.some(function(b){ return b.id==='fest'; })});
   }
   if(mode==='play'){ renderHud(); uiT+=dt; if(uiT>.25&&!PRESS){ uiT=0; checkGoals(); renderShop(); renderExp(); renderGoal(); tutCheck(); if(TT) tutPoint();

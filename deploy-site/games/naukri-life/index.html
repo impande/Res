@@ -155,7 +155,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .who span{font:800 1.05rem var(--display);color:var(--saffron-ink)}
 .mini{appearance:none;border:1.5px solid var(--edge);background:var(--sheet);color:var(--ink);border-radius:10px;padding:7px 12px;min-height:44px;font:700 .8rem var(--body);cursor:pointer;flex:none}
 .meters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.mt{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;min-width:0;width:100%;overflow:hidden;appearance:none;border:0;background:none;color:inherit;padding:4px 0;margin:0;cursor:help;text-align:left;font:inherit;min-height:40px;align-content:center;touch-action:manipulation}
+.mt{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;min-width:0;width:100%;overflow:hidden;appearance:none;border:0;background:none;color:inherit;padding:4px 0;margin:0;cursor:help;text-align:left;font:inherit;min-height:44px;align-content:center;touch-action:manipulation}
 .mt .lab,.mt .bar{display:flex}.mt .bar{display:block}
 .mt .lab{display:flex;justify-content:space-between;align-items:center;gap:2px;font:700 .64rem var(--body);color:var(--muted);white-space:nowrap}
 .mt .lab b{color:var(--ink);font:800 .8rem var(--display);font-variant-numeric:tabular-nums}
@@ -228,11 +228,11 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .fxd{flex:none;display:flex;align-items:center;gap:3px}
 .fxd i{width:8px;height:8px;border-radius:50%;background:var(--c);border:1.5px solid #1b2036}
 .fxd i.b{width:12px;height:12px}
-.coach{margin:12px 2px 0;padding:9px 11px;border-radius:12px;border:1.5px dashed var(--saffron);background:var(--chip);font-size:.84rem;line-height:1.45;animation:dIn .5s .3s both}
+.coach{margin:0 2px 12px;padding:9px 11px;border-radius:12px;border:1.5px dashed var(--saffron);background:var(--chip);font-size:.84rem;line-height:1.45;animation:dIn .5s .3s both}
 .cd{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);border:1.5px solid #1b2036;margin:0 2px 0 3px;vertical-align:-1px}
 .graph{background:var(--sheet);border:1.5px solid var(--edge);border-radius:12px;padding:8px 8px 6px;margin:0 2px 14px}
 .graph svg{display:block;width:100%;height:auto}
-.gl{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font:700 .72rem var(--body);color:var(--muted)}
+.gl{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin-top:4px;font:700 .72rem var(--body);color:var(--muted)}
 .gl i{display:inline-block;width:14px;height:4px;border-radius:2px;background:var(--c);margin-right:4px;vertical-align:middle}
 .out-t{font-size:1.02rem;margin:12px 2px 10px}
 .roll{display:inline-flex;align-items:center;gap:6px;font:800 .8rem var(--display);padding:3px 10px;border-radius:99px;margin:12px 2px 0}
@@ -1326,8 +1326,8 @@ function showEvent(e){
  var h='<section class="page">'+scene(e.sc,actor(youNow(S.h<35?'sad':'neutral','stand',e.sc),'l')+npc(e),ageTag())+
   '<div class="chips"><span class="chip">'+esc(e.tag)+'</span></div><h2 class="ev-h">'+esc(e.t)+'</h2><p class="ev-p">'+esc(e.p)+'</p>'+
   (e.mem?'<div class="mem"><span aria-hidden="true">📌</span><span><b>Remember?</b> '+esc(e.mem)+'</span></div>':'')+
-  '<div class="choices" role="group" aria-label="Your choice">'+e.c.map(function(c,i){return '<button type="button" class="choice" data-i="'+i+'"><span class="k" aria-hidden="true">'+'ABCD'[i]+'</span><span class="tx">'+esc(c[0])+'</span>'+fxDots(c)+odds(c)+'</button>';}).join('')+'</div>'+
-  (OA.load('coach',0)?'':'<div class="coach"><b>👆 Pick one.</b> Dots show which meters a choice moves (big dot = big change): <span class="cd" style="--c:var(--c-m)"></span>Pay <span class="cd" style="--c:var(--c-h)"></span>Joy <span class="cd" style="--c:var(--c-s)"></span>Skill <span class="cd" style="--c:var(--c-f)"></span>Family. Up or down? That’s life. Tap a meter above to learn more.</div>')+'</section>';
+  (OA.load('coach',0)?'':'<div class="coach"><b>👆 Pick one.</b> Dots show which meters a choice moves (big dot = big change): <span class="cd" style="--c:var(--c-m)"></span>Pay <span class="cd" style="--c:var(--c-h)"></span>Joy <span class="cd" style="--c:var(--c-s)"></span>Skill <span class="cd" style="--c:var(--c-f)"></span>Family. Up or down? That’s life. Tap a meter above to learn more.</div>')+
+  '<div class="choices" role="group" aria-label="Your choice">'+e.c.map(function(c,i){return '<button type="button" class="choice" data-i="'+i+'"><span class="k" aria-hidden="true">'+'ABCD'[i]+'</span><span class="tx">'+esc(c[0])+'</span>'+fxDots(c)+odds(c)+'</button>';}).join('')+'</div></section>';
  turn(h,function(){stage.querySelectorAll('.choice').forEach(function(b){b.onclick=function(){choose(+b.dataset.i,b);};});if(S.i>0)focusEl('.choice');say('Age '+S.age+'. '+e.t+'. '+e.p);});}
 function choose(i,btn){
  if(busy||!S||!S.cur)return;busy=true;var e=EV[S.cur],c=e.c[i];sChoose();OA.buzz(10);
