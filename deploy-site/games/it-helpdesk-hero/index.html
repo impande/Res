@@ -269,7 +269,12 @@ body{margin:0;font:15px/1.5 var(--body);color:var(--ink);background:var(--night)
 .thr b{display:block;color:var(--gold);font-size:.95rem;letter-spacing:1px}
 .keys{font-size:.7rem;color:var(--muted);margin:0}
 .paus{display:flex;flex-direction:column;gap:8px}
-@media (hover:none){.keys{display:none}}
+#sIntro .go{position:sticky;bottom:-14px;z-index:2;margin:0 -14px -16px;padding:12px 14px 14px;display:flex;flex-direction:column;gap:2px;background:linear-gradient(180deg,rgba(22,31,58,0),#161f3a 22%);border-radius:0 0 20px 20px}
+#sIntro .go .oa-btn{box-shadow:0 4px 0 #b45309,0 8px 22px rgba(0,0,0,.45)}
+.life{margin:0;text-align:center;font-size:.74rem;color:var(--muted)}
+.life b{color:var(--ink)}
+@media (max-width:420px){.nm{gap:9px;padding:8px}.demo{width:54px;height:54px}.demo img{width:42px;height:42px}.nm span{font-size:.76rem}}
+@media (hover:none),(pointer:coarse){.keys{display:none}}
 @media (prefers-reduced-motion:reduce){.logo svg,.hero .hp,.hero .hm,.finger,.lift button.hot,.hud .bump{animation:none!important}.scr{transition:none}}
 </style>
 <style id="g-page">
@@ -387,8 +392,12 @@ const TY={
   wifi:{n:'Wi-Fi down',g:'swipe',pm:1},printer:{n:'Printer jam',g:'tap',pm:1.1},bsod:{n:'Blue screen',g:'hold',pm:1},
   coffee:{n:'Chai on keyboard',g:'drag',item:'kb',pm:1.2},mouse:{n:'Dead mouse',g:'drag',item:'mouse',pm:1.2},
   offon:{n:'Frozen monitor',g:'offon',pm:1.2},vpn:{n:'VPN down',g:'router',pm:1.5},pass:{n:'Password reset',g:'pad',pm:2.3},
-  urgent:{n:'URGENT printout',g:'tap',pm:.75},phish:{n:'Phishing email',g:'swipe',pm:1.15},server:{n:'Server on fire',g:'hold',pm:1.45}
+  urgent:{n:'URGENT printout',g:'tap',pm:.75},phish:{n:'Phishing email',g:'swipe',pm:1.15},server:{n:'Server on fire',g:'hold',pm:1.45},
+  mute:{n:"You're on mute",g:'tap',pm:.8},ceo:{n:"CEO's laptop",g:'multi',pm:2.6}
 };
+/* the CEO's laptop is fixed in 3 steps: close 47 tabs (tap), install 112 updates (hold), plug in the charger (swipe) */
+const CEOS=['tap','hold','swipe'];
+const gOf=tk=>tk.type==='ceo'?CEOS[tk.si]:TY[tk.type].g;
 const MECH={
   wifi:['Wi-Fi down','Swipe across the desk the way the arrow points to plug the LAN cable back in.','Arrow keys','g-swipe','Swipe'],
   printer:['Printer jam','Tap the desk again and again to pull out the jammed paper.','Space, repeatedly','g-tap','Tap ×5'],
@@ -401,7 +410,9 @@ const MECH={
   pass:['Password reset queue','People line up at your helpdesk. Tap the counter, then tap the symbols in order.','P, then 1–4','g-tap','Queue'],
   urgent:["The boss's URGENT printout",'Gold bubble, short fuse. Tap fast. Missing it counts as 2 complaints, fixing it pays triple.','Space, fast','g-tap','Tap fast'],
   server:['Server on fire','A smoking rack makes everyone lose patience faster. Go to the server room and hold the rack to reboot it.','Hold Space','g-hold','Hold'],
-  phish:['Phishing outbreak','Swipe down to bin the bad email before it spreads to the next desk.','↓ key','g-down','Swipe ↓']
+  phish:['Phishing outbreak','Swipe down to bin the bad email before it spreads to the next desk.','↓ key','g-down','Swipe ↓'],
+  mute:["You're on mute!",'"Hello? Can you hear me?" Someone is talking to a video call with the mic off. Tap their desk twice to unmute. Short fuse!','Space ×2','g-tap','Tap ×2'],
+  ceo:["The CEO's laptop",'Mehta sir (Floor 2) has 47 tabs, 112 updates and 0% battery. Fix it in 3 steps: tap, hold, then swipe. Pays triple; missing it counts as 2 complaints.','Space · hold Space · arrow','g-tap','3 steps']
 };
 const B6={wifi:1,printer:1,bsod:1,coffee:1,mouse:1,offon:1};
 const mx=(o)=>Object.assign({},B6,o);
@@ -417,27 +428,28 @@ const DAYS=[
  {name:'Password Panic',line:'Everyone came back from leave and forgot everything.',seats:[9,6,0],len:80,gap:[2.45,1.7],pat:9,mix:mx({vpn:.4,pass:.9}),nw:['pass']},
  {name:"The Boss's Urgent Printout",line:'It is always urgent. It is always the printer.',seats:[9,6,0],len:85,gap:[2.35,1.65],pat:9,mix:mx({vpn:.4,pass:.7,urgent:.5}),nw:['urgent']},
  {name:'Welcome to the Server Room',line:'Smells like warm dust and responsibility.',seats:[9,6,3],len:85,gap:[2.35,1.65],pat:9,mix:mx({vpn:.4,pass:.6,urgent:.4,server:.45}),nw:['server']},
- {name:'Quarter-End Madness',line:'Sales needs every laptop working. Right now.',seats:[9,6,3],len:90,gap:[2.15,1.5],pat:8.6,mix:mx({vpn:.5,pass:.7,urgent:.5,server:.45}),nw:[]},
- {name:'Phishing Friday',line:'"You won a free smartphone!" Neha clicked. Then Ravi clicked.',seats:[9,6,3],len:90,gap:[2.2,1.55],pat:8.6,mix:mx({vpn:.4,pass:.6,urgent:.4,server:.4,phish:.75}),nw:['phish']},
- {name:'Audit Week',line:'Auditors are watching. Only 3 complaints allowed.',seats:[9,6,3],len:90,gap:[2.25,1.6],pat:8.8,limit:3,mix:mx({vpn:.4,pass:.6,urgent:.4,server:.4,phish:.5}),nw:[]},
- {name:'Diwali Party Prep',line:'Posters to print, screens to fix, fairy lights on every desk.',seats:[9,6,3],len:95,gap:[2.05,1.45],pat:8.6,mix:mx({printer:2,offon:2,urgent:.6,pass:.5,server:.3,phish:.4}),nw:[]},
- {name:'Monsoon Outage',line:'Rain, power cuts and a very nervous server.',seats:[9,6,3],len:95,gap:[2.05,1.45],pat:8.6,mix:mx({wifi:1.6,vpn:1,server:.85,pass:.5,phish:.4}),nw:[]},
- {name:'Investor Visit',line:'Suits in the lobby. Everything must look perfect.',seats:[9,6,3],len:100,gap:[1.95,1.38],pat:8.4,mix:mx({urgent:1,phish:.8,vpn:.5,pass:.6,server:.5}),nw:[]},
- {name:'Year-End Crunch',line:'The final boss of shifts. Survive till 6 PM.',seats:[9,6,3],len:110,gap:[1.85,1.3],pat:8.4,mix:mx({vpn:.6,pass:.8,urgent:.6,server:.6,phish:.7}),nw:[]}
+ {name:'Quarter-End Madness',line:'Sales needs every laptop working. And every review call needs a working mic.',seats:[9,6,3],len:90,gap:[2.15,1.5],pat:8.6,mix:mx({vpn:.5,pass:.7,urgent:.5,server:.45,mute:.6}),nw:['mute']},
+ {name:'Phishing Friday',line:'"You won a free smartphone!" Neha clicked. Then Ravi clicked.',seats:[9,6,3],len:90,gap:[2.2,1.55],pat:8.6,mix:mx({vpn:.4,pass:.6,urgent:.4,server:.4,phish:.75,mute:.35}),nw:['phish']},
+ {name:'Audit Week',line:'Auditors are watching. Only 3 complaints allowed.',seats:[9,6,3],len:90,gap:[2.25,1.6],pat:8.8,limit:3,mix:mx({vpn:.4,pass:.6,urgent:.4,server:.4,phish:.5,mute:.3}),nw:[]},
+ {name:'Diwali Party Prep',line:'Posters to print, screens to fix, fairy lights on every desk.',seats:[9,6,3],len:95,gap:[2.05,1.45],pat:8.6,mix:mx({printer:2,offon:2,urgent:.6,pass:.5,server:.3,phish:.4,mute:.4}),nw:[]},
+ {name:'Monsoon Outage',line:'Rain, power cuts and a very nervous server.',seats:[9,6,3],len:95,gap:[2.05,1.45],pat:8.6,mix:mx({wifi:1.6,vpn:1,server:.85,pass:.5,phish:.4,mute:.3}),nw:[]},
+ {name:'Investor Visit',line:"Suits in the lobby. The CEO's laptop must look perfect.",seats:[9,6,3],len:100,gap:[1.95,1.38],pat:8.4,mix:mx({urgent:1,phish:.8,vpn:.5,pass:.6,server:.5,mute:.4,ceo:.35}),nw:['ceo']},
+ {name:'Year-End Crunch',line:'The final boss of shifts. Survive till 6 PM.',seats:[9,6,3],len:110,gap:[1.85,1.3],pat:8.4,mix:mx({vpn:.6,pass:.8,urgent:.6,server:.6,phish:.7,mute:.5,ceo:.3}),nw:[]}
 ];
 DAYS.forEach((d,i)=>{d.n=i+1;d.limit=d.limit||5;d.st=i<8?[75,90]:[72,88];});
 /* generated days: after the 18 hand-made days the career goes on forever. Each day picks a theme (which problems dominate),
    drops a couple of extra problem types for variety, and ramps spawn rate and patience smoothly up to a fixed cap. */
 const THEMES=[
  {a:['Quarter-end','Month-end','Payday','Launch Week'],b:['Crunch','Rush','Frenzy'],line:'Everyone needs everything fixed at once.',mix:{},gm:.97,pm:1.08,ic:'printer'},
- {a:['Client Visit','Board Meeting','Investor Demo'],b:['Day','Panic','Scramble'],line:'Suits everywhere. The boss wants everything printed. Twice.',mix:{urgent:1.1,printer:1.4},ic:'urgent'},
+ {a:['Client Visit','Board Meeting','Investor Demo'],b:['Day','Panic','Scramble'],line:'Suits everywhere. The boss wants everything printed. Twice.',mix:{urgent:1.1,printer:1.4,ceo:.45},ic:'urgent'},
+ {a:['Video Call','All-Hands','Webinar'],b:['Monday','Marathon','Meltdown'],line:'"Hello? Can you hear me? You are on mute!" Forty times.',mix:{mute:1.6,wifi:1.3},ic:'mute'},
  {a:['Monsoon','Power Cut','Heatwave'],b:['Monday','Meltdown','Outage'],line:'The server room is sweating. So is the VPN.',mix:{server:.85,vpn:1,wifi:1.5},ic:'server'},
  {a:['Lucky Draw','Free Gift','Prize Email'],b:['Friday','Fiasco','Panic'],line:'"Click here to claim your prize!" Everybody clicked.',mix:{phish:1.1,pass:.8},ic:'phish'},
  {a:['New Joiner','Intern','Hiring'],b:['Wave','Week','Rush'],line:'Fifty new people and zero remembered passwords.',mix:{pass:1.3,mouse:1.2,coffee:1},ic:'pass'},
- {a:['Hackathon','Townhall','Team Lunch'],b:['Hangover','Aftermath','Chaos'],line:'Chai on keyboards, mice under desks, frozen screens.',mix:{coffee:1.5,mouse:1.3,offon:1.4},ic:'coffee'},
+ {a:['Hackathon','Townhall','Team Lunch'],b:['Hangover','Aftermath','Chaos'],line:'Chai on keyboards, mice under desks, frozen screens.',mix:{coffee:1.5,mouse:1.3,offon:1.4,mute:.6},ic:'coffee'},
  {a:['Appraisal','Promotion','Review'],b:['Week','Season','Tuesday'],line:'Everyone is on edge. Only 4 angry emails allowed.',mix:{},limit:4,gm:1.08,ic:'bsod'}
 ];
-const EXTRA={vpn:.5,pass:.6,urgent:.4,server:.4,phish:.5};
+const EXTRA={vpn:.5,pass:.6,urgent:.4,server:.4,phish:.5,mute:.6};
 function genDay(n,r,tier){const c=clamp(tier/30,0,1),ms=n%10===0;let th,name,line,ic;
   if(ms){const audit=(n/10)%2===0;th=audit?{mix:{phish:1,pass:1.1,urgent:.6},limit:3,gm:1.12,pm:1.08,st:[70,85]}:{mix:{wifi:1.8,mouse:1.4,coffee:1.2,offon:1.5,vpn:.7},pm:1.05};
     name=audit?'Audit Day':'Office Move Day';line=audit?'Auditors with clipboards on every floor. Only 3 complaints allowed.':'Desks moved overnight. Every cable is in the wrong place.';ic=audit?'pass':'wifi';}
@@ -446,7 +458,7 @@ function genDay(n,r,tier){const c=clamp(tier/30,0,1),ms=n%10===0;let th,name,lin
   Object.keys(th.mix).forEach(k=>mix[k]=th.mix[k]);
   const gm=th.gm||1,pm=th.pm||1;
   return {n:n,gen:true,ms:ms,ic:ic,name:name,line:line,mix:mix,nw:[],limit:th.limit||5,st:th.st||[72,88],
-    seats:[9,(mix.pass||r.chance(.8))?6:0,mix.server?3:0],len:Math.min(100,84+Math.floor(tier/2)),
+    seats:[9,(mix.pass||mix.ceo||r.chance(.8))?6:0,mix.server?3:0],len:Math.min(100,84+Math.floor(tier/2)),
     gap:[Math.max(2.6,lerp(2.9,2.6,c)*gm),Math.max(2,lerp(2.25,2,c)*gm)],pat:Math.min(10.5,lerp(10,9.6,c)*pm)};}
 const dayDef=n=>OA.levels.def(n,DAYS,genDay);
 const dayIcon=d=>d.ic||d.nw[0]||Object.keys(d.mix).sort((a,b)=>d.mix[b]-d.mix[a])[0];
@@ -537,7 +549,9 @@ const IC={
  urgent(){IC.printer();circ(11,-11,6.5,'#ef4444',1.8);txt('!',11,-10.5,11,'#fff');},
  phish(){box(-14,-8,28,19,2.5,'#fff',2);X.beginPath();X.moveTo(-14,-7);X.lineTo(0,4);X.lineTo(14,-7);X.lineWidth=1.8;X.strokeStyle=INK;X.stroke();X.beginPath();X.moveTo(8,-17);X.lineTo(8,4);X.arc(4,4,4,0,PI);X.lineTo(-1,1);X.lineWidth=4.4;X.strokeStyle=INK;X.stroke();X.lineWidth=2.2;X.strokeStyle='#ef4444';X.stroke();},
  server(){box(-10,-10,20,26,2.5,'#334155',2);for(let i=0;i<3;i++){box(-7,-7+i*7.5,14,5,1,'#1e293b',0);circ(4.5,-4.5+i*7.5,1.3,i?'#ef4444':'#4ade80',0);}poly([-6,-10,-3,-18,0,-13,3,-20,6,-10],'#f97316',1.8);poly([-2,-10,0,-14,2,-10],'#fde047',0);circ(11,-15,4,'#94a3b8',1.4);circ(14,-20,3,'#94a3b8',1.2);},
- floors(){box(-13,-15,26,30,3,'#94a3b8',2);ln(0,-14,0,14,INK,1.8);poly([-8,-4,-4,-9,0,-4],'#fbbf24',1.2);poly([0,4,4,9,8,4],'#fbbf24',1.2);}
+ floors(){box(-13,-15,26,30,3,'#94a3b8',2);ln(0,-14,0,14,INK,1.8);poly([-8,-4,-4,-9,0,-4],'#fbbf24',1.2);poly([0,4,4,9,8,4],'#fbbf24',1.2);},
+ mute(){X.beginPath();X.arc(0,-2,9,.2,PI-.2);X.lineCap='round';X.lineWidth=5;X.strokeStyle=INK;X.stroke();X.lineWidth=2.4;X.strokeStyle='#94a3b8';X.stroke();box(-5.5,-15,11,18,5.5,'#e2e8f0',2);ln(0,7,0,11,INK,2.6);box(-7,10,14,4,1.5,'#94a3b8',1.6);slash();},
+ ceo(){box(-14,-8,28,18,2.5,'#334155',2);box(-11,-5,22,12,1,'#0ea5e9',0);txt('0%',0,1.5,8,'#fff');poly([-17,10,17,10,14,15,-14,15],'#cbd5e1',2);poly([-8,-10,-9,-19,-4,-14,0,-20,4,-14,9,-19,8,-10],'#fbbf24',1.6);}
 };
 const ICU={};
 function iconURL(t){if(ICU[t])return ICU[t];const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');const p=X;X=x;x.setTransform(2.5,0,0,2.5,48,49);try{IC[t]();}catch(e){}X=p;return ICU[t]=c.toDataURL();}
@@ -627,18 +641,18 @@ function fit(){const r=cv.getBoundingClientRect();if(!r.width)return;const d=Mat
 function setFloors(s,seats){const kinds=['office','office2','server'];seats.forEach((n,id)=>{if(!n)return;let f=s.F[id];const cells=id===2?[0,1,2]:id===1?[0,1,2,3,4,5]:CELLS1[n];
   if(!f){f=s.F[id]={id:id,kind:kinds[id],n:n,seats:[]};s.order.push(id);s.order.sort();}
   f.n=n;const old=f.seats;f.seats=cells.map(c=>old.find(o=>o.cell===c)||{fl:id,cell:c,tk:null,happyT:0,angryT:0});});}
-function endlessAt(t){const mix={wifi:1,printer:1,bsod:1};if(t>18)mix.coffee=1;if(t>36)mix.mouse=.9;if(t>52)mix.offon=1;if(t>70)mix.vpn=.5;if(t>92)mix.pass=.8;if(t>115)mix.urgent=.5;if(t>145)mix.server=.5;if(t>175)mix.phish=.7;
+function endlessAt(t){const mix={wifi:1,printer:1,bsod:1};if(t>18)mix.coffee=1;if(t>36)mix.mouse=.9;if(t>52)mix.offon=1;if(t>70)mix.vpn=.5;if(t>92)mix.pass=.8;if(t>115)mix.urgent=.5;if(t>145)mix.server=.5;if(t>175)mix.phish=.7;if(t>125)mix.mute=.6;if(t>200)mix.ceo=.3;
   return {mix:mix,seats:[t<30?6:9,t<85?0:6,t<145?0:3],gap:Math.max(1.05,2.7-t*.0085),pat:Math.max(6.4,9.5-t*.011)};}
-function dailyCfg(seed){const r=OA.rng((seed^0x5bd1e995)>>>0);const pick=r.shuffle(['coffee','mouse','offon','vpn','pass','urgent','server','phish']).slice(0,4);const mix={wifi:1,printer:1,bsod:1};
-  pick.forEach(k=>mix[k]=(k==='server'||k==='urgent'||k==='vpn')?.5:.9);
-  return {name:'Daily shift',line:'Same office, same tickets for everyone today.',len:85,gap:[2.45,1.6],pat:8.8,mix:mix,seats:[9,(pick.indexOf('pass')>=0||r.chance(.5))?6:0,pick.indexOf('server')>=0?3:0],limit:5,st:[75,90],nw:[]};}
+function dailyCfg(seed){const r=OA.rng((seed^0x5bd1e995)>>>0);const pick=r.shuffle(['coffee','mouse','offon','vpn','pass','urgent','server','phish','mute','ceo']).slice(0,4);const mix={wifi:1,printer:1,bsod:1};
+  pick.forEach(k=>mix[k]=k==='ceo'?.35:(k==='server'||k==='urgent'||k==='vpn')?.5:.9);
+  return {name:'Daily shift',line:'Same office, same tickets for everyone today.',len:85,gap:[2.45,1.6],pat:8.8,mix:mix,seats:[9,(pick.indexOf('pass')>=0||pick.indexOf('ceo')>=0||r.chance(.5))?6:0,pick.indexOf('server')>=0?3:0],limit:5,st:[75,90],nw:[]};}
 function makeSched(cfg,seed){const r=OA.rng(seed);const out=[];let t=1.4;const end=cfg.endless?1500:cfg.len-2.5;
   while(t<end){const e=cfg.endless?endlessAt(t):null;const mix=e?e.mix:cfg.mix;const p=cfg.endless?0:t/cfg.len;
     const ks=Object.keys(mix);let tot=0;ks.forEach(k=>tot+=mix[k]);let q=r()*tot,type=ks[0];for(const k of ks){q-=mix[k];if(q<=0){type=k;break;}}
     out.push({t:t,type:type,r1:r(),r2:r(),dir:r.pick(['left','right','up']),seq:[r.int(4),r.int(4),r.int(4)],n:r.int(1000)});
     const gap=e?e.gap:lerp(cfg.gap[0],cfg.gap[1],p);t+=gap*(p>.44&&p<.555?1.9:1)*r.range(.72,1.28);}
   return out;}
-function newState(mode,o){const s={mode:mode,level:o.level||0,seed:o.seed>>>0,cfg:o.cfg,demo:mode==='demo',t:0,time:0,tks:[],queue:[],pad:null,points:0,closed:0,satSum:0,satN:0,combo:0,comboT:0,bestCombo:0,complaints:0,limit:o.cfg.limit||5,over:false,run:false,paused:false,freeze:0,fx:[],stamps:[],mails:[],view:0,sel:null,hold:null,drag:null,ptr:null,banner:null,flash:0,nid:1,si:0,kit:(mode==='daily'||mode==='demo')?{}:upg(),intern:null,alarmT:0,youT:0,youMood:'neutral',challenge:!!o.challenge,lastH:9,F:{},order:[]};
+function newState(mode,o){const s={mode:mode,level:o.level||0,seed:o.seed>>>0,cfg:o.cfg,demo:mode==='demo',t:0,time:0,tks:[],queue:[],pad:null,points:0,closed:0,satSum:0,satN:0,combo:0,comboT:0,bestCombo:0,complaints:0,limit:o.cfg.limit||5,over:false,run:false,paused:false,freeze:0,fx:[],stamps:[],mails:[],view:0,sel:null,hold:null,drag:null,ptr:null,banner:null,flash:0,nid:1,si:0,kit:(mode==='daily'||mode==='demo')?{}:upg(),intern:null,alarmT:0,youT:0,youMood:'neutral',challenge:!!o.challenge,lastH:9,F:{},order:[],coach:[],note:null,who:{}};
   setFloors(s,o.cfg.endless?endlessAt(0).seats:o.cfg.seats);s.sched=s.demo?[]:makeSched(o.cfg,s.seed);
   const all=o.cfg.endless?endlessAt(999).mix:o.cfg.mix;s.hasDrag=!!(all.coffee||all.mouse)||s.demo;s.hasVpn=!!all.vpn;s.hasPass=!!all.pass;
   s.tut=mode==='level'&&o.level===1&&!OA.load('tutDone',false);return s;}
@@ -648,32 +662,40 @@ function satPct(){return S&&S.satN?S.satSum/S.satN:100;}
 function seatName(seat){return STAFF[seat.fl]?STAFF[seat.fl][seat.cell][1]:'Rack '+'ABC'[seat.cell];}
 function patBase(){return S.cfg.endless?endlessAt(S.t).pat:S.cfg.pat;}
 const chaiMul=()=>[1,1.12,1.25][S.kit.chai||0];
-function holdTime(tk){const m=[1,.75,.55][S.kit.reboot||0];return (tk==='router'?.95:tk.type==='server'?1.6:1)*m;}
+function holdTime(tk){const m=[1,.75,.55][S.kit.reboot||0];return (tk==='router'?.95:tk.type==='server'?1.6:tk.type==='ceo'?1.3:1)*m;}
+/* short message drawn on the canvas, so phone players see it (the status line sits below the fold on small screens) */
+const NC={bad:'#fca5a5',good:'#86efac',warn:'#fde68a'};
+function note(t,k,p){const s=S;if(!s||s.demo)return;p=p||0;if(s.note&&s.note.p>p&&s.note.age<1.2)return;s.note={t:t,c:NC[k||'warn'],age:0,dur:2.3,p:p};}
 function freeSeat(f,start){const n=f.seats.length;for(let k=0;k<n;k++){const s=f.seats[(start+k)%n];if(!s.tk)return s;}return null;}
 function addTk(seat,type,e,patMul){const pat=patBase()*TY[type].pm*chaiMul()*(patMul||1);const jam=S.kit.jam||0;
-  const tk={id:S.nid++,type:type,seat:seat,fl:seat.fl,life:pat,max:pat,age:0,shake:0,need:type==='printer'?5-jam:type==='urgent'?7-jam:0,dir:e.dir||'right',st:0,stT:0,spread:5.5,grp:e.grp||0};
-  seat.tk=tk;S.tks.push(tk);return tk;}
+  const tk={id:S.nid++,type:type,seat:seat,fl:seat.fl,life:pat,max:pat,age:0,shake:0,need:type==='printer'?5-jam:type==='urgent'?7-jam:type==='mute'?2:type==='ceo'?4:0,si:0,dir:e.dir||'right',st:0,stT:0,spread:5.5,grp:e.grp||0};
+  seat.tk=tk;S.tks.push(tk);if(!S.demo&&seat.fl<2){const nm=seatName(seat);S.who[nm]=(S.who[nm]||0)+1;}return tk;}
 function spawn(e){const s=S;let ty=e.type;
   if(ty==='pass'){if(s.queue.length>=5)return;const fl=e.n%2&&s.F[1]?1:0;const cell=s.F[fl].seats[Math.floor(e.r2*s.F[fl].seats.length)].cell;const pat=patBase()*TY.pass.pm*chaiMul();
-    s.queue.push({fl:fl,cell:cell,name:STAFF[fl][cell][1],seq:e.seq,life:pat,max:pat,age:0});SND.spawn();say(STAFF[fl][cell][1]+' joined the password queue at your helpdesk.');return;}
+    s.queue.push({fl:fl,cell:cell,name:STAFF[fl][cell][1],seq:e.seq,life:pat,max:pat,age:0});SND.spawn();const nm=STAFF[fl][cell][1];s.who[nm]=(s.who[nm]||0)+1;say(nm+' joined the password queue at your helpdesk.');if(!s.passNoted){s.passNoted=1;note('Password queue! Tap the IT HELPDESK counter');}return;}
   if(ty==='server'&&!s.F[2])ty='bsod';
-  if(ty==='server'){const f=s.F[2];const seat=freeSeat(f,Math.floor(e.r2*3));if(!seat)return;addTk(seat,'server',e);snd('crash');OA.buzz([40,30,40]);say('Rack '+'ABC'[seat.cell]+' is on fire! Everyone gets impatient. Go to the server room and hold the rack.');return;}
-  if(ty==='urgent'){const seat=s.F[0].seats.find(x=>x.cell===0);if(!seat||seat.tk)return;addTk(seat,'urgent',e);sfx('horn');say('Khanna sir: "URGENT!!! I need this printout NOW." Tap his desk fast.');return;}
+  if(ty==='ceo'&&!s.F[1])ty='bsod';
+  if(ty==='server'){const f=s.F[2];const seat=freeSeat(f,Math.floor(e.r2*3));if(!seat)return;addTk(seat,'server',e);snd('crash');OA.buzz([40,30,40]);say('Rack '+'ABC'[seat.cell]+' is on fire! Everyone gets impatient. Go to the server room and hold the rack.');note('Rack '+'ABC'[seat.cell]+' on fire!'+(s.view===2?' Hold the rack':' Take the lift to SRV'),'bad',2);return;}
+  if(ty==='urgent'){const seat=s.F[0].seats.find(x=>x.cell===0);if(!seat||seat.tk)return;addTk(seat,'urgent',e);sfx('horn');say('Khanna sir: "URGENT!!! I need this printout NOW." Tap his desk fast.');note('URGENT printout for Khanna sir'+(s.view===0?'!':' (Floor 1)!'),'warn',1);return;}
+  if(ty==='ceo'){const seat=s.F[1].seats.find(x=>x.cell===1);if(!seat||seat.tk)return;addTk(seat,'ceo',e);sfx('horn');OA.buzz([30,40,30]);say('Mehta sir (the CEO): "My laptop is dead and I present in 10 minutes!" Close the tabs (tap), install updates (hold), plug in the charger (swipe).');note("CEO's laptop"+(s.view===1?': tap, hold, then swipe!':' on Floor 2! Take the lift'),'warn',2);return;}
   const fls=[s.F[0],s.F[1]].filter(Boolean);let tot=0;fls.forEach(f=>tot+=f.seats.length);let q=e.r1*tot,f=fls[0];for(const ff of fls){q-=ff.seats.length;if(q<0){f=ff;break;}}
   let seat=freeSeat(f,Math.floor(e.r2*f.seats.length));if(!seat){for(const ff of fls){seat=freeSeat(ff,0);if(seat){f=ff;break;}}}if(!seat)return;
   if(ty==='vpn'){const g=e.n+1;const cnt=2+(e.n%2);let made=0;const n=f.seats.length;const st=f.seats.indexOf(seat);for(let k=0;k<n&&made<cnt;k++){const ss=f.seats[(st+k*2)%n];if(!ss.tk){addTk(ss,'vpn',{grp:g});made++;}}
-    sfx('error');say('VPN down for '+made+' people on '+FLN[f.id]+'! Hold the router on the wall.');return;}
+    sfx('error');say('VPN down for '+made+' people on '+FLN[f.id]+'! Hold the router on the wall.');note('VPN down ×'+made+'! Hold the ROUTER on the wall','warn',1);return;}
   const tk=addTk(seat,ty,e);SND.spawn();
+  if(ty==='mute'){say(seatName(seat)+': "Hello? Can you hear me? HELLO??" Tap their desk twice to unmute.');return;}
   const how={swipe:ty==='phish'?'swipe down to bin it':'swipe '+(S.kit.cable?'':ARW[tk.dir]+' ')+'to plug the cable in',tap:'tap '+tk.need+' times',hold:'press and hold to reboot',drag:'drag a new '+(TY[ty].item==='kb'?'keyboard':'mouse')+' from the spares cart',offon:'tap OFF, wait for green, tap ON'}[TY[ty].g];
   if(!s.tut||s.closed<4)say(TY[ty].n+' at '+seatName(seat)+"'s desk ("+FLN[seat.fl]+', desk '+(seat.cell+1)+'): '+how+'.');}
 function bubblePos(tk){const f=S.F[tk.fl];const r=seatRect(f,tk.seat);return f.kind==='server'?{x:r.x+60,y:r.y+24}:{x:r.x+92,y:r.y+30};}
-function award(frac,mult,intern){const s=S;let pts;if(intern){pts=6;s.satSum+=78;}else{s.combo=s.comboT>0?Math.min(5,s.combo+1):1;s.comboT=4.2;if(s.combo>s.bestCombo)s.bestCombo=s.combo;pts=Math.round((10+frac*8)*s.combo*mult);s.satSum+=70+30*frac;
+function award(frac,mult,intern){const s=S;let pts;if(intern){pts=6;s.satSum+=78;}else{const c0=s.combo;s.combo=s.comboT>0?Math.min(5,s.combo+1):1;s.comboT=4.2;if(s.combo>s.bestCombo)s.bestCombo=s.combo;pts=Math.round((10+frac*8)*s.combo*mult);s.satSum+=70+30*frac;
+  if(s.combo!==c0&&!s.demo){if(s.combo===3)note('Combo ×3! Keep fixing fast','good');else if(s.combo===5){note('MAX COMBO ×5! Points ×5','good');OA.buzz([10,20,10]);snd('star',2);}}
   if(!s.demo){const hc=$('hCombo');hc.classList.remove('bump');void hc.offsetWidth;hc.classList.add('bump');}}
   s.satN++;s.points+=pts;s.closed++;return pts;}
 function fixTk(tk,how){const s=S;const i=s.tks.indexOf(tk);if(i<0)return;s.tks.splice(i,1);tk.seat.tk=null;tk.seat.happyT=1.7;tk.seat.angryT=0;if(s.hold&&s.hold.tk===tk)s.hold=null;
-  const frac=clamp(tk.life/tk.max,0,1),intern=how==='intern';const pts=award(frac,tk.type==='urgent'?3:tk.type==='server'?2:1,intern);
+  const frac=clamp(tk.life/tk.max,0,1),intern=how==='intern';const pts=award(frac,tk.type==='urgent'||tk.type==='ceo'?3:tk.type==='server'?2:1,intern);
+  if(!intern)coached(tk.type);
   const b=bubblePos(tk);const here=tk.fl===s.view;
-  if(here){stamp(b.x-30,b.y+34,intern?'INTERN DID IT':tk.type==='server'?'REBOOTED':tk.type==='phish'?'BINNED':tk.type==='vpn'?'ONLINE':'TICKET CLOSED','#16a34a');burst(b.x,b.y,s.demo?6:14,['#4ade80','#fde68a','#fff','#60a5fa']);}
+  if(here){stamp(b.x-30,b.y+34,intern?'INTERN DID IT':tk.type==='server'?'REBOOTED':tk.type==='phish'?'BINNED':tk.type==='vpn'?'ONLINE':tk.type==='mute'?'UNMUTED':tk.type==='ceo'?'CEO HAPPY':'TICKET CLOSED','#16a34a');burst(b.x,b.y,s.demo?6:14,['#4ade80','#fde68a','#fff','#60a5fa']);}
   if(s.demo)return;
   if(here&&how!=='quiet')floatAt(b.x,b.y-6,'+'+pts+(s.combo>1&&!intern?' ×'+s.combo:''),s.combo>=3?'#fde68a':'#bbf7d0');
   if(how!=='quiet'){SND.chime(intern?1:s.combo);SND.stamp();}OA.buzz(15);s.youT=.9;s.youMood=s.combo>=4?'smug':'happy';
