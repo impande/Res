@@ -1116,7 +1116,7 @@ function simRun(L,goal,noise,pr,rec){
    if(want.indexOf('married')>=0)v+=(S.fl.engaged?60:0)+(S.fl.match||S.fl.love?30:0);
    if(/mgr/.test(goal))v+=S.s*.6;return v+Math.min(S.h,S.s,S.f)*.4+(S.h+S.s+S.f)*.05;}
   while(S.i<S.plan.length){var sl=S.plan[S.i];S.age=sl.a;S.c=sl.c;S.fx={};
-   if(S.fl.emi&&S.c>=4)S.h=clamp(S.h-(S.m<20?5:2));if(S.fl.kid&&S.c>=4){S.f=clamp(S.f+3);S.h=clamp(S.h-1);}
+   yearly();
    var lk=pickLuck();if(lk){S.used.push('L:'+lk[0]);applyFx(lk[5]);}
    var id=pickEvent();S.used.push(id);var e=EV[id],best=0,bv=-1e9,base=JSON.stringify(S);
    if(pr()<noise)best=pr.int(e.c.length);
@@ -1167,7 +1167,7 @@ function ok(req){if(!req)return true;return req.split(' ').every(function(t){if(
 function upTitle(t){var r=t.replace('SDE-1','SDE-2').replace(/^Software Engineer/,'Senior Software Engineer').replace('Content Writer','Content Lead').replace('Audit Associate','Audit Senior').replace(/^Finance Analyst/,'Senior Finance Analyst').replace('Aspirant','Engineer').replace('Social Media Manager','Head of Social');return r===t&&!/Senior|Lead|Head|Manager|Director/.test(t)?'Senior '+t:r;}
 function mgrTitle(t){var c=(t.split('·')[1]||'').trim();return 'Manager'+(c?' · '+c:'');}
 function applyFx(str){if(!str)return;var qs=[];str.split(' ').forEach(function(t){if(!t)return;var c=t[0],m=/^([hsf])([+-]\d+)$/.exec(t);
- if(m)S[m[1]]=clamp(S[m[1]]+(+m[2]));
+ if(m){var d=+m[2],v=S[m[1]];if(d>0&&v>55)d=Math.max(1,Math.round(d*Math.max(.2,(105-v)/50)));S[m[1]]=clamp(v+d);}
  else if(c==='$'){var op=t[1],v=+t.slice(2);S.m=op==='='?v:op==='*'?S.m*v:Math.max(0,S.m+(op==='-'?-v:v));S.m=Math.round(S.m*100)/100;}
  else if(c==='+')S.fl[t.slice(1)]=1;else if(c==='-')delete S.fl[t.slice(1)];
  else if(c==='>')qs.push(t.slice(1));else if(c==='@')S.track=t.slice(1);
@@ -1232,10 +1232,16 @@ function step(){
  if(!sl.lk){sl.lk=1;var L=pickLuck();if(L){S.used.push('L:'+L[0]);save();return showLuck(L);}}
  var id=pickEvent();S.cur=id;S.used.push(id);save();showEvent(EV[id]);}
 function next(){if(busy)return;OA.sfx('tap');step();}
-function upkeep(){var b=snap(),msg=[];
+/* every year after college: high meters drift back a little (life happens), EMIs bite, kids pull both ways */
+function yearly(){var msg=[],dr=0;
+ if(S.c>=1)['h','s','f'].forEach(function(k){var v=S[k],d=v>DRIFT?Math.round((v-DRIFT)/12):0;if(d){S[k]=clamp(v-d);dr+=d;}});
  if(S.fl.emi&&S.c>=4){S.h=clamp(S.h-(S.m<20?5:2));msg.push('🏦 EMI day');}
  if(S.fl.kid&&S.c>=4){S.f=clamp(S.f+3);S.h=clamp(S.h-1);msg.push('👶 Parenting');}
- if(msg.length){OA.toast(msg.join(' · '));setTimeout(function(){renderHud();pops(b);},450);}}
+ return {msg:msg,drift:dr};}
+function upkeep(){var b=snap(),y=yearly(),msg=y.msg;
+ if(y.drift&&!S.dt){S.dt=1;msg.unshift('⏳ A year passes: high meters slip a little');}
+ if(msg.length)OA.toast(msg.join(' · '));
+ if(msg.length||y.drift)setTimeout(function(){renderHud();pops(b);},450);}
 function chapterCard(){
  var c=S.c,ch=CH[c],k=outfitKey(c,S.track,''),L=S.mode==='lv'?ensureGoal(levelDef(S.level)):null,first=S.i===0;
  var h='<section class="page">'+scene(ch.sc,actor(youNow('happy','wave'),'c react'),'Chapter '+(c+1)+' of 6','Age '+ch.ages[0]+'–'+ch.ages[2])+
