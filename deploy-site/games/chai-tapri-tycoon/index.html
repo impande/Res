@@ -300,6 +300,8 @@ button{font-family:inherit;color:inherit}
 .ty-cash{font:800 2.3rem/1 var(--display);color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #7c2d12}
 .ty-cash.long{font-size:1.7rem}
 .ty-cash.bump{animation:ct-bump .18s ease-out}
+/* the bump scales only the number itself (from its left edge), never wider than the screen */
+.ty-cash{display:inline-block;max-width:100%;transform-origin:left center}
 .ty-rate{font:600 .82rem var(--body);color:#86efac;margin-top:3px}
 /* the cash total must never wrap: a 1-line/2-line switch on every tick made the whole screen jump */
 .ty-hud>div:first-child{flex:1 1 auto;min-width:0}
@@ -2337,7 +2339,7 @@ function regDiary(){
   m.querySelector('[data-x]').onclick=function(){ OA.sfx('tap'); OA.closeModal(); };
 }
 $('tyReg').onclick=function(){ OA.sfx('tap'); regDiary(); };
-function renderDay(){ var d=today2(); setH($('tyDay'),D.tut?'<i aria-hidden="true">'+d.e+'</i><span><b>Today: '+esc(d.n)+'</b>'+esc(d.d)+'</span>':''); }
+function renderDay(){ var d=today2(); setH($('tyDay'),D.tut?'<i aria-hidden="true">'+d.e+'</i><span><b>Today: '+esc(d.n)+'</b>'+esc(d.d)+(!evOn()&&(d.evW||d.evF||d.dur)?' (Live events start from city 2.)':'')+'</span>':''); }
 
 /* ---------- offline earnings ---------- */
 function offline(gap,modal){
@@ -2761,11 +2763,15 @@ requestAnimationFrame(function(t){ lastT=t; fit(); requestAnimationFrame(frame);
     var d=down; down=null; if(!d||e.pointerId!==d.id||d.b.disabled||!d.b.isConnected) return;
     if(Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)>14) return;
     var r=d.b.getBoundingClientRect(); if(e.clientX<r.left-8||e.clientX>r.right+8||e.clientY<r.top-8||e.clientY>r.bottom+8) return;
-    d.b._ft=Date.now(); d.b.click();
+    d.b._ft=Date.now(); last={t:d.b._ft,x:e.clientX,y:e.clientY}; d.b.click();
   });
+  /* the late native click is dropped even when the screen changed under the finger (it would otherwise
+     land on whatever is there now, e.g. a link further down the page) */
+  var last={t:0,x:0,y:0};
   document.addEventListener('click',function(e){
     if(!e.isTrusted) return; var b=e.target.closest&&e.target.closest('button');
-    if(b&&b._ft&&Date.now()-b._ft<800){ b._ft=0; e.stopImmediatePropagation(); e.preventDefault(); }
+    if(b&&b._ft&&Date.now()-b._ft<800){ b._ft=0; e.stopImmediatePropagation(); e.preventDefault(); return; }
+    if(Date.now()-last.t<800&&Math.abs(e.clientX-last.x)+Math.abs(e.clientY-last.y)<30){ last.t=0; e.stopImmediatePropagation(); e.preventDefault(); }
   },true);
 })();
 </script>
