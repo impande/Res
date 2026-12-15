@@ -152,6 +152,8 @@
        and a lone Next button (no Back yet) spans the whole bar instead of leaving the left half empty */
     +'@media(max-width:768px){html.r4-navpin #step1>.nav-buttons,html.r4-navpin #step2>.nav-buttons,html.r4-navpin #r4sDet .r4s-nav,html.r4-navpin #r4gNav{background:#fafaf7!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}'
     +'.r4n.r4-solo>.btn-primary{grid-column:1 / -1!important}}'
+    +'#r4gEd .estep{display:flex;align-items:center;gap:6px;width:100%;margin:0 0 12px;padding:9px 12px;border-radius:10px;border:1px dashed #fdba74;background:#fff7ed;color:#9a3412;font:600 .84rem/1.3 inherit;font-family:inherit;cursor:pointer;text-align:left}'
+    +'#r4gEd .estep span{margin-left:auto;font-weight:800}#r4gEd .estep:focus-visible{outline:2px solid #ea580c;outline-offset:2px}'
       +'html.r4-navpin #main{padding-bottom:calc(var(--r4navh,84px) + 16px)!important}html.r4-navpin #r4lnCard{bottom:calc(var(--r4navh,84px) + 12px)!important}html.r4-navpin #_buildStamp{bottom:calc(var(--r4navh,84px) + 4px)!important}}'
     +'#r4gNav{margin:18px 0 10px}#r4gNav.r4g-last{grid-template-columns:minmax(0,260px)!important}#r4gNav.r4g-last>#r4gBack{grid-column:1!important}'
     +'@media(max-width:768px){#r4gNav.r4g-last{grid-template-columns:1fr!important}}'
@@ -1298,6 +1300,8 @@
     d.addEventListener('keydown',function(e){ if(e.key==='Escape') edClose(true); });
     G8.ed={el:d,sec:'contact'}; return G8.ed;
   }
+  /* the ATS calculator's guided fixes open Edit details on the right section */
+  window.r4uEditOpen=function(sec){ try{ edOpen(sec); }catch(e){} };
   function edOpen(sec){
     var L=LD(); if(!L) return; var ed=edBuild();
     /* the editor works on its own copy: the app rebuilds parts of the resume data from the page
@@ -1327,6 +1331,11 @@
     var on=tabs.querySelector('.on'); if(on) try{ tabs.scrollLeft=Math.max(0,on.offsetLeft-(tabs.clientWidth-on.offsetWidth)/2); }catch(e){}
     etEdges(); requestAnimationFrame(etEdges); etNudge();
     var body=ed.el.querySelector('.ebody'); body.innerHTML=''; body.scrollTop=0;
+    /* every section can also be edited in its full step of the builder */
+    var SL={contact:['About you',function(){ go(1); try{ s1show('you',true); }catch(e){} }],experience:['Experience',function(){ go(2); }],education:['Education',function(){ go(STEP.edu,true); }],skills:['Skills',function(){ go(STEP.skills,true); }],awards:['Awards',function(){ go(STEP.awards,true); }],ka:['Key achievements',function(){ go(STEP.ka,true); }]};
+    var sl=SL[sec]||(/^cs/.test(sec)?['More sections',function(){ go(STEP.extras,true); }]:null);
+    if(sl){ var sb=document.createElement('button'); sb.type='button'; sb.className='estep'; sb.innerHTML='✎ Open the <b>'+esc(sl[0])+'</b> step <span aria-hidden="true">→</span>'; sb.setAttribute('aria-label','Open the '+sl[0]+' step of the builder');
+      sb.onclick=function(){ edClose(true); track('edit details → step '+sec); setTimeout(sl[1],60); }; body.appendChild(sb); }
     if(sec==='contact') edContact(body,L);
     else if(sec==='summary') edSummary(body,L);
     else if(sec==='experience') edItems(body,L,'experience',{one:'job',add:'+ Add a job',fields:[['title','Job title'],['company','Company'],['startDate','Start','e.g. Jan 2021'],['endDate','End','Present']],bullets:'bullets',alias:ED_AL.experience,head:function(x){ return [edGet(x,'title',ED_AL.experience),edGet(x,'company',ED_AL.experience)].filter(Boolean).join(' · ')||'New job'; },blank:{title:'',company:'',co:'',startDate:'',start:'',endDate:'',end:'',bullets:[]},top:true});
