@@ -21,7 +21,9 @@
       var home=/^\/(index\.html)?$/.test(location.pathname)&&!location.hash&&!/[?&](?!utm_|gclid|fbclid)[^=&]+=/.test(location.search);
       var rd=null; try{ rd=JSON.parse(localStorage.getItem('_r4uResumeData')||'null'); }catch(e){}
       var full=!!(rd&&(rd.summary||(rd.experience&&rd.experience.length)));
-      if(acct&&home){ o={s:full?8:1,t:Date.now()}; fresh=true; }
+      /* coming from the free ATS checker ("fix it in the builder"): open the saved resume straight away */
+      var ats=/^\/(index\.html)?$/.test(location.pathname)&&/[?&]ats=1(&|$)/.test(location.search);
+      if((acct&&home)||(ats&&full)){ o={s:full?8:1,t:Date.now()}; fresh=true; }
     }
     if(!(fresh&&has)) return;
   }catch(e){ return; }
@@ -13569,7 +13571,7 @@ window.__novaPortfolioHTML=function(d,sections){
     return Math.max(1,n||1);
   }
   /* ---- The ATS SCORE comes from the same engine as the free upload checker
-     (/ats-score-checker/): same model, 7-area rubric, fixed weights and caps,
+     (/ats-score-checker/): now uses the same rules-based calculator (r4u-ats.js) as the builder;
      graded on the resume's actual TEXT + printed length — and cached against a
      fingerprint of that text, so the builder and an upload of the same resume
      show the same number. The AI review below still writes the roasts/fixes. */
