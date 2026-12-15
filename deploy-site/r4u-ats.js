@@ -228,5 +228,11 @@
 
   window.R4UATS={score:score, open:report, guide:guide, close:close};
   /* the rest of the site (Refine panel, review, resume tips) reads computeATSScore: give it the same number */
-  window.computeATSScore=function(d){ var r=score(d||data()), items=[]; r.cats.forEach(function(c){ c.checks.forEach(function(k){ items.push({label:k.label,status:k.status}); }); }); return {score:r.score, items:items}; };
+  function siteScore(d){ var r=score(d||data()), items=[]; r.cats.forEach(function(c){ c.checks.forEach(function(k){ items.push({label:k.label,status:k.status}); }); }); return {score:r.score, items:items}; }
+  /* on the live site the page's own scripts can load after this file and define their older
+     computeATSScore: keep ours (a later assignment is ignored) so there is only ever one number */
+  function lock(){ try{ Object.defineProperty(window,'computeATSScore',{configurable:true,get:function(){ return siteScore; },set:function(){}}); }catch(e){ try{ window.computeATSScore=siteScore; }catch(e2){} } }
+  /* the built site moves the core script (which declares its own computeATSScore) after this file:
+     put ours back once every script has run */
+  lock(); document.addEventListener('DOMContentLoaded',lock); window.addEventListener('load',lock); setTimeout(lock,1500);
 })();
