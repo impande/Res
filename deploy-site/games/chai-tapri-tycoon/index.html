@@ -106,6 +106,14 @@
       "@type": "Answer",
       "text": "Yes. Both modes save on your device separately, so you can switch between them anytime."
      }
+    },
+    {
+     "@type": "Question",
+     "name": "What are regulars, special days and kulhads?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "In My Tapri, regulars like Raju the auto-wala come back for their usual order: remember it three times to become best friends and unlock a perk. Every day has a different special day twist, like Cricket final or Monsoon day. Trophies from both modes fill your kulhad shelf, and each kulhad adds 2% to My Tapri sales."
+     }
     }
    ]
   }
@@ -298,6 +306,32 @@ button{font-family:inherit;color:inherit}
 .ty-cash{white-space:nowrap}
 .ty-rate{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:560px){.ty-hud{flex-wrap:wrap;align-items:center}.ty-hud>div:first-child{flex-basis:100%}}
+.ty-hud>div:last-child{flex-wrap:wrap}
+.ty-ev.reg{background:linear-gradient(180deg,#fce7f3,#f9a8d4 55%,#f472b6);color:#3b0a24}
+.ty-ev.reg svg,.ty-sell-ev svg{border-radius:50%}
+.ty-day{display:flex;gap:8px;align-items:center;margin-top:10px;padding:7px 11px;border-radius:12px;background:linear-gradient(90deg,rgba(147,51,234,.22),rgba(14,165,233,.14));border:1px solid rgba(196,181,253,.4);font:500 .76rem/1.35 var(--body);color:#e2e8f8}
+.ty-day:empty{display:none}
+.ty-day>i{font-style:normal;font-size:1.5rem;flex:none}
+.ty-day b{display:block;font:800 .86rem/1.2 var(--display);color:#ddd6fe}
+.rg-top{display:flex;gap:10px;align-items:center;text-align:left;margin:4px 0 8px}
+.rg-top>span:first-child{flex:none;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#3a4a7a,#222d4f);border:2px solid #fbbf24;overflow:hidden}
+.rg-top svg{width:100%;height:100%}
+.rg-top b{display:block;font:800 1.05rem/1.2 var(--display)}
+.rg-top small{display:block;color:var(--muted);font-size:.74rem}
+.rg-h{color:#f472b6;letter-spacing:2px;font-size:.95rem}
+.rg-say{background:#fff;color:#1b2036;border-radius:14px;padding:9px 12px;font:700 .95rem/1.35 var(--body);text-align:left;position:relative;margin:0 0 10px}
+.rg-say:before{content:"";position:absolute;left:24px;top:-8px;border:8px solid transparent;border-top:0;border-bottom-color:#fff}
+.rg-ops{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rg-ops button{display:flex;align-items:center;gap:6px;min-height:56px;border:1px solid var(--line);border-radius:14px;background:var(--floor);color:var(--ink);font:800 .86rem/1.15 var(--display);padding:6px 8px;cursor:pointer;text-align:left;box-shadow:0 3px 0 #0a0f1e;touch-action:manipulation}
+.rg-ops svg{width:30px;height:30px;flex:none}
+.rg-coach{font-size:.76rem;color:var(--muted);margin:8px 0 0;text-align:left}
+.rg-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;text-align:left}
+.rg-list li{display:flex;gap:9px;align-items:center;padding:6px 8px;border-radius:12px;background:rgba(13,19,36,.5);border:1px solid var(--line);font-size:.74rem;color:var(--muted);line-height:1.35}
+.rg-list li>span:first-child{flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#222d4f}
+.rg-list li svg{width:100%;height:100%}
+.rg-list b{color:var(--ink);font:800 .86rem var(--display)}
+.rg-list .bf{border-color:rgba(244,114,182,.6)}
+.rg-list em{font-style:normal;color:#86efac}
 .ty-cbtn{flex:none;min-height:48px;border:1px solid var(--line);background:var(--floor);border-radius:14px;padding:8px 12px;font:800 .9rem var(--display);cursor:pointer;box-shadow:0 3px 0 #0a0f1e;color:#fde68a}
 .ct-brew{position:absolute;left:0;top:0;width:100%;aspect-ratio:6/5;border:0;background:transparent;cursor:pointer;z-index:2;touch-action:manipulation;padding:0}
 .ct-brew:focus-visible{outline:3px solid var(--gold);outline-offset:-4px;border-radius:18px}
@@ -597,9 +631,10 @@ body.ty-sell-on{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   </section>
 
   <section class="ct-scr" id="sPlay" aria-label="My Tapri" hidden>
-    <div class="ty-hud"><div><span class="lbl" style="display:block;font-size:.62rem;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:700">Cash in the galla</span><div class="ty-cash" id="tyCash">₹0</div><div class="ty-rate" id="tyRate"></div></div><div style="display:flex;gap:6px"><button class="ty-cbtn" type="button" id="tyDeco">Decorate</button><button class="ty-cbtn" type="button" id="tyCities" hidden>Cities</button></div></div>
+    <div class="ty-hud"><div><span class="lbl" style="display:block;font-size:.62rem;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:700">Cash in the galla</span><div class="ty-cash" id="tyCash">₹0</div><div class="ty-rate" id="tyRate"></div></div><div style="display:flex;gap:6px"><button class="ty-cbtn" type="button" id="tyDeco">Decorate</button><button class="ty-cbtn" type="button" id="tyReg" hidden>Regulars</button><button class="ty-cbtn" type="button" id="tyCities" hidden>Cities</button></div></div>
     <div data-slot="play"></div>
     <div id="tyTipA"></div>
+    <div class="ty-day" id="tyDay"></div>
     <div class="ty-card ty-goal" id="tyGoal"></div>
     <div class="ty-card ty-exp" id="tyExp" hidden></div>
     <div id="tyTipB"></div>
@@ -633,6 +668,9 @@ body.ty-sell-on{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
     <div class="ct-grid" id="kThemes"></div>
     <h2>Cup styles</h2>
     <div class="ct-grid" id="kCups"></div>
+    <h2>Kulhad shelf</h2>
+    <p class="ct-intro" id="kKulI"></p>
+    <div class="ct-grid" id="kKul"></div>
     <h2>Recipes</h2>
     <div class="ct-grid" id="kRec"></div>
     <div class="ct-card" id="kRivals" hidden></div>
@@ -649,7 +687,7 @@ body.ty-sell-on{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   </div>
 </div>
 <section class="g-promo" aria-labelledby="promo-h"><div class="gpe"><img src="/logo-mark.svg?v=4" alt="" width="26" height="26">Made by Resume For You</div><h2 id="promo-h">Running a business teaches real skills</h2><p>Customer service, sales, managing people: put the skills you already have on a resume that recruiters notice. Ready in minutes.</p><ul><li>ATS-friendly templates recruiters in India read</li><li>AI writes your summary and bullet points</li><li>Download a polished PDF in minutes</li></ul><div class="gpb"><a class="gp1" href="/">Build my resume free →</a><a class="gp2" href="/ats-score-checker/">Check my ATS score</a></div></section>
-<section class="g-about" aria-labelledby="about-h"><h2 id="about-h">Chai Tapri Tycoon: A tea shop tycoon game with a chai adventure</h2><p>Chai Tapri Tycoon is a free <strong>tycoon game</strong> about the most Indian business of all: the tea stall. In My Tapri you tap to sell chai, add snacks, hire staff like Chotu and grow from a cart to a café, a chain and a chai factory, even while you are away. In Chai Yatra you take your cart on a 12-stop adventure against rival chaiwala Bunty Bhai, with boss battles, road surprises and a brew-the-perfect-cup mini-game.</p><ul class="g-feat"><li>Two modes: My Tapri (idle tycoon) and Chai Yatra (adventure)</li><li>Boss stops: a chai-off, a food critic and the Chai King showdown</li><li>Brew mini-game and 7 recipes: masala, adrak, elaichi, kulhad, cutting, Irani, kadak</li><li>Decorate your stall with lights, signboards, a radio and plants</li><li>Daily shift and WhatsApp challenges</li></ul><h2 id="howto">How to play Chai Tapri Tycoon</h2><ol><li>Pick a mode. Chai Yatra is an endless road trip, season after season, against rival chaiwalas. My Tapri is your own chai business across endless towns, and it keeps earning while you&#x27;re away.</li><li>In Chai Yatra, tap the item each customer shows in their bubble before their patience runs out. Win stars, beat the boss stops, and every 10th stop is a milestone with bonus coins.</li><li>For ⭐ customers and Masterbrew orders, add the right ingredients, then hold to boil and let go in the green zone for a perfect cup.</li><li>In My Tapri, tap to sell, hire staff, grow from cart to factory and open new towns. Progress is saved, so Continue always picks up where you left off. Play the Daily shift and challenge friends on WhatsApp.</li></ol><p>Free to play, no download and no sign-up. Works on phones and laptops. When you finish, challenge your friends on WhatsApp.</p><h2>Chai Tapri Tycoon FAQ</h2><div class="g-faq"><details><summary>Is Chai Tapri Tycoon an idle game?</summary><p>My Tapri is an idle tycoon mode: your staff keep earning while you are away. Chai Yatra is a hands-on adventure mode with short serving shifts.</p></details><details><summary>Is the tea shop game free?</summary><p>Yes. It is free to play in your browser with no download and no sign-up.</p></details><details><summary>Does my progress save?</summary><p>Yes. Both modes save on your device separately, so you can switch between them anytime.</p></details></div><h2>Career tip</h2><p>Running a business teaches real skills. Put them on your resume with our <a href="/skills-to-put-on-a-resume/">skills guide</a>.</p><div class="g-guides"><a href="/skills-to-put-on-a-resume/">📄 Skills to put on a resume →</a><a href="/sales-resume-no-experience/">📄 Sales resume with no experience →</a></div><h2>More free office games</h2><div class="g-more"><a href="/games/corporate-ladder/">🏢 Corporate Ladder</a><a href="/games/commute-dash/">🛵 Commute Dash</a><a href="/games/who-stole-my-tiffin/">🕵️ Who Stole My Tiffin?</a><a href="/games/ask-for-a-hike/">💸 Ask for a Hike</a><a href="/games/sneak-out-at-6/">🕕 Sneak Out at 6</a><a href="/games/it-helpdesk-hero/">🛠️ IT Helpdesk Hero</a><a href="/games/office-cricket/">🏏 Office Cricket</a><a href="/games/typing-race/">⌨️ Typing Race</a><a href="/games/inbox-zero/">📧 Inbox Zero</a><a href="/games/naukri-life/">🎲 Naukri Life</a><a href="/games/">🎮 All games</a></div></section>
+<section class="g-about" aria-labelledby="about-h"><h2 id="about-h">Chai Tapri Tycoon: A tea shop tycoon game with a chai adventure</h2><p>Chai Tapri Tycoon is a free <strong>tycoon game</strong> about the most Indian business of all: the tea stall. In My Tapri you tap to sell chai, add snacks, hire staff like Chotu and grow from a cart to a café, a chain and a chai factory, even while you are away. In Chai Yatra you take your cart on a 12-stop adventure against rival chaiwala Bunty Bhai, with boss battles, road surprises and a brew-the-perfect-cup mini-game.</p><ul class="g-feat"><li>Two modes: My Tapri (idle tycoon) and Chai Yatra (adventure)</li><li>Boss stops: a chai-off, a food critic and the Chai King showdown</li><li>Brew mini-game and 7 recipes: masala, adrak, elaichi, kulhad, cutting, Irani, kadak</li><li>Decorate your stall with lights, signboards, a radio and plants</li><li>Daily shift and WhatsApp challenges</li></ul><h2 id="howto">How to play Chai Tapri Tycoon</h2><ol><li>Pick a mode. Chai Yatra is an endless road trip, season after season, against rival chaiwalas. My Tapri is your own chai business across endless towns, and it keeps earning while you&#x27;re away.</li><li>In Chai Yatra, tap the item each customer shows in their bubble before their patience runs out. Win stars, beat the boss stops, and every 10th stop is a milestone with bonus coins.</li><li>For ⭐ customers and Masterbrew orders, add the right ingredients, then hold to boil and let go in the green zone for a perfect cup.</li><li>In My Tapri, tap to sell, hire staff, grow from cart to factory and open new towns. Progress is saved, so Continue always picks up where you left off. Play the Daily shift and challenge friends on WhatsApp.</li></ol><p>Free to play, no download and no sign-up. Works on phones and laptops. When you finish, challenge your friends on WhatsApp.</p><h2>Chai Tapri Tycoon FAQ</h2><div class="g-faq"><details><summary>Is Chai Tapri Tycoon an idle game?</summary><p>My Tapri is an idle tycoon mode: your staff keep earning while you are away. Chai Yatra is a hands-on adventure mode with short serving shifts.</p></details><details><summary>Is the tea shop game free?</summary><p>Yes. It is free to play in your browser with no download and no sign-up.</p></details><details><summary>Does my progress save?</summary><p>Yes. Both modes save on your device separately, so you can switch between them anytime.</p></details><details><summary>What are regulars, special days and kulhads?</summary><p>In My Tapri, regulars like Raju the auto-wala come back for their usual order: remember it three times to become best friends and unlock a perk. Every day has a different special day twist, like Cricket final or Monsoon day. Trophies from both modes fill your kulhad shelf, and each kulhad adds 2% to My Tapri sales.</p></details></div><h2>Career tip</h2><p>Running a business teaches real skills. Put them on your resume with our <a href="/skills-to-put-on-a-resume/">skills guide</a>.</p><div class="g-guides"><a href="/skills-to-put-on-a-resume/">📄 Skills to put on a resume →</a><a href="/sales-resume-no-experience/">📄 Sales resume with no experience →</a></div><h2>More free office games</h2><div class="g-more"><a href="/games/corporate-ladder/">🏢 Corporate Ladder</a><a href="/games/commute-dash/">🛵 Commute Dash</a><a href="/games/who-stole-my-tiffin/">🕵️ Who Stole My Tiffin?</a><a href="/games/ask-for-a-hike/">💸 Ask for a Hike</a><a href="/games/sneak-out-at-6/">🕕 Sneak Out at 6</a><a href="/games/it-helpdesk-hero/">🛠️ IT Helpdesk Hero</a><a href="/games/office-cricket/">🏏 Office Cricket</a><a href="/games/typing-race/">⌨️ Typing Race</a><a href="/games/inbox-zero/">📧 Inbox Zero</a><a href="/games/naukri-life/">🎲 Naukri Life</a><a href="/games/">🎮 All games</a></div></section>
 <div class="g-foot"><style>
 .r4u-lfoot{background:#14142a;color:#cfcfe0;padding:38px 24px;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;text-align:center;border-top:1px solid rgba(255,255,255,0.08);}
 .r4u-lfoot .r4u-lfoot-links{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;margin:0 0 14px;}
@@ -947,7 +985,7 @@ function spawnCust(capCol){
   if(SC.queue.length>=5) return;
   var i=SC.queue.length, cu={role:VR.pick(ROLES),x:-30-VR()*20,y:QY[i],tx:QX[i],ty:QY[i],st:'walk',t:0,ph:VR()*6,cap:capCol||null};
   if(VR()<.05) cu.role='ceo';
-  SC.cust.push(cu); SC.queue.push(cu);
+  SC.cust.push(cu); SC.queue.push(cu); return cu;
 }
 function relineQueue(){ for(var i=0;i<SC.queue.length;i++){ SC.queue[i].tx=QX[i]; SC.queue[i].ty=QY[i]; } }
 function coinBurst(x0,y0,n,st){ var G=geo(st); for(var i=0;i<n;i++) SC.parts.push({k:'c',x0:x0+VR.range(-6,6),y0:y0,x1:G.gx,y1:G.ct-10,t:-i*.06,dur:.42+VR()*.12,h:30+VR()*20,i:i}); }
@@ -1013,6 +1051,7 @@ function drawCust(c,cu,now,cup){
   c.fillStyle='rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(cu.x,cu.sit?cu.y+12:cu.y,w*.34,3,0,0,7); c.fill();
   if(cu.moving&&!RM){ c.save(); c.translate(cu.x,y+h); c.rotate(Math.sin(now*9+cu.ph)*.035); c.translate(-cu.x,-y-h); dspr(c,spr,x,y,w,h); c.restore(); } else dspr(c,spr,x,y,w,h);
   if(cu.hold) dspr(c,cupSpr(cup),x+w*.6,y+h*.53,w*.22,w*.22);
+  if(cu.tag&&cu.st!=='leave'){ c.font='800 9px "Baloo 2",system-ui,sans-serif'; var tw=c.measureText(cu.tag).width+10, tx=clamp(cu.x,tw/2+2,VW-tw/2-2); box(c,tx-tw/2,y-15,tw,13,6,'#f9a8d4',1.4); txt(c,cu.tag,tx,y-8.3,9,'#1b2036'); }
 }
 function drawParts(c,cup){
   for(var i=0;i<SC.parts.length;i++){ var p=SC.parts[i], k;
@@ -1251,15 +1290,19 @@ var ROAD={
   tyre:{t:'Flat tyre!',d:'Your cart has a puncture.',ic:'tyre',a:'Pay the mechanic (10 coins)',b:'Push the cart'},
   galli:{t:'A shortcut through the galli?',d:'Narrow lanes. Could be quick. Could be a mess.',ic:'galli',a:'Take the shortcut',b:'Stay on the main road'},
   fest:{t:'Festival on the way!',d:'Music, lights and thirsty dancers.',ic:'bunting',a:'Stop and sell chai',b:'Join the dance'},
-  cow:{t:'A cow blocks the road',d:'She is not moving. She looks hungry.',ic:'cow',a:'Wait patiently',b:'Feed her biscuits (5 coins)'}
+  cow:{t:'A cow blocks the road',d:'She is not moving. She looks hungry.',ic:'cow',a:'Wait patiently',b:'Feed her biscuits (5 coins)'},
+  baraat:{t:'A baraat blocks the road!',d:'Drums, dancing and a groom on a white horse. The band looks thirsty.',ic:'ring',a:'Serve the band chai',b:'Dance along'},
+  tourist:{t:'A lost tourist with a big map',d:'"Excuse me, where is the best chai in this town?"',ic:'help',a:'Point at your own cart',b:'Give directions, free'}
 };
 var ROAD_AT=[1,2,4,6,8,9];
-function roadPick(from){ var r=OA.rng(OA.hash('chai-road-'+from)); if(from>=11){ if(r()>=.5) return null; } else if(ROAD_AT.indexOf(from)<0) return null; return ['tyre','galli','fest','cow'][r.int(4)]; }
+function roadPick(from){ var r=OA.rng(OA.hash('chai-road-'+from)); if(from>=11){ if(r()>=.5) return null; } else if(ROAD_AT.indexOf(from)<0) return null; return ['tyre','galli','fest','cow','baraat','tourist'][r.int(6)]; }
 function roadOutcome(from,k,choice){
   var r=OA.rng(OA.hash('chai-road-'+from+'-'+choice));
   if(k==='tyre') return choice==='a'?{coins:-10,t:'Fixed in five minutes. Back on the road!'}:{hearts:-1,t:'Phew! You pushed it. You start the next shift with 2 hearts.'};
   if(k==='galli') return choice==='a'?(r()<.5?{coins:25,t:'Found a crowd in the lanes! +25 coins.'}:{coins:-10,t:'Got lost. Paid 10 coins for directions.'}):{t:'Slow but safe. Nothing lost.'};
   if(k==='fest') return choice==='a'?{coins:20,t:'The dancers loved your chai! +20 coins.'}:{luck:1,t:'Great moves! Customers tip more next shift.'};
+  if(k==='baraat') return choice==='a'?{coins:30,hearts:-1,t:'+30 coins! But the party went on till 2 am: you start the next shift tired, with 2 hearts.'}:{luck:1,t:'The groom\'s uncle loved your moves. Customers tip more next shift.'};
+  if(k==='tourist') return choice==='a'?(r()<.6?{coins:20,t:'He tried your chai and wrote a glowing review. +20 coins.'}:{coins:5,t:'"Too spicy!" He still left 5 coins.'}):{luck:1,t:'He tells his whole tour group about you. Customers tip more next shift.'};
   return choice==='a'?{t:'She finished her nap and wandered off.'}:{coins:-5,luck:1,t:'She moos happily. Lucky! Customers tip more next shift.'};
 }
 function roadSurprise(from,cb){
@@ -1373,6 +1416,65 @@ function decoBack(c,st,now){ var G=geo(st); decoRadio(c,G.gx-24,G.ct,now); decoP
 function decoFront(c,st,now,n){ var x0=st?130:144, x1=st?312:296, yb=st?124:121, roofY=st>=2?46:st?84:96; decoLights(c,x0+4,x1-4,yb+2,now,n); decoFlags(c,st>=2?126:x0,st>=2?356:x1,roofY,now); }
 function signStyle(){ return DS.sel.sign; }
 
+/* ---------- My Tapri regulars: named customers who come back for "the usual" ---------- */
+var REGS=[
+  {id:'raju',n:'Raju',t:'auto-wala',city:1,u:'sugar',line:'Extra sugar, boss. Always extra sugar!',perk:'Brings his passengers: event boosts last 25% longer.'},
+  {id:'pinky',n:'Pinky',t:'college student',city:1,u:'nosugar',line:'No sugar, please. I am on a diet. Again.',perk:'Tells her whole hostel: taps earn +10%.'},
+  {id:'sharma',n:'Sharma Aunty',t:'from the next lane',city:2,u:'elaichi',line:'Extra elaichi, beta. Chai should smell like a wedding.',perk:'Feeds your staff parathas: staff earn +5%.'},
+  {id:'pandey',n:'Constable Pandey',t:'on night beat',city:3,u:'ginger',line:'Extra adrak. Night duty needs fire.',perk:'Keeps watch: event bubbles stay 50% longer.'},
+  {id:'nikhil',n:'Nikhil',t:'night-shift coder',city:4,u:'kadak',line:'Kadak. Extra strong. My code depends on it.',perk:'Builds you an order app: away earnings 60% instead of 50%.'},
+  {id:'dadaji',n:'Dadaji',t:'reads three newspapers',city:5,u:'milk',line:'Extra milk. At my age, nothing too strong.',perk:'Blesses your mornings: the daily order is 25% bigger.'}
+];
+var ADD={sugar:['Extra sugar','sugar'],nosugar:['No sugar','nosugar'],ginger:['Extra adrak','ginger'],elaichi:['Extra elaichi','pod'],milk:['Extra milk','milk'],kadak:['Kadak, strong','leafs']};
+Object.assign(ROLEX,{raju:['sales',{cap:'#1f2937',shirt:'#c9a75f',tie:false,mustache:true}],pinky:['analyst',{shirt:'#f472b6',glasses:false,lanyard:false}],sharma:['aunty',{shirt:'#dc2626',border:'#fde047'}],pandey:['peon',{cap:'#7c5a2a',shirt:'#b8955a',mustache:true}],nikhil:['dev',{shirt:'#111827',lanyard:'#22d3ee'}],dadaji:['ceo',{shirt:'#f8fafc',tie:false,mustache:true}],guru:['ceo',{shirt:'#f97316',tie:false,glasses:false,beard:true}]});
+REGS.forEach(function(g){ CHAR[g.id]=g.n; }); CHAR.guru='Chai Guru';
+function regArt(id,mood){ return whoSVG(id,{mood:mood||'happy'}).replace('viewBox="0 0 100 140" width="100" height="140"','viewBox="16 0 68 68"'); }
+
+/* ---------- special days: one twist per calendar day in My Tapri (same for everyone) ---------- */
+var DAYS=[
+  {id:'cricket',n:'Cricket final',e:'🏏',d:'Match crowds all day: taps 7× when you catch one. Your staff keep sneaking off to watch: staff earn 0.8×.',evW:{match:5},staff:.8,cap:'#2563eb'},
+  {id:'payday',n:'Payday',e:'💰',d:'The office crowd got paid: viral reels, vloggers and regulars pay 2×.',tip:2},
+  {id:'exam',n:'Exam week',e:'📚',d:'Students camp at your stall: every cup serves 2 customers, but they pay in coins: taps 0.75×.',cust:2,tap:.75},
+  {id:'holi',n:'Holi hungama',e:'🎨',d:'Combos build twice as fast: every 5 quick taps adds +10%, up to +100%.',combo:1,vis:'fest'},
+  {id:'monsoon',n:'Monsoon day',e:'🌧️',d:'Rain rush comes often and lasts twice as long. Drizzle all day.',evW:{rain:4},dur:{rain:2},vis:'rain',mo:[6,7,8,9]},
+  {id:'diwali',n:'Diwali dhamaka',e:'🪔',d:'Sweets with every cup: sales 1.5×, and Masterbrew orders pay double.',all:1.5,brew:2,vis:'fest',mo:[10,11]},
+  {id:'winter',n:'Winter chill',e:'🧣',d:'Everyone wants a second cup: staff earn 1.25×, but crowds are thin: events come less often.',staff:1.25,evF:.7,mo:[12,1]},
+  {id:'shaadi',n:'Shaadi season',e:'💍',d:'Wedding orders: Masterbrew comes often and every event boost lasts 50% longer.',evW:{brew:3},dur:{all:1.5},vis:'fest',mo:[11,12,1,2]}
+];
+var dayK='', dayV=null;
+function today2(){ var t=OA.today(); if(t!==dayK){ var mo=+t.slice(5,7), pool=[]; DAYS.forEach(function(d){ if(!d.mo) pool.push(d); else if(d.mo.indexOf(mo)>=0) pool.push(d,d); }); dayV=pool[OA.hash('ct-day-'+t)%pool.length]; dayK=t; } return dayV; }
+function dayF(k){ var v=today2()[k]; return v==null?1:v; }
+
+/* ---------- kulhad shelf: trophies from both modes; every kulhad adds +2% to My Tapri sales ---------- */
+var KUL=[
+  ['first','First cutting','Sell your first cup in My Tapri','#c2643a',0],['combo30','Fast hands','Reach a 30-tap combo','#ea580c',1],['combo100','Machine pour','Reach a 100-tap combo','#dc2626',2],
+  ['cups','Ten thousand cups','Serve 10,000 customers in one city','#b45309',3],['family','Big family','Hire 100 staff in one city','#0d9488',1],['cafe','Café owner','Open the chai café','#7c3aed',2],
+  ['factory','Factory founder','Build the chai factory','#475569',3],['chaser','Event chaser','Catch 25 live events','#d97706',0],['brew','Masterbrewer','Brew a perfect Masterbrew in My Tapri','#16a34a',1],
+  ['pakka','Pakka regular','Become best friends with a regular','#db2777',2],['mohalla','Whole mohalla','Best friends with all 6 regulars','#be185d',3],['mornings','Seven mornings','Reach a 7-day daily order streak','#0284c7',0],
+  ['festive','Festival hopper','Play My Tapri on 5 different special days','#9333ea',1],['spotless','Spotless','Earn a hygiene star from the inspector','#0891b2',2],['hattrick','Hat-trick','Win 3 stars at a Chai Yatra stop','#ca8a04',3],
+  ['bunty','Bunty beaten','Win the chai-off at Railway Platform','#0f766e',0],['flawless','No walkouts','Clear a Yatra stop with 3 hearts and nobody missed','#2563eb',1],['guru','Guru\'s blessing','Serve the golden Chai Guru in Chai Yatra','gold',2],
+  ['king','Chai King','Clear stop 12, the Chai King Finale','#a16207',3]
+];
+var KS=(function(){ var k=OA.load('kul',null), o={got:{},st:{}}; if(!k||typeof k!=='object') return o;
+  if(k.got&&typeof k.got==='object') for(var i in k.got) if(k.got[i]) o.got[i]=1;
+  if(k.st&&typeof k.st==='object') for(i in k.st){ var v=k.st[i]; if(Array.isArray(v)) o.st[i]=v.filter(function(x){ return typeof x==='string'; }).slice(0,30); else if(isFinite(+v)) o.st[i]=+v; }
+  return o; })();
+function kN(){ var n=0; for(var k in KS.got) n++; return n; }
+function kM(){ return 1+.02*kN(); }
+function kStat(k,v,max){ var o=KS.st[k]||0; if(max){ if(v<=o) return; KS.st[k]=v; } else KS.st[k]=o+v; OA.save('kul',KS); kCheck(); }
+function kDay(id){ var a=KS.st.days||(KS.st.days=[]); if(a.indexOf(id)<0){ a.push(id); OA.save('kul',KS); kCheck(); } }
+function kCheck(){
+  var t=typeof TY!=='undefined'?TY.kq():{}, lv=OA.levels.data(), h3=false; for(var n in lv) if(lv[n]&&lv[n].stars>=3) h3=true;
+  var c={first:t.served>0,combo30:KS.st.combo>=30,combo100:KS.st.combo>=100,cups:t.served>=1e4,family:t.staff>=100,cafe:t.stage>=2,factory:t.stage>=4,chaser:t.ev>=25,brew:KS.st.perf>0,
+    pakka:t.bf>=1,mohalla:t.bf>=REGS.length,mornings:t.streak>=7,festive:(KS.st.days||[]).length>=5,spotless:t.hyg>0,hattrick:h3,bunty:OA.levels.stars(4)>0,flawless:KS.st.flaw>0,guru:KS.st.guru>0,king:OA.levels.stars(12)>0};
+  var nw=KUL.filter(function(K){ return c[K[0]]&&!KS.got[K[0]]; }); if(!nw.length) return;
+  nw.forEach(function(K){ KS.got[K[0]]=1; }); OA.save('kul',KS); OA.sfx('star',2);
+  if(nw.length>2) OA.toast('🏺 '+nw.length+' kulhads added to your shelf! See Collection.','gold');
+  else nw.forEach(function(K){ OA.toast('🏺 New kulhad for your shelf: <b>'+esc(K[1])+'</b>! +2% My Tapri sales','gold'); }); }
+function kulSVG(K,got){ var f=!got?'#334155':K[3]==='gold'?'url(#gk2)':K[3], pt=['<circle cx="14" cy="23" r="1.8"/><circle cx="20" cy="25" r="1.8"/><circle cx="26" cy="23" r="1.8"/>','<path d="M11 23 l3 -3 3 3 3 -3 3 3 3 -3 3 3" fill="none" stroke-width="1.8"/>','<path d="M10.6 19 h18.8 M11.6 27 h16.8" stroke-width="2"/>','<path d="M20 18 l4 5 -4 5 -4 -5z"/>'][K[4]];
+  return svg('0 0 40 40',(K[3]==='gold'?'<defs><linearGradient id="gk2" x1="0" x2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".55" stop-color="#f59e0b"/><stop offset="1" stop-color="#b45309"/></linearGradient></defs>':'')+'<path d="M8 12 L32 12 L28.5 33 Q20 36 11.5 33 Z" fill="'+f+'"'+SK+'/><ellipse cx="20" cy="12" rx="12" ry="3.6" fill="'+(got?'#7a3d16':'#1e293b')+'"'+SK+'/>'+
+    (got?'<g fill="#fff7d6" stroke="#fff7d6" opacity=".9">'+pt+'</g>':'<text x="20" y="28" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">?</text>')); }
+
 STOPS[3].boss='chaioff'; STOPS[4].boss='surge'; STOPS[7].boss='critic'; STOPS[11].boss='finale';
 /* ---------- unlimited journey: seasons of generated stops ---------- */
 var SEASONS=['South Express','Hill Route','Coastal Run','Desert Trail','Metro Loop','River Road','Island Hop','Northern Lights','Spice Coast','Mountain Pass','Mill Town Mile','Lake Circuit'];
@@ -1451,6 +1553,8 @@ function genShift(si,seed,dur){
   var bunty=null; if(boss==='chaioff'||boss==='finale'){ var NB=L.filter(function(c){ return !c.star; }).length, bn=Math.round(NB*Math.min(.62,(boss==='finale'?.6:.52)+(S.gen?.002*(si-12):0))); bunty=[]; for(var b2=0;b2<bn;b2++) bunty.push(5+(D-8)*(b2+.5)/bn+r.range(-1,1)); }
   var P=0; L.forEach(function(c){ var p=0; for(var k in c.ord) p+=ITEMS[k].p*c.ord[k]; P+=p*1.25*(c.vip?3:c.bulk?1.5:1); });
   var f=si===0?.28:.36, r5=function(v){ return Math.max(5,Math.round(v/5)*5); };
+  var gr=OA.rng((seed^0xc2b2ae35)>>>0); if(si>=1&&gr()<.22){ var gi=S.items, go={}; for(var g2=0;g2<2;g2++){ var gk=gi[gr.int(gi.length)]; go[gk]=(go[gk]||0)+1; }
+    L.push({t:D*(.3+gr()*.4),role:'guru',reg:'guru',tag:'Chai Guru',ord:go,pat:11,guru:1}); L.sort(function(a,b){ return a.t-b.t; }); L.forEach(function(c,i){ c.id=i; }); }
   return {si:si,dur:D,list:L,ev:ev,boss:boss,bunty:bunty,stars:[r5(P*(boss==='surge'?.25:f)),r5(P*.56),r5(P*.74)]};
 }
 
@@ -1476,7 +1580,9 @@ function stationList(){ return SH.kind==='tut'?['chai','samosa']:SD(SH.sch.si).i
 function stX(item){ var L=stationList(), i=L.indexOf(item), k=L.length; return (i+.5)*VW/k; }
 function freeSlot(){ var order=[1,2,0,3]; for(var i=0;i<4;i++) if(!SH.slots[order[i]]) return order[i]; return -1; }
 function seat(d){ var s=freeSlot(); if(s<0) return null; var pat=d.pat*(1+.25*upLv('bench',SH))*(1+.04*decoN()); if(decoN()&&VR()<.15) setTimeout(function(){ decoReact(SX[s],170); },700);
-  var cu={d:d,need:d.ord,got:{},pat:pat,max:pat,x:d.id%2===0?-50:410,tx:SX[s],slot:s,st:'in',ph:VR()*6,mood:'neutral'}; SH.slots[s]=cu; SC.cust.push(cu); return cu; }
+  var cu={d:d,need:d.ord,got:{},pat:pat,max:pat,x:d.id%2===0?-50:410,tx:SX[s],slot:s,st:'in',ph:VR()*6,mood:'neutral'}; SH.slots[s]=cu; SC.cust.push(cu);
+  if(d.guru){ showBanner('Chai Guru is here!',3); snd('bell'); say('<b>Chai Guru</b>, a rare golden guest! Serve his order before he moves on for a big blessing.'); }
+  return cu; }
 function leave(cu,mood){ dropBB(cu); cu.st=mood==='happy'?'done':'out'; cu.mood=mood; SH.slots[cu.slot]=null; cu.tx=cu.x<180?-70:430; }
 function loseHeart(why){
   if(SH.kind==='tut'){ $('hearts').classList.remove('hit'); void $('hearts').offsetWidth; $('hearts').classList.add('hit'); return; }
@@ -1530,7 +1636,7 @@ function custStep(dt){
   for(var i=SC.cust.length-1;i>=0;i--){ var c=SC.cust[i], dx=c.tx-c.x, sp=170*dt;
     if(Math.abs(dx)>sp){ c.x+=dx>0?sp:-sp; c.moving=true; } else { c.x=c.tx; c.moving=false; if(c.st==='in') c.st='wait'; }
     if(c.st==='wait'&&!c.d.train&&!(SH.tut&&!c.d.fast)){ c.pat-=dt*drain; c.mood=c.pat/c.max<.3?'angry':'neutral';
-      if(c.pat<=0&&c.d.star){ leave(c,'sad'); if(c.d.critic) SH.crit++; popText(clamp(c.x,50,310),120,c.d.critic?'The critic left!':'Left without chai','#fca5a5'); continue; }
+      if(c.pat<=0&&(c.d.star||c.d.guru)){ leave(c,'sad'); if(c.d.critic) SH.crit++; popText(clamp(c.x,50,310),120,c.d.critic?'The critic left!':c.d.guru?'The Guru moved on':'Left without chai','#fca5a5'); continue; }
       if(c.pat<=0){ leave(c,'angry'); popText(clamp(c.x,50,310),120,'Walked out!','#f87171',true); if(SH.tut) SH.tut.left=1; loseHeart('A customer walked out.'); if(!SH||SH.over) return; } }
     if((c.st==='out'||c.st==='done')&&!c.moving) SC.cust.splice(i,1);
   }
@@ -1568,7 +1674,8 @@ function landItem(cu){
   var pay=0; for(var k in cu.need) pay+=k==='brew'?(cu.q==='perfect'?40:cu.q==='good'?22:10):ITEMS[k].p*cu.need[k];
   var tip=Math.round(pay*.5*Math.max(0,cu.pat)/cu.max)+2*upLv('tips',SH)+(SH.luck?2:0)+decoN(), tot=Math.round((pay+tip)*(cu.d.vip?3:cu.d.bulk?1.5:1));
   if(cu.d.train) tot=pay+2*upLv('tips',SH)+3;
-  var rb=cu.d.reg&&cu.d.reg!=='critic'&&cu.pat/cu.max>.5; if(rb) tot+=15;
+  var rb=cu.d.reg&&cu.d.reg!=='critic'&&!cu.d.guru&&cu.pat/cu.max>.5; if(rb) tot+=15;
+  if(cu.d.guru){ tot+=40; SH.guru=1; kStat('guru',1); snd('kaching'); sparks(cu.x,130,30,'#fde68a'); popText(clamp(cu.x,70,290),78,'Guru\'s blessing +40','#fbbf24',true); say('<b>Chai Guru:</b> “Patience and ginger. That is the whole secret.” +40 coins!'); }
   SH.coins+=tot; SH.served++; leave(cu,'happy'); cu.hold=true;
   if(rb){ popText(clamp(cu.x,60,300),86,(cu.d.tag||CHAR[cu.d.reg])+' +15','#c4b5fd',true); say('<b>'+esc(cu.d.tag||CHAR[cu.d.reg])+':</b> “'+esc(RQ[cu.d.reg]||'Thank you!')+'”'); }
   if(cu.d.star&&!cu.d.critic) say(cu.q==='perfect'?'<b>Perfect brew!</b> Big tip.':'Special brew served.');
@@ -1656,7 +1763,7 @@ function shiftHud(){
     else sub='Ready';
     setT(b.querySelector('.sub'),sub); var c2='ct-st'+(cl?' '+cl:'')+(b.classList.contains('hit')?' hit':''); if(b.className!==c2) b.className=c2;
     var bw=(clamp(p,0,1)*100).toFixed(0)+'%', bi=b.querySelector('.bar i'); if(bi._w!==bw){ bi._w=bw; bi.style.width=bw; } if(b._al!==sub){ b._al=sub; b.setAttribute('aria-label',ITEMS[it].n+': '+sub); } });
-  var o=''; for(i=0;i<4;i++){ var c=SH.slots[i]; if(c&&c.st!=='out'&&c.st!=='done'){ var parts=[]; for(var k in c.need){ var lf=c.need[k]-(c.got[k]||0); if(lf>0) parts.push(lf+' '+ITEMS[k].n.toLowerCase()); } o+='<li>Seat '+(i+1)+': '+(c.d.reg?(c.d.tag||CHAR[c.d.reg])+' (regular)':(c.d.vip?'film star ':c.d.bulk?'wedding uncle ':'')+(ROLEN[c.d.role]||''))+' wants '+(parts.join(', ')||'nothing more')+'</li>'; } }
+  var o=''; for(i=0;i<4;i++){ var c=SH.slots[i]; if(c&&c.st!=='out'&&c.st!=='done'){ var parts=[]; for(var k in c.need){ var lf=c.need[k]-(c.got[k]||0); if(lf>0) parts.push(lf+' '+ITEMS[k].n.toLowerCase()); } o+='<li>Seat '+(i+1)+': '+(c.d.reg?(c.d.tag||CHAR[c.d.reg])+(c.d.guru?' (rare guest)':' (regular)'):(c.d.vip?'film star ':c.d.bulk?'wedding uncle ':'')+(ROLEN[c.d.role]||''))+' wants '+(parts.join(', ')||'nothing more')+'</li>'; } }
   setH($('rOrders'),o);
   if(SH.tut) tutCheckLeft();
 }
@@ -1693,20 +1800,20 @@ function drawCounter(c,th,now){
 }
 function drawBubble(c,cu,now){
   var keys=Object.keys(cu.need), rows=Math.ceil(keys.length/2), w=keys.length===1?54:82, h=rows*24+10, x=clamp(cu.x-w/2,4,VW-w-4), y=150-h-(cu.st==='in'?0:Math.sin(now*3+cu.ph)*1.2);
-  var col=cu.d.vip?'#fff7d6':cu.d.bulk?'#ffe4f1':'#ffffff';
+  var col=cu.d.vip||cu.d.guru?'#fff7d6':cu.d.bulk?'#ffe4f1':'#ffffff';
   rr(c,x,y,w,h,10); fs(c,col,2.2); c.beginPath(); c.moveTo(cu.x-6,y+h-1); c.lineTo(cu.x,y+h+8); c.lineTo(cu.x+6,y+h-1); c.fillStyle=col; c.fill(); c.strokeStyle=INK; c.lineWidth=2; c.beginPath(); c.moveTo(cu.x-6,y+h); c.lineTo(cu.x,y+h+8); c.lineTo(cu.x+6,y+h); c.stroke();
   keys.forEach(function(k,i){ var cx=x+5+(i%2)*38+(keys.length===1?5:0), cy=y+5+Math.floor(i/2)*24, done=(cu.got[k]||0)>=cu.need[k];
     c.globalAlpha=done?.35:1; dspr(c,k==='chai'?cupSpr(cupId()):iconSpr(k==='noodles'?'maggi':k),cx,cy,24,24); c.globalAlpha=1;
     if(done){ c.beginPath(); c.moveTo(cx+5,cy+12); c.lineTo(cx+10,cy+18); c.lineTo(cx+19,cy+5); c.strokeStyle='#16a34a'; c.lineWidth=3.4; c.lineCap='round'; c.stroke(); }
     else { var left=cu.need[k]-(cu.got[k]||0); if(left>1) txt(c,'×'+left,cx+33,cy+13,12,INK); } });
   if(cu.d.train){ dspr(c,iconSpr('train'),x-10,y-12,20,20); }
-  if(cu.d.vip) dspr(c,iconSpr('star'),x+w-12,y-12,22,22);
+  if(cu.d.vip||cu.d.guru) dspr(c,iconSpr('star'),x+w-12,y-12,22,22);
   if(cu.d.bulk) dspr(c,iconSpr('ring'),x+w-12,y-12,22,22);
   if(cu.d.star&&cu.d.brew.taste) dspr(c,iconSpr(cu.d.brew.taste.ic),x+30,y+6,22,22);
   var p=cu.d.train?clamp((cu.d.train-SH.t)/16,0,1):clamp(cu.pat/cu.max,0,1), shout=SH.sch&&win(SH.sch.ev.shouts,SH.t);
   box(c,cu.x-27,y-11,54,7,3.5,'#1b2036',0); c.fillStyle=p>.5?'#4ade80':p>.3?'#facc15':'#f87171'; if(shout&&Math.sin(now*20)>0) c.fillStyle='#f87171'; rr(c,cu.x-26,y-10,52*p,5,2.5); c.fill();
 }
-function drawTag(c,cu){ var t=cu.d.tag||CHAR[cu.d.reg]; if(!t) return; c.font='800 11px "Baloo 2",system-ui,sans-serif'; var w=c.measureText(t).width+16, x=clamp(cu.x,w/2+4,VW-w/2-4); box(c,x-w/2,194,w,18,8,cu.d.reg==='critic'?'#c4b5fd':'#fde68a',2); txt(c,t,x,203.5,11,'#1b2036'); }
+function drawTag(c,cu){ var t=cu.d.tag||CHAR[cu.d.reg]; if(!t) return; c.font='800 11px "Baloo 2",system-ui,sans-serif'; var w=c.measureText(t).width+16, x=clamp(cu.x,w/2+4,VW-w/2-4); box(c,x-w/2,194,w,18,8,cu.d.reg==='critic'?'#c4b5fd':cu.d.guru?'#fbbf24':'#fde68a',2); txt(c,t,x,203.5,11,'#1b2036'); }
 function renderShift(c,now,dt){
   var th=theme().c, S=SD(SH.sch.si), tw=SH.kind==='tut'?null:S.tw, t=SH.t, tod=S.night?.93:lerp(.42,.72,clamp(t/SH.dur,0,1)), n=nightAt(tod), E=SH.sch.ev;
   ensureLayers(SH.sch.si,-1,th,'',S.lm);
@@ -1718,7 +1825,7 @@ function renderShift(c,now,dt){
   if(SH.insp){ var ix=SH.insp.x; dspr(c,personSpr('boss',SH.spills.length?'angry':'neutral','phone'),ix-30,150,60,84); dspr(c,iconSpr('clip'),ix+12,176,20,20); }
   var list=SC.cust.slice().sort(function(a,b){ return (a.st==='wait'?1:0)-(b.st==='wait'?1:0); });
   for(var i=0;i<list.length;i++){ var cu=list[i], w=84, h=118, bob=cu.moving&&!RM?Math.abs(Math.sin(now*11+cu.ph))*3:Math.sin(now*2+cu.ph)*.8, x=cu.x-w/2, y=158-bob;
-    if(cu.d.vip&&!cu.moving){ c.globalCompositeOperation='lighter'; glow(c,cu.x,190,70,'rgba(255,240,180,.6)',.7); c.globalCompositeOperation='source-over'; }
+    if((cu.d.vip||cu.d.guru)&&!cu.moving){ c.globalCompositeOperation='lighter'; glow(c,cu.x,190,cu.d.guru?80:70,cu.d.guru?'rgba(253,200,60,.7)':'rgba(255,240,180,.6)',.7+(cu.d.guru?.2*Math.sin(now*5):0)); c.globalCompositeOperation='source-over'; }
     var ex=cu.d.fan?{cap:'#2563eb'}:null;
     var spr=cu.hold?personSpr(cu.d.role,'happy','coffee',ex):personSpr(cu.d.role,cu.mood==='sad'?'sad':cu.mood,cu.d.vip?'wave':'stand',ex);
     if(cu.st==='wait'&&cu.pat/cu.max<.3&&!RM&&!cu.d.train) x+=Math.sin(now*40)*1.2;
@@ -1726,7 +1833,7 @@ function renderShift(c,now,dt){
     dspr(c,spr,x,y,w,h); if(cu.hold) dspr(c,cupSpr(cupId()),x+w*.6,y+h*.53,w*.22,w*.22);
     if(cu.d.bulk){ c.beginPath(); c.arc(cu.x,y+58,22,.15*Math.PI,.85*Math.PI); c.strokeStyle='#f97316'; c.lineWidth=6; c.setLineDash([3,2.5]); c.stroke(); c.setLineDash([]); }
     if(cu.d.umb) umbrella(c,cu.x,y+8,['#ef4444','#2563eb','#16a34a','#a855f7'][cu.d.id%4]);
-    if(cu.d.vip&&!RM&&VR()<dt*5) sparks(cu.x+VR.range(-30,30),y+20,1,'#fde68a'); }
+    if((cu.d.vip||cu.d.guru)&&!RM&&VR()<dt*5) sparks(cu.x+VR.range(-30,30),y+20,1,'#fde68a'); }
   if(n>0){ c.fillStyle='rgba(8,12,34,'+(n*.28)+')'; c.fillRect(0,0,VW,VH); }
   var dark=!SH.lit;
   if(dark){ c.fillStyle='rgba(2,4,12,.86)'; c.fillRect(0,0,VW,VH); }
@@ -1860,20 +1967,21 @@ function hasU(id){ return !!(R.menu[id]||R.ups[id]); }
 function fame(){ return 1+.1*tTotal(); }
 function stageM(){ var m=1; for(var i=1;i<=R.stage;i++) m*=STAGES[i].m; return m; }
 var ALLUP=MENU.concat(UPS);
-function allM(){ var m=fame()*stageM()*(1+.1*R.hyg)*(1+.03*decoN()); for(var i=0;i<ALLUP.length;i++){ var u=ALLUP[i]; if(u.all&&hasU(u.id)) m*=u.all; } return m; }
+function bf(id){ var g=D.reg[id]; return !!g&&g.h>=3; }
+function allM(){ var m=fame()*stageM()*(1+.1*R.hyg)*(1+.03*decoN())*kM()*(bf('sharma')?1.05:1); for(var i=0;i<ALLUP.length;i++){ var u=ALLUP[i]; if(u.all&&hasU(u.id)) m*=u.all; } return m; }
 function staffM(s){ var m=1, n=own(s.id); for(var i=0;i<UPS.length;i++){ var u=UPS[i]; if(u.biz&&R.ups[u.id]&&u.biz.indexOf(s.id)>=0) m*=u.x; } [25,50,100,200].forEach(function(t){ if(n>=t) m*=1.5; }); return m; }
 function staffRate(s){ return s.r*staffM(s)*allM(); }
 function baseRate(){ var t=0; for(var i=0;i<STAFF.length;i++){ var s=STAFF[i]; if(own(s.id)) t+=own(s.id)*staffRate(s); } return t; }
 function peakM(){ if(!mod('peak')) return 1; return nightAt(todNow({night:city().night}))>.5?.5:2; }
-function bAll(){ var m=1; boosts.forEach(function(b){ if(b.all) m*=b.all; }); return m; }
+function bAll(){ var m=dayF('all'); boosts.forEach(function(b){ if(b.all) m*=b.all; }); return m; }
 function bTap(){ var m=1; boosts.forEach(function(b){ if(b.tap) m*=b.tap; }); return m; }
 /* rush hour: every tap and every staff cup serves several customers at once */
-function bCust(){ var m=1; boosts.forEach(function(b){ if(b.cust) m*=b.cust; }); return m; }
+function bCust(){ var m=dayF('cust'); boosts.forEach(function(b){ if(b.cust) m*=b.cust; }); return m; }
 /* a "Serve N customers" goal still open in this city */
 function servedOpen(){ var G=city().g||[]; for(var i=0;i<G.length;i++){ if(G[i][0]==='served'&&!R.done[i]&&goalVal(G[i])<goalNeed(G[i])) return true; } return false; }
-function liveRate(){ return baseRate()*bAll()*peakM(); }
-function tapBase(){ var v=10*mod('tap',1), p=0; for(var i=0;i<ALLUP.length;i++){ var u=ALLUP[i]; if(hasU(u.id)){ if(u.tap) v*=u.tap; if(u.pct) p+=u.pct; } } return v*fame()*stageM()*(1+.1*R.hyg)+p*baseRate(); }
-function tapValue(){ return tapBase()*bAll()*bTap()*peakM(); }
+function liveRate(){ return baseRate()*bAll()*peakM()*dayF('staff'); }
+function tapBase(){ var v=10*mod('tap',1), p=0; for(var i=0;i<ALLUP.length;i++){ var u=ALLUP[i]; if(hasU(u.id)){ if(u.tap) v*=u.tap; if(u.pct) p+=u.pct; } } return v*fame()*stageM()*(1+.1*R.hyg)*kM()*(bf('pinky')?1.1:1)+p*baseRate(); }
+function tapValue(){ return tapBase()*bAll()*bTap()*peakM()*dayF('tap'); }
 function cupsRate(){ var t=0; STAFF.forEach(function(s){ t+=own(s.id)*s.cups; }); return t; }
 function staffCost(s,n){ var b=s.c*mod('staffCost',1); return Math.ceil(b*Math.pow(1.15,own(s.id))*(Math.pow(1.15,n)-1)/.15-1e-6); }
 function earn(x){ if(!(x>0)||!isFinite(x)) return; R.cash+=x; R.life+=x; }
@@ -1894,7 +2002,8 @@ function okRun(r,ci){ var n=newRun(ci); if(!r||typeof r!=='object') return n; ['
 var D=(function(){ var t=OA.load('tycoon',null); if(!t||typeof t!=='object') t={};
   var d=t.fromV2&&typeof t.fromV2==='object'?t.fromV2:t, fromOld=!!t.fromV2;
   var out={v:1,mile:Math.max(0,Math.floor(+t.mile)||0),cur:Math.max(1,Math.floor(+d.cur)||1),runs:{},seen:d.seen&&typeof d.seen==='object'?d.seen:{},tab:['staff','menu','ups'].indexOf(d.tab)>=0?d.tab:'menu',qty:d.qty===10?10:1,tut:fromOld?true:!!t.tut,stars:{},story:(t.story&&typeof t.story==='object')?t.story:{},mb:!!t.mb,
-    daily:(t.daily&&typeof t.daily==='object'&&typeof t.daily.d==='string')?{d:t.daily.d,s:Math.max(1,Math.floor(+t.daily.s)||1)}:null};
+    daily:(t.daily&&typeof t.daily==='object'&&typeof t.daily.d==='string')?{d:t.daily.d,s:Math.max(1,Math.floor(+t.daily.s)||1)}:null,reg:{}};
+  if(t.reg&&typeof t.reg==='object') REGS.forEach(function(g){ var v=t.reg[g.id]; if(v&&typeof v==='object') out.reg[g.id]={h:clamp(Math.floor(+v.h)||0,0,3),m:v.m?1:0}; });
   if(d.runs&&typeof d.runs==='object') for(var k in d.runs){ var ci=+k; if(ci>=1&&ci<=100000&&d.runs[k]) out.runs[ci]=okRun(d.runs[k],ci); }
   var st=t.stars&&typeof t.stars==='object'?t.stars:{}; for(k in st){ var s=Math.floor(+st[k]); if(+k>=1&&+k<=100000&&s>0) out.stars[k]=Math.min(3,s); }
   if(!out.runs[out.cur]) out.runs[out.cur]=newRun(out.cur);
@@ -1924,7 +2033,7 @@ function stageNeed(g){ if(R.stage>=g[1]) return {done:true}; var ns=STAGES[R.sta
 function goalHow(g,v){
   var need=goalNeed(g), left=Math.max(0,need-v);
   switch(g[0]){
-    case 'served': var cr=cupsRate(); return {t:'Every tap on the stall serves 1 customer'+(evOn()?' (4 during a ⏰ Rush hour — catch the gold bubble)':'')+'. Staff serve customers every second'+(cr>0?' — you serve '+(cr<10?cr.toFixed(1):cnt(Math.round(cr)))+'/sec now, '+etaTxt(left/cr)+' to go.':'. Hire staff to serve even while you\u2019re away.'),tab:'staff',b:'Hire staff →'};
+    case 'served': var cr=cupsRate(); return {t:'Every tap on the stall serves '+(dayF('cust')>1?'2 customers today':'1 customer')+(evOn()?' (4 during a ⏰ Rush hour — catch the gold bubble)':'')+'. Staff serve customers every second'+(cr>0?' — you serve '+(cr<10?cr.toFixed(1):cnt(Math.round(cr)))+'/sec now, '+etaTxt(left/cr)+' to go.':'. Hire staff to serve even while you\u2019re away.'),tab:'staff',b:'Hire staff →'};
     case 'earn': var lr=liveRate(); return {t:'Every sale counts. Menu items and upgrades raise what each cup earns; staff keep earning while you\u2019re away'+(lr>0?' ('+etaTxt(left/lr)+' at this pace).':'.'),tab:'ups',b:'Upgrades →'};
     case 'staff': return {t:'Open Staff and hire. Each person hired counts towards this goal.',tab:'staff',b:'Hire staff →'};
     case 'menu': return {t:'Add '+MENU_NAME[g[1]]+' from the Menu tab — every order gets bigger.',tab:'menu',b:'Open Menu →'};
@@ -2048,7 +2157,8 @@ function afterChange(){ checkGoals(); renderShop(); renderExp(); renderGoal(); r
 /* ---------- brewing ---------- */
 /* tap combo: quick taps in a row (under 0.65s apart) build a streak; every 10 taps adds +10% per tap, up to +50% */
 var CB={n:0,t:0};
-function comboM(){ return 1+Math.min(.5,Math.floor(CB.n/10)*.1); }
+function cStep(){ return today2().combo?5:10; }
+function comboM(){ return 1+Math.min(today2().combo?1:.5,Math.floor(CB.n/cStep())*.1); }
 function comboLive(){ if(CB.n&&performance.now()-CB.t>650) CB.n=0; return CB.n; }
 function brew(){
   if(mode!=='play') return 0;
@@ -2057,7 +2167,8 @@ function brew(){
   serveFront(G.cupx,G.ct-12,R.stage); var last=SC.parts[SC.parts.length-1]; if(last) last.t=-.16;
   var hot=bAll()*bTap()*comboM()>1;
   popText(G.kx+(VR()-.5)*70,G.ct-48-VR()*22,'+'+money(v),hot?'#fb923c':'#fde68a',hot);
-  if(CB.n>=10&&CB.n%10===0){ popText(G.kx-40,G.ct-96,'COMBO ×'+CB.n+(CB.n<=50?' · taps +'+Math.round((comboM()-1)*100)+'%':''),'#fdba74',true); snd('coin',Math.min(6,CB.n/10)); sparks(G.kx,G.ct-60,10,'#fb923c'); if(CB.n===50) OA.buzz([10,30,10]); }
+  if(CB.n>=10&&CB.n%10===0) kStat('combo',CB.n,true);
+  if(CB.n>=cStep()&&CB.n%cStep()===0){ popText(G.kx-40,G.ct-96,'COMBO ×'+CB.n+(CB.n<=50?' · taps +'+Math.round((comboM()-1)*100)+'%':''),'#fdba74',true); snd('coin',Math.min(6,CB.n/10)); sparks(G.kx,G.ct-60,10,'#fb923c'); if(CB.n===50) OA.buzz([10,30,10]); }
   var c=$('tyCash'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
   $('hint').hidden=true; tutCheck(); return v;
 }
@@ -2076,8 +2187,9 @@ $('tySellB').addEventListener('click',function(e){ if(e.detail===0) sellTap(e); 
 $('tySellEv').addEventListener('click',function(e){ e.preventDefault(); if(EV.live){ collectEv(); syncSell(); } });
 function syncSellEv(on){
   var b=$('tySellEv'), show=on&&!!EV.live;
-  if(show&&b._n!==R.evN){ var E=EVENTS[EV.live.id]; b._n=R.evN; b.setAttribute('aria-label',E.n+'. '+E.s+'. Tap to catch it.');
-    b.innerHTML=icon(E.ic)+'<span>'+esc(E.n)+'<small>'+esc(E.s)+'</small></span><em>Catch!</em><i style="animation-duration:'+Math.max(1,EV.live.t).toFixed(1)+'s"></i>'; }
+  var nk=show?R.evN+'|'+(EV.live.k||''):-1;
+  if(show&&b._n!==nk){ var E=evInfo(EV.live); b._n=nk; b.setAttribute('aria-label',E.n+'. '+E.s+'. Tap to catch it.');
+    b.innerHTML=E.art+'<span>'+esc(E.n)+'<small>'+esc(E.s)+'</small></span><em>'+(EV.live.id==='reg'?'Serve!':'Catch!')+'</em><i style="animation-duration:'+Math.max(1,EV.live.t).toFixed(1)+'s"></i>'; }
   if(!show) b._n=-1;
   if(b.hidden===show) b.hidden=!show;
   document.body.classList.toggle('ty-sell-ev-on',show);
@@ -2128,32 +2240,36 @@ function cityResult(kind){
 /* ---------- events ---------- */
 var EV={live:null,next:30,el:null};
 function evOn(){ return R.c>=2; }
-function evSchedule(first){ var r=OA.rng(R.seed+R.evN*7919+11); EV.next=(first?16+r()*10:40+r()*40)/mod('evFreq',1); }
+function evSchedule(first){ var r=OA.rng(R.seed+R.evN*7919+11); EV.next=(first?16+r()*10:40+r()*40)/mod('evFreq',1)/dayF('evF'); }
 function pickEv(){
   if(!D.mb) return 'brew';
   if(servedOpen()&&R.evN%2===0) return 'rush';
   if(R.c<4){ var q=OA.rng(R.seed+R.evN*31337)(); return q<.5?'brew':q<.75?'cow':'vlog'; }
   if(mod('fest')) return 'fest';
-  var r=OA.rng(R.seed+R.evN*104729+3), w={rain:20,match:14,fest:18,rush:14,reel:22,insp:R.c>=8&&R.hyg<5?16:0,brew:16,cow:9,vlog:9}, cw=city().evW, k, tot=0;
-  if(cw) for(k in cw) w[k]*=cw[k]; for(k in w) tot+=w[k]; var x=r()*tot; for(k in w){ x-=w[k]; if(x<=0) return k; } return 'reel';
+  var r=OA.rng(R.seed+R.evN*104729+3), w={rain:20,match:14,fest:18,rush:14,reel:22,insp:R.c>=8&&R.hyg<5?16:0,brew:16,cow:9,vlog:9}, cw=city().evW, dw=today2().evW, k, tot=0;
+  if(cw) for(k in cw) w[k]*=cw[k]; if(dw) for(k in dw) w[k]*=dw[k]; for(k in w) tot+=w[k]; var x=r()*tot; for(k in w){ x-=w[k]; if(x<=0) return k; } return 'reel';
 }
-function spawnEv(){
-  var id=pickEv(), E=EVENTS[id]; R.evN++; EV.live={id:id,t:12};
-  var b=document.createElement('button'); b.type='button'; b.className='ty-ev'; b.setAttribute('aria-label',E.n+' '+E.s+'. Tap to catch it.');
-  b.innerHTML=icon(E.ic)+'<span>'+esc(E.n)+'<small>Tap! · '+esc(E.s)+'</small></span><i style="animation-duration:12s"></i>';
+/* what an event bubble shows: a live event, or a regular waiting for their order */
+function evInfo(L){ if(L.id==='reg'){ var g=regOf(L.k); return {n:g.n+' is here!',s:L.told?'Wants something new today':D.reg[g.id]&&D.reg[g.id].m?'Wants the usual':'A new regular',art:regArt(g.id)}; } var E=EVENTS[L.id]; return {n:E.n,s:E.s,art:icon(E.ic)}; }
+function spawnEv(rid){
+  var id=rid||pickEv(), life=12*(bf('pandey')?1.5:1); if(!rid) R.evN++; EV.live={id:id,t:life}; if(rid){ var rg=pickReg(); EV.live.k=rg.k; EV.live.ask=rg.ask; EV.live.told=rg.told; var sc=spawnCust(); if(sc){ sc.role=rg.k; sc.tag=regOf(rg.k).n; EV.live.cu=sc; } }
+  var E=evInfo(EV.live), b=document.createElement('button'); b.type='button'; b.className='ty-ev'+(rid?' reg':''); b.setAttribute('aria-label',E.n+' '+E.s+'. Tap to catch it.');
+  b.innerHTML=E.art+'<span>'+esc(E.n)+'<small>Tap! · '+esc(E.s)+'</small></span><i style="animation-duration:'+life+'s"></i>';
   b.addEventListener('click',function(e){ e.stopPropagation(); collectEv(); }); b.addEventListener('pointerdown',function(e){ e.stopPropagation(); });
-  stageEl.appendChild(b); EV.el=b; snd('bell'); OA.buzz(20); say('<b>'+esc(E.n)+'</b> Tap the gold bubble before it fades!');
+  stageEl.appendChild(b); EV.el=b; snd('bell'); OA.buzz(20); say(rid?'<b>'+esc(E.n)+'</b> Tap the pink bubble to take the order.':'<b>'+esc(E.n)+'</b> Tap the gold bubble before it fades!');
 }
-function clearEv(){ if(EV.el) EV.el.remove(); EV.el=null; EV.live=null; evSchedule(false); }
+function clearEv(){ var wasReg=EV.live&&EV.live.id==='reg'; if(EV.el) EV.el.remove(); EV.el=null; EV.live=null; if(wasReg) REGT=45+VR()*35; else evSchedule(false); }
 function addBoost(id,lbl,o,t){ boosts=boosts.filter(function(x){ return x.id!==id; }); boosts.push({id:id,lbl:lbl,all:o.all,tap:o.tap,cust:o.cust,t:t}); }
 function collectEv(){
-  if(!EV.live) return; var id=EV.live.id, dm=mod('evDur',1); clearEv(); R.ev++; OA.sfx('power'); OA.buzz([15,30,15]);
+  if(!EV.live) return; var id=EV.live.id, dd=today2().dur, dm=mod('evDur',1)*(bf('raju')?1.25:1)*(dd?dd[id]||dd.all||1:1);
+  if(id==='reg'){ var LV=EV.live; clearEv(); regOrder(LV); return; }
+  clearEv(); R.ev++; OA.sfx('power'); OA.buzz([15,30,15]);
   var G=geo(R.stage); sparks(G.kx,G.ct-60,24);
   if(id==='rain'){ addBoost('rain','Rain ×3',{all:3},20*dm); snd('thunder'); say('<b>Baarish!</b> Everyone wants chai: sales 3× for '+20*dm+'s.'); }
   else if(id==='match'){ addBoost('match','Match crowd · taps ×7',{tap:7},15*dm); OA.sfx('cheer'); say('<b>Last over on TV!</b> Taps 7×. Tap tap tap!'); }
   else if(id==='rush'){ addBoost('rush','Rush hour · customers ×4',{cust:4,all:2},25*dm); OA.sfx('cheer'); say('<b>Office rush hour!</b> Everyone wants chai at once: every tap and every staff cup serves 4 customers, sales 2× for '+25*dm+'s.'); }
   else if(id==='fest'){ addBoost('fest','Fest ×2',{all:2},30*dm); OA.sfx('cheer'); say('<b>IT park fest!</b> Sales 2× for '+30*dm+'s.'); }
-  else if(id==='reel'){ var g=Math.max(500,baseRate()*90+tapBase()*25); earn(g); OA.toast('Your chai reel went viral: +'+money(g),'gold'); say('A food blogger called your chai <b>"a whole vibe"</b>. +'+money(g)+'.'); coinBurst(30,120,8,R.stage); }
+  else if(id==='reel'){ var g=Math.max(500,baseRate()*90+tapBase()*25)*dayF('tip'); earn(g); OA.toast('Your chai reel went viral: +'+money(g),'gold'); say('A food blogger called your chai <b>"a whole vibe"</b>. +'+money(g)+'.'); coinBurst(30,120,8,R.stage); }
   else if(id==='insp') inspector();
   else if(id==='brew') masterbrew();
   else if(id==='cow') choiceEv('cow');
@@ -2161,14 +2277,15 @@ function collectEv(){
   afterChange();
 }
 function masterbrew(){ D.mb=true; saveAll(); var pool=recipesFor(allStars()), ord=brewOrder(OA.rng(R.seed+R.evN*977),pool);
-  brewIntro(function(){ brewGame(ord,{title:'Masterbrew order'},function(q){ var big=Math.max(800,baseRate()*150+tapBase()*60), g=q==='perfect'?big:q==='good'?big*.4:q==='weak'?big*.15:0;
+  brewIntro(function(){ brewGame(ord,{title:'Masterbrew order'},function(q){ var big=Math.max(800,baseRate()*150+tapBase()*60)*dayF('brew'), g=q==='perfect'?big:q==='good'?big*.4:q==='weak'?big*.15:0;
+    if(q==='perfect') kStat('perf',1);
     if(g>0){ earn(g); OA.toast((q==='perfect'?'Perfect Masterbrew! +':'Masterbrew served: +')+money(g),'gold'); coinBurst(180,120,q==='perfect'?10:4,R.stage); } else OA.toast('Spilled! No sale this time.','bad'); afterChange(); }); }); }
 function choiceEv(k){
   var r=OA.rng(R.seed+R.evN*577), cost=Math.max(50,Math.round(tapBase()*8)), V={cow:{t:'A cow sits by your stall',d:'Customers are stepping around her.',ic:'cow',a:'Feed her ('+money(cost)+')',b:'Wait for her to leave'},vlog:{t:'A food vlogger arrives',d:'"Free chai for a shout-out?"',ic:'phone',a:'Give a free chai',b:'Charge full price'}}[k];
   var m=OA.modal('<div class="ct-mart">'+icon(V.ic)+'</div><h2>'+esc(V.t)+'</h2><p class="oa-m-sub" style="font-size:1rem">'+esc(V.d)+'</p><div class="oa-actions"><button class="oa-btn" type="button" data-c="a" autofocus'+(k==='cow'&&R.cash<cost?' disabled':'')+'>'+esc(V.a)+'</button><button class="oa-btn" type="button" data-c="b">'+esc(V.b)+'</button></div>',{label:V.t});
   m.querySelectorAll('[data-c]').forEach(function(b){ b.onclick=function(){ var c=b.dataset.c, msg; OA.closeModal();
     if(k==='cow'){ if(c==='a'){ R.cash-=cost; addBoost('cow','Lucky cow ×2',{all:2},20); msg='She moos happily. Lucky! Sales 2× for 20s.'; OA.sfx('coin'); } else msg='She naps, then wanders off. Business as usual.'; }
-    else { if(c==='a'){ if(r()<.6){ var g=Math.max(400,baseRate()*120+tapBase()*30); earn(g); msg='The video went viral! +'+money(g); OA.sfx('coin'); } else { msg='He forgot to post it. Classic.'; OA.sfx('error'); } } else { var g2=Math.round(tapBase()*5); earn(g2); msg='He paid '+money(g2)+' and left a polite review.'; } }
+    else { if(c==='a'){ if(r()<.6){ var g=Math.max(400,baseRate()*120+tapBase()*30)*dayF('tip'); earn(g); msg='The video went viral! +'+money(g); OA.sfx('coin'); } else { msg='He forgot to post it. Classic.'; OA.sfx('error'); } } else { var g2=Math.round(tapBase()*5); earn(g2); msg='He paid '+money(g2)+' and left a polite review.'; } }
     OA.toast(msg,'gold'); say(msg); afterChange(); }; });
 }
 function inspector(){
@@ -2179,12 +2296,56 @@ function inspector(){
 }
 function hygStar(msg){ R.hyg=Math.min(5,R.hyg+1); OA.sfx('star',2); OA.toast('Hygiene star! +10% here','gold'); say(msg+' Hygiene stars: <b>'+R.hyg+'</b>.'); afterChange(); }
 
+/* ---------- regulars: they come back for "the usual"; remember it 3 times to become best friends (a perk each) ---------- */
+var REGT=25;
+function regOf(id){ for(var i=0;i<REGS.length;i++) if(REGS[i].id===id) return REGS[i]; return REGS[0]; }
+function regMax(){ var mx=R.c; for(var k in D.runs) mx=Math.max(mx,+k); return mx; }
+function pickReg(){
+  var pool=REGS.filter(function(g){ return g.city<=regMax(); }), w=pool.map(function(g){ var s=D.reg[g.id]; return !s||!s.m?4:s.h>=3?1:3; }), tot=0, i, g=pool[0];
+  w.forEach(function(x){ tot+=x; }); var x=VR()*tot; for(i=0;i<pool.length;i++){ x-=w[i]; if(x<=0){ g=pool[i]; break; } }
+  var st=D.reg[g.id], ask=g.u, told=false;
+  if(st&&st.m&&VR()<.25){ var ks=Object.keys(ADD).filter(function(k){ return k!==g.u; }); ask=ks[VR.int(ks.length)]; told=true; }
+  return {k:g.id,ask:ask,told:told}; }
+function hearts(h){ return '♥♥♥'.slice(0,h)+'♡♡♡'.slice(0,3-h); }
+function regOrder(L){
+  var g=regOf(L.k), st=D.reg[g.id]||{h:0,m:0}, first=!st.m, coach=!D.seen.reg;
+  var line=first?g.line:L.told?'Aaj kuch alag! '+ADD[L.ask][0]+' today, please.':'The usual, please!';
+  var ks=Object.keys(ADD).filter(function(k){ return k!==L.ask; }), ops=[L.ask]; while(ops.length<4) ops.push(ks.splice(VR.int(ks.length),1)[0]); ops=VR.shuffle(ops);
+  var m=OA.modal('<div class="rg-top"><span>'+regArt(g.id)+'</span><span><b>'+esc(g.n)+'</b><small>'+esc(g.t)+(st.h>=3?' · best friend':'')+'</small><span class="rg-h" role="img" aria-label="Friendship '+st.h+' of 3">'+hearts(st.h)+'</span></span></div><p class="rg-say">'+esc(line)+'</p><div class="rg-ops">'+
+    ops.map(function(k){ return '<button type="button" data-k="'+k+'">'+icon(ADD[k][1])+'<span>'+esc(ADD[k][0])+'</span></button>'; }).join('')+'</div>'+
+    (coach?'<p class="rg-coach">Regulars come back again and again. Remember each one\u2019s usual: get it right 3 times to become best friends and unlock a perk.</p>':''),{label:g.n+' wants chai'});
+  D.seen.reg=1; OA.sfx('pop');
+  m.querySelectorAll('[data-k]').forEach(function(b){ b.onclick=function(){ OA.closeModal(); regServe(g,L,b.dataset.k===L.ask,first); }; });
+}
+function regServe(g,L,ok,first){
+  var st=D.reg[g.id]||(D.reg[g.id]={h:0,m:0}), was=st.h, base=Math.max(300,baseRate()*40+tapBase()*15)*dayF('tip'), v, msg, G=geo(R.stage), cu=L.cu;
+  st.m=1;
+  if(ok){ v=base*(1+.25*st.h); st.h=Math.min(3,st.h+1); msg=L.told?'Wah, you listened!':first?'Perfect. See you tomorrow!':was>=3?'Like family, you are!':'Just how I like it!'; }
+  else { v=base*.4; msg='Arre! '+(L.told?'I said '+ADD[L.ask][0].toLowerCase()+' today.':'My usual is '+ADD[g.u][0].toLowerCase()+'. Remember next time!'); }
+  earn(v); R.served++;
+  if(cu){ cu.tag=''; cu.mood=ok?'happy':'sad'; var qi=SC.queue.indexOf(cu); if(qi>=0){ SC.queue.splice(qi,1); relineQueue(); cu.st='get'; SC.parts.push({k:'f',x0:G.cupx,y0:G.ct-12,x1:cu.x+9,y1:cu.y-38,t:0,dur:.3,cu:cu}); } }
+  if(ok){ OA.sfx('ding'); snd('kaching'); coinBurst(60,240,6,R.stage); popText(G.kx-30,G.ct-70,g.n+' '+hearts(st.h),'#f9a8d4',true); } else { OA.sfx('error'); OA.buzz(40); }
+  say('<b>'+esc(g.n)+':</b> “'+esc(msg)+'” +'+money(v));
+  if(ok&&st.h===3&&was<3){ setTimeout(function(){ OA.toast('💕 Best friends with '+esc(g.n)+'! '+esc(g.perk),'gold'); OA.sfx('levelup'); OA.confetti({count:70}); },300); }
+  afterChange(); renderRegBtn();
+}
+function renderRegBtn(){ var n=0, h=0; REGS.forEach(function(g){ var s=D.reg[g.id]; if(s&&s.m){ n++; h+=s.h; } }); var b=$('tyReg'); b.hidden=!n; setT(b,'Regulars ♥'+h); }
+function regDiary(){
+  var mx=regMax(), li=REGS.map(function(g){ var s=D.reg[g.id]||{h:0,m:0}, open=g.city<=mx;
+    return '<li class="'+(s.h>=3?'bf':'')+'"><span>'+(open?regArt(g.id,s.h>=3?'happy':'neutral'):icon('lock'))+'</span><span><b>'+esc(open?g.n:'???')+'</b> '+(open?'<span class="rg-h">'+hearts(s.h)+'</span><br>'+(s.m?'Usual: <b>'+esc(ADD[g.u][0])+'</b>':'Not met yet. '+esc(g.t)+'.')+'<br>'+(s.h>=3?'<em>Perk on: '+esc(g.perk)+'</em>':'Best friend perk: '+esc(g.perk)):'Starts visiting from city '+g.city+'.')+'</span></li>'; }).join('');
+  var m=OA.modal('<h2>Your regulars</h2><p class="oa-m-sub">They pop up as a pink bubble on the street. Serve their usual right 3 times to become best friends. Perks work in every city.</p><ul class="rg-list">'+li+'</ul><div class="oa-actions"><button class="oa-btn" type="button" data-x autofocus>Back to the stall</button></div>',{label:'Your regulars',dismiss:true});
+  m.querySelector('[data-x]').onclick=function(){ OA.sfx('tap'); OA.closeModal(); };
+}
+$('tyReg').onclick=function(){ OA.sfx('tap'); regDiary(); };
+function renderDay(){ var d=today2(); setH($('tyDay'),D.tut?'<i aria-hidden="true">'+d.e+'</i><span><b>Today: '+esc(d.n)+'</b>'+esc(d.d)+'</span>':''); }
+
 /* ---------- offline earnings ---------- */
 function offline(gap,modal){
   if(!(gap>0)) return false; var r=baseRate(); if(!(r>0)) return false;
-  if(gap<60||!modal){ earn(r*gap*(gap<60?1:.5)); R.served+=cupsRate()*gap*(gap<60?1:.5); return false; }
-  var s=Math.min(gap,8*3600), g=r*s*.5; earn(g); R.served+=cupsRate()*s*.5;
-  var m=OA.modal('<div class="ct-mart">'+portrait('intern',{mood:'sleepy'})+'</div><h2>Welcome back!</h2><p class="oa-m-sub">While you were away ('+dur(gap)+(gap>s?', capped at 8h':'')+'), your staff at '+esc(city().n)+' earned</p><div class="ty-offv">'+money(g)+'</div><p class="oa-m-sub">Chotu ran things at half speed. He also finished the biscuits.</p><div class="oa-actions"><button class="oa-btn" type="button" data-ok autofocus>Collect</button></div>',{label:'Offline earnings'});
+  var ofs=bf('nikhil')?.6:.5;
+  if(gap<60||!modal){ earn(r*gap*(gap<60?1:ofs)); R.served+=cupsRate()*gap*(gap<60?1:ofs); return false; }
+  var s=Math.min(gap,8*3600), g=r*s*ofs; earn(g); R.served+=cupsRate()*s*ofs;
+  var m=OA.modal('<div class="ct-mart">'+portrait('intern',{mood:'sleepy'})+'</div><h2>Welcome back!</h2><p class="oa-m-sub">While you were away ('+dur(gap)+(gap>s?', capped at 8h':'')+'), your staff at '+esc(city().n)+' earned</p><div class="ty-offv">'+money(g)+'</div><p class="oa-m-sub">'+(ofs>.5?'Nikhil\u2019s order app kept orders coming at 60% speed.':'Chotu ran things at half speed. He also finished the biscuits.')+'</p><div class="oa-actions"><button class="oa-btn" type="button" data-ok autofocus>Collect</button></div>',{label:'Offline earnings'});
   OA.countUp(m.querySelector('.ty-offv'),g,900,function(v){ return money(v); });
   m.querySelector('[data-ok]').onclick=function(){ OA.closeModal(); snd('kaching'); OA.buzz([12,24,12]); if(mode==='play'){ coinBurst(180,120,8,R.stage); afterChange(); } };
   saveAll(); return true;
@@ -2197,9 +2358,9 @@ function dailyReady(){ return !!D.tut&&anyRun()&&(!D.daily||D.daily.d!==OA.today
 function dailyStreak(){ return D.daily&&D.daily.d===OA.today(-1)?D.daily.s+1:1; }
 function dailyBonus(){
   if(!dailyReady()) return;
-  var s=dailyStreak(), k=Math.min(s,7), g=Math.max(200,baseRate()*120+tapBase()*20)*(1+.1*(k-1)); D.daily={d:OA.today(),s:s}; earn(g); saveAll();
+  var s=dailyStreak(), k=Math.min(s,7), g=Math.max(200,baseRate()*120+tapBase()*20)*(1+.1*(k-1))*(bf('dadaji')?1.25:1), dy=today2(); D.daily={d:OA.today(),s:s}; earn(g); saveAll();
   var dots=''; for(var i=1;i<=7;i++) dots+='<span class="'+(i<=k?'on':'')+'">'+(i===7?'🎁':'☕')+'</span>';
-  var m=OA.modal('<div class="ct-mart">'+icon('daily')+'</div><h2>Morning chai order!</h2><p class="oa-m-sub">The office crowd is back at '+esc(city().n)+'. '+(s>1?'Day <b>'+s+'</b> in a row!':'Come back daily to grow your streak.')+'</p><div class="ty-offv">'+money(g)+'</div><div class="ty-days" role="img" aria-label="Streak: day '+s+'">'+dots+'</div><p class="oa-m-sub">Plus a <b>Morning rush</b>: sales 2× for 90 seconds. Tomorrow’s order is bigger (up to +60% on day 7).</p><div class="oa-actions"><button class="oa-btn" type="button" data-ok autofocus>Let\u2019s brew!</button></div>',{label:'Daily chai order'});
+  var m=OA.modal('<div class="ct-mart">'+icon('daily')+'</div><h2>Morning chai order!</h2><p class="oa-m-sub">The office crowd is back at '+esc(city().n)+'. '+(s>1?'Day <b>'+s+'</b> in a row!':'Come back daily to grow your streak.')+'</p><div class="ty-offv">'+money(g)+'</div><div class="ty-days" role="img" aria-label="Streak: day '+s+'">'+dots+'</div><p class="oa-m-sub">Plus a <b>Morning rush</b>: sales 2× for 90 seconds. Tomorrow’s order is bigger (up to +60% on day 7).</p><div class="ty-day"><i>'+dy.e+'</i><span><b>Today: '+esc(dy.n)+'</b>'+esc(dy.d)+'</span></div><div class="oa-actions"><button class="oa-btn" type="button" data-ok autofocus>Let\u2019s brew!</button></div>',{label:'Daily chai order'});
   addBoost('morning','Morning rush ×2',{all:2},90); OA.countUp(m.querySelector('.ty-offv'),g,900,function(v){ return money(v); }); OA.sfx('levelup');
   m.querySelector('[data-ok]').onclick=function(){ OA.closeModal(); snd('kaching'); OA.buzz([15,30,15]); var G=geo(R.stage); coinBurst(180,120,10,R.stage); sparks(G.kx,G.ct-40,24); say('<b>Morning rush!</b> Sales 2× for 90 seconds.'); afterChange(); };
 }
@@ -2216,7 +2377,7 @@ function cityCard(ci){
 }
 function enterCity(ci){
   saveAll(); D.cur=ci; if(!D.runs[ci]) D.runs[ci]=newRun(ci); R=D.runs[ci]; D.seen[ci]=1;
-  boosts=[]; if(EV.el) EV.el.remove(); EV.el=null; EV.live=null; evSchedule(true);
+  boosts=[]; if(EV.el) EV.el.remove(); EV.el=null; EV.live=null; evSchedule(true); REGT=25;
   SC.cust=[]; SC.queue=[]; SC.parts=[]; L.key=''; $('tyExp')._k=''; $('tyGoal')._h='';
   buildShop(); setTab(D.tab); setQty(D.qty); saveAll(); showScreen('play');
   var TS=TSTORY[ci]||CD(ci).story; if(D.tut&&TS&&!D.story['c'+ci]){ D.story['c'+ci]=1; saveAll(); setTimeout(function(){ scene(TS); },400); }
@@ -2225,7 +2386,7 @@ var cPage=0;
 function tNext(){ var h=0; for(var k in D.stars) if(D.stars[k]>0) h=Math.max(h,+k); return h+1; }
 function renderCities(page){
   var tot=tTotal(), maxP=Math.floor((Math.max(tNext(),D.cur)-1)/20)+1; if(page==null) page=Math.floor((D.cur-1)/20); cPage=clamp(page,0,maxP);
-  $('cIntro').innerHTML='Each city is a fresh tapri. Finish the main goal to open the next one. The map never ends. Every star adds <b>+10% fame</b> everywhere: you have <b>★ '+tot+'</b> (×'+fame().toFixed(1)+').';
+  $('cIntro').innerHTML='Each city is a fresh tapri. Finish the main goal to open the next one. The map never ends. Every star adds <b>+10% fame</b> everywhere: you have <b>★ '+tot+'</b> (×'+fame().toFixed(1)+').'+(kN()?' Your <b>🏺 '+kN()+' kulhads</b> add another ×'+kM().toFixed(2)+'.':'');
   $('cPgT').innerHTML='Cities '+(cPage*20+1)+'–'+(cPage*20+20)+'<small>'+(D.mile?'🏅 City '+D.mile+' milestone':'Every 10th city is a milestone')+'</small>'; $('cPrev').disabled=cPage<=0; $('cNext').disabled=cPage>=maxP;
   var g=$('cGrid'); g.innerHTML='';
   for(var i=0;i<20;i++){ (function(ci){ var C=CD(ci), unl=tUnl(ci), b=document.createElement('button'); b.type='button'; b.className='ty-tile'+(unl?'':' lock')+(ci===D.cur?' cur':'')+(C.mile?' mile':'');
@@ -2273,12 +2434,12 @@ function tick(dt){
   if(mode==='play') R.play+=dt;
   earn(liveRate()*dt); R.served+=cupsRate()*bCust()*dt;
   for(var i=boosts.length-1;i>=0;i--){ boosts[i].t-=dt; if(boosts[i].t<=0){ boosts.splice(i,1); if(!boosts.length&&mode==='play') say('Rush over. Back to regular chai traffic.'); } }
-  if(mode==='play'&&evOn()&&!TT){
-    if(EV.live){ EV.live.t-=dt; if(EV.live.t<=0){ var n=EVENTS[EV.live.id].n; clearEv(); say('The '+esc(n.replace(/!$/,''))+' moment passed. Another will come.'); } }
-    else if(!document.querySelector('.oa-modal-bg')){ EV.next-=dt; if(EV.next<=0) spawnEv(); }
+  if(mode==='play'&&D.tut&&!TT){
+    if(EV.live){ EV.live.t-=dt; if(EV.live.t<=0){ var lv=EV.live, n=evInfo(lv).n; if(lv.cu){ lv.cu.tag=''; } clearEv(); say(lv.id==='reg'?esc(regOf(lv.k).n)+' could not wait and went to Bunty\u2019s stall. They will be back.':'The '+esc(n.replace(/!$/,''))+' moment passed. Another will come.'); } }
+    else if(!document.querySelector('.oa-modal-bg')){ REGT-=dt; if(REGT<=0&&R.served>=15) spawnEv('reg'); else if(evOn()){ EV.next-=dt; if(EV.next<=0) spawnEv(); } }
   }
 }
-var uiT=0, saveT=0;
+var uiT=0, saveT=0, kT=0;
 /* while a finger is on the screen nothing in the shop / goals is redrawn, so taps always land */
 var PRESS=0, pressT=0;
 document.addEventListener('pointerdown',function(){ PRESS=1; clearTimeout(pressT); pressT=setTimeout(function(){ PRESS=0; },1500); },true);
@@ -2287,10 +2448,10 @@ function sceneRun(){ var C=city(), crew=[]; for(var i=0;i<STAFF.length&&crew.len
 function frame(dt,tn,demo){
   if(!stageEl.hidden&&cv.width){
     var lr=liveRate(), match=boosts.some(function(b){ return b.id==='match'; });
-    sceneStep(dt,R.stage,{spawnEvery:demo?2.2:clamp(4-Math.log(1+lr)/Math.LN10*.55,.8,4)*(boosts.length?.6:1)*(bCust()>1?.55:1),staffEvery:demo?1.7:(staffCount()?clamp(3.2/(1+Math.log(1+cupsRate()*4)/Math.LN2),.45,3.2):0),capCol:match?'#2563eb':null});
-    if(stageVis) renderIdle(ctx,tn,dt,sceneRun(),demo?null:{rain:boosts.some(function(b){ return b.id==='rain'; }),fest:boosts.some(function(b){ return b.id==='fest'; })});
+    sceneStep(dt,R.stage,{spawnEvery:demo?2.2:clamp(4-Math.log(1+lr)/Math.LN10*.55,.8,4)*(boosts.length?.6:1)*(bCust()>1?.55:1),staffEvery:demo?1.7:(staffCount()?clamp(3.2/(1+Math.log(1+cupsRate()*4)/Math.LN2),.45,3.2):0),capCol:match?'#2563eb':demo?null:today2().cap||null});
+    var dv=today2().vis; if(stageVis) renderIdle(ctx,tn,dt,sceneRun(),demo?null:{rain:dv==='rain'||boosts.some(function(b){ return b.id==='rain'; }),fest:dv==='fest'||boosts.some(function(b){ return b.id==='fest'; })});
   }
-  if(mode==='play'){ renderHud(); uiT+=dt; if(uiT>.25&&!PRESS){ uiT=0; checkGoals(); renderShop(); renderExp(); renderGoal(); tutCheck(); if(TT) tutPoint();
+  if(mode==='play'){ renderHud(); uiT+=dt; if(uiT>.25&&!PRESS){ uiT=0; checkGoals(); renderShop(); renderExp(); renderGoal(); renderDay(); tutCheck(); if(TT) tutPoint(); if(++kT%12===0) kCheck();
     var mo=!!document.querySelector('.oa-modal-bg'); if(pendRes&&!mo&&!BREWING){ cityResult(pendRes); mo=true; }
     dailyWait-=.25; if(dailyWait<=0&&!mo&&!TT&&!BREWING&&!pendRes&&dailyReady()) dailyBonus(); } }
   saveT+=dt; if(saveT>5){ saveT=0; saveAll(); }
@@ -2304,14 +2465,17 @@ return {
   onShow:function(s){
     if(s==='play'){ OA.music.play(decoMusic()); $('barT').innerHTML='<small>City '+R.c+(city().mile?' · Milestone':'')+'</small>'+esc(city().n); setTab(D.tab); setQty(D.qty); renderHud(); renderGoal(); renderExp(); renderShop();
       $('hint').hidden=R.served>=5||!D.tut; say(R.served<5?'Tap the stall to pour a cutting chai.':'Welcome back to <b>'+esc(city().n)+'</b>. Kettle is still warm.');
-      if(!D.tut) setTimeout(tutStart,300); dailyWait=1.5; }
+      if(!D.tut) setTimeout(tutStart,300); dailyWait=1.5; renderDay(); renderRegBtn(); if(D.tut) kDay(today2().id); }
     if(s==='cities'){ $('barT').innerHTML='<small>My Tapri</small>Cities'; renderCities(); }
   },
   leave:function(){ if(EV.el){ EV.el.remove(); EV.el=null; EV.live=null; evSchedule(false); } TT=null; var t=$('tyTip'); if(t) t.remove(); if(tHand) tHand.hidden=true; },
   away:function(modal){ var gap=(Date.now()-R.saved)/1000; if(gap>2) return offline(gap,modal); return false; },
   label:function(){ if(!anyRun()) return 'New · one kettle'; return 'Continue · City '+D.cur; }, dailyReady:dailyReady,
   mile:function(){ return D.mile||0; },
-  stage:function(){ return R.stage; }, started:anyRun
+  stage:function(){ return R.stage; }, started:anyRun,
+  kq:function(){ var o={served:0,staff:0,stage:0,ev:0,hyg:0,bf:0,streak:D.daily?D.daily.s:0};
+    for(var k in D.runs){ var r=D.runs[k], n=0; for(var j in r.staff) n+=r.staff[j]; o.served=Math.max(o.served,r.served); o.staff=Math.max(o.staff,n); o.stage=Math.max(o.stage,r.stage); o.ev+=r.ev; o.hyg=Math.max(o.hyg,r.hyg); }
+    REGS.forEach(function(g){ if(bf(g.id)) o.bf++; }); return o; }
 };
 })();
 
@@ -2326,7 +2490,7 @@ function renderTitle(){
   var last=OA.load('lastMode',null);
   $('mYatra').className='ct-mode'+(last==='yatra'?' last':''); $('mTapri').className='ct-mode'+(last==='tapri'?' last':'');
   $('mYatra').innerHTML=(last==='yatra'?'<span class="tag">Last played</span>':'')+mapArt()+'<b>Chai Yatra</b><span>Endless chai adventure</span><i>'+(!Y.tut&&c===0?'New · start here':'Continue · Stop '+(cs+1))+'</i>'+(OA.levels.lastMilestone()?'<small class="ms">🏅 Stop '+OA.levels.lastMilestone()+' milestone</small>':'')+(c>=12?'<small class="ms">'+esc('Season '+seasonOf(cs+1)+': '+seasonName(seasonOf(cs+1)))+'</small>':'');
-  $('mTapri').innerHTML=(last==='tapri'?'<span class="tag">Last played</span>':'')+tokenSVG(Math.min(3,TY.stage()))+'<b>My Tapri</b><span>Run your own chai business</span><i>'+esc(TY.label())+'</i>'+(TY.mile()?'<small class="ms">🏅 City '+TY.mile()+' milestone</small>':'')+(TY.dailyReady()?'<small class="ms ty-dtag">🎁 Daily order waiting</small>':'');
+  $('mTapri').innerHTML=(last==='tapri'?'<span class="tag">Last played</span>':'')+tokenSVG(Math.min(3,TY.stage()))+'<b>My Tapri</b><span>Run your own chai business</span><i>'+esc(TY.label())+'</i>'+(TY.mile()?'<small class="ms">🏅 City '+TY.mile()+' milestone</small>':'')+(TY.dailyReady()?'<small class="ms ty-dtag">🎁 Daily order waiting</small>':'')+(TY.started()?'<small class="ms">'+today2().e+' Today: '+esc(today2().n)+'</small>':'');
   $('mYatra').setAttribute('aria-label','Chai Yatra: adventure across 12 stops. '+$('mYatra').querySelector('i').textContent);
   $('mTapri').setAttribute('aria-label','My Tapri: run your own chai business. '+$('mTapri').querySelector('i').textContent);
   var db=OA.daily.best(), sk=OA.daily.streak();
@@ -2335,7 +2499,7 @@ function renderTitle(){
   $('bColl').innerHTML=cupSVG(cupId())+'Collection<small>'+un+' of '+(THEMES.length+CUPS.length)+'</small>';
   $('bHow').innerHTML=icon('help')+'How to play<small>Quick tours</small>';
   $('bDeco').innerHTML=icon('deco')+'Decorate<small>'+decoN()+' of 6 set</small>';
-  $('tMeta').innerHTML='<b>★ '+(OA.levels.total()+TY.stars())+'</b> stars across both modes · <b>'+Y.coins+'</b> Yatra coins';
+  $('tMeta').innerHTML='<b>★ '+(OA.levels.total()+TY.stars())+'</b> stars across both modes · <b>'+Y.coins+'</b> Yatra coins'+(kN()?' · <b>🏺 '+kN()+'</b> kulhads':'');
 }
 $('bStart').onclick=function(){ OA.sfx('tap'); var inc=OA.challenge.incoming();
   if(inc){ var s=inc.s>>>0; if(inc.m==='daily') startShift({kind:'chal',si:dailyStop(s),seed:s,dur:75,up:{},mode:'daily'}); else { var csi=Math.max(0,(+inc.l||1)-1); bossThen(csi,function(){ startShift({kind:'chal',si:csi,seed:s,up:parseUp(inc.m),mode:inc.m||'s00000'}); }); } return; }
@@ -2422,6 +2586,7 @@ function shiftResult(){
   if(s.kind==='stop'){ var pb=OA.levels.bestOf(si+1); newly=win&&OA.levels.stars(si+1)===0; if(win) OA.levels.complete(si+1,stars,coins); best={isBest:pb!=null&&coins>pb,best:Math.max(pb||0,coins)}; }
   if(s.kind==='daily'&&s.seed===OA.daily.seed()){ var dr=OA.daily.record(coins); best={isBest:dr.isBest,best:dr.best}; }
   Y.coins+=coins; saveY();
+  if(s.kind==='stop'&&win&&s.hearts>=3&&!s.missed) kStat('flaw',1); else kCheck();
   var ms=false; if(s.kind==='stop'&&win){ ms=OA.levels.milestone(si+1,'Stop'); if(ms){ Y.coins+=50; saveY(); } }
   var fresh=OA.unlocks.fresh(), last=false, king=s.kind==='stop'&&si===11&&win;
   var title=s.kind==='daily'?'Daily shift done!':B?(win?B.win:alive&&!bossOK?B.lose:alive?'Almost there!':'Out of hearts!'):win?(king?'You are the Chai King!':'Stop '+(si+1)+' cleared!'):(alive?'Almost there!':'Out of hearts!');
@@ -2497,6 +2662,8 @@ function renderColl(){
     b.onclick=function(){ if(!u.unlocked){ OA.sfx('error'); OA.toast('Win '+(u.need-m)+' more stars to unlock '+esc(u.name)); return; } snd('kaching'); if(u.type==='theme'){ OA.unlocks.select(u.id); L.key=''; } else OA.save('cup',u.id); renderColl(); };
     (u.type==='theme'?kt:kc).appendChild(b);
     if(u.type==='theme'){ var th=THEMES.filter(function(t){ return t.id===u.id; })[0]; requestAnimationFrame(function(){ drawThumb(b.querySelector('canvas'),{ci:0,st:1,th:th,x0:116,y0:44,w:248,h:206.7}); }); } });
+  $('kKulI').innerHTML='Trophies from both modes. Each painted kulhad adds <b>+2%</b> to My Tapri sales. You have <b>🏺 '+kN()+' of '+KUL.length+'</b>.';
+  $('kKul').innerHTML=KUL.map(function(K){ var g=!!KS.got[K[0]]; return '<div class="ct-sw'+(g?'':' lock')+'" role="img" aria-label="'+esc(K[1]+(g?', earned. ':', not yet. ')+K[2])+'"><span class="cupic">'+kulSVG(K,g)+'</span><b>'+esc(K[1])+'</b><span>'+esc(K[2])+'</span></div>'; }).join('');
   var allS=allStars(); $('kRec').innerHTML=RECIPES.map(function(r){ var u=allS>=r.need; return '<div class="ct-sw'+(u?'':' lock')+'"><span class="cupic">'+recipeArt(r)+'</span><b>'+esc(r.n)+'</b><span>'+(u?esc(r.d):'★ '+r.need+' needed')+'</span></div>'; }).join('');
   var rv=OA.challenge.rivals(), kr=$('kRivals'); kr.hidden=!rv.length;
   if(rv.length) kr.innerHTML='<h2>Rivals</h2><ul>'+rv.slice(0,8).map(function(x){ return '<li><span>'+(x.won?'🏆 ':'')+esc(x.n)+'</span><span>You '+x.mine+' · '+esc(x.n)+' '+x.theirs+'</span></li>'; }).join('')+'</ul>';
@@ -2567,7 +2734,7 @@ document.addEventListener('keydown',function(e){
 });
 
 /* ---------- boot ---------- */
-showScreen('title');
+showScreen('title'); setTimeout(kCheck,1200);
 (function(){ var f=OA.unlocks.fresh(); if(f.length>2) OA.toast(f.length+' new themes and cups unlocked! See Collection.','gold'); else f.forEach(function(u){ OA.toast('New '+(u.type==='cup'?'cup style':'stall theme')+': '+esc(u.name)+' unlocked!','gold'); }); })();
 (function(){ var lv=Y.up.chotu||0, hrs=(Date.now()-(+Y.away||Date.now()))/3.6e6, tyShown=TY.away(true); if(tyShown) renderTitle();
   if(lv&&hrs>=1&&tyShown){ var g0=Math.min(80,Math.floor(hrs)*10*lv); Y.coins+=g0; saveY(); renderTitle(); OA.toast('Yatra: Chotu also earned '+g0+' coins','gold'); }
