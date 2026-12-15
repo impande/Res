@@ -430,10 +430,10 @@ const MECH={
   phish:['Phishing outbreak','Swipe down to bin the bad email before it spreads to the next desk.','↓ key','g-down','Swipe ↓'],
   mute:["You're on mute!",'"Hello? Can you hear me?" Someone is talking to a video call with the mic off. Tap their desk twice to unmute. Short fuse!','Space ×2','g-tap','Tap ×2'],
   ceo:["The CEO's laptop",'Mehta sir (Floor 2) has 47 tabs, 112 updates and 0% battery. Fix it in 3 steps: tap, hold, then swipe. Pays triple; missing it counts as 2 complaints.','Space · hold Space · arrow','g-tap','3 steps'],
-  vague:["\"It's not working!\"",'No details, just panic. Tap the desk, read the clue and pick the real problem. Right first time: +10 and more patience. Wrong guesses waste time.','Space, then 1–3','g-tap','Diagnose'],
-  bunty:['Bunty the trainee','Bunty sneaks around unplugging LAN cables "to charge his phone". Tap him before he reaches a desk: +20.','B','g-tap','Bunty'],
-  outage:['Major outage','Once a shift lots of things break at once and the whole office watches. Fix them all before the timer ends for a big bonus.','the usual moves, fast','g-tap','Outage'],
-  tools:['Tool belt','Tap yourself at the helpdesk: Remote fix, Chai round or Pause timers. One use each per shift; every unused tool pays +60 points at 6 PM.','T, then 1–3','g-tap','Tools']
+  vague:["\"It's not working!\"",'No details, just panic. Tap the desk, read the clue, pick the real problem. Spot on: +10 and more patience.','Space, then 1–3','g-tap','Diagnose'],
+  bunty:['Bunty the trainee','He unplugs cables "to charge his phone". Tap him before he reaches a desk: +20.','B','g-tap','Bunty'],
+  outage:['Major outage','Lots breaks at once and the whole office watches. Fix it all before the timer ends: big bonus.','the usual moves, fast','g-tap','Outage'],
+  tools:['Tool belt','Tap yourself at the helpdesk: Remote fix, Chai round or Pause timers. One use each; unused tools pay +60 at 6 PM.','T, then 1–3','g-tap','Tools']
 };
 /* round 2: the diagnosis clues ("it's not working") and the short names of the real causes */
 const CLUE={wifi:['"The internet is gone. Even the chai order app won\'t load!"','"The little globe icon has a red cross on it."'],
@@ -1011,9 +1011,10 @@ function drawToolBadge(s){if(!s.tools)return;const n=s.tools.remote+s.tools.chai
 function drawBunty(s){const b=s.bunty;if(!b||b.fl!==s.view)return;const sp=buntySpr(b.st==='walk'?'smug':b.st==='run'?'shocked':'happy');const bob=RM?0:Math.abs(Math.sin(s.time*(b.st==='run'?22:11)))*3;
   if(b.st==='walk'&&!RM){X.save();X.globalAlpha=.5+.3*Math.sin(s.time*9);X.beginPath();X.arc(b.x,b.y+30,30,0,7);X.strokeStyle='#fde047';X.lineWidth=3;X.stroke();X.restore();}
   if(sp)X.drawImage(sp,b.x-22,b.y-bob,44,62);if(b.st==='walk'){box(b.x-24,b.y-14,48,13,6,'#ef4444',1.4);txt('BUNTY',b.x,b.y-7,8.5,'#fff');}}
-function drawPills(s){const o=s.outage;let y=FY+4;const pill=(t,c)=>{X.font='800 10.5px "Baloo 2",system-ui,sans-serif';const w=X.measureText(t).width+20;box(W/2-w/2,y,w,17,8.5,c,1.6);txt(t,W/2,y+9,10.5,'#fff');y+=21;};
-  if(o&&o.ok==null)pill('⚡ '+o.k.replace('!','')+' · '+Math.ceil(Math.max(0,o.left))+' s · '+s.tks.filter(t=>t.out).length+' left','#dc2626');
-  if(s.frz>0)pill('⏸ TIMERS PAUSED · '+Math.ceil(s.frz)+' s','#2563eb');}
+/* outage timer and paused-timers pills sit on the wall ledge, so ticket bubbles never cover them */
+function drawPills(s){const o=s.outage;const pill=(t,c,x)=>{X.font='800 11px "Baloo 2",system-ui,sans-serif';const w=X.measureText(t).width+20;box(x-w/2,73,w,18,9,c,1.8);txt(t,x,82.5,11,'#fff');};
+  if(o&&o.ok==null)pill('⚡ OUTAGE '+Math.ceil(Math.max(0,o.left))+' s · '+s.tks.filter(t=>t.out).length+' left','#dc2626',280);
+  if(s.frz>0)pill('⏸ PAUSED '+Math.ceil(s.frz)+' s','#2563eb',62);}
 function render(){const s=S;if(!s||!cv.width)return;X=cx;X.setTransform(K,0,0,K,0,0);
   const f=s.F[s.view];const L=layers(f,s.order.length>1);X.drawImage(L.back.c,0,0,W,H);
   if(f.kind!=='server')drawSky(s);drawClock(s);if(s.hasVpn)drawRouter(s);
@@ -1021,8 +1022,8 @@ function render(){const s=S;if(!s||!cv.width)return;X=cx;X.setTransform(K,0,0,K,
   X.drawImage(L.front.c,0,L.front.oy,W,L.front.h);
   if(f.kind!=='server')f.seats.forEach(x=>drawDesk(s,f,x));
   drawQueue(s);drawYou(s);const C=counterL();X.drawImage(C.c,0,C.oy,W,C.h);drawMascot(s);drawSpares(s);drawQueueTop(s);drawIntern(s);if(!s.demo)drawToolBadge(s);
-  drawBunty(s);if(s.frz>0&&!RM){X.save();X.globalAlpha=.1;X.fillStyle='#60a5fa';X.fillRect(0,FY,W,BY-FY);X.restore();}drawPills(s);
-  f.seats.forEach(x=>{if(x.tk)drawBubble(s,f,x,x.tk);});drawSel(s,f);drawFx(s);
+  drawBunty(s);if(s.frz>0&&!RM){X.save();X.globalAlpha=.1;X.fillStyle='#60a5fa';X.fillRect(0,FY,W,BY-FY);X.restore();}
+  f.seats.forEach(x=>{if(x.tk)drawBubble(s,f,x,x.tk);});drawSel(s,f);drawPills(s);drawFx(s);
   if(s.fire&&!RM){X.save();X.globalAlpha=.1+.08*Math.sin(s.time*8);X.fillStyle='#ef4444';X.fillRect(0,0,W,H);X.restore();}
   if(s.fire){circ(196,12,6,Math.sin(s.time*10)>0?'#ef4444':'#7f1d1d',1.6);}
   if(s.flash>0){X.fillStyle='rgba(5,8,18,'+(s.flash/.22*.7)+')';X.fillRect(0,0,W,H);}
@@ -1155,7 +1156,7 @@ function showColl(){const tg=OA.load('trophies',{}),all=OA.unlocks.all(),stars=O
   <p class="sub">Earn stars in career mode to unlock new looks; trophies are won by playing well in any mode. Your outfit and desk mascot show up at the helpdesk.</p>
   <h3 class="co-h">Helpdesk outfits</h3><div class="co-grid">${all.filter(u=>u.id[0]==='o').map(u=>card(u,false)).join('')}</div>
   <h3 class="co-h">Desk mascots</h3><div class="co-grid">${all.filter(u=>u.id[0]==='m').map(u=>card(u,true)).join('')}</div>
-  <h3 class="co-h">Trophies · ${TROPH.filter(t=>tg[t[0]]).length}/${TROPH.length}</h3><div class="tr-grid">${TROPH.map(t=>`<div class="tr ${tg[t[0]]?'got':'lock'}"><i aria-hidden="true">${t[1]}</i><span><b>${t[2]}</b><small>${tg[t[0]]?'Won '+tg[t[0]]:t[3]}</small></span></div>`).join('')}</div>`;show('sColl');OA.save('newItems',[]);}
+  <h3 class="co-h">Trophies · ${TROPH.filter(t=>tg[t[0]]).length}/${TROPH.length}</h3><div class="tr-grid">${TROPH.map(t=>`<div class="tr ${tg[t[0]]?'got':'lock'}"><i aria-hidden="true">${t[1]}</i><span><b>${t[2]}</b><small>${tg[t[0]]?'✓ ':''}${t[3]}</small></span></div>`).join('')}</div>`;show('sColl');OA.save('newItems',[]);}
 $('sColl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='title'){snd('tap');showTitle();return;}
   const id=b.dataset.c,u=OA.unlocks.all().find(x=>x.id===id);if(!u)return;if(!u.unlocked){snd('error');OA.toast('Earn '+u.need+' stars to unlock '+OA.esc(u.name),'bad');return;}
   OA.save(id[0]==='o'?'outfit':'mascot',id);snd('pop');OA.buzz(12);const st=$('sColl').scrollTop;showColl();$('sColl').scrollTop=st;});
