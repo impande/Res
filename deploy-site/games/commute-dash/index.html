@@ -773,11 +773,20 @@ function setEnv(s){var key=s.city+'|'+s.tod+'|'+s.rain;if(ENV.key===key)return;
    So the same seed always produces the same traffic, whatever speed you ride at. */
 var OT={auto:{k:.45,len:2.2,w:.62,blk:1},car:{k:.45,len:2.6,w:.62,blk:1},taxi:{k:.45,len:2.6,w:.62,blk:1},bus:{k:.45,len:4.4,w:.82,blk:1},bike:{k:.45,len:1.8,w:.36,blk:1},
   cow:{k:0,len:1.6,w:.78,blk:1},pot:{k:0,len:1.1,w:.5,blk:1,flat:1},bar:{k:0,len:.7,w:.84,blk:1},puddle:{k:0,len:2.8,w:.72,flat:1},wrong:{k:-.6,len:2.6,w:.62,blk:1},
-  coin:{k:0,len:.6,w:.4},chai:{k:0,len:.8,w:.45},hump:{k:0,len:.7,w:3}};
+  coin:{k:0,len:.6,w:.4},chai:{k:0,len:.8,w:.45},hump:{k:0,len:.7,w:3},vip:{k:1.6,len:7.6,w:.66,blk:1},brt:{k:0,len:11,w:1.9}};
 var CMIX={blr:{auto:4,car:3,pot:2,cow:2,bike:2,bus:1},mum:{taxi:4,auto:3,bus:2,puddle:3,pot:2,bike:2},del:{auto:4,car:3,bus:2,pot:2,cow:2,bar:2,bike:1},ggn:{car:4,auto:3,bus:2,bike:2,pot:1,cow:1,bar:1}};
 function endlessP(m){var d=Math.floor(m/1000),c=CORD[d%4],t=Math.min(1,m/9000);
-  return {c:c,gap:lerp(23,15.5,t),fill:lerp(.4,.64,t),mix:CMIX[c],wrong:m>1500?lerp(.06,.14,t):0,coins:.5,chaiP:.07,sigP:m>600?.4:0,closP:m>2200?.4:0,boostP:.45,callP:m>3200?.3:0,tod:[.08,.3,.62,.85][d%4],rain:c==='mum'?1+(d>4?1:0):0,fog:c==='del'?.35:0,hump:m>300?.06:0};}
-function dailyL(seed){var r=OA.rng(seed^0x2c1b3c6d),c=r.pick(CORD);return {c:c,n:'Daily Route',len:1000,tod:r.pick([.08,.25,.55,.82]),rain:c==='mum'||r()<.2?1:0,fog:c==='del'?.4:0,gap:19,fill:.52,mix:CMIX[c],sig:2,clos:r()<.6?2:1,boost:2,call:2,wrong:.1,chai:4,chaiT:3,coins:.55};}
+  return {c:c,gap:lerp(23,15.5,t),fill:lerp(.4,.64,t),mix:CMIX[c],wrong:m>1500?lerp(.06,.14,t):0,coins:.5,chaiP:.07,sigP:m>600?.4:0,closP:m>2200?.4:0,boostP:.45,callP:m>3200?.3:0,vipP:m>800?.22:0,brtP:m>1500?.2:0,tod:[.08,.3,.62,.85][d%4],rain:c==='mum'?1+(d>4?1:0):0,fog:c==='del'?.35:0,hump:m>300?.06:0};}
+/* daily twist: every daily route is a "special day" (picked with its own RNG, so the base route draw is unchanged) */
+var TWIST=[{id:'vip',e:'🚨',n:'VIP Movement Day',d:'Siren convoys come up behind you. Clear their lane.',f:function(L){L.vip=3;}},
+  {id:'brt',e:'💃',n:'Wedding Season',d:'Baraats dance across two lanes. Weave through the gaps.',f:function(L){L.brt=2;}},
+  {id:'cow',e:'🐄',n:'Cow Parade',d:'The whole herd is out on the road today.',f:function(L){L.mix=Object.assign({},L.mix,{cow:7});}},
+  {id:'rain',e:'⛈️',n:'Cloudburst',d:'Heavy rain and puddles everywhere.',f:function(L){L.rain=2;L.mix=Object.assign({},L.mix,{puddle:4});}},
+  {id:'chai',e:'✨',n:'Chai Day',d:'Extra chai, and golden masala chai is common.',f:function(L){L.chai=7;L.gold=1;}},
+  {id:'call',e:'📞',n:'Appraisal Week',d:'The boss keeps calling. Decline fast.',f:function(L){L.call=4;}}];
+function twistOf(seed){return OA.rng((seed^0x51ed270b)>>>0).pick(TWIST);}
+function dailyL(seed){var r=OA.rng(seed^0x2c1b3c6d),c=r.pick(CORD),L={c:c,n:'Daily Route',len:1000,tod:r.pick([.08,.25,.55,.82]),rain:c==='mum'||r()<.2?1:0,fog:c==='del'?.4:0,gap:19,fill:.52,mix:CMIX[c],sig:2,clos:r()<.6?2:1,boost:2,call:2,wrong:.1,chai:4,chaiT:3,coins:.55},tw=twistOf(seed);
+  tw.f(L);L.tw=tw;return L;}
 function pickW(r,mix){var t=0,k;for(k in mix)t+=mix[k];var x=r()*t;for(k in mix){x-=mix[k];if(x<0)return k;}return k;}
 function makeGen(seed,prmAt,L){
   var r=OA.rng(seed),vr=OA.rng((seed^0x5bd1e995)>>>0),hr=OA.rng((seed^0x2f6b9d13)>>>0),g={objs:[],m:L?34:46,last:[null,null,null],res:[],sigZ:[],spec:[],rows:0,chunk:300,prevFree:1,end:L?L.len:Infinity};

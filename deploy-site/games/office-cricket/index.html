@@ -106,6 +106,14 @@
       "@type": "Answer",
       "text": "Yes. After a match, challenge friends on WhatsApp to chase your score against the same deliveries."
      }
+    },
+    {
+     "@type": "Question",
+     "name": "What is a LOFT shot in Office Cricket?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Press the LOFT button (or the Up arrow) instead of HIT to hit the ball in the air. Good timing gives a six, even off a yorker, but deep fielders can catch it, so check where they stand. Golden balls count double, and the Daily match has a new twist each day."
+     }
     }
    ]
   }
@@ -183,6 +191,24 @@ body{margin:0;font:15px/1.5 var(--body);color:var(--ink);background:var(--night)
 .hitb svg{width:30px;height:30px}
 .hitb.down{transform:translateY(4px) scale(.95);box-shadow:0 1px 0 #92400e,0 8px 16px -8px rgba(0,0,0,.8)}
 .hitb[hidden]{display:none}
+.loftb{position:absolute;right:21px;bottom:160px;z-index:4;width:62px;height:62px;border-radius:50%;border:3px solid #1b2036;cursor:pointer;color:#082f49;padding:0;
+  background:radial-gradient(circle at 35% 28%,#e0f2fe,#38bdf8 50%,#0369a1);box-shadow:0 4px 0 #075985,0 14px 24px -8px rgba(0,0,0,.8),inset 0 2px 0 rgba(255,255,255,.6);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 .78rem/1 var(--display);letter-spacing:.06em;transition:transform .07s,box-shadow .07s}
+.loftb svg{width:22px;height:22px}
+.loftb.down{transform:translateY(3px) scale(.95);box-shadow:0 1px 0 #075985,0 8px 16px -8px rgba(0,0,0,.8)}
+.loftb[hidden]{display:none}
+.loftb:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tv-fh.tv-pp{background:#38bdf8;color:#082f49;box-shadow:0 0 12px rgba(56,189,248,.6)}
+.tros{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tro{display:flex;gap:7px;align-items:center;background:#141c33;border:1px solid var(--line);border-radius:12px;padding:6px 7px;min-width:0}
+.tro>span:last-child{min-width:0}
+.tro .te{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.05);font-size:1rem;filter:grayscale(1);opacity:.55}
+.tro.on{border-color:rgba(251,191,36,.6);background:linear-gradient(180deg,#2a3360,#1b2446)}
+.tro.on .te{filter:none;opacity:1;background:rgba(251,191,36,.18)}
+.tro b{display:block;font:800 .74rem/1.15 var(--display)}
+.tro small{display:block;font:600 .6rem/1.25 var(--body);color:var(--muted)}
+.trw{margin:0;font:600 .7rem/1.35 var(--body);color:var(--muted);text-align:center}
+.trw b{color:#fde68a}
 
 /* umpire signal */
 .ump{position:absolute;right:10px;top:49%;z-index:4;display:flex;align-items:center;gap:4px;background:linear-gradient(180deg,#ffffff,#dbe3f3);color:#0d1324;border:3px solid #1b2036;border-radius:16px;
@@ -288,7 +314,7 @@ body{margin:0;font:15px/1.5 var(--body);color:var(--ink);background:var(--night)
 .gprev canvas{width:40px;height:110px;transform:rotate(18deg);transform-origin:bottom center}
 .gprev .gn{position:absolute;left:10px;top:8px;max-width:38%;font:600 .68rem/1.4 var(--body);color:var(--muted);text-align:left}
 .gprev .gn b{color:var(--ink)}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:none}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:none}
 .tab{appearance:none;border:1px solid #3a4a7a;border-radius:11px;background:#18213f;color:var(--ink);font:800 .86rem var(--display);padding:7px 4px;cursor:pointer}
 .tab[aria-selected="true"]{background:var(--gold);color:var(--gold-ink);border-color:#fde68a;box-shadow:0 3px 0 #b45309}
 .items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
@@ -366,22 +392,23 @@ body{margin:0;font:15px/1.5 var(--body);color:var(--ink);background:var(--night)
     <canvas id="cv" aria-hidden="true"></canvas>
     <div class="tv off" id="tv">
       <div class="tv-main"><span class="tv-team" id="tvYou">YOU</span><span class="tv-score"><b id="tvS">0/0</b><span id="tvO">0.0 ov</span></span><span class="tv-need" id="tvN"><small>Need</small><b>0</b></span></div>
-      <div class="tv-sub"><span class="tv-vs" id="tvVs"><i></i>vs</span><span class="tv-fh" id="tvFh" hidden>FREE HIT</span><span class="tv-balls" id="tvB"></span><button class="tv-pause" id="pauseB" type="button" aria-label="Pause (Esc)"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor"/></svg></button></div>
+      <div class="tv-sub"><span class="tv-vs" id="tvVs"><i></i>vs</span><span class="tv-fh" id="tvFh" hidden>FREE HIT</span><span class="tv-fh tv-pp" id="tvPp" hidden>POWERPLAY</span><span class="tv-balls" id="tvB"></span><button class="tv-pause" id="pauseB" type="button" aria-label="Pause (Esc)"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor"/></svg></button></div>
       <div class="tv-speed" id="tvSp"></div>
     </div>
     <div class="ump" id="ump" aria-hidden="true"></div>
     <div class="comm off" id="commBox"><span class="live">LIVE</span><span id="comm" role="status" aria-live="polite"></span></div>
     <button class="hitb" id="hitB" type="button" hidden aria-label="Swing the bat (Space)"><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#1b2036" stroke-width="2" stroke-linejoin="round"><g transform="rotate(38 16 16)"><rect x="14" y="1" width="4.4" height="10" rx="2" fill="#1f2937"/><rect x="10.5" y="10" width="11.4" height="21" rx="4.5" fill="#fff7e0"/></g></g></svg>HIT</button>
+    <button class="loftb" id="loftB" type="button" hidden aria-label="Lofted shot, hit it in the air (Up arrow or L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V6M6 11l6-6 6 6" fill="none" stroke="#082f49" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>LOFT</button>
     <section class="scr" id="sTitle" aria-label="Title screen"></section>
     <section class="scr dim" id="sLevels" aria-label="Corridor Cup matches" hidden></section>
     <section class="scr dim" id="sCard" aria-label="Match details" hidden></section>
     <section class="scr dim" id="sGear" aria-label="Kit bag" hidden></section>
     <section class="scr" id="sPause" aria-label="Paused" hidden></section>
   </div>
-  <p class="hint">Tap the pitch, the HIT button or press <kbd>Space</kbd> as the ball reaches the gold ring. Early swing goes left, late goes right. The timing bar shows how close you were.</p>
+  <p class="hint">Tap the pitch, the HIT button or press <kbd>Space</kbd> as the ball reaches the gold ring. Early swing goes left, late goes right. Press LOFT or <kbd>↑</kbd> to hit it in the air: sixes, but catchable.</p>
 </div>
 <section class="g-promo" aria-labelledby="promo-h"><div class="gpe"><img src="/logo-mark.svg?v=4" alt="" width="26" height="26">Made by Resume For You</div><h2 id="promo-h">Score big in your next interview too</h2><p>Build a resume that gets you to the crease, then practise interview questions for your role. Both free to start.</p><ul><li>ATS-friendly templates recruiters in India read</li><li>AI writes your summary and bullet points</li><li>Download a polished PDF in minutes</li></ul><div class="gpb"><a class="gp1" href="/">Build my resume free →</a><a class="gp2" href="/ats-score-checker/">Check my ATS score</a></div></section>
-<section class="g-about" aria-labelledby="about-h"><h2 id="about-h">Office Cricket: An online cricket batting game in the office corridor</h2><p>Office Cricket is a free <strong>cricket game</strong> you can play in your browser. Bat from behind the stumps in an office corridor while colleagues bowl paper balls at you. Time your tap for fours and sixes, swing early to hit leg side and late to hit off side, and find the gaps between fielding colleagues. Smash the water cooler for bonus runs, but break the meeting-room glass and you lose five.</p><ul class="g-feat"><li>The Corridor Cup: 16 matches against departments, ending with the Boss</li><li>Bouncers, yorkers, swing and spin to read and time, plus no-balls and free hits</li><li>A timing bar after every swing shows if you were early, late or perfect</li><li>TV-style scoreboard, commentary and slow-motion sixes</li><li>Endless Super Over and a Daily match</li><li>Unlockable bats, jerseys and helmets, including a keyboard bat</li></ul><h2 id="howto">How to play Office Cricket</h2><ol><li>Tap the pitch, the HIT button or press Space as the ball reaches the gold ring. Swing early to hit left, late to hit right, and find the gaps between fielding colleagues.</li><li>Perfect timing is a SIX, good timing a FOUR, and the timing bar after each swing shows if you were early or late. A no-ball gives you a run and a free hit, where you cannot get out. Smash the water cooler for bonus runs, but break the meeting-room glass and you lose 5.</li><li>Start with the 16-match Corridor Cup, then play new tournaments that never end (Diwali Cup, Monsoon League and more). Every 10th match is a Final and saves a milestone.</li><li>Your progress saves after every win, and Continue picks up at your next match. Play the endless Super Over or the Daily match, and unlock bats, jerseys and helmets.</li></ol><p>Free to play, no download and no sign-up. Works on phones and laptops. When you finish, challenge your friends on WhatsApp.</p><h2>Office Cricket FAQ</h2><div class="g-faq"><details><summary>Is Office Cricket a free online cricket game?</summary><p>Yes. It is a free cricket batting game that runs in your browser on phone or laptop, with no download.</p></details><details><summary>How do I hit a six?</summary><p>Tap the pitch, the HIT button or press Space exactly when the ball reaches the gold ring. Perfect timing gives a six.</p></details><details><summary>Can I play with friends?</summary><p>Yes. After a match, challenge friends on WhatsApp to chase your score against the same deliveries.</p></details></div><h2>Career tip</h2><p>Score big in interviews too: <a href="/interview-prep/">practise interview questions</a> for your role, free.</p><div class="g-guides"><a href="/interview-prep/">📄 Free interview preparation →</a><a href="/resume-builder-india/">📄 Resume builder for India →</a></div><h2>More free office games</h2><div class="g-more"><a href="/games/corporate-ladder/">🏢 Corporate Ladder</a><a href="/games/commute-dash/">🛵 Commute Dash</a><a href="/games/who-stole-my-tiffin/">🕵️ Who Stole My Tiffin?</a><a href="/games/chai-tapri-tycoon/">☕ Chai Tapri Tycoon</a><a href="/games/ask-for-a-hike/">💸 Ask for a Hike</a><a href="/games/sneak-out-at-6/">🕕 Sneak Out at 6</a><a href="/games/it-helpdesk-hero/">🛠️ IT Helpdesk Hero</a><a href="/games/typing-race/">⌨️ Typing Race</a><a href="/games/inbox-zero/">📧 Inbox Zero</a><a href="/games/naukri-life/">🎲 Naukri Life</a><a href="/games/">🎮 All games</a></div></section>
+<section class="g-about" aria-labelledby="about-h"><h2 id="about-h">Office Cricket: An online cricket batting game in the office corridor</h2><p>Office Cricket is a free <strong>cricket game</strong> you can play in your browser. Bat from behind the stumps in an office corridor while colleagues bowl paper balls at you. Time your tap for fours and sixes, swing early to hit leg side and late to hit off side, and find the gaps between fielding colleagues. Smash the water cooler for bonus runs, but break the meeting-room glass and you lose five.</p><ul class="g-feat"><li>The Corridor Cup: 16 matches against departments, ending with the Boss</li><li>Bouncers, yorkers, swing and spin to read and time, plus no-balls and free hits</li><li>A timing bar after every swing shows if you were early, late or perfect</li><li>TV-style scoreboard, commentary and slow-motion sixes</li><li>Endless Super Over and a Daily match</li><li>Unlockable bats, jerseys and helmets, including a keyboard bat</li><li>LOFT shots, golden balls worth double, daily twists and a trophy cabinet with 12 trophies</li></ul><h2 id="howto">How to play Office Cricket</h2><ol><li>Tap the pitch, the HIT button or press Space as the ball reaches the gold ring. Swing early to hit left, late to hit right, and find the gaps between fielding colleagues.</li><li>Perfect timing is a SIX, good timing a FOUR, and the timing bar after each swing shows if you were early or late. A no-ball gives you a run and a free hit, where you cannot get out. Smash the water cooler for bonus runs, but break the meeting-room glass and you lose 5.</li><li>Start with the 16-match Corridor Cup, then play new tournaments that never end (Diwali Cup, Monsoon League and more). Every 10th match is a Final and saves a milestone.</li><li>Your progress saves after every win, and Continue picks up at your next match. Play the endless Super Over or the Daily match, and unlock bats, jerseys and helmets.</li></ol><p>Free to play, no download and no sign-up. Works on phones and laptops. When you finish, challenge your friends on WhatsApp.</p><h2>Office Cricket FAQ</h2><div class="g-faq"><details><summary>Is Office Cricket a free online cricket game?</summary><p>Yes. It is a free cricket batting game that runs in your browser on phone or laptop, with no download.</p></details><details><summary>How do I hit a six?</summary><p>Tap the pitch, the HIT button or press Space exactly when the ball reaches the gold ring. Perfect timing gives a six.</p></details><details><summary>Can I play with friends?</summary><p>Yes. After a match, challenge friends on WhatsApp to chase your score against the same deliveries.</p></details><details><summary>What is a LOFT shot in Office Cricket?</summary><p>Press the LOFT button (or the Up arrow) instead of HIT to hit the ball in the air. Good timing gives a six, even off a yorker, but deep fielders can catch it, so check where they stand. Golden balls count double, and the Daily match has a new twist each day.</p></details></div><h2>Career tip</h2><p>Score big in interviews too: <a href="/interview-prep/">practise interview questions</a> for your role, free.</p><div class="g-guides"><a href="/interview-prep/">📄 Free interview preparation →</a><a href="/resume-builder-india/">📄 Resume builder for India →</a></div><h2>More free office games</h2><div class="g-more"><a href="/games/corporate-ladder/">🏢 Corporate Ladder</a><a href="/games/commute-dash/">🛵 Commute Dash</a><a href="/games/who-stole-my-tiffin/">🕵️ Who Stole My Tiffin?</a><a href="/games/chai-tapri-tycoon/">☕ Chai Tapri Tycoon</a><a href="/games/ask-for-a-hike/">💸 Ask for a Hike</a><a href="/games/sneak-out-at-6/">🕕 Sneak Out at 6</a><a href="/games/it-helpdesk-hero/">🛠️ IT Helpdesk Hero</a><a href="/games/typing-race/">⌨️ Typing Race</a><a href="/games/inbox-zero/">📧 Inbox Zero</a><a href="/games/naukri-life/">🎲 Naukri Life</a><a href="/games/">🎮 All games</a></div></section>
 <div class="g-foot"><style>
 .r4u-lfoot{background:#14142a;color:#cfcfe0;padding:38px 24px;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;text-align:center;border-top:1px solid rgba(255,255,255,0.08);}
 .r4u-lfoot .r4u-lfoot-links{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;margin:0 0 14px;}
@@ -530,14 +557,53 @@ var GEAR=[
  {id:'hel-red',cat:'helmet',name:'Red Rocket',need:8,c:'#dc2626'},
  {id:'hel-hard',cat:'helmet',name:'Facilities Hard Hat',need:15,c:'#facc15'},
  {id:'hel-phones',cat:'helmet',name:'Noise-cancelling Headphones',need:24,c:'#7c3aed'},
- {id:'hel-crown',cat:'helmet',name:'Captain’s Crown',need:36,c:'#fbbf24'}
+ {id:'hel-crown',cat:'helmet',name:'Captain’s Crown',need:36,c:'#fbbf24'},
+ /* trophy rewards (unlocked by trophies, not stars) */
+ {id:'jer-retro',cat:'jersey',name:'Retro Trophy Kit',tro:4,c:'#0f766e',p:'#134e4a',t:'#fde68a',no:'83'},
+ {id:'bat-neon',cat:'bat',name:'Neon Night Bat',tro:8,grip:'#111827'}
 ];
 var GM={}; GEAR.forEach(function(g){GM[g.id]=g;});
 var CATN={bat:'bat',jersey:'jersey',helmet:'headgear'};
-OA.unlocks.define(GEAR);
+OA.unlocks.define(GEAR.filter(function(g){return !g.tro;}));
 var DEFGEAR={bat:'bat-willow',jersey:'jer-blue',helmet:'hel-cap'};
+/* ---- trophy cabinet ---- */
+var TRO=[
+ {id:'six1',e:'🏏',n:'First Maximum',d:'Hit a six'},
+ {id:'loft6',e:'🚀',n:'Up and Over',d:'Hit a six with a LOFT shot'},
+ {id:'gold',e:'✨',n:'Golden Touch',d:'Hit a golden ball for 4 or 6'},
+ {id:'fire',e:'🔥',n:'On Fire',d:'Three boundaries in a row'},
+ {id:'glass',e:'💥',n:'Repair Fund Donor',d:'Break the meeting-room glass'},
+ {id:'cooler',e:'💧',n:'Hydration Break',d:'Splash the water cooler'},
+ {id:'perf5',e:'⏱️',n:'Timing King',d:'5 PERFECT hits in one match'},
+ {id:'fifty',e:'🏅',n:'Corridor Fifty',d:'Score 50 in one innings'},
+ {id:'last',e:'🎯',n:'Last-ball Hero',d:'Win a chase on the very last ball'},
+ {id:'nowk',e:'🛡️',n:'Unbeaten',d:'Win a chase without losing a wicket'},
+ {id:'daily3',e:'📅',n:'Regular',d:'Play the Daily match 3 days running'},
+ {id:'boss',e:'👑',n:'Appraisal Secured',d:'Beat The Boss’s XI'}
+];
+var TROM={}; TRO.forEach(function(t){TROM[t.id]=t;});
+function troGot(){return OA.load('trophies',{});}
+function troN(){return Object.keys(troGot()).filter(function(k){return TROM[k];}).length;}
+function trophy(id){
+  var t=troGot(); if(t[id]||!TROM[id]) return; t[id]=OA.today(); OA.save('trophies',t);
+  var T=TROM[id], n=troN(); if(M) (M.newTro=M.newTro||[]).push(id);
+  OA.toast('🏆 Trophy: '+T.e+' '+esc(T.n),'gold'); OA.sfx('levelup');
+  GEAR.forEach(function(g){ if(g.tro===n){ var nw=OA.load('newGear',[]); nw.push(g.id); OA.save('newGear',nw); setTimeout(function(){OA.toast('🔓 '+n+' trophies! New '+CATN[g.cat]+': '+esc(g.name),'gold');},900); } });
+}
+function allGear(){var tc=troN(); return OA.unlocks.all().concat(GEAR.filter(function(g){return g.tro;}).map(function(g){return Object.assign({},g,{unlocked:tc>=g.tro});}));}
+/* first-time coach flags */
+function seen(k){return !!OA.load('seen',{})[k];}
+function markSeen(k){var s=OA.load('seen',{}); if(!s[k]){s[k]=1; OA.save('seen',s);}}
+/* ---- daily twists: picked from the daily seed, so challenge links get the same twist ---- */
+var TWISTS=[
+ {id:'pp',n:'Powerplay Day',d:'No deep fielders all match. LOFT shots are much safer, so go big!'},
+ {id:'gold',n:'Golden Hour',d:'A golden ball (or two) every over. Runs off golden balls count double.'},
+ {id:'nb',n:'No-ball Bonanza',d:'The bowler keeps overstepping: lots of no-balls and free hits.'},
+ {id:'reno',n:'Renovation Day',d:'The water cooler pays +8, but breaking the glass costs 10.'}
+];
+function twistOf(seed){return TWISTS[(seed>>>0)%TWISTS.length];}
 function gearNow(){
-  var g=Object.assign({},DEFGEAR,OA.load('gear',{})), all=OA.unlocks.all(), ok={};
+  var g=Object.assign({},DEFGEAR,OA.load('gear',{})), all=allGear(), ok={};
   all.forEach(function(u){ok[u.id]=u.unlocked;});
   for(var k in DEFGEAR) if(!GM[g[k]]||!ok[g[k]]||GM[g[k]].cat!==k) g[k]=DEFGEAR[k];
   return g;
@@ -656,6 +722,7 @@ function drawBat(c,x,y,a,L,id,alpha){
   if(id==='bat-ruler'){gr.addColorStop(0,'#f1f5f9');gr.addColorStop(1,'#94a3b8');}
   else if(id==='bat-keys'){gr.addColorStop(0,'#475569');gr.addColorStop(1,'#1e293b');}
   else if(id==='bat-gold'){gr.addColorStop(0,'#fff3b0');gr.addColorStop(.5,'#fbbf24');gr.addColorStop(1,'#b45309');}
+  else if(id==='bat-neon'){gr.addColorStop(0,'#f0abfc');gr.addColorStop(.5,'#a855f7');gr.addColorStop(1,'#4c1d95');}
   else {gr.addColorStop(0,'#f8e2b0');gr.addColorStop(1,'#d4a060');}
   rr(c,-bw,h0,bw*2,L-h0,bw*.75); c.fillStyle=gr; c.fill();
   if(alpha==null){
@@ -664,6 +731,7 @@ function drawBat(c,x,y,a,L,id,alpha){
     else if(id==='bat-tape'){ c.fillStyle='#111827'; for(var t=0;t<4;t++){ c.save(); c.translate(0,h0+L*.12+t*L*.14); c.rotate(-.5); c.fillRect(-bw*2,-L*.025,bw*4,L*.05); c.restore(); } }
     else if(id==='bat-ruler'){ c.strokeStyle='#334155'; c.lineWidth=lw*.6; for(var m=0;m<14;m++){ var yy=h0+L*.04+m*L*.047; c.beginPath(); c.moveTo(bw,yy); c.lineTo(bw-(m%2?bw*.5:bw*.9),yy); c.stroke(); } }
     else if(id==='bat-keys'){ c.fillStyle='#e2e8f0'; for(var ky=0;ky<6;ky++) for(var kx=0;kx<2;kx++) { rr(c,-bw*.8+kx*bw*.85,h0+L*.05+ky*L*.105,bw*.7,L*.08,2); c.fill(); } c.fillStyle='#fbbf24'; rr(c,-bw*.8,h0+L*.05+2*L*.105,bw*.7,L*.08,2); c.fill(); }
+    else if(id==='bat-neon'){ c.fillStyle='#22d3ee'; c.fillRect(-bw*.18,h0+L*.05,bw*.36,L*.6); c.fillStyle='#f472b6'; c.fillRect(-bw,L*.82,bw*2,L*.05); c.fillRect(-bw,L*.89,bw*2,L*.03); }
     else if(id==='bat-gold'){ c.fillStyle='rgba(255,255,255,.7)'; c.beginPath(); c.moveTo(0,h0+L*.25); c.lineTo(bw*.25,h0+L*.3); c.lineTo(0,h0+L*.35); c.lineTo(-bw*.25,h0+L*.3); c.closePath(); c.fill(); }
     else { c.strokeStyle='rgba(120,70,20,.35)'; c.lineWidth=lw*.6; c.beginPath(); c.moveTo(0,h0+L*.06); c.lineTo(0,L*.94); c.stroke(); }
     c.restore();
@@ -845,15 +913,18 @@ function genField(r,n,dp){
   return fl;
 }
 /* judge one shot: pure function of the delivery, timing error e (ms), field and a per-ball rng */
-function judge(d,e,fl,k,br,ez,rb){
+/* LO = LOFT shot (player's choice): good timing is always a six (yorkers too) and only deep fielders can catch it,
+   but a mistimed loft is skied to anyone nearby and edges carry to the keeper more often. Natural shots are unchanged. */
+function judge(d,e,fl,k,br,ez,rb,LO){
   var Wn=wins(d,ez), ae=Math.abs(e);
   var g=ae<=Wn[0]?3:ae<=Wn[1]?2:ae<=Wn[2]?1:0;
   var a=clamp(e/Wn[2],-1.3,1.3)*24+d.xc*16+(d.type==='spin'?-d.turn*10:0)+rb.range(-2.5,2.5);
   a=clamp(a,-34,34);
-  var R={g:g,a:a,e:e,runs:0,aerial:false,kind:'',fi:-1,cooler:false};
+  var R={g:g,a:a,e:e,runs:0,aerial:false,kind:'',fi:-1,cooler:false,loft:!!LO};
   var short=d.type==='bouncer', loft=short||d.type==='slow'||d.type==='spin';
-  if(g===0){ if(rb()<(d.type==='spin'?.3:.22)) R.kind='behind'; else {R.runs=rb()<.5?1:0; R.kind='edge';} return R; }
-  if(g===3){ if(d.type==='yorker'){R.runs=4;R.kind='four';} else {R.runs=6;R.aerial=true;R.kind='six';} }
+  if(g===0){ if(rb()<(d.type==='spin'?.3:.22)+(LO?.12:0)) R.kind='behind'; else {R.runs=rb()<.5?1:0; R.kind='edge';} return R; }
+  if(LO){ if(g>=2){R.runs=6;R.aerial=true;R.kind='six';} else {R.runs=2;R.aerial=true;R.kind='skied';} }
+  else if(g===3){ if(d.type==='yorker'){R.runs=4;R.kind='four';} else {R.runs=6;R.aerial=true;R.kind='six';} }
   else if(g===2){ if(loft){R.runs=6;R.aerial=true;R.kind='six';} else {R.runs=4;R.kind='four';} }
   else { R.runs=ae<=(Wn[1]+Wn[2])/2?2:1; R.kind=short?'skied':'run'; R.aerial=short; }
   var order=fl.map(function(f,i){return i;}).sort(function(x,y){return fl[x].d-fl[y].d;});
@@ -862,7 +933,7 @@ function judge(d,e,fl,k,br,ez,rb){
     if(diff>reach) continue;
     if(R.aerial){
       var can=R.kind==='skied'||(R.kind==='six'&&(g===2||(f.deep&&ae>Wn[0]*.5)));
-      if(R.kind==='six'&&g===3&&!f.deep) can=false;
+      if(R.kind==='six'&&(g===3||LO)&&!f.deep) can=false;
       if(can){R.kind='caught';R.runs=0;R.fi=order[o];return R;}
     } else if(R.kind==='four'){R.runs=1;R.kind='saved';R.fi=order[o];break;}
     else if(R.kind==='run'&&!f.deep){R.runs=Math.max(0,R.runs-1);R.fi=order[o];break;}

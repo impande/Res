@@ -364,7 +364,38 @@ h2.h{font:800 1.5rem/1.1 var(--display);margin:4px 0 4px;text-wrap:balance}
 .fld{display:block;margin:12px 0 0;font:700 .74rem/1 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .fld input{display:block;width:100%;margin-top:6px;border-radius:12px;border:1px solid var(--line);background:var(--night);color:var(--ink);font:600 1rem var(--body);padding:12px;letter-spacing:0;text-transform:none}
 .tr-cb{margin-top:0}
-@media (prefers-reduced-motion:reduce){.kc,.lv.cur,.scr.on,.streak.hot svg,.caret.blink,.p-hint.go{animation:none!important}.caret,.pass-in{transition:none!important}}
+/* round 2: power words, banter, rivalry, badges */
+.w.pw .c:not(.bad):not(.miss){color:#fcd34d;background:rgba(251,191,36,.14)}
+.w.pw .c.ok:not(.bad){color:#fde68a;background:rgba(251,191,36,.26)}
+.w.pw .c:first-child{border-radius:5px 0 0 5px}.w.pw .c:last-child{border-radius:0 5px 5px 0}
+.w.pg .c:not(.bad):not(.miss){color:#f5d0fe;background:rgba(217,70,239,.22);animation:shim 1.2s ease-in-out infinite alternate}
+@keyframes shim{to{background:rgba(251,191,36,.3)}}
+.w.pw.hit .c{background:rgba(74,222,128,.2)!important;color:#bbf7d0!important;animation:none}
+.w.pw.fz .c:not(.bad):not(.miss){background:none!important;color:inherit!important;animation:none}
+.bub{position:absolute;left:0;top:0;z-index:3;max-width:58%;pointer-events:none;font:700 .74rem/1.2 var(--body);color:#1b2036;background:#fff;border:2px solid #1b2036;border-radius:10px;padding:4px 8px;box-shadow:0 3px 0 rgba(0,0,0,.35);opacity:0;transform:translate(-50%,-100%) scale(.7);transition:opacity .15s,transform .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bub.on{opacity:1;transform:translate(-50%,-100%)}
+.bub b{color:#b45309;font-weight:800}
+.h2h{display:block;margin-top:4px;font:800 .64rem/1.2 var(--body);color:#93c5fd}
+.bot.nem{border-color:#f87171;box-shadow:0 0 0 2px rgba(248,113,113,.25)}
+.bot .nmt{display:inline-block;margin-bottom:3px;font:800 .56rem/1 var(--body);letter-spacing:.08em;background:#dc2626;color:#fff;border-radius:6px;padding:3px 5px}
+.goal{appearance:none;width:100%;display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;margin:0 0 12px;padding:8px 12px;border-radius:14px;border:1px solid rgba(96,165,250,.45);background:rgba(37,99,235,.1);color:var(--ink)}
+.goal>i{flex:none;font-style:normal;font-size:1.5rem;line-height:1}
+.goal>span{flex:1;min-width:0;font:800 .9rem/1.2 var(--display)}
+.goal small{display:block;font:600 .7rem/1.3 var(--body);color:var(--muted)}
+.goal .prog{margin:5px 0 0;height:6px}
+.goal .prog i{background:linear-gradient(90deg,#3b82f6,#93c5fd)}
+.goal>b{flex:none;font:800 .72rem/1 var(--body);color:#93c5fd}
+.tabs.t4{grid-template-columns:repeat(4,minmax(0,1fr))}.tabs.t4 button{font-size:.82rem;padding:10px 2px}
+.bgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bdg{background:rgba(13,19,36,.55);border:1px solid var(--line);border-radius:14px;padding:8px 5px;text-align:center;min-width:0}
+.bdg i{display:grid;place-items:center;width:44px;height:44px;margin:0 auto 4px;border-radius:50%;font-style:normal;font-size:1.4rem;background:radial-gradient(circle at 40% 35%,#fff3c4,#f59e0b);border:2.5px solid #1b2036;box-shadow:0 3px 0 #b45309}
+.bdg b{display:block;font:800 .74rem/1.15 var(--display)}
+.bdg small{display:block;font-size:.62rem;line-height:1.25;color:var(--muted);margin-top:2px}
+.bdg.no{opacity:.55}.bdg.no i{filter:grayscale(1);background:#334166;box-shadow:0 3px 0 #0a0f1e}
+.bdg.rw small:last-child{color:#93c5fd}
+.tr-x .rv{margin-top:6px;font-size:.74rem;color:#cfd7f3}
+.tr-x .rv b{color:#fde68a}
+@media (prefers-reduced-motion:reduce){.kc,.lv.cur,.scr.on,.streak.hot svg,.caret.blink,.p-hint.go,.w.pg .c{animation:none!important}.caret,.pass-in,.bub{transition:none!important}}
 </style>
 <style id="g-page">
 .g-nav{max-width:520px;margin:0 auto 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;font:600 .82rem/1.3 "Inter",system-ui,sans-serif}
@@ -421,6 +452,7 @@ h2.h{font:800 1.5rem/1.1 var(--display);margin:4px 0 4px;text-wrap:balance}
    <div class="hero"><canvas class="trk" id="heroCv" aria-hidden="true"></canvas></div>
    <div class="stats3"><div><b id="tBest">0</b><span>Best WPM</span></div><div><b id="tStars">0</b><span>Stars</span></div><div><b id="tStreak">0</b><span>Day streak</span></div></div>
    <div class="quick" role="group" aria-labelledby="qkL"><span id="qkL">Quick speed test<small id="qkS">Pick a time and just start typing</small></span><button type="button" data-q="15" aria-label="15 second typing test">15s</button><button type="button" data-q="30" aria-label="30 second typing test">30s</button><button type="button" data-q="60" aria-label="1 minute typing test">60s</button></div>
+   <button class="goal" id="goal" type="button"></button>
    <div class="mile" id="mile"></div>
    <div id="chal"></div>
    <button class="oa-btn big-btn" id="bMain" type="button"></button>
@@ -452,7 +484,7 @@ h2.h{font:800 1.5rem/1.1 var(--display);margin:4px 0 4px;text-wrap:balance}
   </section>
 
   <section class="scr play" id="s-play" aria-label="Race">
-   <div class="trk-wrap" id="trkWrap"><canvas class="trk" id="trkCv" aria-hidden="true"></canvas><div class="tmsg" id="tMsg"></div></div>
+   <div class="trk-wrap" id="trkWrap"><canvas class="trk" id="trkCv" aria-hidden="true"></canvas><div class="bub" id="bub" aria-hidden="true"></div><div class="tmsg" id="tMsg"></div></div>
    <div class="hud">
     <div class="gauge" aria-hidden="true"><svg viewBox="0 0 120 62" id="gSvg"><defs><linearGradient id="gGr" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#4ade80"/><stop offset=".55" stop-color="#fbbf24"/><stop offset="1" stop-color="#f87171"/></linearGradient></defs>
      <path d="M12 58A48 48 0 0 1 108 58" fill="none" stroke="#0a0f22" stroke-width="13" stroke-linecap="round"/>
@@ -517,9 +549,11 @@ var P={
  jobs:['A good resume is short, clear and honest, with your best work at the top of the page.','Start every bullet point with a strong action verb and add a number wherever you can.','Recruiters spend only a few seconds on the first look, so make those seconds count.','Before an interview, read the job description twice and match your stories to it.','Prepare examples of problems you solved, results you delivered and lessons you learned.','Freshers can win interviews with strong projects, internships and certifications.','Keep the resume to one page and check every single line for spelling mistakes.','Always ask one thoughtful question at the end of the interview.','A polite follow up email after an interview can help you stand out from the crowd.','List the tools you know, but only the ones you can actually explain in an interview.','Your notice period, expected salary and current city should be easy to find.','Tailor your summary for each role instead of sending the same resume everywhere.','Practise your introduction until it sounds natural and takes less than a minute.','Networking is simply making friends who also happen to hear about job openings.','Every rejection is practice for the interview that finally says yes.'],
  exam:['The Constitution of India came into force on the twenty sixth of January in the year nineteen fifty.','It lays down the framework of the government and guarantees fundamental rights to every citizen.','Digital payments have grown rapidly, and even small vendors now accept payments through mobile phones.','Regular exercise improves both physical and mental health and helps people stay productive at work.','Rainwater harvesting is a simple method of collecting and storing rain for future use.','Public libraries play an important role in spreading knowledge and encouraging reading habits.','The railways connect distant towns and villages and carry millions of passengers every day.','Good governance depends on transparency, accountability and the participation of citizens.','Clean drinking water and proper sanitation are essential for the health of a community.','Agriculture remains the main source of livelihood for a large part of the rural population.','Planting trees along roads reduces pollution and gives shade to people walking in summer.','Small savings, when made regularly, can grow into a large amount over a period of time.','The government has launched several schemes to promote skill development among young people.','Road safety rules must be followed by every driver, rider and pedestrian without exception.','Education empowers people to make informed decisions and to contribute to the nation.'],
  hinglish:['Arre yaar, boss ne bola hai report aaj hi chahiye, toh chai baad mein peete hain.','Kal subah standup jaldi hai, isliye aaj raat jaldi so jaana.','Sharma ji ka beta phir se promote ho gaya, aur hum abhi bhi spreadsheet seekh rahe hain.','Lunch mein rajma chawal hai, koi bhi meeting is time pe mat rakhna please.','Bhai, appraisal ka mail aaya kya, ya abhi bhi pending hai?','Chalo jaldi karo, cab wala neeche khada hai aur meter chal raha hai.','Aaj ka target poora karna hai, warna weekend pe bhi call aayega.','Thoda adjust kar lo yaar, client ka mood aaj bahut accha hai.','Canteen wale bhaiya ne aaj extra samosa diya, din ban gaya.','Kya scene hai, sab log itne serious kyun baithe hain?','Mujhe laga meeting cancel ho gayi, par woh toh shuru ho chuki thi.','Haan ji, bas paanch minute mein call join kar raha hoon.','Mummy ka phone aaya, pooch rahi thi ki khana khaya ya nahi.','Office ka wifi password phir se badal gaya, koi batao please.','Festival bonus ka intezaar sabko hai, par koi kuch bolta nahi.'],
- numbers:['Invoice #4821 for Rs. 12,450 is due on 15/08, so please clear it by 3:30 PM.','The Q3 target is 1,250 units; we have sold 980 so far (78.4%).','Meeting moved: Room 4B, 11:15 AM, agenda attached (v2, final).','Call the help desk on 1800-200-3344 before 6 PM for a new ID card.','Employee ID: EMP-2047; joining date: 01-04-2026; CTC: 6.5 LPA.','Sales grew 12% in the west, 8% in the south and 3.5% in the north.','Order 3 boxes of A4 paper, 12 pens and 1 stapler (the good one!).','The 07:45 shuttle leaves from Gate 2; the 08:15 one is always late.','The AC is set to 18 degrees, but it feels like -5 in Cabin 3.','Budget for 2026-27: Rs. 4.2 lakh for training, Rs. 1.8 lakh for snacks.','Pages 7-12 need edits; page 13 is perfect; page 14 is missing.','Your OTP is 482913. Do not share it with anyone, not even your manager.','Reminder: submit 3 bills, 2 forms & 1 photo by Friday, 5:00 PM.','Batch 07 scored 91.5% on average; batch 08 scored 88.25%.']
+ numbers:['Invoice #4821 for Rs. 12,450 is due on 15/08, so please clear it by 3:30 PM.','The Q3 target is 1,250 units; we have sold 980 so far (78.4%).','Meeting moved: Room 4B, 11:15 AM, agenda attached (v2, final).','Call the help desk on 1800-200-3344 before 6 PM for a new ID card.','Employee ID: EMP-2047; joining date: 01-04-2026; CTC: 6.5 LPA.','Sales grew 12% in the west, 8% in the south and 3.5% in the north.','Order 3 boxes of A4 paper, 12 pens and 1 stapler (the good one!).','The 07:45 shuttle leaves from Gate 2; the 08:15 one is always late.','The AC is set to 18 degrees, but it feels like -5 in Cabin 3.','Budget for 2026-27: Rs. 4.2 lakh for training, Rs. 1.8 lakh for snacks.','Pages 7-12 need edits; page 13 is perfect; page 14 is missing.','Your OTP is 482913. Do not share it with anyone, not even your manager.','Reminder: submit 3 bills, 2 forms & 1 photo by Friday, 5:00 PM.','Batch 07 scored 91.5% on average; batch 08 scored 88.25%.'],
+ email:['Hi team, please find the updated deck attached. Kindly share feedback by EOD.','Dear Sir, I will work from home tomorrow as the plumber is finally coming.','Gentle reminder: the timesheet portal closes at 6 PM today. Please fill it.','Thanks for the quick call. As discussed, we will circle back next week.','Hi Priya, looping in Arjun for the server issue. Arjun, please take it forward.','Apologies for the late reply. Your email was hiding in my spam folder.','Please do the needful and approve my leave for my cousin\'s wedding on Friday.','Noted with thanks. I will update the tracker and revert by tomorrow morning.','Hi all, the pantry is closed for cleaning today, so please plan your chai breaks.','Kindly ignore the previous email. It went to the whole company by mistake.','Congratulations to the sales team for closing the biggest deal of the quarter!','Request you to join the town hall on time. Cameras on, microphones on mute.'],
+ code:['if (chai < 1) { refill(); } else { keepTyping(); }','const salary = basic + hra + bonus;','for (let i = 0; i < 5; i++) console.log("standup");','def deadline(days): return days - 1 # always','let mood = coffee ? "happy" : "sleepy";','while (meeting.isOn()) { nod(); smile(); }','SELECT name FROM interns WHERE wpm > 70;','git commit -m "fix: final final version"','print(f"Hello, {name}! Your build passed.")','const team = ["Neha", "Arjun", "Rohit"];','if (boss.isNear()) { openSpreadsheet(); }','return resume.filter(line => line.isGood);','npm run build && npm run deploy']
 };
-var CATS=[['office','Office life'],['jobs','Job hunting'],['exam','Exam style'],['hinglish','Hinglish'],['numbers','Numbers & symbols']];
+var CATS=[['office','Office life'],['jobs','Job hunting'],['exam','Exam style'],['hinglish','Hinglish'],['numbers','Numbers & symbols'],['email','Office emails'],['code','Code snippets']];
 var CATN={weak:'My weak keys'};CATS.forEach(function(c){CATN[c[0]]=c[1];});
 /* typing test durations in seconds; best keys keep the old 'test1/test2/test5' names for minutes */
 var DURS=[15,30,60,120,300];
@@ -650,19 +684,53 @@ var UNL=[
  {id:'kb-retro',cat:'kb',name:'Retro Arcade',need:31,d:'Each letter plays a little note.'}
 ];
 OA.unlocks.define(UNL);
+/* speed-club rewards: earned by typing speed (any mode), not by league stars */
+var BUNL=[
+ {id:'kb-laptop',cat:'kb',name:'Laptop Chiclet',badge:'w25',d:'Quiet taps for open-plan offices.'},
+ {id:'chair-scooter',cat:'chair',name:'Scooty Chair',badge:'w35',d:'Handlebar, headlight, zero traffic.'},
+ {id:'fit-jersey',cat:'fit',name:'Office Cricket Jersey',badge:'w45',d:'Cap on. Friday match after work.'},
+ {id:'chair-auto',cat:'chair',name:'Auto-Rickshaw Chair',badge:'w55',d:'Meter down, fingers up.'},
+ {id:'fit-blazer',cat:'fit',name:'Certified Typist Blazer',badge:'w65',d:'Gold tie for 65 WPM people.'},
+ {id:'chair-rocket',cat:'chair',name:'Rocket Chair',badge:'w80',d:'Strapped to a booster. HR is worried.'},
+ {id:'kb-thunder',cat:'kb',name:'Thunder Keys',badge:'w100',d:'Every key is a monsoon thunderclap.'}
+];
+var ALLU=UNL.concat(BUNL);
+/* badges: speed clubs (90%+ accuracy) and feats */
+var SPEEDS=[25,35,45,55,65,80,100];
+var BADGES=SPEEDS.map(function(w){return {id:'w'+w,e:w>=80?'👑':w>=55?'🚀':'⌨️',n:w+' WPM Club',d:w+' WPM at 90%+ accuracy'};}).concat([
+ {id:'clean',e:'💯',n:'Spotless',d:'100% accuracy in a 30 s+ test'},
+ {id:'streak30',e:'🔥',n:'On Fire',d:'30 clean words in a row'},
+ {id:'ghost',e:'👻',n:'Ghostbuster',d:'Beat your own ghost'},
+ {id:'golden',e:'💎',n:'Golden Touch',d:'Type a golden word clean'},
+ {id:'nemesis',e:'😤',n:'Nemesis Slayer',d:'Beat your nemesis in a race'},
+ {id:'marathon',e:'🏃',n:'Marathon',d:'Finish a 5-minute test'},
+ {id:'govt',e:'✅',n:'Exam Hall Ready',d:'Qualify in the govt test'},
+ {id:'email',e:'📧',n:'Inbox Speedster',d:'40 WPM on office emails'},
+ {id:'coder',e:'💻',n:'Code Monkey',d:'30 WPM on code snippets'},
+ {id:'champ',e:'🏆',n:'Season Champion',d:'Win a season finale'}]);
+var NEWU=OA.load('newU',{});if(!NEWU||typeof NEWU!=='object')NEWU={};
+var BG=OA.load('badges',{});if(!BG||typeof BG!=='object')BG={};
+function hasB(id){return !!BG[id];}
+function giveB(id,out){if(BG[id])return;BG[id]=OA.today();OA.save('badges',BG);var b=BADGES.filter(function(x){return x.id===id;})[0],u=BUNL.filter(function(x){return x.badge===id;})[0];if(u){NEWU[u.id]=1;OA.save('newU',NEWU);}if(out)out.push([b,u]);}
+/* best WPM at 90%+ accuracy: drives the speed ladder; older saves are credited from test history */
+function qBest(){return OA.load('qbest',0);}
+(function(){var H=OA.load('hist',[]),q=qBest();if(Array.isArray(H))H.forEach(function(x){if(x&&x.a>=90&&x.s>=30&&x.w>q)q=x.w;});if(q>qBest())OA.save('qbest',q);SPEEDS.forEach(function(w){if(q>=w)giveB('w'+w);});})();
+function nextSpeed(){for(var i=0;i<SPEEDS.length;i++)if(!hasB('w'+SPEEDS[i]))return SPEEDS[i];return 0;}
 var FITS={
  'fit-casual':{p:{}},
  'fit-formal':{p:{shirt:'#f8fafc',tie:'#1d4ed8',lanyard:false,pants:'#1f2937'}},
  'fit-kurta':{p:{shirt:'#ea580c',lanyard:false,pants:'#f5f5f4'}},
  'fit-hoodie':{p:{shirt:'#7c3aed',glasses:true,lanyard:false,pants:'#1e293b'}},
- 'fit-cape':{p:{shirt:'#2563eb',lanyard:false,tie:'#fbbf24',pants:'#1e3a8a'},cape:1}
+ 'fit-cape':{p:{shirt:'#2563eb',lanyard:false,tie:'#fbbf24',pants:'#1e3a8a'},cape:1},
+ 'fit-jersey':{p:{shirt:'#2563eb',cap:'#f97316',lanyard:false,pants:'#f8fafc'}},
+ 'fit-blazer':{p:{shirt:'#1f2937',tie:'#fbbf24',glasses:true,lanyard:false,pants:'#111827'}}
 };
-var KBC={'kb-classic':['#e2e8f0','A'],'kb-mech':['#60a5fa','K'],'kb-type':['#d6c7a1','T'],'kb-bubble':['#f9a8d4','O'],'kb-retro':['#a78bfa','8']};
-function owned(id){return OA.unlocks.all().some(function(u){return u.id===id&&u.unlocked;});}
+var KBC={'kb-classic':['#e2e8f0','A'],'kb-mech':['#60a5fa','K'],'kb-type':['#d6c7a1','T'],'kb-bubble':['#f9a8d4','O'],'kb-retro':['#a78bfa','8'],'kb-laptop':['#cbd5e1','L'],'kb-thunder':['#fbbf24','⚡']};
+function allItems(){return OA.unlocks.all().concat(BUNL.map(function(u){return Object.assign({},u,{unlocked:hasB(u.badge)});}));}
+function owned(id){return allItems().some(function(u){return u.id===id&&u.unlocked;});}
 var EQ=OA.load('equip',{});
 function eq(cat){var id=EQ[cat];if(id&&owned(id))return id;return UNL.filter(function(u){return u.cat===cat;})[0].id;}
-function equip(id){var u=UNL.filter(function(x){return x.id===id;})[0];if(!u)return;EQ[u.cat]=id;OA.save('equip',EQ);}
-var NEWU=OA.load('newU',{});
+function equip(id){var u=ALLU.filter(function(x){return x.id===id;})[0];if(!u)return;EQ[u.cat]=id;OA.save('equip',EQ);}
 
 /* ---------- key sounds ---------- */
 function keySnd(ch,ok,exp,ov){
@@ -672,6 +740,8 @@ function keySnd(ch,ok,exp,ov){
  if(k==='kb-mech'){OA.sfx.noise({dur:.02,vol:.32,type:'highpass',f:3800});OA.sfx.tone({f:2300+(code%7)*60,dur:.014,vol:.07,type:'square'});OA.sfx.tone({f:95,f2:55,dur:.045,vol:.25});}
  else if(k==='kb-type'){OA.sfx.noise({dur:.05,vol:.36,type:'bandpass',f:1500+(code%5)*80,q:1.6});OA.sfx.tone({f:170,dur:.03,vol:.09,type:'square'});if(ch==='.'||ch==='?'||ch==='!')OA.sfx.tone({f:1760,dur:.35,vol:.12,at:.05});}
  else if(k==='kb-bubble'){var f=420+(code%12)*38;OA.sfx.tone({f:f,f2:f*1.9,dur:.07,vol:.26});}
+ else if(k==='kb-laptop'){OA.sfx.noise({dur:.014,vol:.16,type:'highpass',f:5200});OA.sfx.tone({f:880+(code%4)*40,dur:.01,vol:.04});}
+ else if(k==='kb-thunder'){OA.sfx.noise({dur:.09,vol:.26,type:'lowpass',f:380+(code%5)*40});OA.sfx.tone({f:72,f2:38,dur:.11,vol:.28});}
  else if(k==='kb-retro'){var sc=[60,62,64,67,69,72,74,76,79,81];OA.sfx.tone({f:OA.note(sc[code%sc.length]),dur:.05,vol:.07,type:'square'});}
  else OA.sfx('type');
 }
@@ -688,13 +758,18 @@ var CH={
  'chair-mesh':{back:'#1f2937',hi:'#475569',seat:'#111827',arm:'#0f172a',frame:'#64748b',h:48,mesh:1},
  'chair-gamer':{back:'#151b2b',hi:'#dc2626',seat:'#151b2b',arm:'#111827',frame:'#9ca3af',h:58,gamer:1},
  'chair-boss':{back:'#7c2d12',hi:'#a1471c',seat:'#6b240e',arm:'#451a03',frame:'#a8a29e',h:56,tuft:1},
- 'chair-gold':{back:'#f59e0b',hi:'#fde68a',seat:'#b91c1c',arm:'#b45309',frame:'#fbbf24',h:58,crown:1}
+ 'chair-gold':{back:'#f59e0b',hi:'#fde68a',seat:'#b91c1c',arm:'#b45309',frame:'#fbbf24',h:58,crown:1},
+ 'chair-scooter':{back:'#0ea5e9',hi:'#7dd3fc',seat:'#0369a1',arm:'#075985',frame:'#cbd5e1',h:46,scooter:1},
+ 'chair-auto':{back:'#facc15',hi:'#fde68a',seat:'#166534',arm:'#14532d',frame:'#a3a3a3',h:48,auto:1},
+ 'chair-rocket':{back:'#e5e7eb',hi:'#fff',seat:'#dc2626',arm:'#991b1b',frame:'#94a3b8',h:50,rocket:1}
 };
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
 function fs(c,fill,lw){c.fillStyle=fill;c.fill();c.lineWidth=lw||2.2;c.strokeStyle=INK;c.lineJoin='round';c.lineCap='round';c.stroke();}
 function drawSeated(c,L,im){
  var ch=CH[L.chair]||CH['chair-basic'],top=-34-ch.h;
  if(L.cape){c.beginPath();c.moveTo(-13,-62);c.bezierCurveTo(-34,-50,-38,-22,-31,-9);c.lineTo(31,-9);c.bezierCurveTo(38,-22,34,-50,13,-62);c.closePath();fs(c,'#dc2626');c.strokeStyle='#fbbf24';c.lineWidth=1.4;c.beginPath();c.moveTo(-28,-12);c.lineTo(28,-12);c.stroke();}
+ if(ch.rocket){rr(c,-37,top+4,13,38,6);fs(c,'#cbd5e1');c.beginPath();c.moveTo(-37,top+30);c.lineTo(-41.5,top+44);c.lineTo(-37,top+40);c.closePath();fs(c,'#dc2626',1.6);c.beginPath();c.moveTo(-34,top+42);c.lineTo(-27,top+42);c.lineTo(-29,top+48);c.lineTo(-32,top+48);c.closePath();fs(c,'#475569',1.6);c.beginPath();c.moveTo(-37,top+8);c.quadraticCurveTo(-30.5,top-8,-24,top+8);c.closePath();fs(c,'#dc2626',1.6);}
+ if(ch.auto){c.lineWidth=3;c.strokeStyle=INK;c.beginPath();c.moveTo(-26,top-8);c.lineTo(-24,-44);c.moveTo(26,top-8);c.lineTo(24,-44);c.stroke();}
  /* backrest */
  if(ch.gamer){c.beginPath();c.moveTo(-19,-32);c.lineTo(-25,top+16);c.quadraticCurveTo(-24,top,-12,top);c.lineTo(12,top);c.quadraticCurveTo(24,top,25,top+16);c.lineTo(19,-32);c.closePath();fs(c,ch.back);
   c.fillStyle=ch.hi;c.fillRect(-17,top+8,5,ch.h-12);c.fillRect(12,top+8,5,ch.h-12);rr(c,-9,top+3,18,8,4);fs(c,ch.hi,1.6);}
@@ -716,6 +791,8 @@ function drawSeated(c,L,im){
  c.beginPath();c.ellipse(-8.5,-11,7,3.6,0,0,6.3);fs(c,'#2a1f1a',1.8);c.beginPath();c.ellipse(8.5,-11,7,3.6,0,0,6.3);fs(c,'#2a1f1a',1.8);
  /* armrests */
  [-1,1].forEach(function(s){c.beginPath();c.rect(s*21-1.6,-46,3.2,8);fs(c,ch.frame,1.5);rr(c,s*21-6,-50,12,5,2.5);fs(c,ch.arm,1.8);});
+ if(ch.scooter){c.lineCap='round';c.strokeStyle=INK;c.lineWidth=4;c.beginPath();c.moveTo(22,-42);c.lineTo(30,-66);c.moveTo(25,-68);c.lineTo(36,-63);c.stroke();c.strokeStyle='#cbd5e1';c.lineWidth=2;c.stroke();c.beginPath();c.arc(31,-56,4.2,0,6.3);fs(c,'#fde047',1.8);c.beginPath();c.arc(27,-74,2.6,0,6.3);fs(c,'#bae6fd',1.4);}
+ if(ch.auto){rr(c,-30,top-16,60,11,6);fs(c,'#16a34a');c.fillStyle='#facc15';c.fillRect(-27,top-9,54,2.4);}
  /* star base */
  c.lineCap='round';c.strokeStyle=INK;c.lineWidth=5.4;c.beginPath();c.moveTo(-20,-6);c.lineTo(0,-11);c.lineTo(20,-6);c.moveTo(0,-11);c.lineTo(0,-6);c.stroke();
  c.strokeStyle=ch.frame;c.lineWidth=2.6;c.stroke();
@@ -795,7 +872,7 @@ function drawRacer(c,r,t){
 function drawTag(c,r){
  var k=LSC[r.lane]*RK,y=LANES[r.lane]+(r.bob||0)-96*k-4,txt=r.tag;if(!txt)return;
  c.font='700 8.5px Inter,system-ui,sans-serif';var w=c.measureText(txt).width+10,x=r.x;
- rr(c,x-w/2,y-10,w,12,6);c.fillStyle=r.me?'#fbbf24':'rgba(11,17,40,.82)';c.fill();if(!r.me){c.strokeStyle='rgba(148,163,184,.35)';c.lineWidth=1;c.stroke();}
+ rr(c,x-w/2,y-10,w,12,6);c.fillStyle=r.me?'#fbbf24':r.nem?'#b91c1c':'rgba(11,17,40,.82)';c.fill();if(!r.me){c.strokeStyle='rgba(148,163,184,.35)';c.lineWidth=1;c.stroke();}
  c.fillStyle=r.me?'#3b2506':'#e2e8f0';c.textAlign='center';c.fillText(txt,x,y-1.2);
  if(r.me){c.fillStyle='#fbbf24';c.beginPath();c.moveTo(x-3.5,y+1.5);c.lineTo(x+3.5,y+1.5);c.lineTo(x,y+5);c.fill();}
  if(r.place){var col=['#fbbf24','#cbd5e1','#d97706','#64748b'][r.place-1];c.beginPath();c.arc(x+w/2+7,y-4,6.5,0,6.3);c.fillStyle=col;c.fill();c.lineWidth=1.6;c.strokeStyle=INK;c.stroke();c.fillStyle=INK;c.font='800 8px "Baloo 2",system-ui,sans-serif';c.fillText(r.place,x+w/2+7,y-1.2);}
@@ -810,6 +887,40 @@ function drawWalker(c,x,y,sc,mood,bubble,t,walking){
 var PARTS=[];
 function dust(x,y,v,gold){if(RM||PARTS.length>90)return;PARTS.push({x:x,y:y,vx:-v*.25-FX()*12,vy:-FX()*10-3,l:.5+FX()*.3,m:.8,s:1.2+FX()*1.6,g:gold});}
 function drawParts(c,dt){for(var i=PARTS.length-1;i>=0;i--){var p=PARTS[i];p.l-=dt;if(p.l<=0){PARTS.splice(i,1);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=20*dt;c.globalAlpha=Math.min(1,p.l*2)*.6;c.fillStyle=p.g?'#fde047':'#9aa6c8';c.beginPath();c.arc(p.x,p.y,p.s,0,6.3);c.fill();}c.globalAlpha=1;}
+
+/* ---------- power words: gold = turbo (progress boost, WPM untouched), golden = nitro. From their own seeded rng, so passages and bots stay as before ---------- */
+function powerWords(r,pr,skip){r.pw={};r.pwN=0;r.pwHit=0;r.golds=0;if(skip)return;
+ var t=r.text,L=t.length,re=/\S+/g,m,cand=[];while((m=re.exec(t))){var a=m.index,e=a+m[0].length;if(a>L*.12&&e<L*.94&&m[0].replace(/[^A-Za-z]/g,'').length>=4)cand.push([a,e]);}
+ var n=clamp(Math.round(L/75),2,4),gi=pr()<.2?pr.int(n):-1;
+ for(var i=0;i<n;i++){var lo=L*(.12+.82*i/n),hi=L*(.12+.82*(i+1)/n),seg=cand.filter(function(c){return c[0]>=lo&&c[0]<hi;});if(!seg.length)continue;var c=pr.pick(seg);r.pw[c[0]]={s:c[0],e:c[1],g:i===gi};r.pwN++;}}
+function powerRes(p,ok){var r=caret.getBoundingClientRect();
+ if(!ok){p.el.classList.add('fz');OA.floatText(r.left,r.top-6,'fizzled','#94a3b8');return;}
+ p.el.classList.add('hit');R.pwHit++;
+ if(p.g){R.golds++;nitroOn('💎 GOLDEN WORD: NITRO!');}
+ else{R.bonus+=p.e-p.s;OA.sfx('coin');OA.buzz(12);OA.floatText(r.left,r.top-6,'⚡ Turbo!','#fde047');R.me.mood='happy';R.me.mt=1;}}
+/* ---------- rivals: banter bubbles and head-to-head record by colleague type ---------- */
+var TALK={
+ aunty:['Beta, slow and steady.','Excuse me, beta!','Wah beta, wah!'],
+ peon:['Chai ready, race ready!','Saab, side dijiye!','Arre, itni speed?'],
+ hr:['As per policy, I lead.','Passing, as per policy.','Noted. Escalating.'],
+ boss:['Two fingers. Enough.','Remember appraisals.','Hmm. See me later.'],
+ manager:['Let us take this offline.','Circling back… past you!','Ping me after this.'],
+ sales:['Client on hold. Chalo!','Bro, closing this race!','Bro, not fair!'],
+ analyst:['I ran the numbers.','Shortcut queen, coming!','Not in my model!'],
+ dev:['Clack clack clack!','Pushing to prod… past you!','Must be lag.'],
+ intern:['Is this race paid?','Too easy 😎','Wait, how?!'],
+ ceo:['I never lose.','Synergy! Out of my way.','Interesting. Very interesting.']};
+var BOSSL=['Malhotra Sir aa gaye!','Boss! Look busy!','Alt-tab, alt-tab!'];
+var ROLEG={aunty:'Aunties',peon:'Bhaiyas',hr:'HR',boss:'Bosses',manager:'Managers',sales:'Sales',analyst:'Analysts',dev:'Devs',intern:'Interns',ceo:'CEOs'};
+var H2H=OA.load('h2h',{});if(!H2H||typeof H2H!=='object')H2H={};
+function nemesis(){var n=null,bd=2;for(var k in H2H){var r=H2H[k];if(ROLEG[k]&&r[1]>=3&&r[1]-r[0]>bd){bd=r[1]-r[0];n=k;}}return n;}
+function recLine(k){var r=H2H[k];return r?'You '+r[0]+'–'+r[1]+' vs '+ROLEG[k]:'';}
+function recordH2H(){var nem=R.nem;R.bots.forEach(function(b){var won=R.reason==='finish'&&b.fin==null,lost=!won&&(R.reason==='finish'||b.fin!=null||b.d>=R.me.d);if(!won&&!lost)return;
+ var r=H2H[b.role]||[0,0];r[won?0:1]++;H2H[b.role]=r;if(won&&b.role===nem)R.nemBeat=b.nm;});OA.save('h2h',H2H);}
+function racing(){return R&&(R.mode==='race'||R.mode==='daily');}
+function talk(i,txt,force){if(!racing()||!R.bots[i]||!txt)return;if(!force&&R.anim<(R.bubNext||0))return;R.bub={i:i,t:2.4};R.bubNext=R.anim+3.2;var e=$('bub');e.innerHTML='<b>'+esc(R.bots[i].sh||'')+':</b> '+esc(txt);e.classList.add('on');}
+function bubUpdate(dt){var B=R&&R.bub,e=$('bub');if(!B)return;B.t-=dt;if(B.t<=0||R.over){R.bub=null;e.classList.remove('on');return;}if(!TRK||!TRK.w)return;
+ var b=R.bots[B.i],k=TRK.w/TW,y=(LANES[B.i]-96*LSC[B.i]*RK-16)*k,hw=e.offsetWidth/2;e.style.left=clamp(b.x*k,hw+2,TRK.w-hw-2)+'px';e.style.top=Math.max(e.offsetHeight+2,y)+'px';}
 
 /* ---------- rounds ---------- */
 var R=null,scr='title',certData=null;
@@ -848,6 +959,7 @@ function newRound(cfg){
  if(nb){r.boss={ev:[],i:0,ph:'',t:0,word:'',typed:'',caught:0,dodged:0,fs:0};
   for(var i=0;i<nb;i++)r.boss.ev.push({d:clamp((i+.6)/(nb+.4)*.86+rng.range(-.04,.04),.12,.85),word:rng.pick(COVER)});}
  if(m==='race'&&r.L.limit)r.limit=Math.ceil(r.len/5/r.L.limit*60);
+ if(m==='race'||m==='daily'){powerWords(r,OA.rng((cfg.seed^0x2545f491)>>>0),m==='race'&&cfg.lvl===1);r.nem=nemesis();}
  r.rng=rng;return r;
 }
 function modeTitle(){if(!R)return '';var m=R.mode;return m==='race'?lvTitle(R.cfg.lvl)+' · '+R.L.n:m==='daily'?'Daily Passage':m==='test'?durShort(R.dur)+(R.cfg.cat==='weak'?' weak-key drill':' speed test'):m==='govt'?'Govt typing test · '+R.cfg.min+' min':'Time Attack';}
@@ -855,6 +967,7 @@ function startRound(cfg){
  R=newRound(cfg);R.chal=!!cfg.chal;PARTS.length=0;
  show('play',modeTitle());
  buildPassage();hudReset();
+ if(R.pwN&&!OA.load('pwSeen',0)){OA.save('pwSeen',1);setTimeout(function(){OA.toast('⚡ New: gold words! Type them with no mistakes for a turbo boost. 💎 Golden ones fire NITRO.','gold');},500);}
  ti.value='';try{ti.focus({preventScroll:true});}catch(e){ti.focus();}
  OA.music.play('arcade');OA.music.duck(true);
  if(R.mode==='race'||R.mode==='daily'){R.cd=3;R.cdShown=0;}
@@ -865,7 +978,7 @@ function startRound(cfg){
 }
 function setHint(go){var m=R.mode,t;
  if(go)t=m==='attack'?'Start typing: the clock starts on your first key':'Start typing: the clock starts on your first key'+(R.ghost?' · race your ghost ('+R.ghost.w+' WPM)':'');
- else t=m==='govt'?'Exam style: errors over 5% fail · Backspace is allowed':m==='attack'?'Each clean word adds time · Mistakes cost your streak':R.sudden?'Sudden death: one wrong key ends the race':m==='test'&&R.cfg.cat==='weak'?'Drill for your weak keys: '+R.wkeys.map(keyLbl).join(' '):FINE?'Backspace fixes mistakes · Space skips a word':'Tap the text to type · Backspace fixes mistakes';
+ else t=m==='govt'?'Exam style: errors over 5% fail · Backspace is allowed':m==='attack'?'Each clean word adds time · Mistakes cost your streak':R.sudden?'Sudden death: one wrong key ends the race':m==='test'&&R.cfg.cat==='weak'?'Drill for your weak keys: '+R.wkeys.map(keyLbl).join(' '):R.pwN?'Gold ⚡ words: type them with no mistakes for a turbo boost':FINE?'Backspace fixes mistakes · Space skips a word':'Tap the text to type · Backspace fixes mistakes';
  $('pHint').innerHTML=esc(t)+(FINE&&!go?' · <kbd>Tab</kbd> restart · <kbd>Esc</kbd> menu':'');$('pHint').classList.toggle('go',!!go);}
 /* phones: keep the passage above the on-screen keyboard; shrink the track when the visible area is short */
 function vvH(){return window.visualViewport?window.visualViewport.height:window.innerHeight;}
@@ -879,7 +992,9 @@ if(window.visualViewport)window.visualViewport.addEventListener('resize',functio
 var LH=30;
 function buildPassage(){
  while(passIn.firstChild!==caret)passIn.removeChild(passIn.firstChild);while(caret.nextSibling)passIn.removeChild(caret.nextSibling);
- R.spans=[];appendText(R.text,0);R.scroll=-1;passIn.style.transform='translateY(0)';
+ R.spans=[];appendText(R.text,0);R.scroll=-1;
+ if(R.pw)for(var k in R.pw){var p=R.pw[k];p.el=R.spans[p.s].parentNode;p.el.className='w pw'+(p.g?' pg':'');}
+passIn.style.transform='translateY(0)';
  LH=parseFloat(getComputedStyle(pass).lineHeight)||30;placeCaret();
 }
 function appendText(str){var frag=document.createDocumentFragment(),w=null;
@@ -955,6 +1070,7 @@ function backspace(){if(R.typed.length<=R.lock||R.typed[R.typed.length-1]==='\u0
 function wordDone(end){
  var s=R.wordStart;if(end>s){var wrong=false;for(var i=s;i<end;i++)if(R.typed[i]!==R.text[i]){wrong=true;break;}
   R.words++;if(wrong)R.wrongWords++;
+  var pw=R.pw&&R.pw[s];if(pw&&!pw.done&&pw.e===end){pw.done=1;powerRes(pw,!R.wordErr&&!wrong);}
   if(!R.wordErr&&!wrong){R.streak++;if(R.streak>R.bestStreak)R.bestStreak=R.streak;streakFx();if(R.mode==='attack'){var add=Math.max(.45,1.5-R.words*.012)*(R.nitro>0?2:1);R.timeLeft+=add;}}
   else R.streak=0;}
  R.wordErr=false;R.lock=end+1;R.wordStart=end+1;
@@ -966,7 +1082,7 @@ function streakFx(){
  if(s%5===0){OA.sfx('merge',Math.min(8,s/5));var r=caret.getBoundingClientRect();OA.floatText(r.left,r.top-6,s+' clean!','#fdba74');}
  if(s%12===0)nitroOn();
 }
-function nitroOn(){R.nitro=4;OA.sfx('power');OA.buzz([20,30,40]);flash('NITRO!','nitro',1100);say('Nitro! Letters count double for 4 seconds.');if(!RM)OA.shake($('trkWrap'));}
+function nitroOn(t){R.nitro=4;OA.sfx('power');OA.buzz([20,30,40]);flash(t||'NITRO!','nitro',1100);say('Nitro! Letters count double for 4 seconds.');if(!RM)OA.shake($('trkWrap'));}
 function onErr(exp,ch){
  R.streak=0;caret.classList.add('err');clearTimeout(onErr.t);onErr.t=setTimeout(function(){caret.classList.remove('err');},260);
  OA.buzz(15);R.me.mood='shocked';R.me.mt=.6;
@@ -986,7 +1102,7 @@ function bossCaught(){var B=R.boss;B.ph='caught';B.t=0;B.caught++;R.freeze=3;var
  OA.sfx('error');OA.sfx('hit');OA.shake(card,'big');OA.buzz(200);flash('Caught by Malhotra Sir!','bad',1400);say('Caught by the boss. Three second lecture.');}
 function bossUpdate(dt){
  var B=R.boss;if(!B)return;
- if(!B.ph){var e=B.ev[B.i];if(e&&R.me.d>=e.d&&R.t>4){{B.ph='warn';B.t=0;B.word=e.word;B.fs=0;flash(ICO.eye+' Boss approaching!','warn',1500);say('Boss approaching!');}}return;}
+ if(!B.ph){var e=B.ev[B.i];if(e&&R.me.d>=e.d&&R.t>4){{B.ph='warn';B.t=0;B.word=e.word;B.fs=0;flash(ICO.eye+' Boss approaching!','warn',1500);say('Boss approaching!');talk(FX.int(R.bots.length),BOSSL[FX.int(3)],1);}}return;}
  B.t+=dt;
  if(B.ph==='warn'){if(B.t>=B.fs){B.fs+=.36;OA.sfx.tone({f:95,f2:55,dur:.09,vol:.35});}if(B.t>=1.5)bossShow();}
  else if(B.ph==='active'){$('bwBar').style.transform='scaleX('+Math.max(0,1-B.t/B.lim)+')';if(B.t>=B.lim)bossCaught();}
@@ -1005,7 +1121,7 @@ function liveWpm(){return R.started&&R.t>.8?R.correct/5/(R.t/60):0;}
 function update(dt){
  R.anim+=dt;
  if(R.cd>0){var a=Math.ceil(R.cd);R.cd-=dt;var b=Math.ceil(R.cd);
-  if(R.cd<=0){R.live=R.started=true;flash('GO!','go',700);OA.sfx('whistle');OA.buzz(30);say('Go! Start typing.');}
+  if(R.cd<=0){R.live=R.started=true;flash('GO!','go',700);OA.sfx('whistle');OA.buzz(30);say('Go! Start typing.');var bi=FX.int(R.bots.length);talk(bi,TALK[R.bots[bi].role][0],1);}
   else if(b!==a||!R.cdShown){R.cdShown=1;flash(String(b),'cd',800);OA.sfx('beep');}}
  if(R.me.mt>0){R.me.mt-=dt;if(R.me.mt<=0)R.me.mood='neutral';}
  if(R.over||!R.started){moveRacers(dt);return;}
@@ -1015,7 +1131,7 @@ function update(dt){
  var m=R.mode;
  if(m==='race'||m==='daily'){
   bossUpdate(dt);
-  R.bots.forEach(function(b){var w=botWpm(b,R.t);b.paused=w===0;b.c+=w*5/60*dt;b.d=Math.min(1,b.c/R.len);if(b.d>=1&&b.fin==null){b.fin=R.t;b.place=R.bots.filter(function(x){return x.fin!=null;}).length;OA.sfx('ding');say(b.nm+' finished '+ord(b.place)+'.');}});
+  R.bots.forEach(function(b,i){var w=botWpm(b,R.t),wp=b.paused;b.paused=w===0;if(b.paused&&!wp)talk(i,b.role==='intern'?'One sec, reel dekh raha hoon':'Quick call, one minute…');b.c+=w*5/60*dt;b.d=Math.min(1,b.c/R.len);if(b.d>=1&&b.fin==null){b.fin=R.t;b.place=R.bots.filter(function(x){return x.fin!=null;}).length;OA.sfx('ding');say(b.nm+' finished '+ord(b.place)+'.');if(b.place===1)talk(i,'Done! Chai time ☕',1);}});
   var md=Math.min(1,(R.correct+R.bonus)/R.len);R.me.d=md;if(md>=1)meFinish();
   if(!R.over&&R.bots.every(function(b){return b.fin!=null;})){R.place=R.bots.length+1;endRound('last');}
   if(!R.over&&R.limit&&R.t>=R.limit)endRound('time');
@@ -1030,10 +1146,10 @@ function update(dt){
 function ghostAt(p,t){var i=t/.5,a=Math.floor(i);if(a>=p.length-1)return p[p.length-1]+(p[p.length-1]-p[Math.max(0,p.length-5)])/2*(t-(p.length-1)*.5);return p[a]+(p[a+1]-p[a])*(i-a);}
 /* "Passed Neha!" pop-ups when you overtake someone */
 function overtakes(){
- R.bots.forEach(function(b){var ah=R.me.d>b.d+.004;
-  if(ah&&!b.behind){b.behind=1;if(R.me.d>.02&&R.anim-(R.otT||-9)>1.1&&TRK&&TRK.w){R.otT=R.anim;var r=$('trkCv').getBoundingClientRect(),k=r.width/TW;
+ R.bots.forEach(function(b,i){var ah=R.me.d>b.d+.004;
+  if(ah&&!b.behind){b.behind=1;if(R.me.d>.02&&R.anim-(R.otT||-9)>1.1&&TRK&&TRK.w){R.otT=R.anim;if(!b.ghost&&FX()<.6)talk(i,TALK[b.role][2]);var r=$('trkCv').getBoundingClientRect(),k=r.width/TW;
    OA.floatText(r.left+R.me.x*k,r.top+(LANES[3]-70)*k,b.ghost?'Ahead of your ghost!':'Passed '+(b.sh||SHORT[b.role])+'!',b.ghost?'#c4b5fd':'#86efac');OA.sfx('swipe');OA.buzz(8);}}
-  else if(!ah&&b.behind&&b.d>R.me.d+.004)b.behind=0;});}
+  else if(!ah&&b.behind&&b.d>R.me.d+.004){b.behind=0;if(!b.ghost&&R.me.d>.05)talk(i,TALK[b.role][1]);}});}
 function moveRacers(dt){
  var span=FIN-START,list=[R.me].concat(R.bots);
  list.forEach(function(o){var tx=START+o.d*span,px=o.x;o.x+=(tx-o.x)*Math.min(1,dt*9);var v=dt>0?(o.x-px)/dt:0;o.v+=(v-o.v)*Math.min(1,dt*6);o.wh+=o.v*dt*.3;});
@@ -1045,7 +1161,7 @@ function racerList(){
  if(R.mode==='attack'){L.push({x:300,lane:3,look:youLook(mood),v:me.v,wh:me.wh,me:1,tag:'YOU',nitro:R.nitro>0,flame:fl,bob:R.started&&!RM?Math.sin(R.anim*24)*.5:0});return L;}
  R.bots.forEach(function(b,i){var md=b.fin!=null?'happy':(R.me.d-b.d>.12?'sad':(BOTMOOD[b.role]||'neutral'));var pose=b.paused?(b.role==='intern'?'phone':'coffee'):'';
   var tag=b.ghost?'Ghost '+b.base:(R.mode==='test'||R.mode==='govt')?(b.role==='manager'&&R.mode==='govt'?'Pass mark 35':SHORT[b.role]+' '+b.base):(b.sh||SHORT[b.role]);
-  L.push({x:b.x,lane:i,look:b.ghost?youLook('neutral'):botLook(b.role,md,pose),alpha:b.ghost?.42:0,v:b.v,wh:b.wh,tag:tag,place:b.fin!=null?b.place:0,bob:b.v>5&&!RM?Math.sin(R.anim*22+i)*.5:0});});
+  L.push({x:b.x,lane:i,nem:R.nem&&b.role===R.nem,look:b.ghost?youLook('neutral'):botLook(b.role,md,pose),alpha:b.ghost?.42:0,v:b.v,wh:b.wh,tag:tag,place:b.fin!=null?b.place:0,bob:b.v>5&&!RM?Math.sin(R.anim*22+i)*.5:0});});
  L.push({x:me.x,lane:3,look:youLook(mood),v:me.v,wh:me.wh,me:1,tag:'YOU',nitro:R.nitro>0,flame:fl,place:R.over&&R.reason==='finish'?R.place:0,bob:me.v>5&&!RM?Math.sin(R.anim*24)*.5:0});
  return L;
 }
@@ -1058,7 +1174,7 @@ function drawPlay(dt){
  var L=racerList();
  if(R.mode==='attack'){var gap=clamp(R.timeLeft*6.5,0,250);drawWalker(c,300-34-gap,LANES[3]+2,.5,R.timeLeft<6?'angry':'smug',R.timeLeft<6?'!':'',R.anim,R.started&&!R.over);}
  L.forEach(function(r){drawRacer(c,r,R.anim);if(r.v>14&&FX()<dt*14)dust(r.x-14*LSC[r.lane],LANES[r.lane]-2,r.v,r.nitro);});
- drawParts(c,dt);L.forEach(function(r){drawTag(c,r);});
+ drawParts(c,dt);L.forEach(function(r){drawTag(c,r);});bubUpdate(dt);
 }
 
 /* ---------- HUD ---------- */
@@ -1066,7 +1182,7 @@ function drawPlay(dt){
  if(maj)h+='<text x="'+(60+Math.cos(a)*25).toFixed(1)+'" y="'+(60+Math.sin(a)*25).toFixed(1)+'" font-size="7.5" font-family="Inter,system-ui,sans-serif" font-weight="700" fill="#9aa6c8" text-anchor="middle">'+v+'</text>';}g.innerHTML=h;})();
 var HU={};
 function setT(id,v){if(HU[id]!==v){HU[id]=v;$(id).textContent=v;}}
-function hudReset(){HU={};R.gw=0;$('hStk').className='streak';$('hMid').classList.remove('urg');$('bossWin').className='boss-win';$('tapOv').classList.remove('on');caret.className='caret';hud(0);}
+function hudReset(){HU={};R.gw=0;$('hStk').className='streak';$('hMid').classList.remove('urg');$('bossWin').className='boss-win';$('tapOv').classList.remove('on');$('bub').classList.remove('on');caret.className='caret';hud(0);}
 function hud(dt){
  var w=liveWpm();R.gw+=(w-R.gw)*Math.min(1,dt*5);var pct=clamp(R.gw/120,0,1);
  $('gNeedle').setAttribute('transform','rotate('+(-90+180*pct).toFixed(1)+' 60 58)');$('gArc').setAttribute('stroke-dashoffset',(100-pct*100).toFixed(1));var gz=pct<.01;if(HU.gz!==gz){HU.gz=gz;$('gArc').style.visibility=gz?'hidden':'';}
@@ -1096,7 +1212,8 @@ function calcStats(){
 }
 function endRound(reason){
  if(!R||R.over)return;R.over=true;R.live=false;R.reason=reason;R.stats=calcStats();
- if(R.keys>=15)try{saveWeak(R.miss,R.hitc);}catch(e){}R.freeze=0;bossHide();$('tapOv').classList.remove('on');caret.classList.add('hide');
+ if(R.keys>=15)try{saveWeak(R.miss,R.hitc);}catch(e){}
+ if(racing()&&R.started)try{recordH2H();}catch(e){}R.freeze=0;bossHide();$('tapOv').classList.remove('on');caret.classList.add('hide');
  var msg={finish:'FINISH!',last:'Everyone finished before you',time:'Deadline missed!',sudden:'Audit failed!',done:R.mode==='attack'?'The deadline caught you!':'Time!'}[reason];
  flash(msg,reason==='finish'?'go':reason==='done'?'ok':'bad',1500);
  if(reason==='sudden'){OA.sfx('crash');OA.shake(card,'big');OA.buzz([60,40,120]);}
