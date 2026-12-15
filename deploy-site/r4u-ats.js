@@ -26,6 +26,7 @@
 
   function words(s){ return String(s||'').trim().split(/\s+/).filter(Boolean); }
   function pages(){ try{ var o=$('resumeOutput'); if(o&&typeof _getPages==='function') return _getPages(o)||1; }catch(e){} try{ return document.querySelectorAll('#resumeOutput .resume-a4-page').length||1; }catch(e){ return 1; } }
+  function hasPhoto(){ try{ var im=document.querySelectorAll('#resumeOutput img'); for(var i=0;i<im.length;i++){ var b=im[i].getBoundingClientRect(); if((b.width>=30&&b.height>=30)||/^data:image|photo|avatar/i.test(im[i].getAttribute('src')||'')) return true; } }catch(e){} return false; }
   function twoCol(){ try{ return !!document.querySelector('#resumeOutput .r-2col, #resumeOutput .r-main-col'); }catch(e){ return false; } }
   function yearsExp(exp){ var min=9999,max=0; exp.forEach(function(e){ var a=String(e.start||e.startDate||'').match(/(19|20)\d\d/), b=String(e.end||e.endDate||'').match(/(19|20)\d\d/); if(a) min=Math.min(min,+a[0]); var bb=b?+b[0]:(/present|current|now/i.test(String(e.end||e.endDate||''))?new Date().getFullYear():0); if(bb) max=Math.max(max,bb); }); return min<9999&&max?max-min:0; }
   function dateStyle(s){ s=String(s||'').trim(); if(!s) return ''; if(/^(present|current|now|till date)$/i.test(s)) return 'now'; if(/^[A-Za-z]{3,9}\.?\s+(19|20)\d\d$/.test(s)) return 'MY'; if(/^(0?[1-9]|1[0-2])[\/\-](19|20)\d\d$/.test(s)) return 'NY'; if(/^(19|20)\d\d$/.test(s)) return 'Y'; return 'other'; }
@@ -59,8 +60,8 @@
     chk('title','Target job title at the top',3, title?1:0, title?'“'+title+'”':'Missing','contact','Add the job title you are applying for — ATS matches it against the job post.');
     var secs=(exp.length?1:0)+(edu.length?1:0)+(sk.length?1:0);
     chk('sections','Standard sections (Experience, Education, Skills)',3, secs/3, secs+' of 3 present', !exp.length?'experience':(!edu.length?'education':'skills'),'ATS looks for these standard headings. Add the missing section.');
-    var tc=twoCol();
-    chk('layout','Single-column layout',4, tc?.4:1, tc?'This design uses two columns — some ATS read across columns and mix lines':'Single column — parses cleanly','template','Pick a single-column template (e.g. Atlas, Classic, Minimal) for online applications.');
+    var tc=twoCol(), pho=hasPhoto();
+    chk('layout','ATS-friendly layout (one column, no photo)',4, (tc?.4:1)*(pho?.6:1), [tc?'Two columns — some ATS read across columns and mix lines':'Single column',pho?'a photo (ATS can’t read images, and many recruiters in India and abroad screen them out)':'no photo'].join(' · '),'template', (tc?'Pick a single-column template (e.g. Atlas, Classic, Minimal) for online applications. ':'')+(pho?'Remove the photo for online applications — keep it only when a job post asks for one.':''));
 
     /* 2 · Impact (35) */
     cat('impact','Impact of your experience',35);
@@ -124,7 +125,7 @@
     fixes.sort(function(a,b){ return b.gain-a.gain; });
     return {score:total, band:band(total), cats:C, fixes:fixes};
   }
-  function band(s){ return s>=85?{t:'Excellent',c:'#15803d'}:s>=70?{t:'Good',c:'#0f766e'}:s>=50?{t:'Fair',c:'#b45309'}:{t:'Needs work',c:'#b91c1c'}; }
+  function band(s){ return s>=90?{t:'Excellent',c:'#15803d'}:s>=80?{t:'Strong',c:'#15803d'}:s>=65?{t:'Good',c:'#0f766e'}:s>=50?{t:'Fair',c:'#b45309'}:{t:'Needs work',c:'#b91c1c'}; }
 
   /* ---------- styles ---------- */
   function css(){
@@ -159,28 +160,40 @@
   /* ---------- the report ---------- */
   var last=null;
   function ring(sc,col){ return '<div class="ring" style="background:conic-gradient('+col+' '+(sc*3.6)+'deg,#eceae6 0)"><div><span><b style="color:'+col+'">'+sc+'</b><i>ATS SCORE</i></span></div></div>'; }
-  function report(){
-    var r=score(data()); last=r; css();
-    var m=$('r4ats'); if(!m){ m=document.createElement('div'); m.id='r4ats'; m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); m.setAttribute('aria-label','ATS score'); document.body.appendChild(m);
-      m.addEventListener('click',function(e){ if(e.target===m) close(); }); }
-    var up=r.fixes.reduce(function(a,f){ return a+f.gain; },0), upto=Math.min(100,Math.round(r.score+up));
-    var h='<div class="ab"><div class="ah">'+ring(r.score,r.band.c)+'<div class="at"><h3>'+r.band.t+' · '+r.score+'/100</h3><p>Checked against '+r.cats.reduce(function(a,c){ return a+c.checks.length; },0)+' rules that applicant-tracking systems and recruiters use. Same resume, same score — and every fix below shows exactly what it adds.</p></div><button class="ax" type="button" aria-label="Close">×</button></div>';
-    h+='<div class="cats">'+r.cats.map(function(c){ var p=c.pts/c.max, col=p>=.85?'#16a34a':p>=.6?'#0d9488':p>=.4?'#d97706':'#dc2626'; return '<div class="cr">'+esc(c.name)+'<span>'+Math.round(c.pts)+' / '+c.max+'</span><div class="bar"><i style="width:'+(p*100).toFixed(0)+'%;background:'+col+'"></i></div></div>'; }).join('')+'</div>';
-    if(r.fixes.length){
-      h+='<div class="sh"><span>Fix these → reach '+upto+'</span><span>'+r.fixes.length+' fix'+(r.fixes.length>1?'es':'')+'</span></div><div class="fx">';
-      r.fixes.forEach(function(f){ h+='<details><summary><span>'+(f.status==='fail'?'⭕':'🟡')+'</span><span><b>'+esc(f.label)+'</b><small>'+esc(f.detail)+'</small></span><span class="g">+'+fmt(f.gain)+'</span></summary><div class="d">'+esc(f.tip)+(f.items.length?'<ul>'+f.items.map(function(x){ return '<li>'+esc(x.length>110?x.slice(0,108)+'…':x)+'</li>'; }).join('')+'</ul>':'')+'</div></details>'; });
-      h+='</div><button type="button" class="go">Fix them one by one →</button>';
-    } else h+='<div class="sh"><span>Nothing left to fix 🎉</span></div>';
-    var passed=[]; r.cats.forEach(function(c){ c.checks.forEach(function(k){ if(k.status==='pass') passed.push(k); }); });
-    h+='<details class="pass"><summary><span>✅</span><span><b>'+passed.length+' checks passed</b></span></summary><div class="d"><ul>'+passed.map(function(k){ return '<li>'+esc(k.label)+'</li>'; }).join('')+'</ul></div></details>';
-    h+='<div class="note">Matching a specific job? Paste its description in “Tailor to a job” for a keyword match.</div></div>';
-    m.innerHTML=h; m.classList.add('on'); try{ if(window.r4uScrollLock) window.r4uScrollLock(true); }catch(e){}
-    m.querySelector('.ax').onclick=close; var g=m.querySelector('.go'); if(g) g.onclick=function(){ close(); guide(); };
+  /* the detailed analysis: gauge + issue count, a tab per category, each check with the exact
+     lines that need work and a "Fix this" that opens the right place */
+  var TAB=null;
+  function report(tab){
+    var r=score(data()); last=r; css(); css2(); stopAll();
+    var issues=r.fixes.length, cats=r.cats.map(function(c){ var p=Math.round(c.pts/c.max*100), fx=c.checks.filter(function(k){ return k.gain>0; }); return {c:c,p:p,fx:fx,gain:fx.reduce(function(a,k){ return a+k.gain; },0)}; });
+    if(tab==null){ tab=TAB; } if(tab==null||!cats[tab]){ var bi=0; cats.forEach(function(x,i){ if(x.gain>cats[bi].gain) bi=i; }); tab=bi; } TAB=tab;
+    var col=r.band.c, len=Math.PI*90;
+    function pc(p){ return p>=85?'#15803d':p>=60?'#0f766e':p>=40?'#b45309':'#b91c1c'; }
+    var h='<div class="rp"><div class="rg"><div class="gw sm">'+gauge(r.score,col).replace('stroke-dashoffset="'+len.toFixed(1)+'"','stroke-dashoffset="'+(len*(1-r.score/100)).toFixed(1)+'"').replace('style="transition:stroke-dashoffset 1.3s cubic-bezier(.2,.8,.2,1)"','')+'<div class="num"><b style="color:'+col+'">'+r.score+'<small>/100</small></b><i>'+esc(r.band.t.toUpperCase())+' · '+(issues?issues+' ISSUE'+(issues>1?'S':''):'NO ISSUES')+'</i></div></div></div>'
+      +'<div class="rt" role="tablist">'+cats.map(function(x,i){ return '<button type="button" role="tab" aria-selected="'+(i===tab)+'" class="'+(i===tab?'on':'')+'" data-t="'+i+'"><span>'+esc(x.c.name.replace(/^Can an ATS read it\?$/,'ATS essentials').replace(/^Impact of your experience$/,'Impact').replace(/^Length and brevity$/,'Length').replace(/^Style and language$/,'Style').replace(/^Sections and skills$/,'Sections'))+'</span><em style="color:'+pc(x.p)+'">'+x.p+'%</em>'+(x.fx.length?'<i>'+x.fx.length+'</i>':'')+'</button>'; }).join('')+'</div>';
+    var X=cats[tab];
+    h+='<div class="rc"><div class="rh"><b>'+esc(X.c.name)+'</b><span style="color:'+pc(X.p)+'">'+Math.round(X.c.pts)+' / '+X.c.max+'</span></div><div class="bar"><i style="width:'+X.p+'%;background:'+pc(X.p)+'"></i></div>';
+    var bad=X.c.checks.filter(function(k){ return k.gain>0; }).sort(function(a,b){ return b.gain-a.gain; }), good=X.c.checks.filter(function(k){ return k.gain<=0; });
+    if(!bad.length) h+='<p class="rok">✓ Nothing to fix in this group.</p>';
+    bad.forEach(function(k){
+      var v=SEV[sev(k)]; h+='<div class="ri '+sev(k)+'"><div class="rih"><span class="dot" style="background:'+v[1]+'">'+(sev(k)==='critical'?'!':sev(k)==='warning'?'▲':'★')+'</span><span><b>'+esc(k.label)+'</b><small><span style="color:'+v[1]+';font-weight:800">'+v[0]+'</span> · '+esc(k.detail)+'</small></span><span class="g2">+'+fmt(k.gain)+'</span></div>'
+        +'<p class="tip">'+esc(k.tip)+'</p>'
+        +(k.items&&k.items.length?'<ul class="ql">'+k.items.slice(0,3).map(function(x){ return '<li><span>✗</span><q>'+esc(clip(x,140))+'</q></li>'; }).join('')+'</ul>':'')
+        +(k.where&&k.where!=='length'?'<button type="button" class="fx1" data-w="'+esc(k.where)+'">Fix this in '+esc(PLACE[k.where]||k.where)+' →</button>':'')+'</div>';
+    });
+    if(good.length) h+='<div class="rgd">'+good.map(function(k){ return '<div><span>✓</span>'+esc(k.label)+'<small>'+esc(k.detail)+'</small></div>'; }).join('')+'</div>';
+    h+='</div><p class="note">'+r.cats.reduce(function(a,c){ return a+c.checks.length; },0)+' rules modelled on what applicant-tracking systems and recruiters check. Same resume, same score. Matching a specific job? Use “Tailor to a job” for a keyword match.</p></div>';
+    var m=shell(h,(issues?'<button type="button" class="go">Fix them one by one →</button>':'')+'<button type="button" class="ln">Back to summary</button>');
+    m.querySelector('.lg').textContent='Detailed analysis';
+    Array.prototype.forEach.call(m.querySelectorAll('.rt button'),function(b){ b.onclick=function(){ report(+b.getAttribute('data-t')); var t=$('r4ats').querySelector('.rt .on'); try{ t&&t.scrollIntoView({inline:'center',block:'nearest'}); }catch(e){} }; });
+    Array.prototype.forEach.call(m.querySelectorAll('.fx1'),function(b){ b.onclick=function(){ var w=b.getAttribute('data-w'); close(); track('report fix '+w); openWhere(w); }; });
+    var g=m.querySelector('.go'); if(g) g.onclick=function(){ close(); guide(); };
+    m.querySelector('.ln').onclick=function(){ try{ sessionStorage.setItem('r4atsSeen',String(r.score)); }catch(e){} reveal(); };
     track('report '+r.score);
     return r;
   }
   function fmt(n){ return (Math.round(n*10)/10).toString().replace(/\.0$/,''); }
-  function close(){ var m=$('r4ats'); if(m&&m.classList.contains('on')){ m.classList.remove('on'); try{ if(window.r4uScrollLock) window.r4uScrollLock(false); }catch(e){} } }
+  function close(){ try{ stopAll(); }catch(e){} var m=$('r4ats'); if(m&&m.classList.contains('on')){ m.classList.remove('on'); try{ if(window.r4uScrollLock) window.r4uScrollLock(false); }catch(e){} } }
 
   /* ---------- guided fixes: place by place ---------- */
   var PLACE={experience:'Experience',summary:'Summary',skills:'Skills',contact:'Name & contact',education:'Education',template:'Template',length:'Length'};
@@ -226,7 +239,195 @@
     track('guide end '+r.score);
   }
 
-  window.R4UATS={score:score, open:report, guide:guide, close:close};
+  /* ---------- the experience: scan → "nice to meet you" → score reveal → full report ----------
+     Everything shown is read from the person's own resume (names, years, companies, skills,
+     their best bullet). No invented comparisons — the score is the same deterministic number. */
+  var RM=false; try{ RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+  var T=[]; function later(f,ms){ var t=setTimeout(f,RM?Math.min(ms,60):ms); T.push(t); return t; } function stopAll(){ T.forEach(clearTimeout); T=[]; }
+  function css2(){
+    if($('r4atsCss2')) return; var s=document.createElement('style'); s.id='r4atsCss2'; s.textContent=''
+    +'#r4ats .ab.xp{padding:0;display:flex;flex-direction:column;min-height:min(640px,calc(var(--r4vvh,100dvh) - 12px))}'
+    +'#r4ats .xh{display:flex;align-items:center;gap:10px;padding:14px 16px 4px}#r4ats .xh .lg{font-weight:800;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:#9a3412}#r4ats .xh .ax{margin-left:auto}'
+    +'#r4ats .xb{flex:1;padding:6px 20px 18px;display:flex;flex-direction:column}'
+    +'#r4ats .xf{position:sticky;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(255,253,249,0),#fffdf9 26%);display:grid;gap:8px}'
+    +'#r4ats .xf .go{margin:0}#r4ats .xf .ln{border:0;background:none;font:700 .86rem system-ui,sans-serif;color:#9a3412;padding:6px;cursor:pointer}'
+    +'#r4ats .xs{font-size:.8rem;font-weight:700;color:#a8a29e;border:0;background:none;cursor:pointer;padding:6px}'
+    /* scan */
+    +'#r4ats .sc{display:flex;flex-direction:column;align-items:center;gap:20px;padding-top:8px}'
+    +'#r4ats .pv{position:relative;width:200px;height:283px;border-radius:10px;background:#fff;box-shadow:0 18px 40px -18px rgba(60,40,10,.45),0 0 0 1px #efe7dc;overflow:hidden}'
+    +'#r4ats .pv .pi{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}'
+    +'#r4ats .pv .ph{position:absolute;inset:14px;display:grid;gap:7px;align-content:start}#r4ats .pv .ph i{display:block;height:6px;border-radius:3px;background:#eee7dd}'
+    +'#r4ats .pv .sl{position:absolute;left:0;right:0;height:56px;top:-56px;background:linear-gradient(180deg,rgba(249,115,22,0),rgba(249,115,22,.22));border-bottom:2px solid #f97316;animation:r4atsScan 1.9s ease-in-out infinite}'
+    +'@keyframes r4atsScan{0%{top:-56px}100%{top:100%}}'
+    +'#r4ats .pg{width:200px;height:6px;border-radius:99px;background:#f1e9de;overflow:hidden;margin-top:-8px}#r4ats .pg i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#fb923c,#ea580c);transition:width 4.9s linear}'
+    +'#r4ats .st{width:100%;max-width:360px;display:grid;gap:10px;margin:0;padding:0;list-style:none}'
+    +'#r4ats .st li{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s}#r4ats .st li.on{opacity:1;transform:none}'
+    +'#r4ats .st b{display:block;font-size:.92rem}#r4ats .st small{display:block;font-size:.78rem;color:#78716c;min-height:1.1em}'
+    +'#r4ats .st .ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;margin-top:1px}'
+    +'#r4ats .st .ic.sp{border:2.5px solid #fed7aa;border-top-color:#f97316;animation:r4atsSpin .8s linear infinite}#r4ats .st .ic.ok{background:#16a34a;color:#fff;font-size:.72rem;font-weight:900}'
+    +'@keyframes r4atsSpin{to{transform:rotate(360deg)}}'
+    /* meet */
+    +'#r4ats .mt{padding-top:4px}#r4ats .mt .av{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;font:800 1.5rem system-ui,sans-serif;color:#fff;background:linear-gradient(135deg,#fb923c,#ea580c);box-shadow:0 12px 26px -12px rgba(234,88,12,.8);margin-bottom:14px}'
+    +'#r4ats .mt h2{margin:0 0 10px;font-size:1.5rem;line-height:1.2;letter-spacing:-.02em;text-wrap:balance}'
+    +'#r4ats .mt p{margin:0 0 12px;font-size:.98rem;line-height:1.55;color:#44403c}#r4ats .mt p b{color:#1c1917}'
+    +'#r4ats .tw{opacity:0;transition:opacity .5s}#r4ats .tw.on{opacity:1}'
+    /* score */
+    +'#r4ats .sr h2{margin:2px 0 6px;font-size:1.38rem;line-height:1.22;letter-spacing:-.02em;text-wrap:balance}#r4ats .sr .lead{margin:0;font-size:.9rem;color:#57534e}'
+    +'#r4ats .gw{position:relative;display:grid;place-items:center;margin:14px 0 2px}#r4ats .gw svg{width:220px;height:124px;overflow:visible}'
+    +'#r4ats .gw .num{position:absolute;bottom:2px;left:0;right:0;text-align:center}#r4ats .gw .num b{display:block;font:800 2.9rem/1 system-ui,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}#r4ats .gw .num i{font-style:normal;font-size:.7rem;font-weight:800;letter-spacing:.08em;color:#78716c}'
+    +'#r4ats .iss{text-align:center;margin:4px 0 0;font-size:.86rem;color:#57534e;line-height:2}#r4ats .iss b{color:#1c1917}#r4ats .svs{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:center}#r4ats .sv{font-weight:800;font-size:.78rem;border-radius:99px;padding:3px 10px;line-height:1.4}'
+    +'#r4ats .how{display:block;margin:6px auto 10px;border:0;background:none;color:#9a3412;font:700 .8rem system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}'
+    +'#r4ats .cd{border-radius:16px;background:#f7f3ec;padding:14px 14px 6px;margin-top:12px}#r4ats .cd h4{margin:0 0 10px;font-size:.95rem}'
+    +'#r4ats .cd ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}#r4ats .cd li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:start;font-size:.88rem;line-height:1.45;color:#292524;padding-bottom:8px;opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s}#r4ats .cd li.on{opacity:1;transform:none}'
+    +'#r4ats .cd .ck{width:20px;height:20px;border-radius:50%;background:#16a34a;color:#fff;display:grid;place-items:center;font-size:.7rem;font-weight:900;margin-top:1px}'
+    +'#r4ats .cd .st2{width:20px;height:20px;border-radius:50%;background:#fde7d4;color:#ea580c;display:grid;place-items:center;font-size:.72rem;margin-top:1px}'
+    +'#r4ats .cd q{quotes:"\\201C" "\\201D";color:#57534e;font-style:italic}#r4ats .cd .g2{font-weight:800;font-size:.76rem;color:#15803d;background:#dcfce7;border-radius:99px;padding:2px 8px;white-space:nowrap}'
+    +'#r4ats .cats.mini{margin:6px 0 4px;display:none}#r4ats .cats.mini.on{display:grid}'
+    +'#r4ats .cf{position:absolute;inset:0;pointer-events:none;overflow:visible}#r4ats .cf i{position:absolute;left:50%;top:60%;width:8px;height:12px;border-radius:2px;opacity:0;animation:r4atsCf 1.4s cubic-bezier(.2,.7,.3,1) forwards}'
+    +'@keyframes r4atsCf{0%{opacity:1;transform:translate(-50%,-50%) rotate(0)}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--r))}}'
+    +'#r4ats .gw.sm svg{width:170px;height:96px}#r4ats .gw.sm .num b{font-size:2.1rem}#r4ats .gw .num b small{font-size:.9rem;color:#a8a29e;font-weight:700}'
+    +'#r4ats .rt{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:14px -20px 12px;padding:2px 20px 4px}#r4ats .rt::-webkit-scrollbar{display:none}'
+    +'#r4ats .rt button{flex:none;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 12px;border-radius:12px;border:1.5px solid #efe7dc;background:#fff;font:700 .8rem system-ui,sans-serif;color:#44403c;cursor:pointer}'
+    +'#r4ats .rt button em{font-style:normal;font-weight:800;font-size:.92rem}#r4ats .rt button.on{border-color:#f97316;background:#fff7ed;box-shadow:0 6px 14px -10px rgba(234,88,12,.8)}'
+    +'#r4ats .rt button i{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#dc2626;color:#fff;font:800 .66rem/18px system-ui,sans-serif;font-style:normal;text-align:center}'
+    +'#r4ats .rh{display:flex;justify-content:space-between;font-size:.98rem;margin-bottom:6px}#r4ats .rh span{font-weight:800;font-variant-numeric:tabular-nums}#r4ats .rc>.bar{height:8px;border-radius:99px;background:#eceae6;overflow:hidden;margin-bottom:12px}#r4ats .rc>.bar i{display:block;height:100%;border-radius:99px}'
+    +'#r4ats .ri{border:1px solid #efe7dc;border-radius:14px;background:#fff;padding:12px;margin-bottom:10px}#r4ats .ri.critical{border-color:#fecaca}#r4ats .ri.warning{border-color:#fde68a}'
+    +'#r4ats .rih{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:start}#r4ats .rih b{display:block;font-size:.9rem}#r4ats .rih small{display:block;font-size:.78rem;color:#78716c;margin-top:1px}'
+    +'#r4ats .dot{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:900 .72rem system-ui,sans-serif;color:#fff;background:#f59e0b;margin-top:1px}#r4ats .ri.fail .dot{background:#dc2626}'
+    +'#r4ats .ri .tip{margin:8px 0 0 32px;font-size:.84rem;color:#44403c;line-height:1.45}'
+    +'#r4ats .ql{list-style:none;margin:8px 0 0 32px;padding:0;display:grid;gap:6px}#r4ats .ql li{display:grid;grid-template-columns:16px 1fr;gap:6px;background:#fef2f2;border-radius:10px;padding:7px 9px;font-size:.8rem;color:#57534e}#r4ats .ql li span{color:#dc2626;font-weight:900}#r4ats .ql q{font-style:italic}'
+    +'#r4ats .fx1{margin:10px 0 0 32px;border:1.5px solid #fdba74;background:#fff;color:#9a3412;border-radius:10px;padding:7px 12px;font:800 .8rem system-ui,sans-serif;cursor:pointer}'
+    +'#r4ats .rgd{display:grid;gap:6px;margin-top:4px}#r4ats .rgd div{display:grid;grid-template-columns:22px 1fr;column-gap:10px;font-size:.84rem;font-weight:650;color:#44403c;padding:6px 12px}#r4ats .rgd span{grid-row:1/3;width:20px;height:20px;border-radius:50%;background:#16a34a;color:#fff;display:grid;place-items:center;font-size:.68rem;font-weight:900}#r4ats .rgd small{font-weight:500;color:#78716c;font-size:.76rem}'
+    +'#r4ats .rok{color:#15803d;font-weight:700;font-size:.88rem;margin:4px 0 10px}'
+    +'#r4ats .sk{display:grid;justify-items:center;gap:8px;margin:18px 0 6px}#r4ats .sk i{display:block;border-radius:99px;background:linear-gradient(90deg,#eee8df 25%,#f8f4ee 50%,#eee8df 75%);background-size:200% 100%;animation:r4atsSh 1.1s linear infinite}'
+    +'@keyframes r4atsSh{to{background-position:-200% 0}}'
+    +'@media(prefers-reduced-motion:reduce){#r4ats .pv .sl,#r4ats .st .ic.sp{animation:none}#r4ats .cf{display:none}#r4ats .st li,#r4ats .cd li,#r4ats .tw{transition:none}}';
+    document.head.appendChild(s);
+  }
+  function shell(inner,foot){
+    css(); css2(); var m=$('r4ats'); if(!m){ m=document.createElement('div'); m.id='r4ats'; m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); m.setAttribute('aria-label','ATS score'); document.body.appendChild(m);
+      m.addEventListener('click',function(e){ if(e.target===m) close(); }); }
+    m.innerHTML='<div class="ab xp"><div class="xh"><span class="lg">ATS score check</span><button class="ax" type="button" aria-label="Close">×</button></div><div class="xb">'+inner+'</div>'+(foot?'<div class="xf">'+foot+'</div>':'')+'</div>';
+    if(!m.classList.contains('on')){ m.classList.add('on'); try{ if(window.r4uScrollLock) window.r4uScrollLock(true); }catch(e){} }
+    m.querySelector('.ax').onclick=close; var ab=m.querySelector('.ab'); if(ab) ab.scrollTop=0; return m;
+  }
+  function list(a){ a=a.filter(Boolean); return a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]; }
+  function clip(s,n){ s=String(s||'').trim().replace(/\s+/g,' '); return s.length>n?s.slice(0,n-1).replace(/\s+\S*$/,'')+'…':s; }
+  /* the facts we read from this resume */
+  function facts(d){
+    d=d||{}; var exp=(d.experience||[]).filter(function(e){ return e&&(e.title||e.co||e.company); });
+    var bullets=[]; exp.forEach(function(e){ (e.bullets||[]).forEach(function(b){ b=String(b||'').trim(); if(b) bullets.push(b); }); });
+    var sk=(d.skills||[]).map(function(s){ return String(s||'').trim(); }).filter(Boolean);
+    var cos=[]; exp.forEach(function(e){ var c=String(e.co||e.company||'').trim(); if(c&&cos.indexOf(c)<0) cos.push(c); });
+    var first=String(d.firstName||'').trim()||String(d.name||d.fullName||'').trim().split(/\s+/)[0]||'';
+    var title=String(d.jobTitle||'').trim()||String((exp[0]||{}).title||'').trim();
+    var best=bullets.filter(function(b){ return NUM.test(b)&&RESULT.test(b); })[0]||bullets.filter(function(b){ return NUM.test(b); })[0]||'';
+    var cont=[]; if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(d.email||'').trim())) cont.push('email'); if(String(d.phone||'').replace(/\D/g,'').length>=10) cont.push('phone'); if(String(d.location||'').trim()) cont.push('city'); if(String(d.linkedin||'').trim()) cont.push('LinkedIn');
+    var edu=(d.education||[]).filter(function(e){ return e&&(e.deg||e.degree||e.sch||e.school); });
+    var w=words(String(d.summary||'')+' '+bullets.join(' ')+' '+sk.join(' ')).length;
+    return {first:first,title:title,exp:exp,bullets:bullets,skills:sk,cos:cos,yrs:yearsExp(exp),best:best,contact:cont,edu:edu,words:w,pages:pages()};
+  }
+  var PLACE2={experience:'your experience bullets',summary:'your summary',skills:'your skills',contact:'your contact details',education:'your education',template:'the template',length:'the length'};
+  /* "what you got right" — passed checks, each with evidence from the resume */
+  function rights(r,f){
+    var K=byId(r), out=[];
+    function ok(id){ return K[id]&&K[id].status==='pass'; }
+    if(f.best&&K.metrics&&K.metrics.pts>0) out.push('You show measurable impact — <q>'+esc(clip(f.best,110))+'</q>');
+    if(ok('verbs')){ var vs=[]; f.bullets.forEach(function(b){ var w=(b.replace(/^[^A-Za-z]+/,'').split(/\s+/)[0]||''); if(STRONG.test(w)&&vs.indexOf(w)<0) vs.push(w); }); out.push('Your bullets open with strong action verbs'+(vs.length?' like <b>'+esc(list(vs.slice(0,3)))+'</b>':'')+'.'); }
+    if(ok('title')&&f.title) out.push('Your target title <b>'+esc(f.title)+'</b> is at the top, where an ATS matches it against job posts.');
+    if(ok('skillproof')&&f.skills.length){ var low=(f.bullets.join(' ')+' '+String((data()||{}).summary||'')).toLowerCase(), u=f.skills.filter(function(s){ return s.length>1&&low.indexOf(s.toLowerCase())>=0; }); if(u.length) out.push('Your skills are backed up in your experience (<b>'+esc(list(u.slice(0,3)))+'</b>) — ATS ranks keywords in context higher.'); }
+    if(ok('layout')) out.push('A clean single-column layout that applicant-tracking systems read in the right order.');
+    if(f.contact.length>=3&&ok('email')&&ok('phone')) out.push('All the contact details an ATS needs are there: '+esc(list(f.contact))+'.');
+    if(ok('skills')) out.push('<b>'+f.skills.length+' skills</b> listed — a good range for keyword matching.');
+    if(ok('pronouns')&&ok('buzz')) out.push('Professional language: no “I / my” and no clichés.');
+    if(ok('expdates')&&f.exp.length) out.push('Every role has clear dates, so your <b>'+(f.yrs?f.yrs+' years':'experience')+'</b> are counted correctly.');
+    return out.slice(0,3);
+  }
+  /* how serious each fix is: critical = an ATS may misread or drop you; warning = recruiters notice; suggestion = polish */
+  var CRIT={email:1,phone:1,title:1,sections:1,layout:1,placeholders:1,bullets:1,expdates:1};
+  function sev(k){ return (CRIT[k.id]&&k.gain>=1)||(k.status==='fail'&&k.gain>=3)?'critical':(k.status==='fail'||k.gain>=2)?'warning':'suggestion'; }
+  var SEV={critical:['Critical','#b91c1c','#fef2f2'],warning:['Warning','#b45309','#fffbeb'],suggestion:['Suggestion','#1d4ed8','#eff6ff']};
+  function sevCount(r){ var c={critical:0,warning:0,suggestion:0}; r.fixes.forEach(function(k){ c[sev(k)]++; }); return c; }
+  function sevChips(r){ var c=sevCount(r); return ['critical','warning','suggestion'].filter(function(x){ return c[x]; }).map(function(x){ return '<span class="sv" style="color:'+SEV[x][1]+';background:'+SEV[x][2]+'">'+c[x]+' '+SEV[x][0].toLowerCase()+(c[x]>1?'s':'')+'</span>'; }).join(''); }
+  function headline(s){ return s>=90?'Excellent! Your resume is ready for most ATS.':s>=80?'Strong resume — a few touches from the top.':s>=70?'Great start! Your resume has a good foundation.':s>=50?'A solid base — a few fixes will make a big difference.':'Let’s get the basics in place first.'; }
+
+  function intro(){
+    stopAll(); var d=data(), f=facts(d), r=score(d); last=r; G0={r:r,f:f};
+    var seen=false; try{ seen=sessionStorage.getItem('r4atsSeen')===String(r.score); }catch(e){}
+    if(seen){ reveal(); return r; }
+    var page=null; try{ page=document.querySelector('#resumeOutput .resume-a4-page')||document.querySelector('#resumeOutput>div'); }catch(e){}
+    var steps=[
+      ['Reading your resume', f.pages+' page'+(f.pages>1?'s':'')+' · '+f.words+' words'],
+      ['Finding your contact details', f.contact.length?'Found '+list(f.contact):'No contact details found'],
+      ['Reading your experience', f.exp.length?f.exp.length+' role'+(f.exp.length>1?'s':'')+' · '+f.bullets.length+' bullet'+(f.bullets.length===1?'':'s')+(f.yrs?' · '+f.yrs+' yrs':''):'No roles found'],
+      ['Matching skills and keywords', f.skills.length?f.skills.length+' skills · '+clip(list(f.skills.slice(0,3)),40):'No skills listed'],
+      ['Checking '+r.cats.reduce(function(a,c){ return a+c.checks.length; },0)+' ATS rules', r.fixes.length?'Found '+r.fixes.length+' thing'+(r.fixes.length>1?'s':'')+' to improve':'Nothing to fix']
+    ];
+    var m=shell('<div class="sc"><div class="pv"><div class="ph"><i style="width:60%;height:10px"></i><i style="width:40%"></i><i></i><i></i><i style="width:80%"></i><i></i><i style="width:70%"></i><i></i><i style="width:50%"></i></div><div class="sl"></div></div><div class="pg"><i></i></div><ul class="st">'+steps.map(function(s){ return '<li><span class="ic sp"></span><span><b>'+esc(s[0])+'</b><small></small></span></li>'; }).join('')+'</ul></div>','<button type="button" class="xs">Skip ›</button>');
+    /* a live miniature of their own resume */
+    try{ if(page){ var pv=m.querySelector('.pv'), w=page.offsetWidth||794, cl=page.cloneNode(true); Array.prototype.forEach.call(cl.querySelectorAll('[id]'),function(n){ n.removeAttribute('id'); }); cl.removeAttribute('id'); cl.removeAttribute('contenteditable'); Array.prototype.forEach.call(cl.querySelectorAll('[contenteditable]'),function(n){ n.removeAttribute('contenteditable'); });
+      var box=document.createElement('div'); box.className='pi'; box.style.width=w+'px'; box.style.transform='scale('+(200/w)+')'; box.setAttribute('aria-hidden','true'); box.appendChild(cl); pv.querySelector('.ph').remove(); pv.insertBefore(box,pv.firstChild); } }catch(e){}
+    var li=m.querySelectorAll('.st li'), go=function(){ stopAll(); meet(); };
+    later(function(){ var pg=m.querySelector('.pg i'); if(pg){ pg.style.transitionDuration=((steps.length*850+700)/1000)+'s'; pg.style.width='100%'; } },30);
+    m.querySelector('.xs').onclick=function(){ track('intro skip'); go(); };
+    Array.prototype.forEach.call(li,function(el,i){
+      later(function(){ el.classList.add('on'); },i*850);
+      later(function(){ var ic=el.querySelector('.ic'); ic.className='ic ok'; ic.textContent='✓'; el.querySelector('small').textContent=steps[i][1]; },i*850+700);
+    });
+    later(go,steps.length*850+700);
+    track('intro '+r.score); return r;
+  }
+  var G0=null;
+  function meet(){
+    if(!G0) return; stopAll(); var f=G0.f, r=G0.r;
+    var p1, p2, p3='Now let’s see what’s working — and which updates make the biggest difference.';
+    var who=f.title?'<b>'+esc(f.title)+'</b> roles':'the roles you want';
+    p1='Your resume positions you for '+who+(f.yrs?', with <b>'+f.yrs+'+ years</b> of experience':'')+(f.cos.length?' at '+esc(list(f.cos.slice(0,2))):'')+(f.skills.length?', and skills in '+esc(list(f.skills.slice(0,3))):'')+'.';
+    var st=stops(r)[0];
+    p2=(f.best?'Your strongest line is <q>'+esc(clip(f.best,90))+'</q> — exactly the kind of result recruiters look for. ':'')+(st?'The biggest gains are in '+(PLACE2[st.w]||st.w)+': up to <b>+'+Math.round(st.gain)+' points</b>.':'There’s very little left to fix.');
+    var init=(f.first||'You').charAt(0).toUpperCase();
+    var m=shell('<div class="mt"><div class="av" aria-hidden="true">'+esc(init)+'</div><h2>'+(f.first?'Nice to meet you, '+esc(f.first)+'!':'Here’s what we found')+'</h2><p class="tw">'+p1+'</p><p class="tw">'+p2+'</p><p class="tw">'+p3+'</p></div>','<button type="button" class="go" disabled style="opacity:.5">Continue</button>');
+    var tw=m.querySelectorAll('.tw'), b=m.querySelector('.go');
+    Array.prototype.forEach.call(tw,function(el,i){ later(function(){ el.classList.add('on'); },300+i*900); });
+    later(function(){ b.disabled=false; b.style.opacity=''; },300+tw.length*900-300);
+    b.onclick=function(){ reveal(); };
+  }
+  function gauge(sc,col){
+    /* half-circle gauge, radius 90, centre (110,110) */
+    var len=Math.PI*90;
+    return '<svg viewBox="0 0 220 124" aria-hidden="true"><defs><linearGradient id="r4atsGg" x1="0" x2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="'+col+'"/></linearGradient></defs>'
+      +'<path d="M20 110 A90 90 0 0 1 200 110" fill="none" stroke="#ece6dc" stroke-width="18" stroke-linecap="round"/>'
+      +'<path class="gv" d="M20 110 A90 90 0 0 1 200 110" fill="none" stroke="url(#r4atsGg)" stroke-width="18" stroke-linecap="round" stroke-dasharray="'+len.toFixed(1)+'" stroke-dashoffset="'+len.toFixed(1)+'" style="transition:stroke-dashoffset 1.3s cubic-bezier(.2,.8,.2,1)"/></svg>';
+  }
+  function confetti(host){
+    if(RM) return; var c=document.createElement('div'); c.className='cf'; var cols=['#f97316','#16a34a','#facc15','#0ea5e9','#ec4899','#a855f7'];
+    for(var i=0;i<26;i++){ var e=document.createElement('i'), a=Math.random()*Math.PI*2, dist=70+Math.random()*90; e.style.background=cols[i%cols.length]; e.style.setProperty('--x',Math.round(Math.cos(a)*dist*1.4)+'px'); e.style.setProperty('--y',Math.round(Math.sin(a)*dist-40)+'px'); e.style.setProperty('--r',Math.round(Math.random()*540-270)+'deg'); e.style.animationDelay=(Math.random()*.15).toFixed(2)+'s'; c.appendChild(e); }
+    host.appendChild(c); later(function(){ c.remove(); },1800);
+  }
+  function reveal(){
+    stopAll(); var d=data(), f=facts(d), r=score(d); last=r; G0={r:r,f:f}; try{ sessionStorage.setItem('r4atsSeen',String(r.score)); }catch(e){}
+    var col=r.band.c;
+    var target=r.score>=90?100:90, ORD={critical:0,warning:1,suggestion:2}, need=r.fixes.slice().sort(function(a,b){ return ORD[sev(a)]-ORD[sev(b)]||b.gain-a.gain; }).slice(0,4), R=rights(r,f);
+    var h='<div class="sr"><h2>'+headline(r.score)+'</h2><p class="lead">'+(r.score>=90?'You’re in the top band. Polish the last details below.':'Aim for <b>'+target+'+</b> — the top band on this check. Every fix below shows exactly what it adds.')+'</p>'
+      +'<div class="sk" aria-hidden="true"><i style="width:190px;height:96px;border-radius:96px 96px 0 0"></i><i style="width:110px;height:18px"></i><i style="width:80px;height:12px"></i></div>'+'<div class="gw" style="display:none">'+gauge(r.score,col)+'<div class="num"><b style="color:'+col+'">0</b><i>ATS SCORE · '+esc(r.band.t.toUpperCase())+'</i></div></div>'+'<p class="iss" style="display:none">'+(r.fixes.length?'<span class="svs">'+sevChips(r)+'</span><br>Fix them for up to <b>+'+Math.round(r.fixes.reduce(function(a,k){ return a+k.gain; },0))+' points</b>':'<b>No issues found</b>')+'</p>'
+      +'<button type="button" class="how" aria-expanded="false">How we calculate your score</button>'
+      +'<div class="cats mini">'+r.cats.map(function(c){ var p=c.pts/c.max, cc=p>=.85?'#16a34a':p>=.6?'#0d9488':p>=.4?'#d97706':'#dc2626'; return '<div class="cr">'+esc(c.name)+'<span>'+Math.round(c.pts)+' / '+c.max+'</span><div class="bar"><i style="width:'+(p*100).toFixed(0)+'%;background:'+cc+'"></i></div></div>'; }).join('')
+      +'<p style="grid-column:1/-1;margin:2px 0 0;font-size:.76rem;color:#78716c">'+r.cats.reduce(function(a,c){ return a+c.checks.length; },0)+' rules in 5 groups, modelled on what applicant-tracking systems and recruiters check. Same resume, same score.</p></div>'
+      +(R.length?'<div class="cd"><h4>What you got right</h4><ul>'+R.map(function(t){ return '<li><span class="ck">✓</span><span>'+t+'</span><span></span></li>'; }).join('')+'</ul></div>':'')
+      +(need.length?'<div class="cd"><h4>How to reach '+target+'+</h4><ul>'+need.map(function(k){ var v=SEV[sev(k)]; return '<li><span class="st2" style="background:'+v[2]+';color:'+v[1]+'">'+(sev(k)==='critical'?'!':sev(k)==='warning'?'▲':'★')+'</span><span><b>'+esc(k.label)+'</b><br><small style="color:#78716c"><span style="color:'+v[1]+';font-weight:800">'+v[0]+'</span> · '+esc(k.detail)+'</small></span><span class="g2">+'+fmt(k.gain)+'</span></li>'; }).join('')+'</ul></div>':'')
+      +'</div>';
+    var m=shell(h,(r.fixes.length?'<button type="button" class="go">Fix them one by one →</button>':'')+'<button type="button" class="ln">See the full report</button>');
+    var gv=m.querySelector('.gv'), nb=m.querySelector('.num b'), len=Math.PI*90, gw=m.querySelector('.gw');
+    later(function(){ var sk=m.querySelector('.sk'); if(sk) sk.remove(); gw.style.display=''; m.querySelector('.iss').style.display=''; },RM?0:700);
+    later(function(){ gv.style.strokeDashoffset=(len*(1-r.score/100)).toFixed(1); var t0=0, dur=RM?1:1300; function step(ts){ if(!t0) t0=ts; var p=Math.min(1,(ts-t0)/dur), e=1-Math.pow(1-p,3); nb.textContent=Math.round(r.score*e); if(p<1) requestAnimationFrame(step); else if(r.score>=70) confetti(gw); } requestAnimationFrame(step); },RM?0:780);
+    Array.prototype.forEach.call(m.querySelectorAll('.cd li'),function(el,i){ later(function(){ el.classList.add('on'); },2000+i*380); });
+    var how=m.querySelector('.how'); how.onclick=function(){ var c=m.querySelector('.cats.mini'), on=c.classList.toggle('on'); how.setAttribute('aria-expanded',on?'true':'false'); };
+    var g=m.querySelector('.go'); if(g) g.onclick=function(){ close(); guide(); };
+    m.querySelector('.ln').onclick=function(){ stopAll(); report(); };
+    track('reveal '+r.score); return r;
+  }
+
+  window.R4UATS={score:score, open:intro, report:report, reveal:reveal, guide:guide, close:close};
   /* the rest of the site (Refine panel, review, resume tips) reads computeATSScore: give it the same number */
   function siteScore(d){ var r=score(d||data()), items=[]; r.cats.forEach(function(c){ c.checks.forEach(function(k){ items.push({label:k.label,status:k.status}); }); }); return {score:r.score, items:items}; }
   /* on the live site the page's own scripts can load after this file and define their older
