@@ -286,7 +286,7 @@
     +'#r4ats .cf{position:absolute;inset:0;pointer-events:none;overflow:visible}#r4ats .cf i{position:absolute;left:50%;top:60%;width:8px;height:12px;border-radius:2px;opacity:0;animation:r4atsCf 1.4s cubic-bezier(.2,.7,.3,1) forwards}'
     +'@keyframes r4atsCf{0%{opacity:1;transform:translate(-50%,-50%) rotate(0)}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--r))}}'
     +'#r4ats .gw.sm svg{width:170px;height:96px}#r4ats .gw.sm .num b{font-size:2.1rem}#r4ats .gw .num b small{font-size:.9rem;color:#a8a29e;font-weight:700}'
-    +'#r4ats .rt{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:14px -20px 12px;padding:2px 20px 4px}#r4ats .rt::-webkit-scrollbar{display:none}'
+    +'#r4ats .rt{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:6px -20px 10px;padding:12px 20px 6px}#r4ats .rt::-webkit-scrollbar{display:none}'
     +'#r4ats .rt button{flex:none;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 12px;border-radius:12px;border:1.5px solid #efe7dc;background:#fff;font:700 .8rem system-ui,sans-serif;color:#44403c;cursor:pointer}'
     +'#r4ats .rt button em{font-style:normal;font-weight:800;font-size:.92rem}#r4ats .rt button.on{border-color:#f97316;background:#fff7ed;box-shadow:0 6px 14px -10px rgba(234,88,12,.8)}'
     +'#r4ats .rt button i{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#dc2626;color:#fff;font:800 .66rem/18px system-ui,sans-serif;font-style:normal;text-align:center}'
