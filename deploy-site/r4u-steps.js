@@ -755,6 +755,7 @@
     jtabs();
   }
   function jshow(card,noScroll){ JB.on=card; jtabs(); jfab(); if(!noScroll) jtop(); track('job tab'); }
+  window.r4uJobShow=function(card){ try{ if(jobs().indexOf(card)>=0) jshow(card); }catch(e){} };
   function jtabs(){
     var box=$('r4jTabs'); if(!box) return; var L=jobs(), i=L.indexOf(JB.on);
     box.innerHTML=L.map(function(c,k){ var l=jlabel(c); return '<button type="button" role="tab" data-k="'+k+'" class="'+(c===JB.on?'on':'')+'" aria-selected="'+(c===JB.on)+'"><b>'+esc(l.t)+'</b><small>'+esc(l.s)+'</small></button>'; }).join('')
@@ -2145,4 +2146,36 @@
   phInit();
   var tries=0;
   (function boot(){ if(init()) return; if(++tries<100) setTimeout(boot,150); })();
+})();
+
+/* ✕ on a job / education / other entry card removed it at once — one stray tap on a phone lost a whole
+   job. It still removes at once (no extra question), but an "Undo" bar brings it back for 6 seconds. */
+(function(){
+  'use strict';
+  if(window.__r4uEntryUndo) return; window.__r4uEntryUndo=1;
+  var bar=null, tm=0, pending=null;
+  function css(){ if(document.getElementById('r4uUndoCss')) return; var s=document.createElement('style'); s.id='r4uUndoCss';
+    s.textContent='#r4uUndo{position:fixed;left:50%;bottom:calc(var(--r4navh,84px) + 14px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);z-index:100050;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);padding:10px 10px 10px 16px;border-radius:14px;background:#1c1917;color:#fafaf9;font:600 .88rem/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 14px 30px -12px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}'
+      +'#r4uUndo.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}#r4uUndo span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+      +'#r4uUndo button{flex:none;border:0;border-radius:10px;padding:8px 14px;background:#f97316;color:#fff;font:800 .86rem system-ui,sans-serif;cursor:pointer}'
+      +'@media(prefers-reduced-motion:reduce){#r4uUndo{transition:none}}';
+    document.head.appendChild(s); }
+  function hide(){ if(bar) bar.classList.remove('on'); pending=null; }
+  function show(msg,undo){
+    css(); if(!bar){ bar=document.createElement('div'); bar.id='r4uUndo'; bar.setAttribute('role','status'); bar.innerHTML='<span></span><button type="button">Undo</button>'; document.body.appendChild(bar);
+      bar.querySelector('button').onclick=function(){ var u=pending; hide(); if(u) u(); }; }
+    bar.querySelector('span').textContent=msg; pending=undo; bar.classList.add('on'); clearTimeout(tm); tm=setTimeout(hide,6000);
+  }
+  function regen(){ try{ if(typeof markNeedsRegen==='function') markNeedsRegen(); }catch(e){} }
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest&&e.target.closest('.entry-remove'); if(!b) return;
+    if((b.getAttribute('onclick')||'').indexOf(".closest('.entry-card').remove()")<0) return;
+    var card=b.closest('.entry-card'); if(!card||!card.parentNode) return;
+    e.stopPropagation(); e.preventDefault();
+    var par=card.parentNode, nx=card.nextSibling, inp=card.querySelector('input[type=text],input:not([type])'), name=inp&&inp.value?String(inp.value).trim():'';
+    card.remove(); regen();
+    show('Removed'+(name?' “'+(name.length>32?name.slice(0,31)+'…':name)+'”':''),function(){ try{ par.insertBefore(card,nx&&nx.parentNode===par?nx:null); }catch(er){ par.appendChild(card); } regen();
+      if(par.id==='experienceEntries'&&window.r4uJobShow) setTimeout(function(){ window.r4uJobShow(card); },60);
+      try{ card.scrollIntoView({block:'center',behavior:'smooth'}); }catch(er){} });
+  },true);
 })();
