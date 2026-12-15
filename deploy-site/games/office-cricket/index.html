@@ -948,9 +948,9 @@ function shotName(a,air){return a<-11?(air?'pulled':'flicked'):a>11?(air?'upper-
 
 /* ================= match configs ================= */
 var MIXALL={pace:2,bouncer:1,yorker:1,swing:1,slow:1,spin:1};
-function levelCfg(n){var L=LVL(n); return {mode:'level',n:n,t:L.t,k:L.k,ov:L.ov,wk:L.wk,tg:L.tg,br:L.br,st:L.st,base:L.base,p:{mix:L.mix,sp:L.sp,ez:L.ez,f:L.f,dp:L.dp,wd:n<3?0:.05,nb:n<4?0:.045}};}
-function endlessCfg(){return {mode:'endless',k:'endless',ov:0,wk:3,br:1,dyn:function(o){var mx=[{pace:1},{pace:2,slow:1},{pace:2,slow:1,bouncer:1},{pace:2,slow:1,bouncer:1,swing:1},{pace:2,slow:1,bouncer:1,swing:1,yorker:1},MIXALL]; return {mix:mx[Math.min(o,5)],sp:Math.min(1.2,.88+o*.035),ez:Math.max(.9,1.15-o*.03),f:Math.min(5,2+(o>>1)),dp:Math.min(2,1+(o>>2)),wd:.05,nb:o?.04:0};}};}
-function dailyCfg(seed){var r=OA.rng(seed+':team'); return {mode:'daily',k:'daily',ov:2,wk:2,br:1,t:r.int(16),p:{mix:MIXALL,sp:1,ez:1.06,f:4,dp:2,wd:.05,nb:.04}};}
+function levelCfg(n){var L=LVL(n); return {mode:'level',n:n,t:L.t,k:L.k,ov:L.ov,wk:L.wk,tg:L.tg,br:L.br,st:L.st,base:L.base,p:{mix:L.mix,sp:L.sp,ez:L.ez,f:L.f,dp:L.dp,wd:n<3?0:.05,nb:n<4?0:.045,gold:n<4?0:.3}};}
+function endlessCfg(){return {mode:'endless',k:'endless',ov:0,wk:3,br:1,dyn:function(o){var mx=[{pace:1},{pace:2,slow:1},{pace:2,slow:1,bouncer:1},{pace:2,slow:1,bouncer:1,swing:1},{pace:2,slow:1,bouncer:1,swing:1,yorker:1},MIXALL]; return {mix:mx[Math.min(o,5)],sp:Math.min(1.2,.88+o*.035),ez:Math.max(.9,1.15-o*.03),f:Math.min(5,2+(o>>1)),dp:o%3===2?0:Math.min(2,1+(o>>2)),pp:o%3===2,wd:.05,nb:o?.04:0,gold:o?.35:0};}};}
+function dailyCfg(seed){var r=OA.rng(seed+':team'), tw=twistOf(seed); return {mode:'daily',k:'daily',ov:2,wk:2,br:1,t:r.int(16),tw:tw,reno:tw.id==='reno',p:{mix:MIXALL,sp:1,ez:1.06,f:4,dp:tw.id==='pp'?0:2,pp:tw.id==='pp',wd:.05,nb:tw.id==='nb'?.14:.04,gold:tw.id==='gold'?1:.3}};}
 
 /* ================= scene ================= */
 var SC={t:0,team:15,fl:[],gear:gearNow(),batSvg:'',kc:null,
