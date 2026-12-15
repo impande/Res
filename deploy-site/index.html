@@ -3052,6 +3052,7 @@ html body #step0 .seo-links a:focus-visible{outline:3px solid rgba(217,119,6,.45
 <script src="/r4t.js" defer></script>
 <script src="/r4u-role.js" defer></script>
 <script src="/r4u-steps.js" defer></script>
+<script src="/r4u-ats.js" defer></script>
 <script src="/r4u-flow.js" defer></script>
 </head>
 <body>
@@ -4817,6 +4818,7 @@ if ('serviceWorker' in navigator) {
 
   /* ATS breakdown view */
   function _atsBreakdown(){
+    if(window.R4UATS){ window.R4UATS.open(); return; }
     _clear(); var m=$m(); if(!m) return;
     if(typeof _captureResumeOutputEdits==='function'){ try{ _captureResumeOutputEdits(); }catch(e){} }
     var d=(typeof lastResumeData!=='undefined'&&lastResumeData)?lastResumeData:{};
@@ -13640,6 +13642,8 @@ window.__novaPortfolioHTML=function(d,sections){
   }
   function open(){
     if(!hasResume()){ if(typeof showToast==='function') showToast('Generate your resume first, then check your ATS score 📊'); return; }
+    /* the ATS score is the rules-based calculator (same resume = same score, exact gains per fix) */
+    if(window.R4UATS){ window.R4UATS.open(); return; }
     build(); try{ prevOverflow=document.body.style.overflow; document.body.style.overflow='hidden'; }catch(e){}
     overlay.classList.add('on');
     body().innerHTML='<div class="rr-load"><div class="rr-spin"></div><div style="font-weight:700">📊 Scoring your resume…</div><div class="rr-note" style="margin-top:4px">Checking it the way an ATS parser and recruiter would.</div></div>';

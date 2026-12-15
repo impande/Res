@@ -227,4 +227,6 @@
   }
 
   window.R4UATS={score:score, open:report, guide:guide, close:close};
+  /* the rest of the site (Refine panel, review, resume tips) reads computeATSScore: give it the same number */
+  window.computeATSScore=function(d){ var r=score(d||data()), items=[]; r.cats.forEach(function(c){ c.checks.forEach(function(k){ items.push({label:k.label,status:k.status}); }); }); return {score:r.score, items:items}; };
 })();
