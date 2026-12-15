@@ -21,7 +21,9 @@
       var home=/^\/(index\.html)?$/.test(location.pathname)&&!location.hash&&!/[?&](?!utm_|gclid|fbclid)[^=&]+=/.test(location.search);
       var rd=null; try{ rd=JSON.parse(localStorage.getItem('_r4uResumeData')||'null'); }catch(e){}
       var full=!!(rd&&(rd.summary||(rd.experience&&rd.experience.length)));
-      if(acct&&home){ o={s:full?8:1,t:Date.now()}; fresh=true; }
+      /* coming from the free ATS checker ("fix it in the builder"): open the saved resume straight away */
+      var ats=/^\/(index\.html)?$/.test(location.pathname)&&/[?&]ats=1(&|$)/.test(location.search);
+      if((acct&&home)||(ats&&full)){ o={s:full?8:1,t:Date.now()}; fresh=true; }
     }
     if(!(fresh&&has)) return;
   }catch(e){ return; }
@@ -3052,7 +3054,9 @@ html body #step0 .seo-links a:focus-visible{outline:3px solid rgba(217,119,6,.45
 <script src="/r4t.js" defer></script>
 <script src="/r4u-role.js" defer></script>
 <script src="/r4u-steps.js" defer></script>
+<script src="/r4u-ats.js" defer></script>
 <script src="/r4u-flow.js" defer></script>
+<style id="r4uTapFeel">/* taps: no grey system box; every control dims briefly while pressed instead */html{-webkit-tap-highlight-color:transparent}@media (hover:none){button:not(:disabled):active,[role=button]:active,a[href]:active,summary:active,label[for]:active,[onclick]:active{opacity:.78;transition:opacity 0s}}@media (hover:none) and (max-width:768px){#mhdrSaveBtn,.mob-prog-top>button{position:relative}#mhdrSaveBtn::after,.mob-prog-top>button::after{content:'';position:absolute;inset:-7px -3px}html body .rte-btn{min-height:34px;min-width:34px}html body #r4uFsCtl button{min-height:32px;min-width:40px}html body .r4r-chg{min-height:32px;padding-top:6px;padding-bottom:6px}html body .r4rc-chip,html body .r4rc-go{min-height:36px}html body #clToneChips .chip{min-height:36px}html body .upload-tab{min-height:38px}html body .mf-links a{display:inline-block;padding:8px 4px}}</style>
 </head>
 <body>
 
@@ -4735,13 +4739,7 @@ if ('serviceWorker' in navigator) {
       wrap.appendChild(av('Hi'+nm+' 👋 I’m your resume assistant. Generate your resume first — then I’ll read it and suggest smart, tailored improvements.'));
       m.appendChild(wrap); return;
     }
-    if(typeof lastResumeData!=='undefined'&&lastResumeData&&lastResumeData.skills&&lastResumeData.skills.length&&!lastResumeData._skillsCased){
-      var _chg=false;
-      lastResumeData.skills=lastResumeData.skills.map(function(sk){ var cc=_smartCase(sk); if(cc!==sk)_chg=true; return cc; });
-      if(typeof skills!=='undefined'){ skills.length=0; lastResumeData.skills.forEach(function(sk){skills.push(sk);}); }
-      lastResumeData._skillsCased=true;
-      if(_chg){ var _sn=(window._snapResumeStyles?window._snapResumeStyles():null); if(typeof renderOutput==='function') renderOutput(lastResumeData); if(window._applyResumeStyles)window._applyResumeStyles(_sn); }
-    }
+    /* (opening this panel never edits the resume: skills keep the person's own capitalisation) */
     var analysis=_analyzeResume();
     wrap.appendChild(av('Hi'+nm+' 👋 I read through your resume — here’s what I’d improve:'));
     if(analysis.suggestions.length){
@@ -4817,6 +4815,7 @@ if ('serviceWorker' in navigator) {
 
   /* ATS breakdown view */
   function _atsBreakdown(){
+    if(window.R4UATS){ window.R4UATS.open(); return; }
     _clear(); var m=$m(); if(!m) return;
     if(typeof _captureResumeOutputEdits==='function'){ try{ _captureResumeOutputEdits(); }catch(e){} }
     var d=(typeof lastResumeData!=='undefined'&&lastResumeData)?lastResumeData:{};
@@ -6327,7 +6326,8 @@ if ('serviceWorker' in navigator) {
     var wasOpen=false; _hideInputBar();
     new MutationObserver(function(){
       var isOpen=panel.classList.contains('ai-panel-open');
-      if(isOpen&&!wasOpen) setTimeout(_home,60);
+      /* open on fresh content: the previous session's messages stay hidden until the new ones are built */
+      if(isOpen&&!wasOpen){ var _mm=$m(); if(_mm) _mm.style.visibility='hidden'; setTimeout(function(){ try{ _home(); }finally{ var _m2=$m(); if(_m2) _m2.style.visibility=''; } },60); }
       wasOpen=isOpen;
     }).observe(panel,{attributes:true,attributeFilter:['class']});
   }
@@ -13567,7 +13567,7 @@ window.__novaPortfolioHTML=function(d,sections){
     return Math.max(1,n||1);
   }
   /* ---- The ATS SCORE comes from the same engine as the free upload checker
-     (/ats-score-checker/): same model, 7-area rubric, fixed weights and caps,
+     (/ats-score-checker/): now uses the same rules-based calculator (r4u-ats.js) as the builder;
      graded on the resume's actual TEXT + printed length — and cached against a
      fingerprint of that text, so the builder and an upload of the same resume
      show the same number. The AI review below still writes the roasts/fixes. */
@@ -13640,6 +13640,8 @@ window.__novaPortfolioHTML=function(d,sections){
   }
   function open(){
     if(!hasResume()){ if(typeof showToast==='function') showToast('Generate your resume first, then check your ATS score 📊'); return; }
+    /* the ATS score is the rules-based calculator (same resume = same score, exact gains per fix) */
+    if(window.R4UATS){ window.R4UATS.open(); return; }
     build(); try{ prevOverflow=document.body.style.overflow; document.body.style.overflow='hidden'; }catch(e){}
     overlay.classList.add('on');
     body().innerHTML='<div class="rr-load"><div class="rr-spin"></div><div style="font-weight:700">📊 Scoring your resume…</div><div class="rr-note" style="margin-top:4px">Checking it the way an ATS parser and recruiter would.</div></div>';

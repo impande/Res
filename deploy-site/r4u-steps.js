@@ -153,6 +153,15 @@
     +'@media(max-width:768px){html.r4-navpin #step1>.nav-buttons,html.r4-navpin #step2>.nav-buttons,html.r4-navpin #r4sDet .r4s-nav,html.r4-navpin #r4gNav{background:#fafaf7!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}'
     +'.r4n.r4-solo>.btn-primary{grid-column:1 / -1!important}}'
       +'html.r4-navpin #main{padding-bottom:calc(var(--r4navh,84px) + 16px)!important}html.r4-navpin #r4lnCard{bottom:calc(var(--r4navh,84px) + 12px)!important}html.r4-navpin #_buildStamp{bottom:calc(var(--r4navh,84px) + 4px)!important}}'
+    +'#r4gEd .estep{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;margin:0 0 14px;padding:10px 10px 10px 10px;border-radius:16px;border:1px solid #fed7aa;background:linear-gradient(120deg,#fff 0%,#fff7ed 55%,#ffedd5 100%);color:#7c2d12;font-family:inherit;line-height:1.25;cursor:pointer;text-align:left;box-shadow:0 1px 2px rgba(124,45,18,.06),0 8px 20px -14px rgba(234,88,12,.55);transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;-webkit-tap-highlight-color:transparent}'
+    +'#r4gEd .estep .esi{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#fb923c,#ea580c);color:#fff;box-shadow:0 6px 14px -8px rgba(234,88,12,.95),inset 0 1px 0 rgba(255,255,255,.25)}#r4gEd .estep .esi svg{width:20px;height:20px}'
+    +'#r4gEd .estep .est{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto}'
+    +'#r4gEd .estep .est b{font-size:.92rem;font-weight:800;color:#431407;letter-spacing:-.01em}#r4gEd .estep .est b em{font-style:normal;color:#c2410c}'
+    +'#r4gEd .estep .est small{font-size:.74rem;font-weight:600;color:#9a6b4f}'
+    +'#r4gEd .estep .esa{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#ea580c;box-shadow:inset 0 0 0 1px #fed7aa;transition:transform .2s ease,background .2s ease,color .2s ease}#r4gEd .estep .esa svg{width:16px;height:16px}'
+    +'#r4gEd .estep:hover{border-color:#fdba74;box-shadow:0 1px 2px rgba(124,45,18,.06),0 12px 26px -14px rgba(234,88,12,.7)}#r4gEd .estep:hover .esa{transform:translateX(3px);background:#ea580c;color:#fff;box-shadow:none}'
+    +'#r4gEd .estep:active{transform:scale(.985)}#r4gEd .estep:focus-visible{outline:2px solid #ea580c;outline-offset:2px}'
+    +'@media(prefers-reduced-motion:reduce){#r4gEd .estep,#r4gEd .estep .esa{transition:none}#r4gEd .estep:hover .esa{transform:none}}'
     +'#r4gNav{margin:18px 0 10px}#r4gNav.r4g-last{grid-template-columns:minmax(0,260px)!important}#r4gNav.r4g-last>#r4gBack{grid-column:1!important}'
     +'@media(max-width:768px){#r4gNav.r4g-last{grid-template-columns:1fr!important}}'
     +'#r4gHead{display:flex;align-items:center;gap:12px;margin:18px 0 10px}'
@@ -746,6 +755,7 @@
     jtabs();
   }
   function jshow(card,noScroll){ JB.on=card; jtabs(); jfab(); if(!noScroll) jtop(); track('job tab'); }
+  window.r4uJobShow=function(card){ try{ if(jobs().indexOf(card)>=0) jshow(card); }catch(e){} };
   function jtabs(){
     var box=$('r4jTabs'); if(!box) return; var L=jobs(), i=L.indexOf(JB.on);
     box.innerHTML=L.map(function(c,k){ var l=jlabel(c); return '<button type="button" role="tab" data-k="'+k+'" class="'+(c===JB.on?'on':'')+'" aria-selected="'+(c===JB.on)+'"><b>'+esc(l.t)+'</b><small>'+esc(l.s)+'</small></button>'; }).join('')
@@ -1298,6 +1308,8 @@
     d.addEventListener('keydown',function(e){ if(e.key==='Escape') edClose(true); });
     G8.ed={el:d,sec:'contact'}; return G8.ed;
   }
+  /* the ATS calculator's guided fixes open Edit details on the right section */
+  window.r4uEditOpen=function(sec){ try{ edOpen(sec); }catch(e){} };
   function edOpen(sec){
     var L=LD(); if(!L) return; var ed=edBuild();
     /* the editor works on its own copy: the app rebuilds parts of the resume data from the page
@@ -1327,6 +1339,11 @@
     var on=tabs.querySelector('.on'); if(on) try{ tabs.scrollLeft=Math.max(0,on.offsetLeft-(tabs.clientWidth-on.offsetWidth)/2); }catch(e){}
     etEdges(); requestAnimationFrame(etEdges); etNudge();
     var body=ed.el.querySelector('.ebody'); body.innerHTML=''; body.scrollTop=0;
+    /* every section can also be edited in its full step of the builder */
+    var SL={contact:['About you',function(){ go(1); try{ s1show('you',true); }catch(e){} },'Contact details'],experience:['Experience',function(){ go(2); }],education:['Education',function(){ go(STEP.edu,true); }],skills:['Skills',function(){ go(STEP.skills,true); }],awards:['Awards',function(){ go(STEP.awards,true); }],ka:['Key achievements',function(){ go(STEP.ka,true); }]};
+    var sl=SL[sec]||(/^cs/.test(sec)?['More sections',function(){ go(STEP.extras,true); }]:null);
+    if(sl){ var sb=document.createElement('button'); sb.type='button'; sb.className='estep'; sb.innerHTML='<span class="esi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h6M7 13h10M7 17h4"/></svg></span><span class="est"><b>Full <em>'+esc(sl[2]||sl[0])+'</em> editor</b><small>More fields and guidance · Edits saved</small></span><span class="esa" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>'; sb.setAttribute('aria-label','Open the full '+(sl[2]||sl[0])+' editor. Your edits here are saved first.');
+      sb.onclick=function(){ edClose(true); track('edit details → step '+sec); setTimeout(sl[1],60); }; body.appendChild(sb); }
     if(sec==='contact') edContact(body,L);
     else if(sec==='summary') edSummary(body,L);
     else if(sec==='experience') edItems(body,L,'experience',{one:'job',add:'+ Add a job',fields:[['title','Job title'],['company','Company'],['startDate','Start','e.g. Jan 2021'],['endDate','End','Present']],bullets:'bullets',alias:ED_AL.experience,head:function(x){ return [edGet(x,'title',ED_AL.experience),edGet(x,'company',ED_AL.experience)].filter(Boolean).join(' · ')||'New job'; },blank:{title:'',company:'',co:'',startDate:'',start:'',endDate:'',end:'',bullets:[]},top:true});
@@ -2129,4 +2146,36 @@
   phInit();
   var tries=0;
   (function boot(){ if(init()) return; if(++tries<100) setTimeout(boot,150); })();
+})();
+
+/* ✕ on a job / education / other entry card removed it at once — one stray tap on a phone lost a whole
+   job. It still removes at once (no extra question), but an "Undo" bar brings it back for 6 seconds. */
+(function(){
+  'use strict';
+  if(window.__r4uEntryUndo) return; window.__r4uEntryUndo=1;
+  var bar=null, tm=0, pending=null;
+  function css(){ if(document.getElementById('r4uUndoCss')) return; var s=document.createElement('style'); s.id='r4uUndoCss';
+    s.textContent='#r4uUndo{position:fixed;left:50%;bottom:calc(var(--r4navh,84px) + 14px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);z-index:100050;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);padding:10px 10px 10px 16px;border-radius:14px;background:#1c1917;color:#fafaf9;font:600 .88rem/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 14px 30px -12px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}'
+      +'#r4uUndo.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}#r4uUndo span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+      +'#r4uUndo button{flex:none;border:0;border-radius:10px;padding:8px 14px;background:#f97316;color:#fff;font:800 .86rem system-ui,sans-serif;cursor:pointer}'
+      +'@media(prefers-reduced-motion:reduce){#r4uUndo{transition:none}}';
+    document.head.appendChild(s); }
+  function hide(){ if(bar) bar.classList.remove('on'); pending=null; }
+  function show(msg,undo){
+    css(); if(!bar){ bar=document.createElement('div'); bar.id='r4uUndo'; bar.setAttribute('role','status'); bar.innerHTML='<span></span><button type="button">Undo</button>'; document.body.appendChild(bar);
+      bar.querySelector('button').onclick=function(){ var u=pending; hide(); if(u) u(); }; }
+    bar.querySelector('span').textContent=msg; pending=undo; bar.classList.add('on'); clearTimeout(tm); tm=setTimeout(hide,6000);
+  }
+  function regen(){ try{ if(typeof markNeedsRegen==='function') markNeedsRegen(); }catch(e){} }
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest&&e.target.closest('.entry-remove'); if(!b) return;
+    if((b.getAttribute('onclick')||'').indexOf(".closest('.entry-card').remove()")<0) return;
+    var card=b.closest('.entry-card'); if(!card||!card.parentNode) return;
+    e.stopPropagation(); e.preventDefault();
+    var par=card.parentNode, nx=card.nextSibling, inp=card.querySelector('input[type=text],input:not([type])'), name=inp&&inp.value?String(inp.value).trim():'';
+    card.remove(); regen();
+    show('Removed'+(name?' “'+(name.length>32?name.slice(0,31)+'…':name)+'”':''),function(){ try{ par.insertBefore(card,nx&&nx.parentNode===par?nx:null); }catch(er){ par.appendChild(card); } regen();
+      if(par.id==='experienceEntries'&&window.r4uJobShow) setTimeout(function(){ window.r4uJobShow(card); },60);
+      try{ card.scrollIntoView({block:'center',behavior:'smooth'}); }catch(er){} });
+  },true);
 })();
