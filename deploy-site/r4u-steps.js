@@ -1298,6 +1298,8 @@
     d.addEventListener('keydown',function(e){ if(e.key==='Escape') edClose(true); });
     G8.ed={el:d,sec:'contact'}; return G8.ed;
   }
+  /* the ATS calculator's guided fixes open Edit details on the right section */
+  window.r4uEditOpen=function(sec){ try{ edOpen(sec); }catch(e){} };
   function edOpen(sec){
     var L=LD(); if(!L) return; var ed=edBuild();
     /* the editor works on its own copy: the app rebuilds parts of the resume data from the page
