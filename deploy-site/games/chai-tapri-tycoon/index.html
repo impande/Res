@@ -1202,7 +1202,7 @@ function saveY(){ Y.away=Date.now(); OA.save('yatra',Y); }
 function cleared(){ return OA.levels.highest(); }
 function curStop(){ return OA.levels.next()-1; }
 function stallStage(){ var c=cleared(); return c>=9?3:c>=6?2:c>=3?1:0; }
-function todNow(run){ if(run.night!=null?run.night:SD(run.c-1).night) return .93; return (.36+performance.now()/420000)%1; }
+function todNow(run){ var nt=run.night!=null?run.night:(run.c>=1?SD(run.c-1).night:false); if(nt) return .93; return (.36+performance.now()/420000)%1; }
 function coinSVG(){ return icon('coin'); }
 
 
@@ -1974,7 +1974,8 @@ function allM(){ var m=fame()*stageM()*(1+.1*R.hyg)*(1+.03*decoN())*kM()*(bf('sh
 function staffM(s){ var m=1, n=own(s.id); for(var i=0;i<UPS.length;i++){ var u=UPS[i]; if(u.biz&&R.ups[u.id]&&u.biz.indexOf(s.id)>=0) m*=u.x; } [25,50,100,200].forEach(function(t){ if(n>=t) m*=1.5; }); return m; }
 function staffRate(s){ return s.r*staffM(s)*allM(); }
 function baseRate(){ var t=0; for(var i=0;i<STAFF.length;i++){ var s=STAFF[i]; if(own(s.id)) t+=own(s.id)*staffRate(s); } return t; }
-function peakM(){ if(!mod('peak')) return 1; return nightAt(todNow({night:city().night}))>.5?.5:2; }
+/* (a city without a night flag is a day city: never look up a Chai Yatra stop from here — Metro Junction froze) */
+function peakM(){ if(!mod('peak')) return 1; return nightAt(todNow({night:!!city().night}))>.5?.5:2; }
 function bAll(){ var m=dayF('all'); boosts.forEach(function(b){ if(b.all) m*=b.all; }); return m; }
 function bTap(){ var m=1; boosts.forEach(function(b){ if(b.tap) m*=b.tap; }); return m; }
 /* rush hour: every tap and every staff cup serves several customers at once */
