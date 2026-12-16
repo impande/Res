@@ -81,6 +81,25 @@
 })();
 </script>
 <style>html.r4u-qr body{visibility:hidden}html.r4u-qr *,html.r4u-notr *{transition:none!important}</style>
+<script data-keep-inline>/* Logo intro: decided here, during parse, so the cream cover paints before the page does.
+   Home page only, once per browser session; never for reduced motion, deep links, or a signed-in
+   person being taken straight to their resume. The animation itself loads async from r4u-intro.js. */
+(function(){
+  var W=window, go=false;
+  try{
+    if(/[?&]r4intro=1(&|$)/.test(location.search)) go=true;
+    else if(/^\/(index\.html)?$/.test(location.pathname)&&!location.hash&&!/[?&](?!utm_|gclid|fbclid)[^=&]+=/.test(location.search)
+      &&!(W.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)&&!W._r4uQuickReload&&!sessionStorage.getItem('r4uIntroSeen')
+      &&!(Date.now()-(+localStorage.getItem('r4uIntroAt')||0)<30*60*1000)){   /* another tab just played it */
+      sessionStorage.setItem('r4uIntroSeen','1'); localStorage.setItem('r4uIntroAt',String(Date.now())); go=true; }
+  }catch(e){ go=false; }
+  W.__r4uIntroGo=go; if(!go) return;
+  var H=document.documentElement; H.classList.add('r4i-on');
+  var s=document.createElement('script'); s.src='/r4u-intro.js?v=985b82e4'; s.async=true; (document.head||H).appendChild(s);
+  setTimeout(function(){ if(!W.__r4uIntroStarted) H.classList.remove('r4i-on'); },2000);   /* slow network: never hold the page */
+})();
+</script>
+<style>html.r4i-on::after{content:"";position:fixed;inset:0;z-index:2147483000;background:#fffaf2}</style>
   <meta name="facebook-domain-verification" content="z75dvbk14mwrdvot8qmiqhcudibb0r" />
   <script id="_r4uLandStepJS">
 /* Remember which builder step this tab was on, so a reload returns there instead of
@@ -17102,7 +17121,7 @@ try{window._r4uQRlib=qrcode;}catch(e){}})();</script>
       if(seenThisSession()||signedIn()||!onLanding()) return;       // they started building or signed in: don't interrupt
       if(blocked()){ clearAt=0; timer=setTimeout(tick,400); return; }
       if(!clearAt) clearAt=Date.now();
-      if(Date.now()-T0<DELAY || Date.now()-clearAt<1200){ timer=setTimeout(tick,300); return; }
+      if(Date.now()-T0<DELAY || Date.now()-clearAt<(window.__r4uIntroGo?3000:1200)){ timer=setTimeout(tick,300); return; }   /* after the logo intro, give the page a moment first */
       markSession(); ls(FKEY,'1'); show(true);
     })();
   }

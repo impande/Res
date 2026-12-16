@@ -18,7 +18,12 @@
       sessionStorage.setItem('r4uIntroSeen','1'); return true;
     }catch(e){ return false; }
   }
-  if(!want()) return;
+  /* the home page decides during parse (W.__r4uIntroGo) and paints the cover; this file just plays it.
+     If it arrived too late (the cover was already lifted), the page is in use: don't start. */
+  var go=W.__r4uIntroGo, pv=/[?&]r4intro=1(&|$)/.test(location.search);
+  if(go===false) return;
+  if(go===true){ if(!pv&&!H.classList.contains('r4i-on')) return; } else if(!want()) return;
+  W.__r4uIntroStarted=1;
   /* paint the cream cover before anything else, then build the stage as soon as <body> exists */
   H.classList.add('r4i-on');
   var css=D.createElement('style'); css.id='r4uIntroCss';
