@@ -384,18 +384,23 @@
     if (vs) h += '<div class="oa-vs ' + (vs.won ? 'won' : vs.tie ? 'tie' : 'lost') + '"><b>' + (vs.won ? '🎉 You beat ' + esc(vs.name) + '!' : vs.tie ? '🤝 Tie with ' + esc(vs.name) + '!' : '😅 ' + esc(vs.name) + ' wins this time') + '</b><span>' + esc(vs.name) + ': ' + fmt(vs.theirs) + ' · You: ' + fmt(vs.mine) + '</span></div>';
     if (r.stats && r.stats.length) h += '<dl class="oa-stats">' + r.stats.map(function (s) { return '<div><dt>' + esc(s[0]) + '</dt><dd>' + esc(s[1]) + '</dd></div>'; }).join('') + '</dl>';
     if (car) { try { h += window.OAC.strip(car, G.slug); } catch (e) {} }
-    h += '<div class="oa-actions">';
-    if (r.share) h += '<a class="oa-btn wa" target="_blank" rel="noopener" href="#" data-share>' + (vs && !vs.won ? '🔁 Send ' + esc(vs.name) + ' a rematch' : '💬 Challenge friends on WhatsApp') + '</a>';
-    if (r.next) h += '<button class="oa-btn" type="button" data-next>' + esc(r.next.label || 'Next level →') + '</button>';
-    h += '<div class="oa-row">';
-    if (r.again) h += '<button class="oa-btn ghost" type="button" data-again>' + esc(r.again.label || 'Play again') + '</button>';
-    if (r.menu) h += '<button class="oa-btn ghost" type="button" data-menu>' + esc(r.menu.label || 'Menu') + '</button>';
-    h += '</div></div>';
+    if (r.share) h += '<div class="oa-actions"><a class="oa-btn wa" target="_blank" rel="noopener" href="#" data-share>' + (vs && !vs.won ? '🔁 Send ' + esc(vs.name) + ' a rematch' : '💬 Challenge friends on WhatsApp') + '</a></div>';
     if (r.share) h += '<button class="oa-link" type="button" data-name>' + (OA.playerName() ? 'Sending as ' + esc(OA.playerName()) + ' · change' : 'Add your name to the challenge') + '</button>';
     /* Resume For You promo card: always shown on results (the games exist to introduce the resume builder) */
     h += '<div class="oa-promo"><img src="/logo-mark.svg?v=4" alt="" width="40" height="40"><div class="oa-promo-t"><b>Resume For You</b>' +
       '<span>' + (r.tip || 'Free AI resume builder for India. ATS-friendly resume in minutes.') + '</span></div>' +
       '<a class="oa-promo-b" href="/" data-promo>Build my resume free →</a></div>';
+    /* the game's own way on (next / again / menu) is pinned to the bottom of the card: on a phone the
+       result is taller than the screen, and these buttons used to sit below it, so the game looked stuck */
+    if (r.next || r.again || r.menu) {
+      h += '<div class="oa-actions oa-play">';
+      if (r.next) h += '<button class="oa-btn" type="button" data-next>' + esc(r.next.label || 'Next level →') + '</button>';
+      if (r.again || r.menu) { h += '<div class="oa-row">';
+        if (r.again) h += '<button class="oa-btn ghost" type="button" data-again>' + esc(r.again.label || 'Play again') + '</button>';
+        if (r.menu) h += '<button class="oa-btn ghost" type="button" data-menu>' + esc(r.menu.label || 'Menu') + '</button>';
+        h += '</div>'; }
+      h += '</div>';
+    }
     var m = OA.modal(h, { cls: 'oa-result', label: r.title || 'Result' });
     var n = m.querySelector('.oa-score-n'); if (n) OA.countUp(n, r.score, 800, fmt);
     var a = m.querySelector('[data-share]');
