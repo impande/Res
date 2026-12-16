@@ -1095,7 +1095,7 @@
   var G8={on:'review',built:false,seen:{}};
   var G8T=[['review','Review','Review & edit'],['tailor','Tailor & ATS','Tailor & ATS check'],['download','Download','Download & share'],['next','Next steps','Next steps']];
   var G8I={review:'Read it through. Fix anything with Edit details — your resume changes as you type.',
-    tailor:'Make it past the screening: match it to the job you’re applying for, then check your ATS score and fix what’s weak in one tap.',
+    tailor:'Make it past the screening: match it to the job you’re applying for, then check your ATS score and fix what’s weak, one step at a time.',
     download:'Happy with it? Download the PDF, share a link, get a Word file or write a cover letter.',
     next:'Put your resume to work: job alerts, a sharper LinkedIn, interview practice and more.'};
   var G8M={review:['r4gEdit','pageCountStrip','r4uFsRow','pageAdvisorPanel','r4tn','editBadge','r4uAskBar'],
