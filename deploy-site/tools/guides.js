@@ -9,11 +9,14 @@
 (function () {
   if (window.R4UGuide) return;
   var V = 'v=4';
+  /* a guide re-recorded later gets its own version, so only its files are fetched again */
+  var VS = { 'ats-score': 'v=5' };
+  function ver(slug) { return VS[slug] || V; }
   var G = [
     { s: 'build-your-resume', t: 'Build your resume', d: '1:03', b: 'Add your details step by step and generate a polished resume.' },
     { s: 'ai-bullet-points', t: 'AI bullet points', d: '0:52', b: 'Let AI write strong, quantified bullet points for each role.' },
     { s: 'templates', t: 'Choose a template', d: '0:44', b: 'Browse 100+ ATS-friendly designs and switch anytime.' },
-    { s: 'ats-score', t: 'Check your ATS score', d: '0:36', b: 'See your score out of 100 and fix weak lines in one tap.' },
+    { s: 'ats-score', t: 'Check your ATS score', d: '0:36', b: 'See your score out of 100 from 27 checks, then fix each weak spot step by step.' },
     { s: 'download-and-share', t: 'Download & share', d: '0:45', b: 'Get a PDF or Word file, or share a QR link.' },
     { s: 'job-alerts', t: 'Daily job alerts', d: '0:53', b: 'Fresh jobs for your role on WhatsApp every morning.' },
     { s: 'interview-practice', t: 'Interview practice', d: '1:11', b: 'Get likely questions, then practise on WhatsApp.' }
@@ -100,7 +103,7 @@
     var others = G.filter(function (x) { return x.s !== slug; });
     box.innerHTML = '<div class="r4g-hd"><div><b id="r4gT">' + esc(g.t) + '</b> <span>· ' + g.d + ' video guide</span></div></div>'
       + '<button type="button" class="r4g-x" aria-label="Close video">×</button>'
-      + '<div class="r4g-vid"><video controls playsinline webkit-playsinline preload="auto" poster="' + base + '.jpg?' + V + '" src="' + base + '.' + EXT + '?' + V + '"></video></div>'
+      + '<div class="r4g-vid"><video controls playsinline webkit-playsinline preload="auto" poster="' + base + '.jpg?' + ver(slug) + '" src="' + base + '.' + EXT + '?' + ver(slug) + '"></video></div>'
       + '<div class="r4g-more"><h4>More guides</h4><div class="r4g-row"></div><a class="r4g-all" href="/how-it-works/' + slug + '/" target="_blank" rel="noopener">Open this guide with all steps ↗</a></div>';
     var row = box.querySelector('.r4g-row'); others.forEach(function (x) { row.appendChild(chip(x.s, x.t)); });
     box.querySelector('.r4g-x').addEventListener('click', close);
@@ -119,7 +122,7 @@
     var grid = box.querySelector('.r4g-grid');
     G.forEach(function (x) {
       var c = document.createElement('button'); c.type = 'button'; c.className = 'r4g-card'; c.setAttribute('data-r4u-guide', x.s);
-      c.innerHTML = '<img src="/media/how/' + x.s + '-card.jpg?' + V + '" alt="" loading="lazy" width="640" height="360"><span><b>' + esc(x.t) + ' · ' + x.d + '</b><small>' + esc(x.b) + '</small></span>';
+      c.innerHTML = '<img src="/media/how/' + x.s + '-card.jpg?' + ver(x.s) + '" alt="" loading="lazy" width="640" height="360"><span><b>' + esc(x.t) + ' · ' + x.d + '</b><small>' + esc(x.b) + '</small></span>';
       grid.appendChild(c);
     });
     box.querySelector('.r4g-x').addEventListener('click', close);
