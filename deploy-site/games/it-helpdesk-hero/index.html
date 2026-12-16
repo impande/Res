@@ -760,7 +760,7 @@ function diagPick(i){const s=S,d=s.diag;if(!d)return;const tk=d.tk,k=tk.opts[i];
     note('It was the '+DN[k].toLowerCase()+'! Now '+chipTxt(tk).toLowerCase(),'good',1);say('Diagnosed: '+TY[k].n+'. Now fix it.');}
   else{tk.bad.push(k);tk.life=Math.max(.3,tk.life-tk.max*.22);d.shake=.3;sfx('error');OA.buzz(30);note('Not the '+DN[k].toLowerCase()+'. Read the clue again','bad',1);say('Not the '+DN[k].toLowerCase()+'. Clue: '+tk.clue);}}
 function buntyGo(e){const s=S;if(s.bunty)return;const fls=[0,1].filter(i=>s.F[i]);const fl=fls[e.n%fls.length],f=s.F[fl];const free=f.seats.filter(x=>!x.tk);if(!free.length)return;
-  const seat=free[e.n%free.length],r=seatRect(f,seat),left=(e.n>>3)%2===0,x0=left?-26:W+26;
+  const seat=free[e.n%free.length],r=seatRect(f,seat),left=seat.cell%3===2||(seat.cell%3===1&&(e.n>>3)%2===0),x0=left?-26:W+26;
   s.bunty={fl:fl,seat:seat,x0:x0,x:x0,tx:r.x+(left?20:100),y:r.y+52,t:0,dur:s.mode==='level'?clamp(6.4-s.level*.1,4.4,6):5,st:'walk',dir:e.dir};
   sfx('whoosh');say('Bunty the trainee is sneaking towards '+seatName(seat)+"'s cable on "+FLN[fl]+'. Tap him before he unplugs it!');note(fl===s.view?'Bunty is sneaking in! Tap him':'Bunty is sneaking around '+FLN[fl]+'!','warn',1);}
 function buntyUpdate(dt){const s=S,b=s.bunty;if(!b)return;b.t+=dt;
