@@ -1507,7 +1507,7 @@ function finish(){
   var ne=Object.keys(REC.ends).length;if(ne>=5)ach('end5');if(ne>=10)ach('end10');if(ne>=END.length)ach('end20');
   if(S.h>=60&&S.s>=60&&S.f>=60&&mPct(S.m,5)>=60)ach('balance');}
  var goal=L?ok(L.goal):true,V=verdict(),bonus=[];
- if(V.res>0){REC.bw=(REC.bw||0)+1;bonus.push(['🏘️ Beat Bunty',250]);ach('sharma');if(REC.bw>=5)ach('sharma5');}else if(V.res<0)REC.bl=(REC.bl||0)+1;else bonus.push(['🤝 Tied with Bunty',100]);saveRec();
+ if(V.res>0){REC.bw=(REC.bw||0)+1;bonus.push(['🏘️ Beat Bunty',250]);ach('sharma');if(REC.bw>=5)ach('sharma5');}else if(V.res<0)REC.bl=(REC.bl||0)+1;else{REC.bt=(REC.bt||0)+1;bonus.push(['🤝 Tied with Bunty',100]);}saveRec();
  if(!S.blU)bonus.push(['🙏 Blessing saved',150]);
  score=Math.round((S.h+S.s+S.f)*8+Math.min(S.m,100)*10+bal*12+(E?E.b:0)+(L&&L.legend&&goal?500:0)+bonus.reduce(function(a,x){return a+x[1];},0));if(score>=4000)ach('score');
  var mile=false;
@@ -1566,7 +1566,7 @@ function title(){
   '<div class="row2"><button type="button" class="tile" id="tLv"><span class="ic">📗</span>All Lives<small>Endless · next: Life '+nx+'</small></button><button type="button" class="tile" id="tFree"><span class="ic">🎲</span>Free Life<small>Pick a stream, 21 to 40</small></button>'+
   '<button type="button" class="tile" id="tAlb"><span class="ic">📖</span>Endings Album<small>'+nE+' of '+END.length+' found</small></button><button type="button" class="tile" id="tAch"><span class="ic">🏅</span>Achievements<small>'+nA+' of '+ACH.length+'</small></button></div>'+
   '<button type="button" class="tile wide" id="tLook"><span class="ic">👕</span>Looks · '+OA.unlocks.all().filter(function(u){return u.unlocked;}).length+' of '+LOOKS.length+' unlocked</button></div>'+
-  '<p class="cont">'+(REC.lives?'Lives lived: '+REC.lives+' · ':'')+(REC.bw||REC.bl?'🏘️ vs Bunty: '+(REC.bw||0)+' won, '+(REC.bl||0)+' lost · ':'')+'Lives never run out. Progress saves after every life.</p></section>';
+  '<p class="cont">'+(REC.lives?'Lives lived: '+REC.lives+' · ':'')+(REC.bw||REC.bl||REC.bt?'🏘️ vs Bunty: '+(REC.bw||0)+' won, '+(REC.bt||0)+' tied, '+(REC.bl||0)+' lost · ':'')+'Lives never run out. Progress saves after every life.</p></section>';
  turn(h,function(){
   $('tPlay').onclick=function(){OA.sfx('tap');if(inc){var m=String(inc.m||'life:ENG').split(':');if(m[0]==='lv')startLife('lv',inc.s,null,Math.max(1,Math.floor(+inc.l)||1));else startLife(m[0]==='daily'?'daily':'life',inc.s,/^(ENG|COM|ART)$/.test(m[1])?m[1]:'ENG');}
    else if(curLv)resume(curLv);else startLife('lv',OA.newSeed(),null,nx);};
