@@ -106,6 +106,14 @@
       "@type": "Answer",
       "text": "Yes. After a match, challenge friends on WhatsApp to chase your score against the same deliveries."
      }
+    },
+    {
+     "@type": "Question",
+     "name": "What is a LOFT shot in Office Cricket?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Press the LOFT button (or the Up arrow) instead of HIT to hit the ball in the air. Good timing gives a six, even off a yorker, but deep fielders can catch it, so check where they stand. Golden balls count double, and the Daily match has a new twist each day."
+     }
     }
    ]
   }
@@ -183,9 +191,27 @@ body{margin:0;font:15px/1.5 var(--body);color:var(--ink);background:var(--night)
 .hitb svg{width:30px;height:30px}
 .hitb.down{transform:translateY(4px) scale(.95);box-shadow:0 1px 0 #92400e,0 8px 16px -8px rgba(0,0,0,.8)}
 .hitb[hidden]{display:none}
+.loftb{position:absolute;right:21px;bottom:160px;z-index:4;width:62px;height:62px;border-radius:50%;border:3px solid #1b2036;cursor:pointer;color:#082f49;padding:0;
+  background:radial-gradient(circle at 35% 28%,#e0f2fe,#38bdf8 50%,#0369a1);box-shadow:0 4px 0 #075985,0 14px 24px -8px rgba(0,0,0,.8),inset 0 2px 0 rgba(255,255,255,.6);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 .78rem/1 var(--display);letter-spacing:.06em;transition:transform .07s,box-shadow .07s}
+.loftb svg{width:22px;height:22px}
+.loftb.down{transform:translateY(3px) scale(.95);box-shadow:0 1px 0 #075985,0 8px 16px -8px rgba(0,0,0,.8)}
+.loftb[hidden]{display:none}
+.loftb:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tv-fh.tv-pp{background:#38bdf8;color:#082f49;box-shadow:0 0 12px rgba(56,189,248,.6)}
+.tros{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tro{display:flex;gap:7px;align-items:center;background:#141c33;border:1px solid var(--line);border-radius:12px;padding:6px 7px;min-width:0}
+.tro>span:last-child{min-width:0}
+.tro .te{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.05);font-size:1rem;filter:grayscale(1);opacity:.55}
+.tro.on{border-color:rgba(251,191,36,.6);background:linear-gradient(180deg,#2a3360,#1b2446)}
+.tro.on .te{filter:none;opacity:1;background:rgba(251,191,36,.18)}
+.tro b{display:block;font:800 .74rem/1.15 var(--display)}
+.tro small{display:block;font:600 .6rem/1.25 var(--body);color:var(--muted)}
+.trw{margin:0;font:600 .7rem/1.35 var(--body);color:var(--muted);text-align:center}
+.trw b{color:#fde68a}
 
 /* umpire signal */
-.ump{position:absolute;right:10px;top:49%;z-index:4;display:flex;align-items:center;gap:4px;background:linear-gradient(180deg,#ffffff,#dbe3f3);color:#0d1324;border:3px solid #1b2036;border-radius:16px;
+.ump{position:absolute;right:10px;top:43%;z-index:4;display:flex;align-items:center;gap:4px;background:linear-gradient(180deg,#ffffff,#dbe3f3);color:#0d1324;border:3px solid #1b2036;border-radius:16px;
   padding:2px 14px 2px 2px;box-shadow:0 16px 30px -12px rgba(0,0,0,.85);transform:translateX(150%) rotate(6deg);transition:transform .32s cubic-bezier(.2,1.5,.4,1);pointer-events:none}
 .ump.in{transform:none}
 .ump .fig{width:54px;height:76px;flex:none}
@@ -288,8 +314,8 @@ body{margin:0;font:15px/1.5 var(--body);color:var(--ink);background:var(--night)
 .gprev canvas{width:40px;height:110px;transform:rotate(18deg);transform-origin:bottom center}
 .gprev .gn{position:absolute;left:10px;top:8px;max-width:38%;font:600 .68rem/1.4 var(--body);color:var(--muted);text-align:left}
 .gprev .gn b{color:var(--ink)}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:none}
-.tab{appearance:none;border:1px solid #3a4a7a;border-radius:11px;background:#18213f;color:var(--ink);font:800 .86rem var(--display);padding:7px 4px;cursor:pointer}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:none}
+.tab{appearance:none;border:1px solid #3a4a7a;border-radius:11px;background:#18213f;color:var(--ink);font:800 .8rem var(--display);padding:7px 2px;min-width:0;white-space:nowrap;cursor:pointer}
 .tab[aria-selected="true"]{background:var(--gold);color:var(--gold-ink);border-color:#fde68a;box-shadow:0 3px 0 #b45309}
 .items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .it{position:relative;appearance:none;border:1px solid #3a4a7a;border-radius:13px;background:linear-gradient(180deg,#22305c,#18213f);color:var(--ink);padding:6px 4px;cursor:pointer;font:inherit;
@@ -366,22 +392,23 @@ body{margin:0;font:15px/1.5 var(--body);color:var(--ink);background:var(--night)
     <canvas id="cv" aria-hidden="true"></canvas>
     <div class="tv off" id="tv">
       <div class="tv-main"><span class="tv-team" id="tvYou">YOU</span><span class="tv-score"><b id="tvS">0/0</b><span id="tvO">0.0 ov</span></span><span class="tv-need" id="tvN"><small>Need</small><b>0</b></span></div>
-      <div class="tv-sub"><span class="tv-vs" id="tvVs"><i></i>vs</span><span class="tv-fh" id="tvFh" hidden>FREE HIT</span><span class="tv-balls" id="tvB"></span><button class="tv-pause" id="pauseB" type="button" aria-label="Pause (Esc)"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor"/></svg></button></div>
+      <div class="tv-sub"><span class="tv-vs" id="tvVs"><i></i>vs</span><span class="tv-fh" id="tvFh" hidden>FREE HIT</span><span class="tv-fh tv-pp" id="tvPp" hidden>POWERPLAY</span><span class="tv-balls" id="tvB"></span><button class="tv-pause" id="pauseB" type="button" aria-label="Pause (Esc)"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor"/></svg></button></div>
       <div class="tv-speed" id="tvSp"></div>
     </div>
     <div class="ump" id="ump" aria-hidden="true"></div>
     <div class="comm off" id="commBox"><span class="live">LIVE</span><span id="comm" role="status" aria-live="polite"></span></div>
     <button class="hitb" id="hitB" type="button" hidden aria-label="Swing the bat (Space)"><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#1b2036" stroke-width="2" stroke-linejoin="round"><g transform="rotate(38 16 16)"><rect x="14" y="1" width="4.4" height="10" rx="2" fill="#1f2937"/><rect x="10.5" y="10" width="11.4" height="21" rx="4.5" fill="#fff7e0"/></g></g></svg>HIT</button>
+    <button class="loftb" id="loftB" type="button" hidden aria-label="Lofted shot, hit it in the air (Up arrow or L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V6M6 11l6-6 6 6" fill="none" stroke="#082f49" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>LOFT</button>
     <section class="scr" id="sTitle" aria-label="Title screen"></section>
     <section class="scr dim" id="sLevels" aria-label="Corridor Cup matches" hidden></section>
     <section class="scr dim" id="sCard" aria-label="Match details" hidden></section>
     <section class="scr dim" id="sGear" aria-label="Kit bag" hidden></section>
     <section class="scr" id="sPause" aria-label="Paused" hidden></section>
   </div>
-  <p class="hint">Tap the pitch, the HIT button or press <kbd>Space</kbd> as the ball reaches the gold ring. Early swing goes left, late goes right. The timing bar shows how close you were.</p>
+  <p class="hint">Tap the pitch, the HIT button or press <kbd>Space</kbd> as the ball reaches the gold ring. Early swing goes left, late goes right. Press LOFT or <kbd>↑</kbd> to hit it in the air: sixes, but catchable.</p>
 </div>
 <section class="g-promo" aria-labelledby="promo-h"><div class="gpe"><img src="/logo-mark.svg?v=4" alt="" width="26" height="26">Made by Resume For You</div><h2 id="promo-h">Score big in your next interview too</h2><p>Build a resume that gets you to the crease, then practise interview questions for your role. Both free to start.</p><ul><li>ATS-friendly templates recruiters in India read</li><li>AI writes your summary and bullet points</li><li>Download a polished PDF in minutes</li></ul><div class="gpb"><a class="gp1" href="/">Build my resume free →</a><a class="gp2" href="/ats-score-checker/">Check my ATS score</a></div></section>
-<section class="g-about" aria-labelledby="about-h"><h2 id="about-h">Office Cricket: An online cricket batting game in the office corridor</h2><p>Office Cricket is a free <strong>cricket game</strong> you can play in your browser. Bat from behind the stumps in an office corridor while colleagues bowl paper balls at you. Time your tap for fours and sixes, swing early to hit leg side and late to hit off side, and find the gaps between fielding colleagues. Smash the water cooler for bonus runs, but break the meeting-room glass and you lose five.</p><ul class="g-feat"><li>The Corridor Cup: 16 matches against departments, ending with the Boss</li><li>Bouncers, yorkers, swing and spin to read and time, plus no-balls and free hits</li><li>A timing bar after every swing shows if you were early, late or perfect</li><li>TV-style scoreboard, commentary and slow-motion sixes</li><li>Endless Super Over and a Daily match</li><li>Unlockable bats, jerseys and helmets, including a keyboard bat</li></ul><h2 id="howto">How to play Office Cricket</h2><ol><li>Tap the pitch, the HIT button or press Space as the ball reaches the gold ring. Swing early to hit left, late to hit right, and find the gaps between fielding colleagues.</li><li>Perfect timing is a SIX, good timing a FOUR, and the timing bar after each swing shows if you were early or late. A no-ball gives you a run and a free hit, where you cannot get out. Smash the water cooler for bonus runs, but break the meeting-room glass and you lose 5.</li><li>Start with the 16-match Corridor Cup, then play new tournaments that never end (Diwali Cup, Monsoon League and more). Every 10th match is a Final and saves a milestone.</li><li>Your progress saves after every win, and Continue picks up at your next match. Play the endless Super Over or the Daily match, and unlock bats, jerseys and helmets.</li></ol><p>Free to play, no download and no sign-up. Works on phones and laptops. When you finish, challenge your friends on WhatsApp.</p><h2>Office Cricket FAQ</h2><div class="g-faq"><details><summary>Is Office Cricket a free online cricket game?</summary><p>Yes. It is a free cricket batting game that runs in your browser on phone or laptop, with no download.</p></details><details><summary>How do I hit a six?</summary><p>Tap the pitch, the HIT button or press Space exactly when the ball reaches the gold ring. Perfect timing gives a six.</p></details><details><summary>Can I play with friends?</summary><p>Yes. After a match, challenge friends on WhatsApp to chase your score against the same deliveries.</p></details></div><h2>Career tip</h2><p>Score big in interviews too: <a href="/interview-prep/">practise interview questions</a> for your role, free.</p><div class="g-guides"><a href="/interview-prep/">📄 Free interview preparation →</a><a href="/resume-builder-india/">📄 Resume builder for India →</a></div><h2>More free office games</h2><div class="g-more"><a href="/games/corporate-ladder/">🏢 Corporate Ladder</a><a href="/games/commute-dash/">🛵 Commute Dash</a><a href="/games/who-stole-my-tiffin/">🕵️ Who Stole My Tiffin?</a><a href="/games/chai-tapri-tycoon/">☕ Chai Tapri Tycoon</a><a href="/games/ask-for-a-hike/">💸 Ask for a Hike</a><a href="/games/sneak-out-at-6/">🕕 Sneak Out at 6</a><a href="/games/it-helpdesk-hero/">🛠️ IT Helpdesk Hero</a><a href="/games/typing-race/">⌨️ Typing Race</a><a href="/games/inbox-zero/">📧 Inbox Zero</a><a href="/games/naukri-life/">🎲 Naukri Life</a><a href="/games/">🎮 All games</a></div></section>
+<section class="g-about" aria-labelledby="about-h"><h2 id="about-h">Office Cricket: An online cricket batting game in the office corridor</h2><p>Office Cricket is a free <strong>cricket game</strong> you can play in your browser. Bat from behind the stumps in an office corridor while colleagues bowl paper balls at you. Time your tap for fours and sixes, swing early to hit leg side and late to hit off side, and find the gaps between fielding colleagues. Smash the water cooler for bonus runs, but break the meeting-room glass and you lose five.</p><ul class="g-feat"><li>The Corridor Cup: 16 matches against departments, ending with the Boss</li><li>Bouncers, yorkers, swing and spin to read and time, plus no-balls and free hits</li><li>A timing bar after every swing shows if you were early, late or perfect</li><li>TV-style scoreboard, commentary and slow-motion sixes</li><li>Endless Super Over and a Daily match</li><li>Unlockable bats, jerseys and helmets, including a keyboard bat</li><li>LOFT shots, golden balls worth double, daily twists and a trophy cabinet with 12 trophies</li></ul><h2 id="howto">How to play Office Cricket</h2><ol><li>Tap the pitch, the HIT button or press Space as the ball reaches the gold ring. Swing early to hit left, late to hit right, and find the gaps between fielding colleagues.</li><li>Perfect timing is a SIX, good timing a FOUR, and the timing bar after each swing shows if you were early or late. A no-ball gives you a run and a free hit, where you cannot get out. Smash the water cooler for bonus runs, but break the meeting-room glass and you lose 5.</li><li>Start with the 16-match Corridor Cup, then play new tournaments that never end (Diwali Cup, Monsoon League and more). Every 10th match is a Final and saves a milestone.</li><li>Your progress saves after every win, and Continue picks up at your next match. Play the endless Super Over or the Daily match, and unlock bats, jerseys and helmets.</li></ol><p>Free to play, no download and no sign-up. Works on phones and laptops. When you finish, challenge your friends on WhatsApp.</p><h2>Office Cricket FAQ</h2><div class="g-faq"><details><summary>Is Office Cricket a free online cricket game?</summary><p>Yes. It is a free cricket batting game that runs in your browser on phone or laptop, with no download.</p></details><details><summary>How do I hit a six?</summary><p>Tap the pitch, the HIT button or press Space exactly when the ball reaches the gold ring. Perfect timing gives a six.</p></details><details><summary>Can I play with friends?</summary><p>Yes. After a match, challenge friends on WhatsApp to chase your score against the same deliveries.</p></details><details><summary>What is a LOFT shot in Office Cricket?</summary><p>Press the LOFT button (or the Up arrow) instead of HIT to hit the ball in the air. Good timing gives a six, even off a yorker, but deep fielders can catch it, so check where they stand. Golden balls count double, and the Daily match has a new twist each day.</p></details></div><h2>Career tip</h2><p>Score big in interviews too: <a href="/interview-prep/">practise interview questions</a> for your role, free.</p><div class="g-guides"><a href="/interview-prep/">📄 Free interview preparation →</a><a href="/resume-builder-india/">📄 Resume builder for India →</a></div><h2>More free office games</h2><div class="g-more"><a href="/games/corporate-ladder/">🏢 Corporate Ladder</a><a href="/games/commute-dash/">🛵 Commute Dash</a><a href="/games/who-stole-my-tiffin/">🕵️ Who Stole My Tiffin?</a><a href="/games/chai-tapri-tycoon/">☕ Chai Tapri Tycoon</a><a href="/games/ask-for-a-hike/">💸 Ask for a Hike</a><a href="/games/sneak-out-at-6/">🕕 Sneak Out at 6</a><a href="/games/it-helpdesk-hero/">🛠️ IT Helpdesk Hero</a><a href="/games/typing-race/">⌨️ Typing Race</a><a href="/games/inbox-zero/">📧 Inbox Zero</a><a href="/games/naukri-life/">🎲 Naukri Life</a><a href="/games/">🎮 All games</a></div></section>
 <div class="g-foot"><style>
 .r4u-lfoot{background:#14142a;color:#cfcfe0;padding:38px 24px;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;text-align:center;border-top:1px solid rgba(255,255,255,0.08);}
 .r4u-lfoot .r4u-lfoot-links{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;margin:0 0 14px;}
@@ -530,14 +557,53 @@ var GEAR=[
  {id:'hel-red',cat:'helmet',name:'Red Rocket',need:8,c:'#dc2626'},
  {id:'hel-hard',cat:'helmet',name:'Facilities Hard Hat',need:15,c:'#facc15'},
  {id:'hel-phones',cat:'helmet',name:'Noise-cancelling Headphones',need:24,c:'#7c3aed'},
- {id:'hel-crown',cat:'helmet',name:'Captain’s Crown',need:36,c:'#fbbf24'}
+ {id:'hel-crown',cat:'helmet',name:'Captain’s Crown',need:36,c:'#fbbf24'},
+ /* trophy rewards (unlocked by trophies, not stars) */
+ {id:'jer-retro',cat:'jersey',name:'Retro Trophy Kit',tro:4,c:'#0f766e',p:'#134e4a',t:'#fde68a',no:'83'},
+ {id:'bat-neon',cat:'bat',name:'Neon Night Bat',tro:8,grip:'#111827'}
 ];
 var GM={}; GEAR.forEach(function(g){GM[g.id]=g;});
 var CATN={bat:'bat',jersey:'jersey',helmet:'headgear'};
-OA.unlocks.define(GEAR);
+OA.unlocks.define(GEAR.filter(function(g){return !g.tro;}));
 var DEFGEAR={bat:'bat-willow',jersey:'jer-blue',helmet:'hel-cap'};
+/* ---- trophy cabinet ---- */
+var TRO=[
+ {id:'six1',e:'🏏',n:'First Maximum',d:'Hit a six'},
+ {id:'loft6',e:'🚀',n:'Up and Over',d:'Hit a six with a LOFT shot'},
+ {id:'gold',e:'✨',n:'Golden Touch',d:'Hit a golden ball for 4 or 6'},
+ {id:'fire',e:'🔥',n:'On Fire',d:'Three boundaries in a row'},
+ {id:'glass',e:'💥',n:'Repair Fund Donor',d:'Break the meeting-room glass'},
+ {id:'cooler',e:'💧',n:'Hydration Break',d:'Splash the water cooler'},
+ {id:'perf5',e:'⏱️',n:'Timing King',d:'5 PERFECT hits in one match'},
+ {id:'fifty',e:'🏅',n:'Corridor Fifty',d:'Score 50 in one innings'},
+ {id:'last',e:'🎯',n:'Last-ball Hero',d:'Win a chase on the very last ball'},
+ {id:'nowk',e:'🛡️',n:'Unbeaten',d:'Win a chase without losing a wicket'},
+ {id:'daily3',e:'📅',n:'Regular',d:'Play the Daily match 3 days running'},
+ {id:'boss',e:'👑',n:'Appraisal Secured',d:'Beat The Boss’s XI'}
+];
+var TROM={}; TRO.forEach(function(t){TROM[t.id]=t;});
+function troGot(){return OA.load('trophies',{});}
+function troN(){return Object.keys(troGot()).filter(function(k){return TROM[k];}).length;}
+function trophy(id){
+  var t=troGot(); if(t[id]||!TROM[id]) return; t[id]=OA.today(); OA.save('trophies',t);
+  var T=TROM[id], n=troN(); if(M) (M.newTro=M.newTro||[]).push(id);
+  OA.toast('🏆 Trophy: '+T.e+' '+esc(T.n),'gold'); OA.sfx('levelup');
+  GEAR.forEach(function(g){ if(g.tro===n){ var nw=OA.load('newGear',[]); nw.push(g.id); OA.save('newGear',nw); setTimeout(function(){OA.toast('🔓 '+n+' trophies! New '+CATN[g.cat]+': '+esc(g.name),'gold');},900); } });
+}
+function allGear(){var tc=troN(); return OA.unlocks.all().concat(GEAR.filter(function(g){return g.tro;}).map(function(g){return Object.assign({},g,{unlocked:tc>=g.tro});}));}
+/* first-time coach flags */
+function seen(k){return !!OA.load('seen',{})[k];}
+function markSeen(k){var s=OA.load('seen',{}); if(!s[k]){s[k]=1; OA.save('seen',s);}}
+/* ---- daily twists: picked from the daily seed, so challenge links get the same twist ---- */
+var TWISTS=[
+ {id:'pp',n:'Powerplay Day',d:'No deep fielders all match. LOFT shots are much safer, so go big!'},
+ {id:'gold',n:'Golden Hour',d:'A golden ball (or two) every over. Runs off golden balls count double.'},
+ {id:'nb',n:'No-ball Bonanza',d:'The bowler keeps overstepping: lots of no-balls and free hits.'},
+ {id:'reno',n:'Renovation Day',d:'The water cooler pays +8, but breaking the glass costs 10.'}
+];
+function twistOf(seed){return TWISTS[(seed>>>0)%TWISTS.length];}
 function gearNow(){
-  var g=Object.assign({},DEFGEAR,OA.load('gear',{})), all=OA.unlocks.all(), ok={};
+  var g=Object.assign({},DEFGEAR,OA.load('gear',{})), all=allGear(), ok={};
   all.forEach(function(u){ok[u.id]=u.unlocked;});
   for(var k in DEFGEAR) if(!GM[g[k]]||!ok[g[k]]||GM[g[k]].cat!==k) g[k]=DEFGEAR[k];
   return g;
@@ -656,6 +722,7 @@ function drawBat(c,x,y,a,L,id,alpha){
   if(id==='bat-ruler'){gr.addColorStop(0,'#f1f5f9');gr.addColorStop(1,'#94a3b8');}
   else if(id==='bat-keys'){gr.addColorStop(0,'#475569');gr.addColorStop(1,'#1e293b');}
   else if(id==='bat-gold'){gr.addColorStop(0,'#fff3b0');gr.addColorStop(.5,'#fbbf24');gr.addColorStop(1,'#b45309');}
+  else if(id==='bat-neon'){gr.addColorStop(0,'#f0abfc');gr.addColorStop(.5,'#a855f7');gr.addColorStop(1,'#4c1d95');}
   else {gr.addColorStop(0,'#f8e2b0');gr.addColorStop(1,'#d4a060');}
   rr(c,-bw,h0,bw*2,L-h0,bw*.75); c.fillStyle=gr; c.fill();
   if(alpha==null){
@@ -664,6 +731,7 @@ function drawBat(c,x,y,a,L,id,alpha){
     else if(id==='bat-tape'){ c.fillStyle='#111827'; for(var t=0;t<4;t++){ c.save(); c.translate(0,h0+L*.12+t*L*.14); c.rotate(-.5); c.fillRect(-bw*2,-L*.025,bw*4,L*.05); c.restore(); } }
     else if(id==='bat-ruler'){ c.strokeStyle='#334155'; c.lineWidth=lw*.6; for(var m=0;m<14;m++){ var yy=h0+L*.04+m*L*.047; c.beginPath(); c.moveTo(bw,yy); c.lineTo(bw-(m%2?bw*.5:bw*.9),yy); c.stroke(); } }
     else if(id==='bat-keys'){ c.fillStyle='#e2e8f0'; for(var ky=0;ky<6;ky++) for(var kx=0;kx<2;kx++) { rr(c,-bw*.8+kx*bw*.85,h0+L*.05+ky*L*.105,bw*.7,L*.08,2); c.fill(); } c.fillStyle='#fbbf24'; rr(c,-bw*.8,h0+L*.05+2*L*.105,bw*.7,L*.08,2); c.fill(); }
+    else if(id==='bat-neon'){ c.fillStyle='#22d3ee'; c.fillRect(-bw*.18,h0+L*.05,bw*.36,L*.6); c.fillStyle='#f472b6'; c.fillRect(-bw,L*.82,bw*2,L*.05); c.fillRect(-bw,L*.89,bw*2,L*.03); }
     else if(id==='bat-gold'){ c.fillStyle='rgba(255,255,255,.7)'; c.beginPath(); c.moveTo(0,h0+L*.25); c.lineTo(bw*.25,h0+L*.3); c.lineTo(0,h0+L*.35); c.lineTo(-bw*.25,h0+L*.3); c.closePath(); c.fill(); }
     else { c.strokeStyle='rgba(120,70,20,.35)'; c.lineWidth=lw*.6; c.beginPath(); c.moveTo(0,h0+L*.06); c.lineTo(0,L*.94); c.stroke(); }
     c.restore();
@@ -845,15 +913,18 @@ function genField(r,n,dp){
   return fl;
 }
 /* judge one shot: pure function of the delivery, timing error e (ms), field and a per-ball rng */
-function judge(d,e,fl,k,br,ez,rb){
+/* LO = LOFT shot (player's choice): good timing is always a six (yorkers too) and only deep fielders can catch it,
+   but a mistimed loft is skied to anyone nearby and edges carry to the keeper more often. Natural shots are unchanged. */
+function judge(d,e,fl,k,br,ez,rb,LO){
   var Wn=wins(d,ez), ae=Math.abs(e);
   var g=ae<=Wn[0]?3:ae<=Wn[1]?2:ae<=Wn[2]?1:0;
   var a=clamp(e/Wn[2],-1.3,1.3)*24+d.xc*16+(d.type==='spin'?-d.turn*10:0)+rb.range(-2.5,2.5);
   a=clamp(a,-34,34);
-  var R={g:g,a:a,e:e,runs:0,aerial:false,kind:'',fi:-1,cooler:false};
+  var R={g:g,a:a,e:e,runs:0,aerial:false,kind:'',fi:-1,cooler:false,loft:!!LO};
   var short=d.type==='bouncer', loft=short||d.type==='slow'||d.type==='spin';
-  if(g===0){ if(rb()<(d.type==='spin'?.3:.22)) R.kind='behind'; else {R.runs=rb()<.5?1:0; R.kind='edge';} return R; }
-  if(g===3){ if(d.type==='yorker'){R.runs=4;R.kind='four';} else {R.runs=6;R.aerial=true;R.kind='six';} }
+  if(g===0){ if(rb()<(d.type==='spin'?.3:.22)+(LO?.12:0)) R.kind='behind'; else {R.runs=rb()<.5?1:0; R.kind='edge';} return R; }
+  if(LO){ if(g>=2){R.runs=6;R.aerial=true;R.kind='six';} else {R.runs=2;R.aerial=true;R.kind='skied';} }
+  else if(g===3){ if(d.type==='yorker'){R.runs=4;R.kind='four';} else {R.runs=6;R.aerial=true;R.kind='six';} }
   else if(g===2){ if(loft){R.runs=6;R.aerial=true;R.kind='six';} else {R.runs=4;R.kind='four';} }
   else { R.runs=ae<=(Wn[1]+Wn[2])/2?2:1; R.kind=short?'skied':'run'; R.aerial=short; }
   var order=fl.map(function(f,i){return i;}).sort(function(x,y){return fl[x].d-fl[y].d;});
@@ -862,7 +933,7 @@ function judge(d,e,fl,k,br,ez,rb){
     if(diff>reach) continue;
     if(R.aerial){
       var can=R.kind==='skied'||(R.kind==='six'&&(g===2||(f.deep&&ae>Wn[0]*.5)));
-      if(R.kind==='six'&&g===3&&!f.deep) can=false;
+      if(R.kind==='six'&&(g===3||LO)&&!f.deep) can=false;
       if(can){R.kind='caught';R.runs=0;R.fi=order[o];return R;}
     } else if(R.kind==='four'){R.runs=1;R.kind='saved';R.fi=order[o];break;}
     else if(R.kind==='run'&&!f.deep){R.runs=Math.max(0,R.runs-1);R.fi=order[o];break;}
@@ -877,9 +948,9 @@ function shotName(a,air){return a<-11?(air?'pulled':'flicked'):a>11?(air?'upper-
 
 /* ================= match configs ================= */
 var MIXALL={pace:2,bouncer:1,yorker:1,swing:1,slow:1,spin:1};
-function levelCfg(n){var L=LVL(n); return {mode:'level',n:n,t:L.t,k:L.k,ov:L.ov,wk:L.wk,tg:L.tg,br:L.br,st:L.st,base:L.base,p:{mix:L.mix,sp:L.sp,ez:L.ez,f:L.f,dp:L.dp,wd:n<3?0:.05,nb:n<4?0:.045}};}
-function endlessCfg(){return {mode:'endless',k:'endless',ov:0,wk:3,br:1,dyn:function(o){var mx=[{pace:1},{pace:2,slow:1},{pace:2,slow:1,bouncer:1},{pace:2,slow:1,bouncer:1,swing:1},{pace:2,slow:1,bouncer:1,swing:1,yorker:1},MIXALL]; return {mix:mx[Math.min(o,5)],sp:Math.min(1.2,.88+o*.035),ez:Math.max(.9,1.15-o*.03),f:Math.min(5,2+(o>>1)),dp:Math.min(2,1+(o>>2)),wd:.05,nb:o?.04:0};}};}
-function dailyCfg(seed){var r=OA.rng(seed+':team'); return {mode:'daily',k:'daily',ov:2,wk:2,br:1,t:r.int(16),p:{mix:MIXALL,sp:1,ez:1.06,f:4,dp:2,wd:.05,nb:.04}};}
+function levelCfg(n){var L=LVL(n); return {mode:'level',n:n,t:L.t,k:L.k,ov:L.ov,wk:L.wk,tg:L.tg,br:L.br,st:L.st,base:L.base,p:{mix:L.mix,sp:L.sp,ez:L.ez,f:L.f,dp:L.dp,wd:n<3?0:.05,nb:n<4?0:.045,gold:n<4?0:.3}};}
+function endlessCfg(){return {mode:'endless',k:'endless',ov:0,wk:3,br:1,dyn:function(o){var mx=[{pace:1},{pace:2,slow:1},{pace:2,slow:1,bouncer:1},{pace:2,slow:1,bouncer:1,swing:1},{pace:2,slow:1,bouncer:1,swing:1,yorker:1},MIXALL]; return {mix:mx[Math.min(o,5)],sp:Math.min(1.2,.88+o*.035),ez:Math.max(.9,1.15-o*.03),f:Math.min(5,2+(o>>1)),dp:o%3===2?0:Math.min(2,1+(o>>2)),pp:o%3===2,wd:.05,nb:o?.04:0,gold:o?.35:0};}};}
+function dailyCfg(seed){var r=OA.rng(seed+':team'), tw=twistOf(seed); return {mode:'daily',k:'daily',ov:2,wk:2,br:1,t:r.int(16),tw:tw,reno:tw.id==='reno',p:{mix:MIXALL,sp:1,ez:1.06,f:4,dp:tw.id==='pp'?0:2,pp:tw.id==='pp',wd:.05,nb:tw.id==='nb'?.14:.04,gold:tw.id==='gold'?1:.3}};}
 
 /* ================= scene ================= */
 var SC={t:0,team:15,fl:[],gear:gearNow(),batSvg:'',kc:null,
@@ -954,7 +1025,7 @@ function glassBreak(pt){
 function coolerHit(){
   SC.cool.wob=1; SC.cool.down=1.6; snd.splash(); OA.buzz(30);
   var p=pr(1.25,1.2,9.6); for(var i=0;i<(RM?8:28);i++){var a=-Math.PI/2+(Math.random()-.5)*2.2,s=80+Math.random()*180; part({x:p[0],y:p[1],vx:Math.cos(a)*s,vy:Math.sin(a)*s,kind:'w',col:i%3?'#60a5fa':'#bfdbfe',size:2+Math.random()*3,life:.9+Math.random()*.5,g:650});}
-  floatAt(p[0],p[1]-20,'+4 BONUS','#7dd3fc');
+  floatAt(p[0],p[1]-20,'+'+(M&&M.cfg.reno?8:4)+' BONUS','#7dd3fc');
 }
 function flyStumps(){
   var pcs=[]; [-.11,0,.11].forEach(function(x,i){var b=pr(x,0,0),t=pr(x,.71,0); pcs.push({x:(b[0]+t[0])/2,y:(b[1]+t[1])/2,w:.04*b[2],h:b[1]-t[1],vx:(i-1)*120+(Math.random()-.5)*80,vy:-260-Math.random()*200,rot:0,vr:(i-1)*9+(Math.random()-.5)*6,c:'#f1e3c2'});});
@@ -981,10 +1052,14 @@ function genOver(o){
   /* no-balls: separate seeded stream so the original deliveries stay the same; each adds one extra legal ball */
   var nr=OA.rng(M.seed+':nb'+o);
   if(p.nb) for(var i=0;i<dl.length;i++) if(!dl[i].wide&&nr()<p.nb){ var x; do{x=genBall(nr,p);}while(x.wide); dl[i].nb=true; dl.splice(i+1,0,x); i++; }
+  /* golden balls: another separate stream, flags 1-2 legal balls; runs off them count double */
+  var gr=OA.rng(M.seed+':gold'+o);
+  if(p.gold&&gr()<p.gold){ var cand=[]; dl.forEach(function(d,j){if(!d.wide&&!d.nb)cand.push(j);}); var gi=gr.int(cand.length); dl[cand[gi]].gold=true; if(p.gold>=1&&gr()<.5) dl[cand[(gi+3)%cand.length]].gold=true; }
   return {team:team,fl:fl,dl:dl,p:p};
 }
 function newMatch(cfg,seed,chal){
-  M={cfg:cfg,seed:seed>>>0,chal:!!chal,ovN:0,dIn:0,di:0,legal:0,runs:0,wk:0,fours:0,sixes:0,glass:0,cooler:0,wides:0,dots:0,log:[],phase:'intro',pt:0,postT:1,done:false,cr:OA.rng(seed+':talk'),steps:0,nbs:0,fh:false,fhNext:false,safe:false,perf:0,hits:0,bst:0,lastOv:false,lbAt:-1};
+  M={cfg:cfg,seed:seed>>>0,chal:!!chal,ovN:0,dIn:0,di:0,legal:0,runs:0,wk:0,fours:0,sixes:0,glass:0,cooler:0,wides:0,dots:0,log:[],phase:'intro',pt:0,postT:1,done:false,cr:OA.rng(seed+':talk'),steps:0,nbs:0,fh:false,fhNext:false,safe:false,perf:0,hits:0,bst:0,lastOv:false,lbAt:-1,golds:0,lofts:0,newTro:[]};
+  M.loftOK=!(cfg.mode==='level'&&cfg.n<=2); M.loftCoach=M.loftOK&&!seen('loft');
   M.coach=(cfg.mode==='level'&&cfg.n<=2)||!OA.load('coached',0); readyT=0; SC.tm=null; SC.wait=0;
   M.ov=genOver(0); setTeam(M.ov.team); SC.fl=[]; setField(M.ov.fl);
   GLASS.broken=false; GLASS.hit=null; paintGL(); SC.cabin.forEach(function(c){c.mood=c.r==='manager'?'sleepy':'neutral';});
@@ -994,11 +1069,13 @@ function newMatch(cfg,seed,chal){
   var T=TEAMS[M.ov.team], c=cfg;
   var head=c.mode==='level'?'MATCH '+c.n:c.mode==='endless'?'SUPER OVER':'DAILY MATCH';
   var sub=c.mode==='endless'?'3 wickets · no ball limit':c.mode==='daily'?'Max runs in 2 overs':c.k==='defend'?'Survive '+c.ov*6+' balls':c.k==='thriller'?c.tg+' off 6 balls':'Chase '+c.tg+' in '+c.ov+' overs';
-  pop(head,'#fde68a',sub); say(c.mode==='endless'?'Super Over mode! Bat as long as you can. A new department bowls every over.':'Welcome to the corridor! '+T.b+' has the paper ball. '+sub+'.');
+  if(c.tw) sub=c.tw.n;
+  pop(head,'#fde68a',sub); say(c.tw?'Today\u2019s twist, '+c.tw.n+': '+c.tw.d:c.mode==='endless'?'Super Over mode! Bat as long as you can. Every third over is a powerplay.':'Welcome to the corridor! '+T.b+' has the paper ball. '+sub+'.');
+  if(M.loftCoach&&!c.tw) say('NEW: the LOFT button hits the ball in the air. Good timing is a six, even off a yorker, but deep fielders can catch it.');
   OA.music.play('arcade'); OA.sfx('whistle');
 }
 function nextBall(){
-  if(M.dIn>=M.ov.dl.length) newOver();
+  var pp0=SC.pop; if(M.dIn>=M.ov.dl.length) newOver();
   var d=M.ov.dl[M.dIn]; M.d=d;
   var B=SC.bow; B.x=d.x0-.42; B.z=B.zs=d.type==='spin'?19:21.3; B.a=0; B.pose='stand'; B.mood='angry'; B.jump=0; B.bob=0; B.tilt=0;
   M.phase='mark'; M.pt=0; M.steps=0; SC.ring=null; SC.stF=null; $('tvSp').classList.remove('on');
@@ -1013,6 +1090,8 @@ function nextBall(){
     else if(need>0&&need<=12&&M.legal>0&&!M.newOv) say(pk(['Tension, tension! {n} needed off {l}.','The whole floor is on its feet. {n} off {l}!','Equation: {n} from {l}. Even the CEO has stopped typing.']).replace('{n}',need).replace('{l}',left+(left===1?' ball':' balls')));
     if(need>0&&left<=3) M.tense=true;}
   if(M.fh){pop('FREE HIT','#86efac','YOU CAN\u2019T GET OUT'); say(pk(CM.fh)); OA.sfx('power');}
+  if(d.gold){ if(SC.pop&&SC.pop!==pp0) SC.pop.sub+=' \u00b7 GOLDEN \u00d72'; else pop('GOLDEN BALL','#fde047','RUNS COUNT DOUBLE');
+    say(seen('gold')?pk(['Golden ball! Everything off this one counts double.','The bowler is glowing: golden ball, double runs!']):'GOLDEN BALL! See the glowing bowler? Every run off this delivery counts double, so a six is worth 12.'); markSeen('gold'); OA.sfx('coin'); }
   M.newOv=false;
 }
 function newOver(){
@@ -1020,32 +1099,33 @@ function newOver(){
   if(M.ov.team!==prev){ setTeam(M.ov.team); say('New bowler: '+TEAMS[M.ov.team].b+' from '+TEAMS[M.ov.team].n+'. Expect '+TEAMS[M.ov.team].style+'.'); }
   else say('End of the over. Quick sip of chai, back to it.');
   setField(M.ov.fl); snd.over(); hud();
+  if(M.ov.p.pp&&M.cfg.mode==='endless'){ pop('POWERPLAY','#7dd3fc','NO DEEP FIELDERS'); say(seen('pp')?'Powerplay over! No deep fielders, LOFT away.':'POWERPLAY over: no deep fielders, so LOFT shots cannot be caught near the boundary. Go big!'); markSeen('pp'); OA.sfx('power'); }
 }
 function release(){
   var d=M.d; M.dIn++; M.di++;
   SC.ball={d:d,t:0,bnc:0,cross:0,sw:0,pend:null,res:null,rot:0};
   M.phase='flight'; M.pt=0; SC.bow.sw=.32; snd.release();
   SC.kc=contactK(d); SC.ring={x:SC.kc.bx,y:SC.kc.by,r:Math.max(13,SC.kc.br*2.3)};
-  var sp=$('tvSp'); sp.innerHTML=d.kmh.toFixed(1)+' km/h <em>· '+TYN[d.type]+'</em>'; sp.classList.add('on');
+  var sp=$('tvSp'); sp.innerHTML=d.kmh.toFixed(1)+' km/h <em>· '+TYN[d.type]+(d.gold?' · \u2728 Golden':'')+'</em>'; sp.classList.add('on');
   M.safe=!!(d.nb||M.fh);
   if(d.nb){umpire('stand','NO BALL','blue','shocked','Free swing'); say(fill(pk(CM.nb),words(null))); OA.sfx('beep');}
 }
 function pk(arr){return arr[M?M.cr.int(arr.length):0];}
 function words(r){var T=TEAMS[M.ov.team];return {b:T.b,f:r&&r.fi>=0&&SC.fl[r.fi]?FNAME[SC.fl[r.fi].role]:'the fielder',s:r?shotName(r.a,r.aerial):'',r:r&&r.runs===2?'Two':'One'};}
-function swing(){
+function swing(lf){
   if(!M||M.done||paused||readyT>0) return;
-  hitPress();
+  lf=!!lf&&M.loftOK; hitPress(lf);
   if(M.phase!=='flight'){ if(M.phase==='mark'||M.phase==='runup') SC.wait=1; return; }
   var b=SC.ball; if(!b||b.sw||b.res) return;
   var d=b.d; b.sw=1;
   var tn=b.t+Math.max(0,Math.min(.05,(performance.now()-lastNow)/1000))*tsc, e=(tn-d.T)*1000, ez=M.ov.p.ez, Wn=wins(d,ez);
   if(!d.wide) timing(e,Wn);
   if(d.wide||Math.abs(e)>Wn[3]){ b.whiff=e; snd.swish(); setBat('swing',{tc:SC.t+.07,kc:SC.kc,kf:KF0}); return; }
-  var rb=OA.rng(M.seed+':b'+M.di), r=judge(d,e,M.ov.fl,M.cfg.k,M.cfg.br,ez,rb);
-  M.hits++; if(r.g===3) M.perf++;
+  var rb=OA.rng(M.seed+':b'+M.di), r=judge(d,e,M.ov.fl,M.cfg.k,M.cfg.br,ez,rb,lf);
+  M.hits++; if(r.g===3&&++M.perf>=5) trophy('perf5'); if(lf){M.lofts++; markSeen('loft');}
   var tc=Math.max(tn+.02,d.T+e/1000*.3);
   b.pend={tc:tc,res:r};
-  setBat('swing',{tc:SC.t+(tc-b.t),kc:SC.kc,kf:{hx:KF0.hx+r.a*.5,hy:KF0.hy+Math.abs(r.a)*.25,a:3.9-r.a/34*.7}});
+  setBat('swing',{tc:SC.t+(tc-b.t),kc:SC.kc,kf:{hx:KF0.hx+r.a*.5,hy:KF0.hy+Math.abs(r.a)*.25-(lf?14:0),a:3.9-r.a/34*.7+(lf?.22:0)}});
 }
 function contact(){
   var b=SC.ball, d=b.d, r=b.pend.res, p0={x:xAt(d,b.t),y:Math.max(.08,yAt(d,b.t)),z:zAt(d,b.t)};
@@ -1077,11 +1157,13 @@ function land(){
   else if(r.kind==='caught'){out=true;txt=fill(pk(CM.caught),w);if(f){f.pose='arms-up';f.mood='happy';}}
   else if(r.kind==='behind'){out=true;txt=pk(CM.behind);}
   if(out&&M.safe){out=false;sym='•';txt=notOut();if(f){f.pose='stand';f.mood='sad';}}
-  else if(r.kind==='glass'){runs=-5;M.glass++;sym='−5';glassBreak(this.p1);txt=pk(CM.glass);pop('CRASH!','#fca5a5','−5 RUNS');umpire('stand','−5','red','shocked','Repair fund');SC.bow.mood='happy';}
-  if(r.cooler){M.cooler++;runs+=4;coolerHit();txt=pk(CM.cooler)+' '+(r.kind==='six'?'That is 10 off one ball!':'That is 8 off one ball!');}
+  else if(r.kind==='glass'){var gl=M.cfg.reno?10:5;runs=-gl;M.glass++;sym='−'+gl;glassBreak(this.p1);txt=pk(CM.glass).replace('Minus 5','Minus '+gl);pop('CRASH!','#fca5a5','−'+gl+' RUNS');umpire('stand','−'+gl,'red','shocked','Repair fund');SC.bow.mood='happy';trophy('glass');}
+  if(this.d&&this.d.gold&&runs>0){M.golds++; runs*=2; if(r.kind==='six'||r.kind==='four'){SC.pop.sub='GOLDEN \u00d72 = '+runs; trophy('gold');} else pop('DOUBLE!','#fde047','+'+runs+' GOLDEN RUNS'); txt+=' Golden ball, so that counts double!'; OA.sfx('coin');}
+  if(r.cooler){var cb=M.cfg.reno?8:4;M.cooler++;runs+=cb;coolerHit();txt=pk(CM.cooler).replace(/\b4\b/,cb)+' That is '+runs+' off one ball!';trophy('cooler');}
+  if(r.kind==='six'){trophy('six1'); if(r.loft) trophy('loft6');}
   var before=M.runs; M.runs=Math.max(0,M.runs+runs); countBall();
-  if(r.kind==='six'||r.kind==='four'){ if(++M.bst===3){txt+=' '+fill(pk(CM.streak),w); SC.pop.sub='ON FIRE \u00d73'; cheer(true);} } else M.bst=0;
-  [[100,'HUNDRED!',CM.hundred],[50,'FIFTY!',CM.fifty]].some(function(m){ if(before<m[0]&&M.runs>=m[0]){pop(m[1],'#fde68a','RAISE THE BAT'); txt+=' '+pk(m[2]); OA.confetti({count:70}); OA.sfx('levelup'); return true;} });
+  if(r.kind==='six'||r.kind==='four'){ if(++M.bst===3){txt+=' '+fill(pk(CM.streak),w); SC.pop.sub='ON FIRE \u00d73'; cheer(true); trophy('fire');} } else M.bst=0;
+  [[100,'HUNDRED!',CM.hundred],[50,'FIFTY!',CM.fifty]].some(function(m){ if(before<m[0]&&M.runs>=m[0]){pop(m[1],'#fde68a','RAISE THE BAT'); txt+=' '+pk(m[2]); OA.confetti({count:70}); OA.sfx('levelup'); trophy('fifty'); return true;} });
   if(runs>0&&runs<4) floatAt(cp[0],cp[1]-10,'+'+runs);
   if(out) wicket(r.kind==='behind'?'CAUGHT BEHIND':'CAUGHT');
   finishBall(out?'W':sym,txt,out?2:r.kind==='six'?2:1.5);
@@ -1135,6 +1217,9 @@ function checkEnd(){
 }
 function endMatch(won){
   M.done=true; M.won=won; M.phase='end'; if(M.hits) OA.save('coached',1); stage.classList.remove('playing'); $('hitB').hidden=true; $('tvSp').classList.remove('on');
+  var c=M.cfg; $('loftB').hidden=true; if(M.hits&&M.loftOK) markSeen('loft');
+  if(won&&c.mode==='level'&&c.k!=='defend'){ if(M.legal>=c.ov*6) trophy('last'); if(!M.wk) trophy('nowk'); }
+  if(won&&c.mode==='level'&&M.ov.team===15) trophy('boss');
   if(won&&M.cfg.mode==='level'){ cheer(true); SC.bow.mood='sad'; say('And that is the match! The corridor goes wild!'); }
   else if(M.cfg.mode==='level') say('That is the end of the innings. '+TEAMS[M.ov.team].n+' take this one.');
   else say(M.cfg.mode==='endless'?'All out! What an innings in the corridor.':'Daily match complete. Same balls for everyone today!');
@@ -1152,8 +1237,8 @@ function hud(){
   else if(c.k==='defend') n.innerHTML='<small>Survive</small><b>'+left+' ball'+(left===1?'':'s')+'</b>';
   else { var need=Math.max(0,c.tg-M.runs); n.innerHTML=need?'<small>Need '+need+'</small><b>off '+left+'</b>':'<small>Target</small><b>Chased!</b>'; }
   n.classList.toggle('hot',!!(c.tg&&c.k!=='defend'&&need>0&&left>0&&(left<=6&&need>=left||need/left>1.5)));
-  $('tvFh').hidden=!M.fh;
-  $('tvB').innerHTML=M.log.slice(-(M.fh?5:7)).map(function(s){var nb=s.charAt(0)==='n'; if(nb) s=s.slice(1); var k=nb?'bx':s==='4'?'b4':s==='6'?'b6':s==='W'?'bw':s==='wd'?'bx':s==='−5'?'bw':(s==='1'||s==='2'||s==='3')?'br':''; return '<span class="'+k+'">'+(nb?(s==='•'?'nb':s):s)+'</span>';}).join('');
+  $('tvFh').hidden=!M.fh; var pp=!!(M.ov.p.pp||(c.k==='power'&&M.ov.p.dp===0)); $('tvPp').hidden=!pp;
+  $('tvB').innerHTML=M.log.slice(-(M.fh||pp?(M.fh&&pp?3:5):7)).map(function(s){var nb=s.charAt(0)==='n'; if(nb) s=s.slice(1); var k=nb?'bx':s==='4'?'b4':s==='6'?'b6':s==='W'?'bw':s==='wd'?'bx':(s==='−5'||s==='−10')?'bw':(s==='1'||s==='2'||s==='3')?'br':''; return '<span class="'+k+'">'+(nb?(s==='•'?'nb':s):s)+'</span>';}).join('');
 }
 
 /* ================= update ================= */
@@ -1211,12 +1296,13 @@ function drawPerson(svg,x,y,z,hm,o){
   ctx.translate(p[0],p[1]); if(o.rot) ctx.rotate(o.rot); if(o.sq) ctx.scale(1+o.sq,1-o.sq);
   ctx.drawImage(c,-w/2,-h*133/140,w,h); ctx.restore();
 }
-function drawBall(x,y,z,rot){
+function drawBall(x,y,z,rot,gold){
   var p=pr(x,y,z), g=pr(x,0,z), r=Math.max(2.2,.075*p[2]), k=clamp(1-y/3.5,.2,1);
   ctx.fillStyle='rgba(4,7,18,'+(.5*k)+')'; ctx.beginPath(); ctx.ellipse(g[0],g[1],r*(.7+.5*k),r*.4*(.7+.5*k),0,0,7); ctx.fill();
   ctx.save(); ctx.translate(p[0],p[1]); ctx.rotate(rot||0);
   ctx.beginPath(); for(var i=0;i<9;i++){var a=i/9*6.283, rr2=r*(i%2?.9:1.04); if(i) ctx.lineTo(Math.cos(a)*rr2,Math.sin(a)*rr2); else ctx.moveTo(rr2,0);} ctx.closePath();
-  ctx.fillStyle='#f6f2e4'; ctx.fill(); ctx.strokeStyle=INK; ctx.lineWidth=Math.max(1,r*.2); ctx.stroke();
+  if(gold){ctx.shadowColor='#fbbf24'; ctx.shadowBlur=14;}
+  ctx.fillStyle=gold?'#fcd34d':'#f6f2e4'; ctx.fill(); ctx.shadowBlur=0; ctx.strokeStyle=INK; ctx.lineWidth=Math.max(1,r*.2); ctx.stroke();
   if(r>3.5){ctx.strokeStyle='rgba(27,32,54,.5)'; ctx.lineWidth=Math.max(.7,r*.1); ctx.beginPath(); ctx.moveTo(-r*.5,-r*.2); ctx.lineTo(r*.1,r*.1); ctx.lineTo(r*.4,-r*.4); ctx.moveTo(-r*.2,r*.5); ctx.lineTo(r*.3,r*.3); ctx.stroke();}
   ctx.restore();
 }
@@ -1305,6 +1391,12 @@ function drawTM(){
   ctx.restore();
 }
 function drawHints(){
+  if(M&&M.loftCoach&&!M.done&&!paused&&M.di<=3&&M.phase!=='intro'&&!M.lofts){
+    var rc=stage.getBoundingClientRect(), k=rc.width?W/rc.width:1, bx=W-10*k, by=H-(191+50)*k;
+    ctx.save(); ctx.textAlign='right'; ctx.textBaseline='middle'; ctx.lineJoin='round'; var bob=0; by+=Math.sin(SC.t*6)*3;
+    ctx.font='800 15px "Baloo 2",system-ui,sans-serif'; ctx.lineWidth=5; ctx.strokeStyle=INK; ctx.strokeText('NEW: LOFT \u2193',bx+bob,by-8); ctx.fillStyle='#7dd3fc'; ctx.fillText('NEW: LOFT \u2193',bx+bob,by-8);
+    ctx.font='700 11px Inter,system-ui,sans-serif'; ctx.lineWidth=4; ctx.strokeText('Six, but catchable',bx+bob,by+9); ctx.fillStyle='#fff'; ctx.fillText('Six, but catchable',bx+bob,by+9); ctx.restore();
+  }
   var tx=null;
   if(readyT>0) tx='Ready\u2026 '+Math.ceil(readyT/.3);
   else if(SC.wait>0) tx='Wait for the ball\u2026';
@@ -1343,6 +1435,8 @@ function draw(){
   ents.push({z:9.6,f:drawCooler});
   var B=SC.bow;
   ents.push({z:B.z,f:function(){
+    if(M&&!M.done&&M.d&&M.d.gold&&(M.phase==='mark'||M.phase==='runup')){var gp=pr(B.x,B.jump+.95,B.z),gs=gp[2],gg=ctx.createRadialGradient(gp[0],gp[1],0,gp[0],gp[1],1.5*gs); gg.addColorStop(0,'rgba(253,224,71,'+(.6+.2*Math.sin(SC.t*9))+')'); gg.addColorStop(1,'rgba(253,224,71,0)'); ctx.fillStyle=gg; ctx.beginPath(); ctx.arc(gp[0],gp[1],1.5*gs,0,7); ctx.fill();
+      if(!RM&&Math.random()<.3) part({x:gp[0]+(Math.random()-.5)*gs,y:gp[1]+(Math.random()-.5)*gs*1.4,vx:0,vy:-25,kind:'s',col:'#fde68a',g:0,life:.6,size:2.2});}
     drawPerson(whoC(T.r,Object.assign({},o,{pose:B.pose,mood:B.mood})),B.x,B.jump+B.bob,B.z,1.85,{a:B.a,rot:B.tilt,fb:whoC(T.r,Object.assign({},o,{pose:'stand',mood:'neutral'}))});
     if(B.sw>0){var p=pr(B.x+.2,B.jump+1.45,B.z),s=p[2]; ctx.save(); ctx.globalAlpha=B.sw/.32*.8; ctx.strokeStyle='#fff'; ctx.lineWidth=3; ctx.lineCap='round'; ctx.beginPath(); ctx.arc(p[0],p[1],.42*s,-2.6,-.2); ctx.stroke(); ctx.restore();}
   }});
@@ -1351,10 +1445,10 @@ function draw(){
   drawBatter();
   drawStumps();
   drawRing();
-  if(SC.ball){var b=SC.ball,d=b.d,bz=zAt(d,b.t); if(bz>-2.5) drawBall(xAt(d,b.t),yAt(d,b.t),bz,b.rot);}
+  if(SC.ball){var b=SC.ball,d=b.d,bz=zAt(d,b.t); if(bz>-2.5) drawBall(xAt(d,b.t),yAt(d,b.t),bz,b.rot,d.gold);}
   if(SC.sb){var s=SC.sb,u=Math.min(1,s.t/s.dur),pp=sbPos(s,u);
     if(s.tr&&s.tr.length>1){ctx.save(); ctx.lineCap='round'; for(var i=1;i<s.tr.length;i++){ctx.globalAlpha=i/s.tr.length*.5; ctx.strokeStyle=s.res&&s.res.kind==='six'?'#fde68a':'#e2e8f0'; ctx.lineWidth=i*.6; ctx.beginPath(); ctx.moveTo(s.tr[i-1][0],s.tr[i-1][1]); ctx.lineTo(s.tr[i][0],s.tr[i][1]); ctx.stroke();} ctx.restore();}
-    drawBall(pp.x,pp.y,pp.z,SC.t*14);}
+    drawBall(pp.x,pp.y,pp.z,SC.t*14,s.d&&s.d.gold);}
   drawParts();
   if(tsc<.95){ctx.save(); var vg=ctx.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,H*.7); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(10,6,0,'+((1-tsc)*.7)+')'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H); ctx.restore();}
   drawTM(); drawPop(); drawHints();
@@ -1376,22 +1470,22 @@ function showScr(id,focus){
   var playing=!id&&M&&!M.done, hudOn=!!(M&&(!id||id==='sPause'));
   stage.classList.toggle('playing',!!playing);
   $('tv').classList.toggle('off',!hudOn); $('commBox').classList.toggle('off',!hudOn);
-  $('hitB').hidden=!playing;
+  $('hitB').hidden=!playing; $('loftB').hidden=!(playing&&M.loftOK);
   if(id&&focus){var f=$(id).querySelector('[data-focus]')||$(id).querySelector('button'); if(f) setTimeout(function(){try{f.focus({preventScroll:true});}catch(e){}},40);}
 }
 function starsTxt(n){var s='';for(var i=0;i<3;i++)s+=i<n?'<i>★</i>':'★';return s;}
 function clearChal(){if(OA.challenge.incoming())OA.challenge.clear();}
 function renderTitle(){
   var inc=OA.challenge.incoming(), tot=OA.levels.total(), hi=OA.levels.highest(), next=OA.levels.next(), ms=OA.levels.lastMilestone(), best=OA.best('endless'), st=OA.daily.streak(), db=OA.daily.best();
-  var all=OA.unlocks.all(), un=all.filter(function(u){return u.unlocked;}).length, nw=OA.load('newGear',[]).length, prim;
+  var all=allGear(), un=all.filter(function(u){return u.unlocked;}).length, nw=OA.load('newGear',[]).length, prim, tw=twistOf(OA.daily.seed());
   if(inc){var lab=inc.m==='endless'?'Super Over':inc.m==='daily'?'Daily match':'Match '+(+inc.l||1); prim='<button class="oa-btn big" id="tPlay" type="button" data-focus><span class="col">Accept challenge<small>'+esc(lab)+' · the exact same balls</small></span></button>';}
   else prim='<button class="oa-btn big" id="tPlay" type="button" data-focus><span class="col">'+(hi?'Continue \u00b7 Match '+next:'Play the Corridor Cup')+'<small>'+esc(matchLabel(next))+' \u00b7 vs '+esc(TEAMS[LVL(next).t].n)+'</small></span></button>';
   $('sTitle').innerHTML='<div class="logo"><span class="l1">OFFICE</span><span class="l2">CRICKET</span><span class="tag">The Corridor Cup</span>'+(ms?'<span class="msl">\ud83c\udfc5 Match '+ms+' milestone</span>':'')+'</div>'+
    '<div class="menu">'+(inc?OA.challengeBanner():'')+prim+
    '<div class="mrow"><button class="mb" id="tCup" type="button"><span class="ic">'+ICON.cup+'</span><span><b>Matches</b><small>\u2605 '+tot+' stars</small></span></button>'+
    '<button class="mb" id="tSuper" type="button"><span class="ic">'+ICON.ball+'</span><span><b>Super Over</b><small>'+(best?'Best '+best+' runs':'Endless batting')+'</small></span></button></div>'+
-   '<div class="mrow"><button class="mb" id="tDaily" type="button"><span class="ic">'+ICON.cal+'</span><span><b>Daily match</b><small>'+(db!=null?'Today '+db+' runs':'New in '+OA.daily.resetsIn())+(st?' · 🔥'+st:'')+'</small></span></button>'+
-   '<button class="mb" id="tKit" type="button"><span class="ic">'+ICON.bag+(nw?'<i class="dot"></i>':'')+'</span><span><b>Kit bag</b><small>'+un+'/'+all.length+' unlocked</small></span></button></div></div>';
+   '<div class="mrow"><button class="mb" id="tDaily" type="button"><span class="ic">'+ICON.cal+'</span><span><b>Daily match</b><small>'+esc(tw.n)+' · '+(db!=null?'Today '+db:'New in '+OA.daily.resetsIn())+(st?' · 🔥'+st:'')+'</small></span></button>'+
+   '<button class="mb" id="tKit" type="button"><span class="ic">'+ICON.bag+(nw?'<i class="dot"></i>':'')+'</span><span><b>Kit bag</b><small>🏆 '+troN()+'/'+TRO.length+' · '+un+'/'+all.length+' kit</small></span></button></div></div>';
   $('tPlay').onclick=function(){OA.sfx('tap'); if(inc) acceptChallenge(inc); else openCard(next);};
   $('tCup').onclick=function(){OA.sfx('tap'); clearChal(); showLevels();};
   $('tSuper').onclick=function(){OA.sfx('tap'); clearChal(); startEndless();};
@@ -1450,14 +1544,18 @@ function openCard(n){
 }
 var gTab='bat';
 function showGear(keep){
-  var g=gearNow(), all=OA.unlocks.all(), nw=OA.load('newGear',[]), cs=OA.load('career',{m:0,s:0,f:0,g:0});
+  var g=gearNow(), all=allGear(), nw=OA.load('newGear',[]), cs=OA.load('career',{m:0,s:0,f:0,g:0});
   var h='<div class="sh"><button class="back" id="gBack" type="button" aria-label="Back to title">'+ICON.back+'</button><h2>Kit bag</h2><span class="pill">★ '+OA.levels.total()+'</span></div>'+
    '<div class="gprev"><div class="gn">Bat: <b>'+esc(GM[g.bat].name)+'</b><br>Jersey: <b>'+esc(GM[g.jersey].name)+'</b><br>Head: <b>'+esc(GM[g.helmet].name)+'</b></div><div class="pf">'+playerFront(g)+'</div><span id="gBat"></span></div>'+
    '<div class="cstats"><div><b>'+cs.m+'</b>Matches</div><div><b>'+cs.s+'</b>Sixes</div><div><b>'+cs.f+'</b>Fours</div><div><b>'+cs.g+'</b>Glass</div></div>'+
-   '<div class="tabs" role="tablist">'+['bat','jersey','helmet'].map(function(c){return '<button class="tab" role="tab" type="button" aria-selected="'+(c===gTab)+'" data-t="'+c+'">'+{bat:'Bats',jersey:'Jerseys',helmet:'Headgear'}[c]+'</button>';}).join('')+'</div><div class="items" role="tabpanel">';
-  all.filter(function(u){return u.cat===gTab;}).forEach(function(u){var on=g[u.cat]===u.id;
-    h+='<button class="it'+(u.unlocked?'':' lock')+(on?' on':'')+'" type="button" data-id="'+u.id+'" aria-pressed="'+on+'">'+(nw.indexOf(u.id)>=0?'<span class="nw">NEW</span>':'')+'<span class="pv" data-pv="'+u.id+'"></span><b>'+esc(u.name)+'</b><small>'+(on?'Equipped':u.unlocked?'Equip':'★ '+u.need+' to unlock')+'</small></button>';});
-  h+='</div>';
+   '<div class="tabs" role="tablist">'+['bat','jersey','helmet','trophy'].map(function(c){return '<button class="tab" role="tab" type="button" aria-selected="'+(c===gTab)+'" data-t="'+c+'">'+{bat:'Bats',jersey:'Jerseys',helmet:'Headgear',trophy:'Trophies'}[c]+'</button>';}).join('')+'</div>';
+  if(gTab==='trophy'){ var tg=troGot();
+    h+='<div class="tros" role="tabpanel">'+TRO.map(function(t){var on=!!tg[t.id]; return '<div class="tro'+(on?' on':'')+'"><span class="te" aria-hidden="true">'+(on?t.e:'🔒')+'</span><span><b>'+esc(t.n)+'</b><small>'+esc(t.d)+(on?' \u2713':'')+'</small></span></div>';}).join('')+'</div>'+
+      '<p class="trw">🏆 '+troN()+'/'+TRO.length+' · <b>4</b> trophies unlock the Retro Trophy Kit, <b>8</b> the Neon Night Bat</p>';
+  } else h+='<div class="items" role="tabpanel">';
+  if(gTab!=='trophy') all.filter(function(u){return u.cat===gTab;}).forEach(function(u){var on=g[u.cat]===u.id;
+    h+='<button class="it'+(u.unlocked?'':' lock')+(on?' on':'')+'" type="button" data-id="'+u.id+'" aria-pressed="'+on+'">'+(nw.indexOf(u.id)>=0?'<span class="nw">NEW</span>':'')+'<span class="pv" data-pv="'+u.id+'"></span><b>'+esc(u.name)+'</b><small>'+(on?'Equipped':u.unlocked?'Equip':(u.tro?'🏆 '+u.tro+' trophies':'★ '+u.need+' to unlock'))+'</small></button>';});
+  if(gTab!=='trophy') h+='</div>';
   var s=$('sGear'); s.innerHTML=h; $('gBat').appendChild(batCanvas(g.bat,44,120));
   s.querySelectorAll('[data-pv]').forEach(function(p){var id=p.getAttribute('data-pv'),u=GM[id];
     if(u.cat==='bat') p.appendChild(batCanvas(id,28,64));
@@ -1466,8 +1564,8 @@ function showGear(keep){
   if(!keep) showScr('sGear',true); else showScr('sGear');
   $('gBack').onclick=function(){OA.sfx('tap'); renderTitle(); showScr('sTitle',true);};
   s.querySelectorAll('.tab').forEach(function(t){t.onclick=function(){gTab=t.getAttribute('data-t'); OA.sfx('click'); showGear(true); var nt=s.querySelector('.tab[data-t="'+gTab+'"]'); if(nt) nt.focus({preventScroll:true});};});
-  s.querySelectorAll('.it').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-id'),u=GM[id],ok=OA.unlocks.all().filter(function(x){return x.id===id;})[0].unlocked;
-    if(!ok){OA.sfx('error'); OA.toast('Earn '+u.need+' ★ in the Corridor Cup to unlock','bad'); return;}
+  s.querySelectorAll('.it').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-id'),u=GM[id],ok=allGear().filter(function(x){return x.id===id;})[0].unlocked;
+    if(!ok){OA.sfx('error'); OA.toast(u.tro?'Win '+u.tro+' trophies to unlock (Trophies tab)':'Earn '+u.need+' ★ in the Corridor Cup to unlock','bad'); return;}
     var cur=Object.assign({},DEFGEAR,OA.load('gear',{})); cur[u.cat]=id; OA.save('gear',cur); OA.save('newGear',OA.load('newGear',[]).filter(function(x){return x!==id;}));
     OA.sfx('coin'); OA.buzz(15); refreshBatter(); showGear(true); var nb=s.querySelector('.it[data-id="'+id+'"]'); if(nb) nb.focus({preventScroll:true});};});
 }
@@ -1522,11 +1620,14 @@ function showResult(){
     R.again={label:'Play again',fn:startEndless};
   } else {
     var today=seed===OA.daily.seed(), dr=today?OA.daily.record(M.runs):null;
-    R.emoji='📅'; R.title='Daily match done'; R.sub=M.runs+' off '+legal+' balls vs '+esc(T.n)+'.'+(dr?' Streak: '+dr.streak+' day'+(dr.streak===1?'':'s')+' 🔥':'')+' New match in '+OA.daily.resetsIn()+'.';
+    if(dr&&dr.streak>=3) trophy('daily3');
+    R.emoji='📅'; R.title='Daily match done'; R.sub=M.runs+' off '+legal+' balls vs '+esc(T.n)+(c.tw?' on '+esc(c.tw.n):'')+'.'+(dr?' Streak: '+dr.streak+' day'+(dr.streak===1?'':'s')+' 🔥':'')+' New match in '+OA.daily.resetsIn()+'.';
     R.score=M.runs; R.scoreLabel='runs'; R.best=dr?{isBest:dr.isBest&&dr.best===M.runs,best:dr.best}:null; R.rank=rankRuns(Math.round(M.runs*1.5)); R.win=true; R.confetti=M.runs>=20;
-    R.share={text:'Today’s Office Cricket daily match: '+M.runs+' off '+legal+' balls vs '+T.n+' 🏏 Same balls for you. Can you beat it?',score:M.runs,seed:seed,mode:'daily',label:'runs'};
+    R.share={text:'Today’s Office Cricket daily match'+(c.tw?' ('+c.tw.n+')':'')+': '+M.runs+' off '+legal+' balls vs '+T.n+' 🏏 Same balls for you. Can you beat it?',score:M.runs,seed:seed,mode:'daily',label:'runs'};
     R.again={label:'Replay daily',fn:function(){newMatch(dailyCfg(seed),seed);}};
   }
+  if(M.golds) R.stats.push(['Golden balls',M.golds+' cashed in']);
+  if(M.newTro.length) R.stats.push(['New trophies',M.newTro.map(function(id){return TROM[id].e+' '+TROM[id].n;}).join(', ')]);
   OA.result(R);
   if(c.mode==='level'&&won&&ok) setTimeout(function(){OA.levels.milestone(c.n,'Match');},700);
   announce(OA.unlocks.fresh(),1400);
@@ -1538,15 +1639,18 @@ function announce(fr,delay){
   msgs.forEach(function(m,i){setTimeout(function(){OA.toast(m,'gold'); OA.sfx('levelup');},delay+i*800);}); return true;
 }
 /* ================= input + loop ================= */
-function hitPress(){var h=$('hitB'); h.classList.add('down'); setTimeout(function(){h.classList.remove('down');},110);}
+function hitPress(lf){var h=$(lf?'loftB':'hitB'); h.classList.add('down'); setTimeout(function(){h.classList.remove('down');},110);}
 stage.addEventListener('pointerdown',function(e){ if(!M||M.done||paused) return; if(e.target.closest('button,.scr,a')) return; e.preventDefault(); swing(); });
 $('hitB').addEventListener('pointerdown',function(e){e.preventDefault(); swing();});
 $('hitB').addEventListener('click',function(e){if(e.detail===0) swing();});
+$('loftB').addEventListener('pointerdown',function(e){e.preventDefault(); swing(true);});
+$('loftB').addEventListener('click',function(e){if(e.detail===0) swing(true);});
 $('pauseB').addEventListener('click',function(){OA.sfx('tap'); pause();});
 document.addEventListener('keydown',function(e){
   if(document.querySelector('.oa-modal-bg')) return;
   var playing=M&&!M.done&&!paused;
-  if(playing&&(e.code==='Space'||e.key===' '||e.key==='ArrowUp')){e.preventDefault(); if(!e.repeat) swing(); return;}
+  if(playing&&(e.code==='Space'||e.key===' ')){e.preventDefault(); if(!e.repeat) swing(); return;}
+  if(playing&&(e.key==='ArrowUp'||e.key==='l'||e.key==='L')){e.preventDefault(); if(!e.repeat) swing(M.loftOK); return;}
   if(e.key==='Escape'||e.key==='p'||e.key==='P'){ if(playing){e.preventDefault(); pause();} else if(paused&&e.key==='Escape'){e.preventDefault(); resume();} }
 });
 function frame(now){
