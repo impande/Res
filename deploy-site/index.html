@@ -25,7 +25,8 @@
       var ats=/^\/(index\.html)?$/.test(location.pathname)&&/[?&]ats=1(&|$)/.test(location.search);
       if((acct&&home)||(ats&&full)){ o={s:full?8:1,t:Date.now()}; fresh=true; }
     }
-    if(!(fresh&&has)) return;
+    /* back to the builder step this tab was on, even before anything is typed */
+    if(!fresh) return;
   }catch(e){ return; }
   var q=window._r4uQuickReload={step:o.s}, H=document.documentElement, T0=Date.now();
   var hadAccount=false; try{ hadAccount=localStorage.getItem('_r4uHadAccount')==='1'; }catch(e){}
@@ -116,7 +117,10 @@
     return 8;
   };
   setInterval(function(){
-    try{ if(typeof currentStep!=='undefined'&&currentStep!==last){ last=currentStep; if(currentStep>=1) sessionStorage.setItem(K,JSON.stringify({s:currentStep,t:Date.now()})); } }catch(e){}
+    try{ if(typeof currentStep!=='undefined'&&currentStep!==last){
+      if(currentStep>=1) sessionStorage.setItem(K,JSON.stringify({s:currentStep,t:Date.now()}));
+      else if(currentStep===0&&last>=1) sessionStorage.removeItem(K);   /* went back to the home page: a reload stays there */
+      last=currentStep; } }catch(e){}
   },400);
 })();
 </script>
