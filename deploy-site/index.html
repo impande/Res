@@ -82,21 +82,24 @@
 </script>
 <style>html.r4u-qr body{visibility:hidden}html.r4u-qr *,html.r4u-notr *{transition:none!important}</style>
 <script data-keep-inline>/* Logo intro: decided here, during parse, so the cream cover paints before the page does.
-   Home page, on every visit and reload; never for reduced motion, deep links, or a reload that
-   takes someone straight back into their resume. The animation itself loads async from r4u-intro.js. */
+   Home page, on every visit and reload (also when the reload reopens someone's resume);
+   never for reduced motion or deep links. The animation itself loads async from r4u-intro.js. */
 (function(){
   var W=window, go=false;
   try{
     if(/[?&]r4intro=1(&|$)/.test(location.search)) go=true;
     else if(/^\/(index\.html)?$/.test(location.pathname)&&!location.hash&&!/[?&](?!utm_|gclid|fbclid)[^=&]+=/.test(location.search)
-      &&!(W.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)&&!W._r4uQuickReload) go=true;
+      &&!(W.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)) go=true;
   }catch(e){ go=false; }
   W.__r4uIntroGo=go; if(!go) return;
-  /* plays on every visit and reload, so start at the top where the hero and header are */
-  try{ history.scrollRestoration='manual'; }catch(e){}
-  W.addEventListener('load',function(){ try{ if(!location.hash) W.scrollTo(0,0); }catch(e){} });
+  /* plays on every visit and reload. On the home page start at the top, where the hero and header
+     are; a reload that reopens someone's resume keeps its own place (the intro plays over it) */
+  if(!W._r4uQuickReload){
+    try{ history.scrollRestoration='manual'; }catch(e){}
+    W.addEventListener('load',function(){ try{ if(!location.hash) W.scrollTo(0,0); }catch(e){} });
+  }
   var H=document.documentElement; H.classList.add('r4i-on');
-  var s=document.createElement('script'); s.src='/r4u-intro.js?v=6627b2e8'; s.async=true; (document.head||H).appendChild(s);
+  var s=document.createElement('script'); s.src='/r4u-intro.js?v=3e68a2b6'; s.async=true; (document.head||H).appendChild(s);
   setTimeout(function(){ if(!W.__r4uIntroStarted) H.classList.remove('r4i-on'); },2000);   /* slow network: never hold the page */
 })();
 </script>
