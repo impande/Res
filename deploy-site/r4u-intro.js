@@ -1,4 +1,4 @@
-/* r4u-intro.js — a short logo intro on the home page, once per browser session.
+/* r4u-intro.js — a short logo intro on the home page, on every visit and reload.
    ~3s (a line of story is typed, then signed with the logo), never blocks: the page loads underneath, a tap skips it, and it never shows to people who
    prefer reduced motion, who land deep in the site, or who are being taken straight to their resume. */
 (function(){
@@ -14,8 +14,7 @@
       if(location.hash||/[?&](?!utm_|gclid|fbclid)[^=&]+=/.test(location.search)) return false;
       if(W.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
       if(W._r4uQuickReload) return false;                                  /* opening their resume */
-      if(sessionStorage.getItem('r4uIntroSeen')) return false;
-      sessionStorage.setItem('r4uIntroSeen','1'); return true;
+      return true;
     }catch(e){ return false; }
   }
   /* the home page decides during parse (W.__r4uIntroGo) and paints the cover; this file just plays it.
