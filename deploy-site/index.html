@@ -82,20 +82,21 @@
 </script>
 <style>html.r4u-qr body{visibility:hidden}html.r4u-qr *,html.r4u-notr *{transition:none!important}</style>
 <script data-keep-inline>/* Logo intro: decided here, during parse, so the cream cover paints before the page does.
-   Home page only, once per browser session; never for reduced motion, deep links, or a signed-in
-   person being taken straight to their resume. The animation itself loads async from r4u-intro.js. */
+   Home page, on every visit and reload; never for reduced motion, deep links, or a reload that
+   takes someone straight back into their resume. The animation itself loads async from r4u-intro.js. */
 (function(){
   var W=window, go=false;
   try{
     if(/[?&]r4intro=1(&|$)/.test(location.search)) go=true;
     else if(/^\/(index\.html)?$/.test(location.pathname)&&!location.hash&&!/[?&](?!utm_|gclid|fbclid)[^=&]+=/.test(location.search)
-      &&!(W.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)&&!W._r4uQuickReload&&!sessionStorage.getItem('r4uIntroSeen')
-      &&!(Date.now()-(+localStorage.getItem('r4uIntroAt')||0)<30*60*1000)){   /* another tab just played it */
-      sessionStorage.setItem('r4uIntroSeen','1'); localStorage.setItem('r4uIntroAt',String(Date.now())); go=true; }
+      &&!(W.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)&&!W._r4uQuickReload) go=true;
   }catch(e){ go=false; }
   W.__r4uIntroGo=go; if(!go) return;
+  /* plays on every visit and reload, so start at the top where the hero and header are */
+  try{ history.scrollRestoration='manual'; }catch(e){}
+  W.addEventListener('load',function(){ try{ if(!location.hash) W.scrollTo(0,0); }catch(e){} });
   var H=document.documentElement; H.classList.add('r4i-on');
-  var s=document.createElement('script'); s.src='/r4u-intro.js?v=6ac66557'; s.async=true; (document.head||H).appendChild(s);
+  var s=document.createElement('script'); s.src='/r4u-intro.js?v=6627b2e8'; s.async=true; (document.head||H).appendChild(s);
   setTimeout(function(){ if(!W.__r4uIntroStarted) H.classList.remove('r4i-on'); },2000);   /* slow network: never hold the page */
 })();
 </script>
