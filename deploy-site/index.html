@@ -25,7 +25,8 @@
       var ats=/^\/(index\.html)?$/.test(location.pathname)&&/[?&]ats=1(&|$)/.test(location.search);
       if((acct&&home)||(ats&&full)){ o={s:full?8:1,t:Date.now()}; fresh=true; }
     }
-    if(!(fresh&&has)) return;
+    /* back to the builder step this tab was on, even before anything is typed */
+    if(!fresh) return;
   }catch(e){ return; }
   var q=window._r4uQuickReload={step:o.s}, H=document.documentElement, T0=Date.now();
   var hadAccount=false; try{ hadAccount=localStorage.getItem('_r4uHadAccount')==='1'; }catch(e){}
@@ -82,20 +83,24 @@
 </script>
 <style>html.r4u-qr body{visibility:hidden}html.r4u-qr *,html.r4u-notr *{transition:none!important}</style>
 <script data-keep-inline>/* Logo intro: decided here, during parse, so the cream cover paints before the page does.
-   Home page only, once per browser session; never for reduced motion, deep links, or a signed-in
-   person being taken straight to their resume. The animation itself loads async from r4u-intro.js. */
+   Home page, on every visit and reload (also when the reload reopens someone's resume);
+   never for reduced motion or deep links. The animation itself loads async from r4u-intro.js. */
 (function(){
   var W=window, go=false;
   try{
     if(/[?&]r4intro=1(&|$)/.test(location.search)) go=true;
     else if(/^\/(index\.html)?$/.test(location.pathname)&&!location.hash&&!/[?&](?!utm_|gclid|fbclid)[^=&]+=/.test(location.search)
-      &&!(W.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)&&!W._r4uQuickReload&&!sessionStorage.getItem('r4uIntroSeen')
-      &&!(Date.now()-(+localStorage.getItem('r4uIntroAt')||0)<30*60*1000)){   /* another tab just played it */
-      sessionStorage.setItem('r4uIntroSeen','1'); localStorage.setItem('r4uIntroAt',String(Date.now())); go=true; }
+      &&!(W.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)) go=true;
   }catch(e){ go=false; }
   W.__r4uIntroGo=go; if(!go) return;
+  /* plays on every visit and reload. On the home page start at the top, where the hero and header
+     are; a reload that reopens someone's resume keeps its own place (the intro plays over it) */
+  if(!W._r4uQuickReload){
+    try{ history.scrollRestoration='manual'; }catch(e){}
+    W.addEventListener('load',function(){ try{ if(!location.hash) W.scrollTo(0,0); }catch(e){} });
+  }
   var H=document.documentElement; H.classList.add('r4i-on');
-  var s=document.createElement('script'); s.src='/r4u-intro.js?v=6ac66557'; s.async=true; (document.head||H).appendChild(s);
+  var s=document.createElement('script'); s.src='/r4u-intro.js?v=3e68a2b6'; s.async=true; (document.head||H).appendChild(s);
   setTimeout(function(){ if(!W.__r4uIntroStarted) H.classList.remove('r4i-on'); },2000);   /* slow network: never hold the page */
 })();
 </script>
@@ -112,7 +117,10 @@
     return 8;
   };
   setInterval(function(){
-    try{ if(typeof currentStep!=='undefined'&&currentStep!==last){ last=currentStep; if(currentStep>=1) sessionStorage.setItem(K,JSON.stringify({s:currentStep,t:Date.now()})); } }catch(e){}
+    try{ if(typeof currentStep!=='undefined'&&currentStep!==last){
+      if(currentStep>=1) sessionStorage.setItem(K,JSON.stringify({s:currentStep,t:Date.now()}));
+      else if(currentStep===0&&last>=1) sessionStorage.removeItem(K);   /* went back to the home page: a reload stays there */
+      last=currentStep; } }catch(e){}
   },400);
 })();
 </script>

@@ -1,4 +1,4 @@
-/* r4u-intro.js — a short logo intro on the home page, once per browser session.
+/* r4u-intro.js — a short logo intro on the home page, on every visit and reload.
    ~3s (a line of story is typed, then signed with the logo), never blocks: the page loads underneath, a tap skips it, and it never shows to people who
    prefer reduced motion, who land deep in the site, or who are being taken straight to their resume. */
 (function(){
@@ -13,9 +13,7 @@
       if(!/^\/(index\.html)?$/.test(location.pathname)) return false;      /* home page only */
       if(location.hash||/[?&](?!utm_|gclid|fbclid)[^=&]+=/.test(location.search)) return false;
       if(W.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-      if(W._r4uQuickReload) return false;                                  /* opening their resume */
-      if(sessionStorage.getItem('r4uIntroSeen')) return false;
-      sessionStorage.setItem('r4uIntroSeen','1'); return true;
+      return true;
     }catch(e){ return false; }
   }
   /* the home page decides during parse (W.__r4uIntroGo) and paints the cover; this file just plays it.
@@ -28,7 +26,7 @@
   H.classList.add('r4i-on');
   var css=D.createElement('style'); css.id='r4uIntroCss';
   css.textContent='html.r4i-on::after{content:"";position:fixed;inset:0;z-index:2147483000;background:#fffaf2}'
-   +'#r4i{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;background:radial-gradient(70vmax 60vmax at 40% 38%,#fff3e0 0,#fffaf2 55%,#fdf6ea 100%);cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:hidden}'
+   +'#r4i{visibility:visible;position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;background:radial-gradient(70vmax 60vmax at 40% 38%,#fff3e0 0,#fffaf2 55%,#fdf6ea 100%);cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:hidden}'
    +'#r4i .pg{position:relative;width:max-content;max-width:90vw;font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Noto Serif","Times New Roman",serif;color:#1c1917;text-align:left}'
    +'#r4i .l{display:block;white-space:pre}#r4i .l1{font-size:clamp(24px,6.4vw,40px);line-height:1.3;color:#5b524a}'
    +'#r4i .l2{position:relative;font-size:clamp(31px,8.4vw,54px);line-height:1.2;font-weight:700;letter-spacing:-.012em;margin-top:.12em}#r4i .l2 .o{color:#ea580c}'
