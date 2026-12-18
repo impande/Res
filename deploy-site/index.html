@@ -8853,6 +8853,8 @@ if ('serviceWorker' in navigator) {
       btn.addEventListener('click', function(){
         var s = parseFloat(sz.scale);
         _setScale(s); _paint(grp, s); _applyAll();
+        /* the text size changes the page count: recount now (the zoom alone fires no edit) */
+        try{ if(typeof _triggerPageCount==='function') _triggerPageCount(true); }catch(e){}
       });
       grp.appendChild(btn);
     });
@@ -8866,6 +8868,31 @@ if ('serviceWorker' in navigator) {
   else _init();
   /* the strip is created with the app; retry briefly in case it mounts late */
   var tries = 0, iv = setInterval(function(){ _buildControl(); if(document.getElementById('r4uFsCtl') || ++tries > 20) clearInterval(iv); }, 500);
+})();
+</script>
+<script>
+/* Resume length stays live: recount whenever the resume's laid-out height changes,
+   whatever changed it (text size, edits, sections added or removed, photo, template,
+   AI rewrites). Watches the content wrapper inside the A4 page, so it sees content that
+   shrinks back inside one page too, and re-attaches when the resume re-renders. Fail-open. */
+(function(){
+  var ro=null, seen=null, lastH=-1;
+  function recount(){ try{ if(typeof _triggerPageCount==='function') _triggerPageCount(true); }catch(e){} }
+  function attach(){
+    try{
+      var pg=document.querySelector('#resumeOutput .resume-a4-page'); if(!pg) return;
+      var w=pg.querySelector('[class*="tpl-"]')||pg.firstElementChild||pg;
+      if(w===seen) return; seen=w; lastH=-1;
+      if(ro) ro.disconnect();
+      ro=new ResizeObserver(function(){
+        var h=Math.round(w.getBoundingClientRect().height); if(h===lastH) return;
+        var first=lastH<0; lastH=h; if(!first) recount();
+      });
+      ro.observe(w);
+    }catch(e){}
+  }
+  if(typeof ResizeObserver!=='function') return;
+  setInterval(attach,700);
 })();
 </script>
 <script>
