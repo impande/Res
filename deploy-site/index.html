@@ -15582,15 +15582,7 @@ try{window._r4uQRlib=qrcode;}catch(e){}})();</script>
   #r4uMobLegal .mf-bt span{font-size:.64rem;color:var(--muted,#8a8178);}
   #r4uMobLegal a:focus-visible{outline:2px solid rgba(180,83,9,.45);outline-offset:2px;border-radius:8px;}
   @media(max-width:340px){ #r4uMobLegal .mf-links{gap:8px 14px;} }
-  /* Inside the builder (steps 1–8) keep only a slim legal line; the rating pill and logo stay on the landing page. */
-  html.r4-navpin #r4uMobLegal{margin:22px 0 0;padding:10px 0 2px;border-top-color:#efeae2;}
-  html.r4-navpin #r4uMobLegal .mf-logo,html.r4-navpin #r4uMobLegal .mf-bt b{display:none;}
-  html.r4-navpin #r4uMobLegal .mf-links{margin:0 auto;font-size:.63rem;gap:3px 12px;}
-  html.r4-navpin #r4uMobLegal .mf-rate{margin:4px auto 0;padding:0;background:none;border:0;font-size:.6rem;color:var(--muted,#6b7280);font-weight:500;}
-  html.r4-navpin #r4uMobLegal .mf-rate i{display:none;}
-  html.r4-navpin #r4uMobLegal .mf-star{font-size:.58rem;letter-spacing:0;}
-  html.r4-navpin #r4uMobLegal .mf-cp{margin-top:3px;}
-  html.r4-navpin #r4uMobLegal .mf-bt span{font-size:.6rem;color:#a8a29e;}
+  /* The same footer shows on every builder step too (and on every other page, via scripts/apply-footer.py). */
 }
 </style>
 <script id="_r4uMobLegalJS">
@@ -15788,8 +15780,19 @@ try{window._r4uQRlib=qrcode;}catch(e){}})();</script>
     if(rated()||cooldownActive()) return;
     if(v>=2){ setTimeout(function(){ if(!rated()&&!cooldownActive()) window._r4uShowRating(); }, 10000); }
   }
-  if(document.readyState!=='loading') maybeShowOnVisit();
-  else window.addEventListener('DOMContentLoaded', maybeShowOnVisit);
+  /* "Rate us" in the footer of every other page links to /?rate=1: open the rating sheet
+     once the intro has finished, then drop the flag from the address bar. */
+  function rateFromLink(){
+    try{
+      var q=new URLSearchParams(location.search); if(q.get('rate')!=='1') return;
+      q.delete('rate'); var s=q.toString();
+      history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash);
+    }catch(e){ return; }
+    var t0=Date.now();
+    (function go(){ if(!window.__r4uIntroGo||window.__r4uIntroDone||!document.documentElement.classList.contains('r4i-on')||Date.now()-t0>9000) window._r4uShowRating(true); else setTimeout(go,250); })();
+  }
+  if(document.readyState!=='loading'){ rateFromLink(); maybeShowOnVisit(); }
+  else window.addEventListener('DOMContentLoaded', function(){ rateFromLink(); maybeShowOnVisit(); });
 })();
 </script>
 <style id="_r4uAggRatingCss">
