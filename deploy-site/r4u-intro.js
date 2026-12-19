@@ -30,7 +30,7 @@
    +'#r4i .pg{position:relative;width:max-content;max-width:90vw;font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Noto Serif","Times New Roman",serif;color:#1c1917;text-align:left}'
    +'#r4i .l{display:block;white-space:pre}#r4i .l1{font-size:clamp(24px,6.4vw,40px);line-height:1.3;color:#5b524a}'
    +'#r4i .l2{position:relative;font-size:clamp(31px,8.4vw,54px);line-height:1.2;font-weight:700;letter-spacing:-.012em;margin-top:.12em}#r4i .l2 .o{color:#ea580c}'
-   +'#r4i .ch{opacity:0}#r4i .ul{position:absolute;height:.32em;overflow:visible}#r4i .ul path{fill:none;stroke:#f97316;stroke-width:5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}'
+   +'#r4i .ch{opacity:0}#r4i .yw{position:relative}#r4i .ul{position:absolute;left:-2px;top:88%;width:calc(100% + 6px);height:5px;overflow:visible;pointer-events:none}#r4i .ul path{fill:none;stroke:#f97316;stroke-width:5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}'
    +'#r4i .cr{position:absolute;left:0;top:0;width:3px;border-radius:2px;transform-origin:0 0}#r4i .cr i{display:block;width:100%;height:100%;border-radius:2px;background:#f97316}'
    +'#r4i .sg{display:flex;align-items:center;gap:12px;margin-top:clamp(22px,5vh,36px);opacity:0}'
    +'#r4i .mk{position:relative;width:clamp(44px,11vw,56px);height:clamp(44px,11vw,56px);flex:none}#r4i .mk svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}'
@@ -42,8 +42,12 @@
   function chars(t,from){ return t.split('').map(function(c,i){ return '<span class="ch'+(from!=null&&i>=from?' o':'')+'">'+(c===' '?' ':c)+'</span>'; }).join(''); }
   function build(){
     var o=D.createElement('div'); o.id='r4i'; o.setAttribute('role','presentation'); o.setAttribute('aria-hidden','true');
-    o.innerHTML='<div class="pg"><span class="l l1">'+chars(L1)+'</span><span class="l l2">'+chars(L2,L2.indexOf('yours'))+'</span>'
-      +'<svg class="ul" viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 9C38 4 80 12 120 7S178 5 197 9"/></svg>'
+    /* the underline lives inside the word "yours", so it stays under it even if the text re-flows
+       after the intro starts (Safari on iPhone can lay the page out again while it is still loading) */
+    var yi=L2.indexOf('yours');
+    o.innerHTML='<div class="pg"><span class="l l1">'+chars(L1)+'</span><span class="l l2">'+chars(L2.slice(0,yi))
+      +'<span class="yw">'+chars('yours',0)+'<svg class="ul" viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 9C38 4 80 12 120 7S178 5 197 9"/></svg></span>'
+      +chars(L2.slice(yi+5),0)+'</span>'
       +'<div class="cr"><i></i></div>'
       +'<div class="sg"><div class="mk"><svg viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="r4ig" x1=".1" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#fcc23a"/><stop offset=".48" stop-color="#f7931a"/><stop offset="1" stop-color="#d9520b"/></linearGradient></defs>'
       +'<rect width="512" height="512" rx="118" fill="url(#r4ig)"/><path d="'+R+'" fill="#fff"/><path d="'+U+'" fill="#fff"/></svg></div>'
@@ -76,9 +80,10 @@
     an(cr,kf,{duration:T,easing:'linear'});
     an(cr.firstChild,[{opacity:1},{opacity:1,offset:.5},{opacity:0,offset:.51},{opacity:0}],{duration:900,iterations:Infinity,easing:'linear'});
     an(cr,[{opacity:1},{opacity:0}],{duration:200,delay:e2+300,easing:'linear',composite:'replace'});
+    /* the caret's path was measured once; if the text re-flows while it types, hide the caret rather than let it drift */
+    try{ var w0=Math.round(P.width), h0=Math.round(P.height), ro=new ResizeObserver(function(){ var b=pg.getBoundingClientRect(); if(Math.round(b.width)!==w0||Math.round(b.height)!==h0){ cr.style.visibility='hidden'; ro.disconnect(); } }); ro.observe(pg); }catch(e){}
     /* a hand-drawn underline under "yours" */
-    var ys=l2.slice(L2.indexOf('yours'),L2.indexOf('yours')+5), a0=ys[0].getBoundingClientRect(), a1=ys[4].getBoundingClientRect(), ul=q('.ul');
-    ul.style.left=(a0.left-P.left-2)+'px'; ul.style.top=(a0.bottom-P.top-a0.height*.12)+'px'; ul.style.width=(a1.right-a0.left+6)+'px';
+    var ul=q('.ul');
     an(ul.firstChild,[{strokeDashoffset:1},{strokeDashoffset:0}],{duration:420,delay:e2-60,easing:'cubic-bezier(.5,0,.3,1)'});
     /* then it is signed */
     an(q('.sg'),[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:380,delay:e2+220});
