@@ -46,8 +46,7 @@ exports.handler = async function (event) {
   } else if (isNew && !rec.w) rec.w = -1;     // known account, no welcome
 
   await mail.putRec(u.uid, rec);
-  if (ev === 'paid') await mail.redis(['ZREM', 'r4u:m:active', u.uid]);
-  else await mail.redis(['ZADD', 'r4u:m:active', String(now), u.uid]);
+  await mail.redis(['ZADD', 'r4u:m:active', String(now), u.uid]);   // paid users stay: they can still get the 15-day email
 
   return { statusCode: 200, headers, body: JSON.stringify({ ok: true, welcome: welcome ? (welcome.ok ? 'sent' : welcome.why) : undefined }) };
 };

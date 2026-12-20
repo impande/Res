@@ -6,6 +6,7 @@
  *   remind1   signed in, left without paying: ~2 hours after they were last active
  *   remind2   still not back: ~3 days after, the last reminder for that visit
  *   payfail   opened checkout, no payment captured 30 minutes later
+ *   comeback  any signed-in user (paid or not) who hasn't been back for 15 days — once per absence
  *
  * Only people who signed in with Google get mail; the address comes from the verified
  * sign-in, never from what is typed into the resume. Every email has a one-click
@@ -21,7 +22,7 @@
  *   MAIL_SECRET      optional, signs unsubscribe links (falls back to the Redis token)
  *
  * Redis (Upstash, already used by the site):
- *   r4u:m:u:<uid>        JSON record {e,n,seen,step,pct,co,paid,w,r1,r2,pf,rl}  60 days
+ *   r4u:m:u:<uid>        JSON record {e,n,seen,step,pct,co,paid,w,r1,r2,pf,cb,rl}  60 days
  *   r4u:m:active         sorted set uid → last seen (ms); the scheduler walks it
  *   r4u:m:unsub:<email>  "1" — never email this address again
  *   r4u:m:day:<date>     emails sent that day (IST), for the daily cap
@@ -40,6 +41,8 @@ const RULES = {
   remind1Gap: 7 * D,        // at most one first-reminder a week, however often they come and go
   payfailAfter: 30 * 60e3,  // checkout opened, nothing captured after this long
   payfailMax: 2 * D,        // too old to mention
+  comebackAfter: 15 * D,    // not back for this long → "we haven't seen you" email
+  comebackGap: 30 * D,      // at most one of those a month
   activeWindow: 35 * D,     // the scheduler forgets people idle longer than this
 };
 
@@ -190,6 +193,22 @@ function build(type, rec) {
         + '<div style="margin:16px 0 0;padding:12px 14px;background:#fff7ed;border:1px solid #fde3c4;border-radius:10px;font-size:14px;color:#7c2d12"><b>If money was deducted</b>, please don\u2019t pay again. Reply to this email or message us on WhatsApp with your payment ID and we\u2019ll unlock your download.</div>',
       cta: 'Try again', href: link('payfail'),
     };
+  } else if (type === 'comeback') {
+    o = rec.paid ? {
+      subject: fn ? 'Time to refresh your resume, ' + fn + '?' : 'Time to refresh your resume?',
+      pre: 'A new skill, project or result? Add it in a minute.',
+      title: 'Keep your resume up to date',
+      body: P(hi) + P('It\u2019s been a couple of weeks since you made your resume. If you\u2019ve picked up a new skill, finished a project or hit a result since then, add it now while it\u2019s fresh.')
+        + P('Applying for a specific role? Tailor your resume to the job and check its ATS score before you send it.'),
+      cta: 'Update my resume', href: link('comeback'),
+    } : {
+      subject: fn ? 'It\u2019s been a while, ' + fn : 'It\u2019s been a while',
+      pre: 'Your resume is still saved in your account.',
+      title: 'Your resume is still saved',
+      body: P(hi) + P('We haven\u2019t seen you in a couple of weeks. Everything you added is still in your account' + (pct ? ' \u2014 <b>' + pct + '% done</b>' : '') + ', so you can finish it in a few minutes whenever you\u2019re ready.')
+        + (pct >= 10 ? bar(pct) : ''),
+      cta: 'Open my resume', href: link('comeback'),
+    };
   } else return null;
   o.unsub = unsub;
   const text = (o.title + '\n\n' + o.body + '\n\n' + o.cta + ': ' + o.href + (o.after ? '\n\n' + o.after : '')
@@ -239,14 +258,14 @@ function due(rec, now, paidFlag) {
     const age = now - rec.co;
     if (age >= RULES.payfailAfter && age < RULES.payfailMax) return { type: 'payfail' };
   }
-  if (rec.paid || paidFlag) return { drop: true };                // paid: no reminders
   const idle = now - (rec.seen || 0);
   if (idle >= RULES.activeWindow) return { drop: true };
+  if ((rec.cb || 0) > (rec.seen || 0)) return { drop: true };      // 15-day email sent for this absence: done until they return
+  if (idle >= RULES.comebackAfter && now - (rec.cb || 0) >= RULES.comebackGap && now - (rec.rl || 0) >= 2 * D) return { type: 'comeback' };
+  if (rec.paid || paidFlag) return {};                             // paid: no reminders, only the 15-day email
   const r1ThisVisit = (rec.r1 || 0) > (rec.seen || 0);
   if (!r1ThisVisit && idle >= RULES.remind1After && idle < RULES.remind2After && now - (rec.r1 || 0) >= RULES.remind1Gap) return { type: 'remind1' };
-  if (r1ThisVisit && idle >= RULES.remind2After && !((rec.r2 || 0) > (rec.seen || 0))) return { type: 'remind2' };
-  if ((rec.r2 || 0) > (rec.seen || 0)) return { drop: true };      // last reminder sent: wait for them to come back
-  if (!r1ThisVisit && idle >= RULES.remind2After) return { drop: true };
+  if (r1ThisVisit && idle >= RULES.remind2After && idle < RULES.comebackAfter && !((rec.r2 || 0) > (rec.seen || 0))) return { type: 'remind2' };
   return {};
 }
 
@@ -263,16 +282,17 @@ async function runJob(host, opts) {
     out.checked++;
     if (rec && await isUnsub(rec.e)) { await redis(['ZREM', 'r4u:m:active', uid]); continue; }
     const paidFlag = !!(await redis(['GET', 'r4u:paid:uid:' + uid]));
+    if (paidFlag && rec && !rec.paid) { rec.paid = now; await putRec(uid, rec); }   // the webhook's flag only lasts a day: keep it
     const d = due(rec, now, paidFlag);
     if (d.drop) { await redis(['ZREM', 'r4u:m:active', uid]); continue; }
     if (!d.type) continue;
     const res = await send(d.type, rec, host);
     if (res.ok) {
       out.sent[d.type] = (out.sent[d.type] || 0) + 1;
-      if (d.type === 'payfail') rec.pf = rec.co; else if (d.type === 'remind1') rec.r1 = now; else rec.r2 = now;
+      if (d.type === 'payfail') rec.pf = rec.co; else if (d.type === 'remind1') rec.r1 = now; else if (d.type === 'remind2') rec.r2 = now; else rec.cb = now;
       rec.rl = now;
       await putRec(uid, rec);
-      if (d.type === 'remind2') await redis(['ZREM', 'r4u:m:active', uid]);
+      if (d.type === 'comeback') await redis(['ZREM', 'r4u:m:active', uid]);
     } else {
       out.skipped[res.why] = (out.skipped[res.why] || 0) + 1;
       if (res.why === 'daily-cap') break;
