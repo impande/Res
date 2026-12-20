@@ -1,0 +1,284 @@
+'use strict';
+/*
+ * mail.js — emails to signed-in users, sent through Resend (https://resend.com).
+ *
+ *   welcome   once, right after a NEW account's first sign-in
+ *   remind1   signed in, left without paying: ~2 hours after they were last active
+ *   remind2   still not back: ~3 days after, the last reminder for that visit
+ *   payfail   opened checkout, no payment captured 30 minutes later
+ *
+ * Only people who signed in with Google get mail; the address comes from the verified
+ * sign-in, never from what is typed into the resume. Every email has a one-click
+ * unsubscribe (List-Unsubscribe header + link), which stops all of them.
+ *
+ * Netlify environment variables:
+ *   RESEND_API_KEY   required to send. Without it everything runs but nothing is sent (logged as "dry").
+ *   MAIL_FROM        optional, default "Resume4U <hello@resume4u.help>" (domain must be verified in Resend)
+ *   MAIL_TEST_TO     optional, comma-separated addresses that may get mail from UAT / deploy previews.
+ *                    Off resume4u.help nobody else is ever emailed.
+ *   MAIL_DAILY_CAP   optional, default 90 (Resend's free plan allows 100 a day)
+ *   MAIL_ENABLED     optional, "0" stops all sending
+ *   MAIL_SECRET      optional, signs unsubscribe links (falls back to the Redis token)
+ *
+ * Redis (Upstash, already used by the site):
+ *   r4u:m:u:<uid>        JSON record {e,n,seen,step,pct,co,paid,w,r1,r2,pf,rl}  60 days
+ *   r4u:m:active         sorted set uid → last seen (ms); the scheduler walks it
+ *   r4u:m:unsub:<email>  "1" — never email this address again
+ *   r4u:m:day:<date>     emails sent that day (IST), for the daily cap
+ */
+const crypto = require('crypto');
+
+const SITE = 'https://resume4u.help';
+const PROD_HOSTS = ['resume4u.help', 'www.resume4u.help'];
+const FB_KEY = process.env.WEB_FIREBASE_API_KEY || 'AIzaSyDUgpJQ8PbQgwqj1EUAe9Va4iG8BnNQm10';
+const REC_TTL = 60 * 86400;
+const H = 3600e3, D = 24 * H;
+
+const RULES = {
+  remind1After: 2 * H,      // idle this long → first reminder
+  remind2After: 3 * D,      // idle this long → last reminder
+  remind1Gap: 7 * D,        // at most one first-reminder a week, however often they come and go
+  payfailAfter: 30 * 60e3,  // checkout opened, nothing captured after this long
+  payfailMax: 2 * D,        // too old to mention
+  activeWindow: 35 * D,     // the scheduler forgets people idle longer than this
+};
+
+/* ── Redis (Upstash REST) ── */
+async function redis(cmd) {
+  const url = process.env.UPSTASH_REDIS_REST_URL, tok = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !tok) return null;
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: JSON.stringify(cmd) });
+    if (!r.ok) return null;
+    return (await r.json()).result;
+  } catch (e) { console.error('[mail] redis', e && e.message); return null; }
+}
+const recKey = (uid) => 'r4u:m:u:' + uid;
+async function getRec(uid) { const s = await redis(['GET', recKey(uid)]); try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+async function putRec(uid, rec) { return redis(['SET', recKey(uid), JSON.stringify(rec), 'EX', String(REC_TTL)]); }
+const normEmail = (e) => String(e || '').trim().toLowerCase();
+async function isUnsub(email) { return !!(await redis(['GET', 'r4u:m:unsub:' + normEmail(email)])); }
+async function setUnsub(email) { return redis(['SET', 'r4u:m:unsub:' + normEmail(email), '1']); }
+
+/* ── who is signed in: check the Firebase ID token with Google ── */
+async function verifyUser(idToken) {
+  if (!idToken || typeof idToken !== 'string' || idToken.length > 4096) return null;
+  try {
+    const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + FB_KEY, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }),
+    });
+    const j = await r.json().catch(() => ({}));
+    const u = j && j.users && j.users[0];
+    if (!u || !u.localId || !u.email) return null;
+    return { uid: u.localId, email: normEmail(u.email), verified: !!u.emailVerified, name: String(u.displayName || ''), created: +u.createdAt || 0 };
+  } catch (e) { console.error('[mail] verify', e && e.message); return null; }
+}
+
+/* ── where mail may go ── */
+function hostOf(event) {
+  const h = (event && event.headers) || {};
+  let host = String(h.host || h.Host || '').toLowerCase().split(':')[0];
+  if (!host) { try { host = new URL(process.env.URL || '').hostname; } catch (e) {} }
+  return host;
+}
+const isProdHost = (host) => PROD_HOSTS.indexOf(host) >= 0;
+function testList() { return String(process.env.MAIL_TEST_TO || '').split(',').map(normEmail).filter(Boolean); }
+function mayEmail(email, host) {
+  if (process.env.MAIL_ENABLED === '0') return false;
+  if (isProdHost(host)) return true;
+  return testList().indexOf(normEmail(email)) >= 0;   // UAT / previews: only the owner's test addresses
+}
+
+/* ── unsubscribe links ── */
+function secret() { return process.env.MAIL_SECRET || process.env.UPSTASH_REDIS_REST_TOKEN || 'r4u-mail-dev'; }
+const b64u = (s) => Buffer.from(s, 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = (s) => { try { return Buffer.from(String(s).replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'); } catch (e) { return ''; } };
+function unsubSig(email) { return crypto.createHmac('sha256', secret()).update('unsub|' + normEmail(email)).digest('hex').slice(0, 24); }
+function unsubUrl(email) { return SITE + '/.netlify/functions/mail-unsub?e=' + b64u(normEmail(email)) + '&t=' + unsubSig(email); }
+function checkUnsub(e64, t) {
+  const email = normEmail(unb64u(e64));
+  if (!email || !/@/.test(email) || typeof t !== 'string') return null;
+  const a = Buffer.from(unsubSig(email)), b = Buffer.from(t);
+  return a.length === b.length && crypto.timingSafeEqual(a, b) ? email : null;
+}
+
+/* ── the emails ── */
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function firstName(rec) {
+  const n = String(rec.n || '').trim().split(/\s+/)[0] || '';
+  return /^[\p{L}][\p{L}'.-]{0,30}$/u.test(n) ? n.charAt(0).toUpperCase() + n.slice(1) : '';
+}
+const link = (camp) => SITE + '/?utm_source=email&utm_medium=email&utm_campaign=' + camp;
+
+function layout(o) {
+  /* table layout + inline styles: the only thing every inbox (Gmail, Outlook, Apple Mail) renders the same */
+  const btn = '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 8px"><tr><td style="border-radius:10px;background:#ea580c">'
+    + '<a href="' + esc(o.href) + '" style="display:inline-block;padding:13px 26px;font:700 15px/1.2 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#ffffff;text-decoration:none;border-radius:10px">' + esc(o.cta) + '</a></td></tr></table>';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>' + esc(o.subject) + '</title></head>'
+    + '<body style="margin:0;padding:0;background:#f6f2ec">'
+    + '<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">' + esc(o.pre) + '&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>'
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f6f2ec"><tr><td align="center" style="padding:28px 14px">'
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px">'
+    + '<tr><td style="padding:0 6px 16px"><a href="' + SITE + '" style="text-decoration:none"><img src="' + SITE + '/favicon-192.png" width="32" height="32" alt="" style="vertical-align:middle;border:0;border-radius:8px"> '
+    + '<span style="vertical-align:middle;font:800 17px/1 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1c1917;letter-spacing:-.01em">Resume4U</span></a></td></tr>'
+    + '<tr><td style="background:#ffffff;border-radius:16px;border:1px solid #ece4d9;padding:30px 28px 26px;font:400 15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#44403c">'
+    + '<h1 style="margin:0 0 14px;font:800 22px/1.3 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1c1917;letter-spacing:-.01em">' + esc(o.title) + '</h1>'
+    + o.body + btn + (o.after || '')
+    + '</td></tr>'
+    + '<tr><td style="padding:18px 8px 0;font:400 12px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#8a817a">'
+    + 'You got this email because you signed in to <a href="' + SITE + '" style="color:#8a817a">resume4u.help</a> with this Google account. '
+    + 'Reply to this email or message us on <a href="https://wa.me/919309014196" style="color:#8a817a">WhatsApp</a> if you need help.<br>'
+    + '<a href="' + esc(o.unsub) + '" style="color:#8a817a">Unsubscribe</a> from Resume4U emails.'
+    + '</td></tr></table></td></tr></table></body></html>';
+}
+const P = (s) => '<p style="margin:0 0 12px">' + s + '</p>';
+function bar(pct) {
+  const p = Math.max(4, Math.min(100, Math.round(pct || 0)));
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 16px"><tr>'
+    + '<td style="font:700 12px/1 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#9a3412;padding:0 0 7px">' + p + '% done</td></tr><tr><td>'
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f3ece3;border-radius:99px"><tr>'
+    + '<td width="' + p + '%" style="background:#f59e0b;border-radius:99px;height:8px;font-size:0;line-height:0">&nbsp;</td>'
+    + (p < 100 ? '<td style="font-size:0;line-height:0;height:8px">&nbsp;</td>' : '') + '</tr></table></td></tr></table>';
+}
+
+function build(type, rec) {
+  const fn = firstName(rec), hi = fn ? 'Hi ' + esc(fn) + ',' : 'Hi,';
+  const pct = Math.round(rec.pct || 0), step = esc(rec.step || 'your details');
+  const unsub = unsubUrl(rec.e);
+  let o;
+  if (type === 'welcome') {
+    o = {
+      subject: fn ? 'Welcome to Resume4U, ' + fn : 'Welcome to Resume4U',
+      pre: 'Your resume now saves to your account, on every device.',
+      title: 'Your resume is saved to your account',
+      body: P(hi) + P('Thanks for signing in. Everything you add now saves to your Google account, so you can pick it up on any phone or laptop.')
+        + P('While you build, you can:')
+        + '<ul style="margin:0 0 4px;padding-left:20px"><li style="margin:0 0 6px">switch between 100+ ATS-friendly templates without retyping anything</li>'
+        + '<li style="margin:0 0 6px">let AI write your summary and bullet points</li>'
+        + '<li style="margin:0 0 6px">check your ATS score before you apply</li></ul>',
+      cta: 'Continue my resume', href: link('welcome'),
+    };
+  } else if (type === 'remind1') {
+    const ready = pct >= 90;
+    o = {
+      subject: ready ? (fn ? fn + ', your resume is ready to download' : 'Your resume is ready to download')
+        : pct < 10 ? (fn ? fn + ', your resume is waiting for you' : 'Your resume is waiting for you')
+        : (fn ? fn + ', your resume is ' + pct + '% done' : 'Your resume is ' + pct + '% done'),
+      pre: 'Everything you typed is saved. Pick up where you left off.',
+      title: ready ? 'Your resume is ready' : 'Pick up where you left off',
+      body: P(hi) + (ready
+        ? P('Your resume looks complete. Open it to check it one last time and download it as a PDF.')
+        : P('You stopped at <b>' + step + '</b>. Everything you typed is saved, so you can carry on from there.') + (pct >= 10 ? bar(pct) : '')),
+      cta: ready ? 'Download my resume' : 'Finish my resume', href: link('remind1'),
+    };
+  } else if (type === 'remind2') {
+    o = {
+      subject: fn ? 'Still applying for jobs, ' + fn + '?' : 'Still applying for jobs?',
+      pre: 'Your resume is saved exactly where you left it.',
+      title: 'Your resume is still waiting for you',
+      body: P(hi) + P('Your resume is saved exactly where you left it' + (pct ? ', <b>' + pct + '% done</b>' : '') + '. Finish it today and you can start applying tonight.')
+        + (pct >= 10 ? bar(pct) : ''),
+      cta: 'Open my resume', href: link('remind2'),
+      after: '<p style="margin:14px 0 0;font-size:13px;color:#8a817a">This is the last reminder we\u2019ll send about it.</p>',
+    };
+  } else if (type === 'payfail') {
+    o = {
+      subject: 'Your payment didn\u2019t go through',
+      pre: 'Your resume is saved. You can try again in a few seconds.',
+      title: 'Your payment didn\u2019t go through',
+      body: P(hi) + P('Your payment for the resume download didn\u2019t complete. Nothing is lost \u2014 your resume is saved, and you can try again in a few seconds.')
+        + '<div style="margin:16px 0 0;padding:12px 14px;background:#fff7ed;border:1px solid #fde3c4;border-radius:10px;font-size:14px;color:#7c2d12"><b>If money was deducted</b>, please don\u2019t pay again. Reply to this email or message us on WhatsApp with your payment ID and we\u2019ll unlock your download.</div>',
+      cta: 'Try again', href: link('payfail'),
+    };
+  } else return null;
+  o.unsub = unsub;
+  const text = (o.title + '\n\n' + o.body + '\n\n' + o.cta + ': ' + o.href + (o.after ? '\n\n' + o.after : '')
+    + '\n\n--\nYou got this email because you signed in to resume4u.help with this Google account.\nUnsubscribe: ' + unsub)
+    .replace(/<li[^>]*>/g, '\u2022 ').replace(/<\/(p|li|div|ul)>/g, '\n').replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  return { subject: o.subject, html: layout(o), text, unsub };
+}
+
+/* ── send one email ── */
+const istDay = () => new Date(Date.now() + 5.5 * H).toISOString().slice(0, 10);
+async function send(type, rec, host) {
+  if (!rec || !rec.e) return { ok: false, why: 'no-address' };
+  if (!mayEmail(rec.e, host)) return { ok: false, why: 'not-allowed-here' };
+  if (await isUnsub(rec.e)) return { ok: false, why: 'unsubscribed' };
+  const m = build(type, rec);
+  if (!m) return { ok: false, why: 'bad-type' };
+  const key = process.env.RESEND_API_KEY;
+  if (!key) { console.log('[mail] dry (no RESEND_API_KEY):', type); return { ok: false, why: 'dry', dry: true }; }
+  const dayKey = 'r4u:m:day:' + istDay(), cap = +process.env.MAIL_DAILY_CAP || 90;
+  const n = +(await redis(['INCR', dayKey])) || 0;
+  if (n === 1) await redis(['EXPIRE', dayKey, String(3 * 86400)]);
+  if (n > cap) { console.warn('[mail] daily cap reached', cap); return { ok: false, why: 'daily-cap' }; }
+  const from = process.env.MAIL_FROM || 'Resume4U <hello@resume4u.help>';
+  const replyTo = (from.match(/<([^>]+)>/) || [0, from])[1];
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + key, 'content-type': 'application/json', 'Idempotency-Key': type + '-' + crypto.createHash('sha256').update(rec.e + '|' + type + '|' + (rec.seen || '') + '|' + (rec.co || '')).digest('hex').slice(0, 32) },
+      body: JSON.stringify({
+        from, to: [rec.e], reply_to: replyTo, subject: m.subject, html: m.html, text: m.text,
+        headers: { 'List-Unsubscribe': '<' + m.unsub + '>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+        tags: [{ name: 'type', value: type }],
+      }),
+    });
+    if (!r.ok) { const t = await r.text().catch(() => ''); console.error('[mail] resend', r.status, t.slice(0, 300)); return { ok: false, why: 'resend-' + r.status }; }
+    return { ok: true };
+  } catch (e) { console.error('[mail] send', e && e.message); return { ok: false, why: 'network' }; }
+}
+
+/* ── the scheduler's decision for one person ── */
+function due(rec, now, paidFlag) {
+  if (!rec || !rec.e) return { drop: true };
+  if (rec.co && rec.co > (rec.paid || 0) && !paidFlag && rec.pf !== rec.co) {
+    const age = now - rec.co;
+    if (age >= RULES.payfailAfter && age < RULES.payfailMax) return { type: 'payfail' };
+  }
+  if (rec.paid || paidFlag) return { drop: true };                // paid: no reminders
+  const idle = now - (rec.seen || 0);
+  if (idle >= RULES.activeWindow) return { drop: true };
+  const r1ThisVisit = (rec.r1 || 0) > (rec.seen || 0);
+  if (!r1ThisVisit && idle >= RULES.remind1After && idle < RULES.remind2After && now - (rec.r1 || 0) >= RULES.remind1Gap) return { type: 'remind1' };
+  if (r1ThisVisit && idle >= RULES.remind2After && !((rec.r2 || 0) > (rec.seen || 0))) return { type: 'remind2' };
+  if ((rec.r2 || 0) > (rec.seen || 0)) return { drop: true };      // last reminder sent: wait for them to come back
+  if (!r1ThisVisit && idle >= RULES.remind2After) return { drop: true };
+  return {};
+}
+
+/* one pass over everyone who was active recently. shiftMs lets a manual run pretend time has passed. */
+async function runJob(host, opts) {
+  opts = opts || {};
+  const now = Date.now() + (opts.shiftMs || 0);
+  const ids = (await redis(['ZRANGEBYSCORE', 'r4u:m:active', String(now - RULES.activeWindow - D), String(now - RULES.payfailAfter), 'LIMIT', '0', String(opts.limit || 150)])) || [];
+  const out = { checked: 0, sent: {}, skipped: {} };
+  for (const uid of ids) {
+    if (opts.uid && uid !== opts.uid) continue;
+    const rec = await getRec(uid);
+    if (opts.onlyTest && !(rec && testList().indexOf(rec.e) >= 0)) continue;
+    out.checked++;
+    if (rec && await isUnsub(rec.e)) { await redis(['ZREM', 'r4u:m:active', uid]); continue; }
+    const paidFlag = !!(await redis(['GET', 'r4u:paid:uid:' + uid]));
+    const d = due(rec, now, paidFlag);
+    if (d.drop) { await redis(['ZREM', 'r4u:m:active', uid]); continue; }
+    if (!d.type) continue;
+    const res = await send(d.type, rec, host);
+    if (res.ok) {
+      out.sent[d.type] = (out.sent[d.type] || 0) + 1;
+      if (d.type === 'payfail') rec.pf = rec.co; else if (d.type === 'remind1') rec.r1 = now; else rec.r2 = now;
+      rec.rl = now;
+      await putRec(uid, rec);
+      if (d.type === 'remind2') await redis(['ZREM', 'r4u:m:active', uid]);
+    } else {
+      out.skipped[res.why] = (out.skipped[res.why] || 0) + 1;
+      if (res.why === 'daily-cap') break;
+      if (res.why === 'unsubscribed') await redis(['ZREM', 'r4u:m:active', uid]);
+    }
+  }
+  return out;
+}
+
+module.exports = { redis, getRec, putRec, verifyUser, hostOf, isProdHost, mayEmail, send, build, due, runJob, RULES, checkUnsub, setUnsub, unsubUrl, normEmail, H, D };
