@@ -19,6 +19,7 @@
  *   body  {{1}} first name, {{2}} how many jobs, {{3}} {{4}} {{5}} the top three ("Title – Company")
  *   button 0 (URL, dynamic): https://resume4u.help/j/{{1}}  ← the subscriber's page token
  * Every run saves the subscriber's list at jl:<token> for the job-list page (/j/<token>).
+ * Manual test: job-alerts-check?key=<token>&to=<phone>[&template=1 to force the template].
  *
  * Scheduled functions only fire on the PUBLISHED deploy, and Netlify blocks calling a
  * scheduled function by URL (403). Manual / preview links therefore go through
@@ -150,7 +151,7 @@ exports.handler = async (event) => {
     if (Date.now() - t0 > 24000) { report.stopped_early = true; break; } // scheduled fns have a short time limit
     try {
       const raw = await redis(['GET', 'jobalert:' + from]);
-      if (!raw) { await redis(['SREM', 'jobalerts:subs', from]); continue; }
+      if (!raw) { await redis(['SREM', 'jobalerts:subs', from]); mark(from, only ? 'not subscribed — send "job alerts" to the bot on WhatsApp first (number must start with the country code, e.g. 91)' : 'removed: alert expired'); continue; }
       const pref = JSON.parse(raw);
       const search = { role: pref.role, city: pref.city, skills: pref.skills || [] };
       // Daily alerts: only listings seen in the last ~36h (fresher = far fewer "job expired").
@@ -164,7 +165,8 @@ exports.handler = async (event) => {
         if (!fresh.length) { report.no_new++; mark(from, 'no new jobs (all already sent)'); continue; }
       }
       const last = Number(await redis(['GET', 'lastseen:' + from])) || 0;
-      const inWindow = Date.now() - last < 23.5 * 3600 * 1000;
+      // &template=1 on a manual run: send the paid template even inside the 24h window, to see it
+      const inWindow = !(!scheduled && q.template === '1') && Date.now() - last < 23.5 * 3600 * 1000;
       const first = String(pref.name || '').trim().split(/\s+/)[0] || 'there';
       // the full list behind the "See all jobs" button (and linked from the morning message)
       const tok = await pageToken(from);
