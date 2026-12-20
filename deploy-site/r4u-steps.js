@@ -2406,11 +2406,13 @@
       var path=location.pathname||'/';
       if(path!=='/'&&path!=='/index.html') return path;                       /* keyword URL serving the builder */
       var nav=''; try{ var ne=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0]; nav=ne&&ne.name||''; }catch(e){}
+      if(/[?&]rate=1/.test(location.search+' '+nav)) return '';                 /* came to rate (WhatsApp /rate page or a "Rate us" link): no sign-in pop-up */
       if(/[?&](import|upload)=1/.test(location.search+' '+nav)) return 'upload-from-guide';      /* the app strips these from the address bar */
       var r=document.referrer; if(!r) return '';
       var u=new URL(r); if(u.origin!==location.origin) return '';
       if(u.pathname==='/'||u.pathname==='/index.html') return '';
-      if(/^\/(r|p|t)\//.test(u.pathname)) return '';                           /* shared resume / portfolio links */
+      if(/^\/(r|p|t)\//.test(u.pathname)) return '';
+      if(/^\/rate\/?$/.test(u.pathname)) return '';                              /* the rating page */                           /* shared resume / portfolio links */
       return u.pathname;
     }catch(e){ return ''; }
   }
