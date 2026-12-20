@@ -11,14 +11,42 @@
  */
 const crypto = require('crypto');
 
+/* Rebuild a clean PEM from whatever was pasted: real or escaped (\\n) line breaks, spaces instead of
+ * breaks, surrounding quotes, the whole JSON file, or dashes turned into — / – by a phone's
+ * "smart punctuation". Returns {pem, info}; info describes the paste without showing the key. */
+function cleanKey(raw) {
+  let s = String(raw || '').trim(), email = '';
+  if (s[0] === '{') { try { const j = JSON.parse(s); s = String(j.private_key || ''); email = j.client_email || ''; } catch (e) {} }
+  const info = { length: s.length, begin: /BEGIN\s+(RSA\s+)?PRIVATE\s+KEY/i.test(s), end: /END\s+(RSA\s+)?PRIVATE\s+KEY/i.test(s), smartDashes: /[\u2012-\u2015\u2212]/.test(s) };
+  const rsa = /BEGIN\s+RSA/i.test(s);
+  let body = s;
+  const m = s.match(/BEGIN\s+(?:RSA\s+)?PRIVATE\s+KEY([\s\S]*?)(?:END\s+(?:RSA\s+)?PRIVATE\s+KEY|$)/i);
+  if (m) body = m[1]; else body = s.replace(/END\s+(?:RSA\s+)?PRIVATE\s+KEY[\s\S]*$/i, '');
+  body = body.replace(/\\+[nr]/g, '').replace(/[^A-Za-z0-9+/=]/g, '');
+  info.bodyLength = body.length;                 // a Firebase key is about 1,620 characters here
+  const label = rsa ? 'RSA PRIVATE KEY' : 'PRIVATE KEY';
+  const pem = '-----BEGIN ' + label + '-----\n' + (body.match(/.{1,64}/g) || []).join('\n') + '\n-----END ' + label + '-----\n';
+  return { pem, info, email };
+}
+function keyProblem(info) {
+  const bits = [];
+  if (!info.begin) bits.push('the BEGIN PRIVATE KEY line is missing');
+  if (!info.end) bits.push('the END PRIVATE KEY line is missing — the paste looks cut off');
+  if (info.bodyLength < 1500) bits.push('the key part is only ' + info.bodyLength + ' characters, a full one is about 1,620 — part of it was not copied');
+  if (!bits.length) bits.push('the characters look complete but do not form a valid key — copy it again from the downloaded .json file, ideally on a computer');
+  return 'FIREBASE_PRIVATE_KEY could not be read: ' + bits.join('; ') + '. In Netlify, edit FIREBASE_PRIVATE_KEY (Production value) and paste the private_key value again, then trigger a deploy.';
+}
+
 function creds() {
   let email = process.env.FIREBASE_CLIENT_EMAIL, key = process.env.FIREBASE_PRIVATE_KEY, pid = process.env.FIREBASE_PROJECT_ID;
   if ((!email || !key) && process.env.FIREBASE_SERVICE_ACCOUNT) {
     try { const j = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT); email = email || j.client_email; key = key || j.private_key; pid = pid || j.project_id; } catch (e) {}
   }
-  if (!email || !key) return null;
-  key = String(key).replace(/\\n/g, '\n').replace(/^"|"$/g, '');
-  return { email, key, pid: pid || 'resume-ai-2eda1' };
+  if (!key) return null;
+  const k = cleanKey(key);
+  email = String(email || k.email || '').trim().replace(/^"|"$/g, '');
+  if (!email) return null;
+  return { email, key: k.pem, info: k.info, pid: pid || 'resume-ai-2eda1' };
 }
 const b64u = (b) => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
@@ -32,7 +60,7 @@ async function accessToken() {
   const body = b64u(JSON.stringify({ iss: c.email, scope: 'https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/cloud-platform', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }));
   let sig;
   try { sig = b64u(crypto.createSign('RSA-SHA256').update(head + '.' + body).sign(c.key)); }
-  catch (e) { throw new Error('FIREBASE_PRIVATE_KEY could not be read — paste the whole private_key value, including the BEGIN/END lines'); }
+  catch (e) { throw new Error(keyProblem(c.info)); }
   const r = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + head + '.' + body + '.' + sig,
@@ -59,4 +87,4 @@ async function listUsers() {
   return out;
 }
 
-module.exports = { creds, listUsers };
+module.exports = { creds, listUsers, cleanKey };
