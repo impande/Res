@@ -38,7 +38,8 @@ async function eligible() {
 
 exports.handler = async function (event) {
   const q = event.queryStringParameters || {};
-  if (!mail.adminOk(q.key || q.token)) return { statusCode: 403, headers: { 'content-type': 'text/plain; charset=utf-8' }, body: 'forbidden: wrong or missing key. Use the same token you use for the support desk.' };
+  const why = mail.adminWhy(q.key || q.token, event);
+  if (why) return { statusCode: 403, headers: { 'content-type': 'text/plain; charset=utf-8' }, body: why };
   const action = String(q.action || 'status');
   const host = mail.hostOf(event);
   try {
