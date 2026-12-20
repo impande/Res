@@ -325,11 +325,27 @@ async function runJob(host, opts) {
 }
 
 /* the support desk's token (SUPPORT_ADMIN_TOKEN, else WHATSAPP_VERIFY_TOKEN) */
+function adminVar() { return process.env.SUPPORT_ADMIN_TOKEN ? 'SUPPORT_ADMIN_TOKEN' : process.env.WHATSAPP_VERIFY_TOKEN ? 'WHATSAPP_VERIFY_TOKEN' : ''; }
 function adminOk(k) {
-  const want = process.env.SUPPORT_ADMIN_TOKEN || process.env.WHATSAPP_VERIFY_TOKEN;
+  const v = adminVar(), want = v ? String(process.env[v]).trim() : '';
   if (!want || typeof k !== 'string') return false;
-  const a = crypto.createHash('sha256').update(k).digest(), b = crypto.createHash('sha256').update(want).digest();
+  const a = crypto.createHash('sha256').update(k.trim()).digest(), b = crypto.createHash('sha256').update(want).digest();
   return crypto.timingSafeEqual(a, b);
+}
+/* why a key was refused — names the variable it checks, never shows its value */
+function adminWhy(k, event) {
+  if (adminOk(k)) return '';
+  const v = adminVar(), host = hostOf(event), prod = isProdHost(host);
+  const ctx = prod ? 'the Production value' : 'the Branch deploys value — this is ' + (host || 'not production');
+  const fix = 'In Netlify → Environment variables, open ' + (v || 'SUPPORT_ADMIN_TOKEN') + ' and copy ' + ctx + '.';
+  if (!v) return 'forbidden: no admin key is set for this site. Add SUPPORT_ADMIN_TOKEN (any long random text) in Netlify → Environment variables, then trigger a deploy.';
+  if (!k || !String(k).trim()) return 'forbidden: the link has no key. Add &key=<your token> to the end of the link. ' + fix;
+  if (/PASTE|TOKEN-HERE|<|>/i.test(k)) return 'forbidden: the link still has the placeholder. Replace PASTE-TOKEN-HERE with your token. ' + fix;
+  let msg = 'forbidden: the key in the link does not match ' + v + ' (' + ctx + '). ' + fix;
+  if (v === 'WHATSAPP_VERIFY_TOKEN') msg += ' (SUPPORT_ADMIN_TOKEN is not set, so the WhatsApp verify token is the one used.)';
+  if (v === 'SUPPORT_ADMIN_TOKEN') msg += ' Note: SUPPORT_ADMIN_TOKEN is set, so the WhatsApp verify token no longer works here.';
+  msg += ' If the token has # & % + or spaces, write them in the link as %23 %26 %25 %2B %20.';
+  return msg;
 }
 
 /* ── one-time announcement: a queue the scheduler works through, a few per run ──
@@ -389,4 +405,4 @@ async function bcRun(host, max, deadline) {
   return out;
 }
 
-module.exports = { adminOk, bcCur, bcSave, bcStatus, bcStart, bcRun, isUnsub, testList, redis, getRec, putRec, verifyUser, hostOf, isProdHost, mayEmail, send, build, due, runJob, RULES, checkUnsub, setUnsub, unsubUrl, normEmail, H, D };
+module.exports = { adminOk, adminWhy, bcCur, bcSave, bcStatus, bcStart, bcRun, isUnsub, testList, redis, getRec, putRec, verifyUser, hostOf, isProdHost, mayEmail, send, build, due, runJob, RULES, checkUnsub, setUnsub, unsubUrl, normEmail, H, D };
