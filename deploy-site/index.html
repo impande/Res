@@ -51,6 +51,17 @@
     var st=W.showToast;
     if(typeof st==='function') W.showToast=function(m){ if(W._r4uQuickReload&&/restored from cloud|saved to cloud/i.test(String(m||''))) return; return st.apply(this,arguments); };
     try{ if(typeof W._hideCloudLoader==='function') W._hideCloudLoader(); }catch(e){}
+    /* The app resets to the landing page on window 'load' (goToStep(0,true) — the only call with
+       that second argument). On a phone, 'load' can land seconds after the step was reopened and
+       the hold below has ended: the page jumped to the top and the landing hero sat above the
+       open step. While a reload is reopening a step, skip that start-up reset (a logo tap still
+       goes home: it calls goToStep(0) without the flag). */
+    var g0=W.goToStep;
+    if(typeof g0==='function'&&!g0.__r4qr){
+      var gw=function(n,boot){ if(boot===true&&+n===0&&W._r4uQuickReload&&q.step) return; return g0.apply(this,arguments); };
+      for(var gk in g0){ try{ gw[gk]=g0[gk]; }catch(e){} }
+      gw.__r4qr=1; W.goToStep=gw;
+    }
     var ac=W._applyCloudDoc;
     try{
       var rd=localStorage.getItem('_r4uResumeData'), dd=localStorage.getItem('_preSignInDraft'), d=null;
