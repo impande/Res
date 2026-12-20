@@ -1435,7 +1435,7 @@
         resume, updated as they type. Contact has its own (#r4cCard); Upload and Generate need none. ── */
   var RV={el:null,t:0,last:''};
   var RV_STEP={step2:'exp',step5:'edu',step6:'skills',step7:'extras',step3:'awards',step4:'ka'};
-  var RV_NAME={you:'Header',links:'Header',exp:'Experience',edu:'Education',skills:'Skills',extras:'More sections',awards:'Awards & certifications',ka:'Key achievements'};
+  var RV_NAME={contact:'Contact',you:'Header',links:'Header',exp:'Experience',edu:'Education',skills:'Skills',extras:'More sections',awards:'Awards & certifications',ka:'Key achievements'};
   function rvCss(){
     if($('r4vCss')) return; var s=document.createElement('style'); s.id='r4vCss';
     s.textContent=''
@@ -1461,7 +1461,20 @@
     +'#r4vCard .r4v-sk i{font-style:normal;color:#d6b98f;margin:0 7px}'
     +'#r4vCard .e{color:#a8a29e!important;font-style:italic;font-weight:400!important}'
     +'#r4vCard .r4v-note{font-size:.8rem;color:#92400e;background:#fef3c7;border-radius:8px;padding:7px 10px;margin-top:8px}'
-    +'#r4vCard .r4v-more{font-size:.78rem;color:#a8a29e;margin-top:8px}';
+    +'#r4vCard .r4v-more{font-size:.78rem;color:#a8a29e;margin-top:8px}'
+    +'#r4vCard .r4v-k{flex-wrap:wrap}'
+    +'#r4vCard .r4v-k b{color:#57534e;font-weight:800}'
+    +'#r4vCard .r4v-chg{margin-left:auto;font:inherit;font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#9a3412;background:#fff;border:1px solid #f1d9b9;border-radius:999px;padding:4px 10px;cursor:pointer}'
+    +'#r4vCard .r4v-chg:hover{background:#fff7ed;border-color:#f59e0b}'
+    +'#r4vCard i.r4v-sx{font-style:normal}'
+    +'#r4vCard .r4v-zm{margin-top:8px;font-size:.7rem;color:#a8a29e;font-weight:600}'
+    +'@media (max-width:600px){#r4vCard i.r4v-sx{display:none}#r4vCard .r4v-k{flex-wrap:nowrap;white-space:nowrap}#r4vCard .r4v-chg{padding:3px 9px}}'
+    +'#r4vCard.tpl{background:#f6f3ee;border-style:solid;border-color:#ebe5dc}'
+    +'#r4vCard .r4v-vps{display:flex;flex-direction:column;gap:10px;align-items:flex-start}'
+    +'#r4vCard .r4v-vp{position:relative;overflow:hidden;background:#fff;border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 22px -14px rgba(60,40,20,.35);cursor:zoom-in;max-width:100%}'
+    +'#r4vCard .r4v-vp.cap:after{content:"";position:absolute;left:0;right:0;bottom:0;height:56px;background:linear-gradient(rgba(255,255,255,0),#fff)}'
+    +'#r4vCard .r4v-pg{position:absolute;left:0;top:0;width:794px;transform-origin:0 0}'
+    +'.r4v-meas{position:fixed;left:0;top:0;width:794px;visibility:hidden;pointer-events:none;z-index:-1;contain:layout paint}';
     document.head.appendChild(s);
   }
   function rvV(id){ var e=$(id); return e?String(e.value||'').trim():''; }
@@ -1527,20 +1540,84 @@
   }
   function rvWhere(){
     var st=document.querySelector('.step-content.active'); if(!st) return null;
-    if(st.id==='step1'){ if(!st.classList.contains('r4p-mode')||(S1.on!=='you'&&S1.on!=='links')) return null; var sec=st.querySelector(':scope > .r4p-sec.on'); return sec?{k:S1.on,host:sec,before:null}:null; }
+    if(st.id==='step1'){ if(!st.classList.contains('r4p-mode')||!/^(you|contact|links)$/.test(S1.on||'')) return null; var sec=st.querySelector(':scope > .r4p-sec.on'); if(!sec) return null;
+      return {k:S1.on,host:sec,before:S1.on==='contact'?$('r4cCard'):null}; }
     var k=RV_STEP[st.id]; if(!k) return null;
     var nav=st.querySelector(':scope > #r4jNav')||null;
     return {k:k,host:st,before:nav};
   }
+  /* The real thing: the resume drawn by the site's own renderer in the chosen template, clipped to
+     this section — same fonts, colours, columns and spacing as the Preview and the PDF. Falls back to
+     the plain card (with hints) when the template has nothing to draw for this section yet. */
+  var RV_TITLE={exp:/experience|employment|work history|internship/i,edu:/education|academic|qualification/i,skills:/skill|competenc|expertise|tools/i,
+    awards:/award|certif|honou?r|achievement/i,ka:/key achievement/i};
+  function rvTplName(id){ var c=document.querySelector('.tpl-card[onclick*="\''+id+'\'"] .tpl-card-name'); var t=c&&String(c.textContent||'').trim();
+    return t||String(id||'').replace(/(^|-)([a-z])/g,function(m,a,b){ return (a?' ':'')+b.toUpperCase(); }); }
+  function rvTargets(page,k){
+    if(k==='you'||k==='links'||k==='contact'){ var n=page.querySelector('.r-name'); if(!n) return [];
+      var b=n; while(b.parentElement&&b.parentElement!==page&&!b.parentElement.querySelector('.r-sec')) b=b.parentElement; return [b]; }
+    var secs=Array.prototype.slice.call(page.querySelectorAll('.r-sec')), t=function(x){ var h=x.querySelector('.r-sec-t'); return String(h?h.textContent:'').trim(); };
+    if(k==='extras'){ var want={};
+      Array.prototype.forEach.call(document.querySelectorAll('#customSectionEntries .entry-card[id^="custom-"]'),function(card){ if(card.classList.contains('r4l-card')) return; var nn=card.id.slice(7), sel=$('custom-title-sel-'+nn), v=(sel&&sel.value&&sel.value!=='_other'?sel.value:'')||rvV('custom-title-'+nn); if(v) want[v.toLowerCase()]=1; });
+      return secs.filter(function(x){ return want[t(x).toLowerCase()]; }); }
+    var re=RV_TITLE[k]; if(!re) return [];
+    return secs.filter(function(x){ var h=t(x); return re.test(h)&&(k==='ka'||k!=='awards'||!/key achievement/i.test(h)); }).slice(0,1);
+  }
+  /* Key achievements are added to the Preview after rendering (index.html injectKAInto) — same markup and place here */
+  function rvKaInto(pg){
+    if(window.__kaIncludeResume===false) return;
+    var A=(window.__keyAchiev||[]).filter(function(a){ return a&&(a.title||a.desc); }); if(!A.length) return;
+    var disp=function(u){ return String(u||'').replace(/^https?:\/\//i,'').replace(/^www\./i,'').replace(/\/$/,''); };
+    var sec=document.createElement('div'); sec.className='r-sec r-keyachiev';
+    sec.innerHTML='<div class="r-sec-t">Key Achievements</div>'+A.map(function(a){ var u=String(a.link||'').trim();
+      return '<div class="r-award r-ka-item"><div class="r-award-name">'+(a.icon?esc(a.icon)+' ':'')+esc(a.title||'')+'</div>'+(a.desc?'<div class="r-award-desc">'+esc(a.desc)+'</div>':'')+(u?'<a class="r-ka-link">'+esc(disp(u))+'</a>':'')+'</div>'; }).join('');
+    var side=pg.querySelector('.r-aside'); if(side){ side.insertBefore(sec,side.firstChild); return; }
+    var first=pg.querySelector('.r-sec'); if(first&&first.parentNode){ first.parentNode.insertBefore(sec,first.nextSibling); return; }
+    (pg.querySelector('.r-main-col')||pg).appendChild(sec);
+  }
+  function rvTpl(el,k){
+    var id, html;
+    try{ id=currentTemplate; }catch(e){ return false; }
+    if(!id||typeof renderResumeHTML!=='function'||typeof collectData!=='function') return false;
+    try{ html=String(renderResumeHTML(collectData())||''); }catch(e){ return false; }
+    if(!html) return false;
+    html=html.replace(/\sid="[^"]*"/g,'').replace(/\scontenteditable="[^"]*"/g,'');
+    var page='<div class="resume-output-card" style="pointer-events:none;user-select:none;-webkit-user-select:none;margin:0;overflow:visible;box-shadow:none"><div class="resume-a4-page" style="min-height:unset;width:794px;max-width:none;margin:0">'+html+'</div></div>';
+    var ka=''; try{ ka=JSON.stringify(window.__keyAchiev||null)+window.__kaIncludeResume; }catch(e){}
+    var avail=Math.max(200,el.clientWidth-34), key=id+'|'+k+'|'+avail+'|'+ka+'|'+html;
+    if(key===RV.tkey) return RV.tok;
+    RV.tkey=key; RV.tok=false;
+    /* measure off-screen, then show each section through a window cut to its size */
+    var m=document.createElement('div'); m.className='r4v-meas'; m.innerHTML=page; document.body.appendChild(m);
+    var pg=m.querySelector('.resume-a4-page'); rvKaInto(pg); page=m.innerHTML;
+    var tg=rvTargets(pg,k);
+    if(!tg.length){ m.remove(); return false; }
+    var pr=pg.getBoundingClientRect(), pad=10, out=[];
+    tg.forEach(function(t){ var r=t.getBoundingClientRect(); if(r.height<4) return;
+      var x=Math.max(0,r.left-pr.left-pad), y=Math.max(0,r.top-pr.top-pad), w=Math.min(pr.width-x,r.width+pad*2), h=Math.min(pr.height-y,r.height+pad*2);
+      out.push({x:x,y:y,w:w,h:h}); });
+    m.remove(); if(!out.length) return false;
+    var vps=out.map(function(r){ var sc=Math.min(1,avail/r.w), H=Math.round(r.h*sc), cap=H>560;
+      return '<div class="r4v-vp'+(cap?' cap':'')+'" style="width:'+Math.round(r.w*sc)+'px;height:'+Math.min(H,560)+'px" aria-hidden="true"><div class="r4v-pg" style="transform:translate('+(-r.x*sc).toFixed(1)+'px,'+(-r.y*sc).toFixed(1)+'px) scale('+sc.toFixed(4)+')">'+page+'</div>'+'</div>'; }).join('');
+    var small=out.some(function(r){ return Math.min(1,avail/r.w)<.6; });
+    RV.tok='<div class="r4v-k">On your resume <span>\u00b7 <i class="r4v-sx">'+esc(RV_NAME[k])+' \u00b7 as it prints in </i><b>'+esc(rvTplName(id))+'</b></span><button type="button" class="r4v-chg">Change<i class="r4v-sx"> template</i></button></div><div class="r4v-vps">'+vps+'</div>'+(small?'<div class="r4v-zm">Tap the preview to see the full page</div>':'');
+    return RV.tok;
+  }
   function rvRender(){
-    var w=rvWhere(), el=RV.el;
-    if(!w){ if(el&&el.parentNode) el.parentNode.removeChild(el); return; }
+    var w=rvWhere(), el=RV.el, cc=$('r4cCard');
+    if(!w){ if(el&&el.parentNode) el.parentNode.removeChild(el); if(cc) cc.style.display=''; return; }
     rvCss();
-    if(!el){ el=RV.el=document.createElement('div'); el.id='r4vCard'; el.setAttribute('aria-hidden','true'); }
-    var body=w.k==='you'||w.k==='links'?rvHeader(w.k):w.k==='exp'?rvExp():w.k==='edu'?rvEdu():w.k==='skills'?rvSkills():w.k==='extras'?rvExtras():w.k==='awards'?rvAwards():rvKa();
-    if(!body){ if(el.parentNode) el.parentNode.removeChild(el); return; }
-    var html='<div class="r4v-k">On your resume <span>\u00b7 '+esc(RV_NAME[w.k])+'</span></div>'+body;
+    if(!el){ el=RV.el=document.createElement('div'); el.id='r4vCard';
+      el.addEventListener('click',function(e){ if(e.target.closest('.r4v-chg,.r4v-vp')){ track('resume card '+(e.target.closest('.r4v-chg')?'change template':'open preview')); try{ openPreviewModal(); }catch(x){} } }); }
     if(el.parentNode!==w.host||(w.before&&el.nextSibling!==w.before)||(!w.before&&el!==w.host.lastElementChild)){ if(w.before) w.host.insertBefore(el,w.before); else w.host.appendChild(el); }
+    var html=rvTpl(el,w.k);
+    el.classList.toggle('tpl',!!html);
+    if(w.k==='contact'){ if(cc) cc.style.display=html?'none':''; if(!html){ el.parentNode.removeChild(el); RV.last=''; return; } }
+    if(!html){
+      var body=w.k==='you'||w.k==='links'?rvHeader(w.k):w.k==='exp'?rvExp():w.k==='edu'?rvEdu():w.k==='skills'?rvSkills():w.k==='extras'?rvExtras():w.k==='awards'?rvAwards():rvKa();
+      if(!body){ el.parentNode.removeChild(el); return; }
+      html='<div class="r4v-k">On your resume <span>\u00b7 '+esc(RV_NAME[w.k])+'</span></div>'+body;
+    } else if(w.k==='ka'){ var inc=$('kaIncResume'); if(inc&&!inc.checked) html+='<div class="r4v-note">Hidden from your resume right now \u2014 tick \u201cShow Key Achievements on my resume\u201d to include it.</div>'; }
     if(html!==RV.last){ el.innerHTML=html; RV.last=html; }
   }
   /* throttle, not debounce: steady typing still updates the card every ~120ms */
@@ -1551,9 +1628,47 @@
     /* sections switching, entries added or removed, skills added — anything not typed */
     try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ var t=ms[i].target; if(!(RV.el&&(t===RV.el||RV.el.contains(t)))){ rvSoon(); return; } } })
       .observe($('main')||document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style']}); }catch(e){}
+    /* a template's web font arriving changes line breaks: measure again */
+    try{ if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',function(){ RV.tkey=''; rvSoon(); }); }catch(e){}
     setTimeout(rvRender,1200);
   }
   rvInit();
+
+  /* ── Bullet lines in the rich-text boxes ──
+     The site reads these boxes with innerText. A box on a step that is not
+     showing has no layout, so innerText drops its line breaks and
+     "line one" + Enter + "line two" came out as "line onelinetwo" on the
+     resume. Read the line breaks from the markup instead when it's hidden. */
+  function rteText(el){
+    var out='', pre=/pre/.test((getComputedStyle(el).whiteSpace)||'');
+    var BLK=/^(DIV|P|LI|UL|OL|H[1-6]|BLOCKQUOTE|TR)$/;
+    (function walk(n){ for(var c=n.firstChild;c;c=c.nextSibling){
+      if(c.nodeType===3){ out+=pre?c.nodeValue:c.nodeValue.replace(/[\r\n\t ]+/g,' '); continue; }
+      if(c.nodeType!==1) continue;
+      if(c.tagName==='BR'){ out+='\n'; continue; }
+      var b=BLK.test(c.tagName);
+      if(b&&out&&out.slice(-1)!=='\n') out+='\n';
+      walk(c);
+      if(b&&out&&out.slice(-1)!=='\n') out+='\n';
+    } })(el);
+    return out.replace(/\u00a0/g,' ').replace(/ *\n */g,'\n').replace(/\n+$/,'');
+  }
+  try{ (function(){ var orig=window._rteGetText; if(typeof orig!=='function') return;
+    window._rteGetText=function(id){ var el=document.getElementById(id);
+      if(el&&el.contentEditable==='true'&&!el.getClientRects().length){ try{ return rteText(el); }catch(e){} }
+      return orig.apply(this,arguments); };
+  })(); }catch(e){}
+  /* The description is cleaned to plain text + b/i/u before the template splits it into bullets
+     on <br>/<div>. The clean-up also removed those line breaks, so every line typed with Enter
+     printed as one long bullet. Keep each line as a <br> so the template sees the lines. */
+  try{ (function(){ var orig=window._sanitizeRich; if(typeof orig!=='function') return;
+    window._sanitizeRich=function(h){
+      if(!h||!/<(br|div|p|li|h[1-6])\b/i.test(String(h))) return orig.apply(this,arguments);
+      var s=String(h).replace(/<br\s*\/?>/gi,'\n').replace(/<\/?(div|p|li|h[1-6])\b[^>]*>/gi,'\n');
+      var lines=String(orig(s)).split(/\n+/).map(function(x){ return x.replace(/\u00a0/g,' ').trim(); }).filter(function(x){ return x.replace(/<[^>]*>/g,'').trim(); });
+      return lines.join('<br>');
+    };
+  })(); }catch(e){}
 
   /* ── other links (portfolio, website, Behance…) — kept in a "Links" section, so every design shows them ── */
   var LTYPES=['Portfolio','Personal website','Behance','Dribbble','Medium','Kaggle','Stack Overflow','YouTube','Other'];
