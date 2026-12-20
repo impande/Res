@@ -128,6 +128,27 @@
   .hidesus em{font-style:normal;font-weight:800;color:#991b1b;}
   .srow.sus{opacity:.6;} .tag.x{background:#fee2e2;color:#991b1b;}
   .jsus{margin-top:4px;color:#991b1b;font-weight:700;font-size:.76rem;}
+  /* ratings */
+  .rt-top{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-bottom:12px;}
+  .rt-avg{display:flex;align-items:center;gap:10px;}
+  .rt-avg>b{font-size:2rem;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1;}
+  .rt-st{position:relative;display:inline-block;color:#e5e1d8;letter-spacing:2px;font-size:1.05rem;line-height:1;white-space:nowrap;}
+  .rt-st i{position:absolute;left:0;top:0;overflow:hidden;color:#f59e0b;font-style:normal;white-space:nowrap;}
+  .rt-st.sm{font-size:.78rem;letter-spacing:1px;}
+  .rt-sub{font-size:.76rem;color:var(--muted);font-weight:600;line-height:1.35;}
+  .rt-sub b{color:var(--text);}
+  .rt-all{font-size:.74rem;font-weight:700;color:#92400e;background:#fef3c7;border-radius:999px;padding:4px 10px;}
+  .rt-dist{display:flex;flex-direction:column;gap:5px;max-width:460px;}
+  .rt-dist .r{display:grid;grid-template-columns:30px 1fr 54px;align-items:center;gap:8px;font-size:.76rem;}
+  .rt-dist .r span:first-child{font-weight:700;color:var(--muted);}
+  .rt-dist .tr{height:9px;background:#f5f1ea;border-radius:99px;overflow:hidden;} .rt-dist .tr i{display:block;height:100%;background:linear-gradient(90deg,#fbbf24,#f59e0b);border-radius:99px;}
+  .rt-dist .r .n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;}
+  .rt-rec{display:flex;flex-direction:column;}
+  .rt-it{padding:9px 4px;border-top:1px solid #f0f2f4;font-size:.8rem;} .rt-it:first-child{border-top:0;}
+  .rt-it .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .rt-it .tx{margin-top:4px;line-height:1.4;overflow-wrap:anywhere;} .rt-it .tx.none{color:var(--muted);font-style:italic;}
+  .rt-it .mt{font-size:.7rem;color:var(--muted);}
+  .tag.lo{background:#fee2e2;color:#991b1b;}
   header h1,header button,header .pill{white-space:nowrap;}
   .tabs b{display:inline-block;min-width:18px;margin-left:5px;padding:1px 6px;border-radius:999px;background:#16a34a;color:#fff;font-size:.68rem;line-height:1.4;}
   .tabs b:empty,.tabs b[data-n="0"]{display:none;}
@@ -190,6 +211,16 @@
     <span class="tnote">Anonymous: no names, contact details or typed text. This browser isn't counted.</span>
   </div>
   <div class="kpis" id="kpis"></div>
+  <div class="card" id="rateCard"><h3>⭐ Ratings <i>stars people gave in “Rate us” · this period</i></h3>
+    <div class="rt-top"><div class="rt-avg" id="rtAvg"></div><span class="rt-all" id="rtAll"></span></div>
+    <div class="rt-dist" id="rtDist"></div>
+    <div class="grid2" style="margin-top:14px">
+      <div><h3 style="margin-bottom:6px">By page <i>where the rating was given</i></h3><table class="tl" id="rtPages"></table></div>
+      <div><h3 style="margin-bottom:6px">How they rated</h3><table class="tl" id="rtVia"></table></div>
+    </div>
+    <h3 style="margin:14px 0 4px">Latest ratings <i>newest first</i></h3><div class="rt-rec" id="rtRecent"></div>
+    <p class="muted" style="margin-top:8px">Page, source and comments are recorded from 20 Dec 2026; earlier ratings count only in the all-time average.</p>
+  </div>
   <div class="card" id="dailyCard"><h3>Entries per day <i>every time someone arrives</i></h3><div class="bars" id="daily"></div></div>
   <div class="card"><h3>Resume funnel <i>every time someone enters and does each step — repeats counted</i></h3><div class="fun" id="funnel"></div></div>
   <div class="card"><h3>Signed in vs not signed in <i>visits that reached each step · signed in = signed in to a Resume For You account</i></h3><div class="tblw"><table class="tl cols" id="siTable"></table></div><p class="muted" style="margin-top:8px">Counted from 7 Dec 2026, when sign-in tracking started. A visit counts as signed in once the person is signed in.</p></div>
@@ -304,6 +335,7 @@ function rows(el,list,fn){ el.innerHTML=list&&list.length?list.map(fn).join(''):
 function meterRow(label,n,max,sub){ return '<tr><td>'+label+(sub?'<span class="pg">'+sub+'</span>':'')+'<span class="meter"><i style="width:'+Math.max(2,Math.round(n/max*100))+'%"></i></span></td><td class="n">'+fmt(n)+'</td></tr>'; }
 function setTab(t){ var trk=t==='trk', ai=t==='ai'; document.body.classList.toggle('trk',trk); document.body.classList.toggle('ai',ai); document.getElementById('tabSup').setAttribute('aria-selected',String(!trk&&!ai)); document.getElementById('tabTrk').setAttribute('aria-selected',String(trk)); document.getElementById('tabAi').setAttribute('aria-selected',String(ai)); if(trk) loadTrack(); if(ai) loadAI(); if(!trk&&!ai) pollNow(); }
 function loadTrack(){
+  loadRatings();
   return Promise.all([api('stats',{days:tDays,hide:hideSus?1:0}),api('sessions',{limit:60})]).then(function(r){ var s=r[0]||{}, ss=(r[1]||{}).sessions||[]; tLoaded=true;
     var sx=s.suspicious||{}; document.getElementById('susN').textContent=sx.visits?'('+fmt(sx.visits)+')':'';
     var sp=(sx.reasons||[]).map(function(x){ return ['⚠ Suspicious: '+x[0],x[1]]; }).concat((sx.blocked||[]).map(function(x){ return ['⛔ '+x[0],x[1]]; }));
@@ -352,6 +384,29 @@ function loadTrack(){
     el.innerHTML=ss.length?ss.map(function(m){ var tg=[]; if(m.f_gen) tg.push('<span class="tag g">Generated</span>'); if(m.f_paid) tg.push('<span class="tag p">Paid</span>'); if(m.f_payfail) tg.push('<span class="tag f">Pay failed</span>'); if(m.f_ai_open) tg.push('<span class="tag a">Resume AI</span>'); if(m.si) tg.push('<span class="tag s">Signed in</span>'); if(m.sus) tg.unshift('<span class="tag x" title="'+esc(m.sus)+'">Suspicious</span>');
       return '<div class="srow'+(m.sus?' sus':'')+'" data-sid="'+esc(m.sid)+'"><span class="ic">'+devIc(m.d)+'</span><span class="m"><b>'+flag(m.cc)+' '+esc(m.o||'')+' · from '+esc(m.src||'direct')+'</b><span>Landed on '+esc(m.lp||'/')+' · '+(+m.n||0)+' actions · visit #'+(m.visitNo||1)+' · visitor '+esc(String(m.v||'').slice(-5))+'</span></span><span class="tags">'+tg.join('')+'<span class="tag">'+ago(+m.last)+'</span></span></div>'; }).join(''):'<div class="muted" style="padding:8px">No visits recorded yet.</div>';
     Array.prototype.forEach.call(el.querySelectorAll('.srow'),function(r){ r.addEventListener('click',function(){ openJourney(r.getAttribute('data-sid')); }); });
+  }).catch(function(e){ if((''+e.message).indexOf('unauthorized')>=0) showGate('Token rejected.'); });
+}
+/* ── Ratings card (Tracking tab) ── */
+var VIA={auto:'Pop-up on a return visit',footer:'“Rate us” in the phone footer',sidebar:'“Rate us” in the desktop sidebar',link:'“Rate us” on another page',other:'Other'};
+function starsHTML(v,cls){ var w=Math.max(0,Math.min(100,(+v||0)/5*100)); return '<span class="rt-st'+(cls?' '+cls:'')+'" aria-label="'+(+v||0).toFixed(1)+' out of 5">★★★★★<i style="width:'+w+'%">★★★★★</i></span>'; }
+function avgCell(a){ return '<td class="n">'+(+a).toFixed(1)+' '+starsHTML(a,'sm')+'</td>'; }
+function loadRatings(){
+  return api('ratings',{days:tDays}).then(function(r){ r=r||{};
+    var n=+r.count||0, el=function(id){ return document.getElementById(id); };
+    el('rtAvg').innerHTML=n?'<b>'+(+r.avg).toFixed(1)+'</b><div>'+starsHTML(r.avg)+'<div class="rt-sub"><b>'+fmt(n)+'</b> '+(n===1?'rating':'ratings')+(tDays===1?' today':' in '+tDays+' days')+'</div></div>'
+      :'<div class="rt-sub">No ratings '+(tDays===1?'today':'in the last '+tDays+' days')+' yet.</div>';
+    var A=r.allTime; el('rtAll').textContent=A?'All time: '+A.avg.toFixed(1)+' ★ from '+fmt(A.count)+(A.count===1?' rating':' ratings'):''; el('rtAll').style.display=A?'':'none';
+    var D=r.dist||{}, dm=Math.max(1,D[1]||0,D[2]||0,D[3]||0,D[4]||0,D[5]||0);
+    el('rtDist').innerHTML=n?[5,4,3,2,1].map(function(k){ var c=+D[k]||0; return '<div class="r"><span>'+k+' ★</span><span class="tr"><i style="width:'+(c?Math.max(3,Math.round(c/dm*100)):0)+'%"></i></span><span class="n">'+fmt(c)+' <small class="pg" style="display:inline">'+pct(c,n)+'</small></span></div>'; }).join(''):'';
+    var rowsAvg=function(id,list,lab){ var t=el(id); t.innerHTML=list&&list.length?list.map(function(x){ return '<tr><td>'+lab(x[0])+'</td>'+avgCell(x[2])+'<td class="n">'+fmt(x[1])+'</td></tr>'; }).join(''):'<tr><td class="muted">No data yet</td></tr>'; };
+    rowsAvg('rtPages',r.pages,function(p){ return esc(p==='/'?'/ (home page)':p); });
+    rowsAvg('rtVia',r.via,function(v){ return esc(VIA[v]||v); });
+    var rec=r.recent||[];
+    el('rtRecent').innerHTML=rec.length?rec.map(function(x){ var s=+x.s||0;
+      return '<div class="rt-it"><div class="hd">'+starsHTML(s,'sm')+(s<=3?'<span class="tag lo">Needs attention</span>':'')+(x.si?'<span class="tag s">Signed in</span>':'')+'<span class="mt">'+ago(+x.t)+'</span></div>'+
+        '<div class="tx'+(x.txt?'':' none')+'">'+(x.txt?esc(x.txt):'No comment')+'</div>'+
+        '<div class="mt">'+esc(x.p==='/'?'/ (home page)':(x.p||'/'))+' · '+esc(VIA[x.v]||x.v||'')+'</div></div>'; }).join('')
+      :'<div class="muted" style="padding:6px 4px">No ratings in this period yet.</div>';
   }).catch(function(e){ if((''+e.message).indexOf('unauthorized')>=0) showGate('Token rejected.'); });
 }
 var EVT={pv:['📄','Opened'],c:['👆','Tapped'],step:['🧭',''],gen:['✨','Resume generated'],pay_open:['💳','Opened payment sheet'],pay_tap:['👉','Tapped Pay'],paid:['✅','Payment successful'],pay_fail:['⚠️','Payment failed'],pay_cancel:['↩️','Closed Razorpay'],pdf:['⬇️','Downloaded PDF'],ai_open:['🤖','Opened Resume AI'],signin:['🔑','Signed in'],signout:['🚪','Signed out'],ai_apply:['🤖','Applied an AI suggestion']};

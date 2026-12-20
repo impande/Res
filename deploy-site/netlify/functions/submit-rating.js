@@ -27,6 +27,9 @@ exports.handler = async function (event) {
     const uid   = clean(body.uid, 128).replace(/[^a-zA-Z0-9_-]/g, '');
     const email = clean(body.email, 160).toLowerCase();
     const where = clean(body.where, 40);
+    // where the rating came from, for the owner's dashboard: the page (path only) and how the sheet opened
+    const page  = clean(body.page, 90).replace(/[?#].*$/, '') || '/';
+    const via   = ['auto', 'footer', 'sidebar', 'link'].includes(body.via) ? body.via : 'other';
 
     // Store the rating. status 'public' for 4–5★ (eligible to display as a review);
     // 1–3★ kept 'private' (internal feedback only, routed to the owner).
@@ -37,6 +40,8 @@ exports.handler = async function (event) {
         uid:    { stringValue: uid },
         email:  { stringValue: email },
         where:  { stringValue: where },
+        page:   { stringValue: page },
+        via:    { stringValue: via },
         status: { stringValue: stars >= 4 ? 'public' : 'private' },
         ts:     { timestampValue: new Date().toISOString() },
       },
@@ -71,11 +76,37 @@ exports.handler = async function (event) {
       });
     } catch (e) { /* aggregate is a convenience; ignore failures */ }
 
+    // Copy for the owner's Tracking dashboard (support desk): counts by day, page and source, and the
+    // latest ratings with their comment. No email or account id is copied — only "signed in or not".
+    await toDashboard(event, { s: stars, p: page, v: via, si: uid ? 1 : 0, txt: text });
+
     return { statusCode: 200, headers: { ...CORS, 'Content-Type': 'application/json' }, body: JSON.stringify({ ok: true }) };
   } catch (err) {
     return { statusCode: 500, headers: CORS, body: JSON.stringify({ error: err.message }) };
   }
 };
+
+/* Dashboard copy in Upstash Redis, beside the anonymous tracking data. <P> is "tr" on the live
+   domain and "tru" elsewhere (UAT, previews), like track.js, so test ratings never mix with real ones.
+     <P>:d:<day>:rt   hash  "s|<stars>", "p|<page>|<stars>", "v|<via>|<stars>" -> count   (kept 400 days)
+     <P>:rt:recent    list  latest 300 ratings as JSON {t, s, p, v, si, txt}                          */
+async function toDashboard(event, r) {
+  const url = process.env.UPSTASH_REDIS_REST_URL, tok = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !tok) return;
+  const h = event.headers || {};
+  const host = String(h.host || h.Host || '').toLowerCase().split(':')[0];
+  const P = (host === 'resume4u.help' || host === 'www.resume4u.help') ? 'tr' : 'tru';
+  const day = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+  const k = `${P}:d:${day}:rt`;
+  const cmds = [
+    ['HINCRBY', k, `s|${r.s}`, 1], ['HINCRBY', k, `p|${r.p}|${r.s}`, 1], ['HINCRBY', k, `v|${r.v}|${r.s}`, 1],
+    ['EXPIRE', k, 400 * 86400],
+    ['LPUSH', `${P}:rt:recent`, JSON.stringify({ t: Date.now(), ...r })], ['LTRIM', `${P}:rt:recent`, 0, 299]
+  ];
+  try {
+    await fetch(url.replace(/\/$/, '') + '/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds.map(c => c.map(String))) });
+  } catch (e) { console.error('[submit-rating] dashboard copy failed', e && e.message); }
+}
 
 // API usage report: count this function's requests and its calls to outside services
 exports.handler = require('../lib/usage.js').wrap('submit-rating', exports.handler);

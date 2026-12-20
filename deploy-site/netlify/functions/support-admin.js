@@ -135,6 +135,45 @@ exports.handler = async (event) => {
     return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true, env, days: nDays, apis: list, totalCalls: list.reduce((s, x) => s + x.calls, 0), totalUsd, usdInr: +process.env.USD_INR || 0 }) };
   }
 
+  // ── Ratings (stars from the "Rate us" sheet; copied by submit-rating.js) ──
+  if (action === 'ratings') {
+    const host = String((event.headers || {}).host || (event.headers || {}).Host || '').toLowerCase().split(':')[0];
+    const P = (host === 'resume4u.help' || host === 'www.resume4u.help') ? 'tr' : 'tru';
+    const env = P === 'tr' ? 'production' : 'test (UAT/preview)';
+    const nDays = Math.max(1, Math.min(90, parseInt(body.days || q.days || '7', 10) || 7));
+    const days = [];
+    for (let i = nDays - 1; i >= 0; i--) days.push(new Date(Date.now() + 5.5 * 3600e3 - i * 86400e3).toISOString().slice(0, 10));
+    const res = (await pipe([...days.map(d => ['HGETALL', `${P}:d:${d}:rt`]), ['LRANGE', `${P}:rt:recent`, 0, 299]])) || [];
+    const dist = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, pages = {}, via = {}, series = [];
+    const add = (o, key, st, n) => { const x = o[key] || (o[key] = { n: 0, sum: 0 }); x.n += n; x.sum += st * n; };
+    days.forEach((d, k) => {
+      const a = (res[k] && res[k].result) || []; let n = 0, sum = 0;
+      for (let j = 0; j < a.length; j += 2) {
+        const f = String(a[j]), c = +a[j + 1] || 0, st = +f.slice(f.lastIndexOf('|') + 1);
+        if (!(st >= 1 && st <= 5)) continue;
+        if (f.startsWith('s|')) { dist[st] += c; n += c; sum += st * c; }
+        else if (f.startsWith('p|')) add(pages, f.slice(2, f.lastIndexOf('|')), st, c);
+        else if (f.startsWith('v|')) add(via, f.slice(2, f.lastIndexOf('|')), st, c);
+      }
+      series.push({ day: d, n, avg: n ? sum / n : 0 });
+    });
+    const count = Object.values(dist).reduce((a, b) => a + b, 0);
+    const avg = count ? Object.entries(dist).reduce((a, [st, c]) => a + st * c, 0) / count : 0;
+    const from = new Date(days[0] + 'T00:00:00+05:30').getTime();
+    const recent = (((res[days.length] || {}).result) || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } })
+      .filter(r => r && r.t >= from).slice(0, 100);
+    const list = o => Object.entries(o).map(([k, x]) => [k, x.n, x.sum / x.n]).sort((a, b) => b[1] - a[1]).slice(0, 30);
+    /* all-time average from the running total the site keeps in Firestore (every rating ever saved) */
+    let allTime = null;
+    try {
+      const r = await fetch('https://firestore.googleapis.com/v1/projects/resume-ai-2eda1/databases/(default)/documents/aggregates/productRating?key=AIzaSyDUgpJQ8PbQgwqj1EUAe9Va4iG8BnNQm10');
+      const j = r.ok ? await r.json() : null; const f = (j && j.fields) || {};
+      const n = +((f.count || {}).integerValue || 0), s = +((f.sum || {}).integerValue || 0);
+      if (n) allTime = { count: n, avg: s / n };
+    } catch (e) {}
+    return { statusCode: 200, headers: H, body: JSON.stringify({ ok: true, env, days: nDays, count, avg, dist, series, pages: list(pages), via: list(via), recent, allTime }) };
+  }
+
   // ── Tracking (anonymous usage from /r4t.js via track.js) ──
   if (action === 'stats' || action === 'sessions' || action === 'session') {
     const host = String((event.headers || {}).host || (event.headers || {}).Host || '').toLowerCase().split(':')[0];
