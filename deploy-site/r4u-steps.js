@@ -1046,11 +1046,11 @@
     +'.r4c-ok{position:absolute;right:12px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:#16a34a;color:#fff;padding:4px;opacity:0;transform:scale(.4);transition:opacity .2s,transform .25s cubic-bezier(.34,1.56,.64,1);pointer-events:none}'
     +'.r4c-ok svg{stroke-width:3}'
     +'.r4c-f.ok .r4c-ok{opacity:1;transform:scale(1)}'
-    +'.r4c-hint{min-height:0;font-size:.8rem;line-height:1.4;color:var(--muted,#6b7280);margin-top:7px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}'
+    +'.r4c-hint{min-height:0;font-size:.8rem;line-height:1.4;color:var(--muted,#6b7280);margin-top:7px}'
     +'.r4c-hint:empty{display:none}'
     +'.r4c-hint.warn{color:#b45309}'
     +'.r4c-hint b{font-weight:700;color:var(--text,#1a1a1a)}'
-    +'.r4c-chip{font:inherit;font-size:.8rem;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid #f1d9b9;background:#fff7ed;color:#9a3412;cursor:pointer;transition:background .15s,border-color .15s,transform .1s;animation:r4cIn .18s ease-out both}'
+    +'.r4c-chip{display:inline-block;margin:0 6px 2px 0;font:inherit;font-size:.8rem;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid #f1d9b9;background:#fff7ed;color:#9a3412;cursor:pointer;transition:background .15s,border-color .15s,transform .1s;animation:r4cIn .18s ease-out both}'
     +'.r4c-chip:hover,.r4c-chip.on{background:#ffedd5;border-color:#f59e0b}'
     +'.r4c-chip:active{transform:scale(.96)}'
     +'.r4c-fix{font:inherit;font-size:.8rem;font-weight:700;padding:0;border:0;background:none;color:#9a3412;text-decoration:underline;text-underline-offset:3px;cursor:pointer}'
@@ -1213,6 +1213,223 @@
     CT.E.w.classList.toggle('ok',ctEmailOk(s1val('email'))); CT.P.w.classList.toggle('ok',ctPhoneOk(s1val('phone'))); CT.L.w.classList.toggle('ok',s1val('location').length>=2);
     ctCard();
   }
+
+  /* ── Typing layer for every field in the builder (all steps, all sections, entries added later too).
+        Works by event delegation and never moves an input: ids, values and the original oninput
+        handlers stay as they were. Adds: a calmer focus glow, 16px text (no zoom-on-focus on iPhone),
+        green ticks, suggestion lists (job titles, degrees), tidy-ups on leaving a field (dates →
+        "Jun 2022", names → "Asha", links without https://), soft hints, Enter → next field. ── */
+  var TY={on:false,dd:null,ddFor:null,ddAct:-1,ddList:[],ddPick:null};
+  var TY_TITLES=('Software Engineer;Senior Software Engineer;Software Developer;Full Stack Developer;Frontend Developer;Backend Developer;Java Developer;Python Developer;Android Developer;iOS Developer;Web Developer;DevOps Engineer;Cloud Engineer;QA Engineer;Test Engineer;Data Analyst;Data Scientist;Data Engineer;Machine Learning Engineer;Business Analyst;Product Manager;Project Manager;Program Manager;Scrum Master;UI/UX Designer;Graphic Designer;'
+    +'Digital Marketing Executive;Digital Marketing Manager;Marketing Executive;Marketing Manager;SEO Executive;Social Media Manager;Content Writer;Copywriter;Sales Executive;Sales Manager;Business Development Executive;Business Development Manager;Relationship Manager;Account Manager;Key Account Manager;Customer Support Executive;Customer Service Representative;Customer Success Manager;Telecaller;'
+    +'HR Executive;HR Manager;HR Generalist;Talent Acquisition Specialist;Recruiter;Accountant;Senior Accountant;Chartered Accountant;Accounts Executive;Financial Analyst;Finance Manager;Auditor;Tax Consultant;Bank Officer;Operations Executive;Operations Manager;Supply Chain Executive;Logistics Coordinator;Purchase Executive;Store Manager;Retail Sales Associate;'
+    +'Admin Executive;Office Assistant;Receptionist;Front Office Executive;Data Entry Operator;Back Office Executive;Teacher;Primary Teacher;Assistant Professor;Lecturer;Tutor;Nurse;Staff Nurse;Pharmacist;Lab Technician;Medical Representative;Doctor;Mechanical Engineer;Civil Engineer;Electrical Engineer;Electronics Engineer;Site Engineer;Production Engineer;Quality Engineer;Maintenance Engineer;'
+    +'Hotel Manager;Chef;Delivery Executive;Driver;Electrician;Technician;Security Guard;Intern;Marketing Intern;Software Intern;Fresher;Consultant;Team Lead;Team Leader').split(';');
+  var TY_DEG=('B.Tech;B.Tech Computer Science;B.Tech Mechanical Engineering;B.Tech Electronics;B.Tech Civil Engineering;B.E.;B.E. Computer Science;B.Sc;B.Sc Computer Science;B.Sc Nursing;B.Com;B.Com (Hons);BBA;BCA;BA;BA English;BA Economics;B.Ed;B.Pharm;BDS;MBBS;LLB;B.Arch;B.Des;'
+    +'M.Tech;M.E.;M.Sc;M.Com;MBA;MBA Marketing;MBA Finance;MBA HR;MCA;MA;M.Ed;M.Pharm;LLM;Ph.D;PGDM;CA;CS;CMA;Diploma;Diploma in Engineering;Polytechnic Diploma;ITI;12th (HSC);12th Science;12th Commerce;12th Arts;10th (SSC)').split(';');
+  var TY_ACR={iit:'IIT',iim:'IIM',nit:'NIT',iiit:'IIIT',bits:'BITS',aiims:'AIIMS',vit:'VIT',srm:'SRM',mit:'MIT',iisc:'IISc',ignou:'IGNOU',cbse:'CBSE',icse:'ICSE',du:'DU',jnu:'JNU',amu:'AMU',bhu:'BHU',tcs:'TCS',hcl:'HCL',ibm:'IBM',sbi:'SBI',hdfc:'HDFC',icici:'ICICI',lic:'LIC',isro:'ISRO',drdo:'DRDO',ongc:'ONGC',bhel:'BHEL',ntpc:'NTPC',kpmg:'KPMG',ey:'EY',pwc:'PwC',lnt:'L&T',
+    it:'IT',hr:'HR',ui:'UI',ux:'UX','ui/ux':'UI/UX',ai:'AI',ml:'ML',seo:'SEO',qa:'QA',ceo:'CEO',cto:'CTO',cfo:'CFO',coo:'COO',vp:'VP',avp:'AVP',sr:'Sr',jr:'Jr',bpo:'BPO',kpo:'KPO',mba:'MBA',bba:'BBA',bca:'BCA',mca:'MCA',pgdm:'PGDM',iti:'ITI',btech:'B.Tech',mtech:'M.Tech',bcom:'B.Com',mcom:'M.Com',bsc:'B.Sc',msc:'M.Sc',ba:'BA',ma:'MA',phd:'Ph.D',llb:'LLB',mbbs:'MBBS',ca:'CA',sql:'SQL',aws:'AWS',ii:'II',iii:'III',iv:'IV',pvt:'Pvt',ltd:'Ltd',llp:'LLP',inc:'Inc'};
+  var TY_SMALL={of:1,and:1,in:1,for:1,the:1,at:1,to:1,'&':1,on:1};
+  var TY_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function tyTitle(v){ /* only when the whole thing was typed in lower case — never touch "eBay" or "McKinsey" */
+    if(!/[a-z]/.test(v)||/[A-Z]/.test(v)) return v;
+    return v.split(/(\s+)/).map(function(w,i){ if(/^\s+$/.test(w)||!w) return w; var k=w.toLowerCase(), bare=k.replace(/[.,()]/g,'');
+      if(TY_ACR[k]) return TY_ACR[k]; if(TY_ACR[bare]&&bare.length===k.length) return TY_ACR[bare];
+      if(i>0&&TY_SMALL[k]) return k;
+      return k.replace(/(^|[.\-\/(])([a-z])/g,function(m,a,b){ return a+b.toUpperCase(); }); }).join('');
+  }
+  function tyDate(v){ /* "06/2022", "2022-06", "june 22", "jun2022" → "Jun 2022"; "present"/"current" → "Present" */
+    var s=String(v||'').trim(), l=s.toLowerCase(), m, mo=-1, y=null; if(!s) return {v:'',ok:true};
+    if(/^(present|current|currently|now|till date|till now|ongoing|today|working)$/.test(l)) return {v:'Present',ok:true};
+    if((m=l.match(/^(\d{1,2})\s*[\/\-. ]\s*(\d{4}|\d{2})$/))){ mo=+m[1]-1; y=m[2]; }
+    else if((m=l.match(/^(\d{4})\s*[\/\-. ]\s*(\d{1,2})$/))){ y=m[1]; mo=+m[2]-1; }
+    else if((m=l.match(/^([a-z]{3,9})\.?\s*[,'\-\/]?\s*(\d{4}|\d{2})$/))){ for(var i=0;i<12;i++){ if(m[1].indexOf(TY_MON[i].toLowerCase())===0&&('january february march april may june july august september october november december'.split(' ')[i]).indexOf(m[1])===0){ mo=i; break; } } y=m[2]; if(mo<0&&m[1]==='sept') mo=8; }
+    else if(/^(19|20)\d{2}$/.test(l)) return {v:s,ok:true};
+    if(mo<0||mo>11||y===null) return {v:s,ok:false};
+    if(y.length===2){ var yy=+y, cy=new Date().getFullYear()%100; y=String(yy<=cy+6?2000+yy:1900+yy); }
+    return {v:TY_MON[mo]+' '+y,ok:true};
+  }
+  function tyYm(v){ var d=tyDate(v); if(!d.ok||!d.v) return null; if(d.v==='Present') return 999999; var m=d.v.match(/^(?:([A-Z][a-z]{2}) )?(\d{4})$/); if(!m) return null; return +m[2]*100+(m[1]?TY_MON.indexOf(m[1])+1:1); }
+  function tyYearOk(v){ var s=String(v||'').trim(), ny=new Date().getFullYear(); if(!s) return null; if(/pursuing|present|expected|ongoing|appearing/i.test(s)) return true;
+    var ys=s.match(/\b(19|20)\d{2}\b/g); if(!ys) return false; return ys.every(function(y){ return +y>=1950&&+y<=ny+6; }); }
+  function tyLink(v,host){ /* drop https://, www. and a trailing slash */
+    var s=String(v||'').trim(); if(!s) return s; s=s.replace(/^https?:\/\//i,'').replace(/^www\./i,'').replace(/[?#].*$/,'').replace(/\/+$/,''); if(host&&new RegExp('^'+host.replace('.','\\.'),'i').test(s)) s=s.charAt(0).toLowerCase()+s.slice(1); return s; }
+
+  /* what each field is — by id (and by class for the Key achievements rows, which have none) */
+  function tyKind(el){
+    if(!el||!el.matches) return null; if(el.closest('.r4c-f')) return null; /* Contact has its own */
+    if(!el.closest('#step1,#step2,#step3,#step4,#step5,#step6,#step7,#step8')) return null;
+    var id=el.id||'';
+    if(el.matches('input[type="checkbox"],input[type="radio"],input[type="file"],input[type="hidden"],select,button')) return null;
+    if(/^(skillInput|ghUsername)$/.test(id)) return 'own';
+    if(/^(firstName|lastName)$/.test(id)) return 'name';
+    if(id==='jobTitle'||/^exp-title-\d+$/.test(id)) return 'title';
+    if(/^exp-co-\d+$/.test(id)||/^edu-sch-\d+$/.test(id)||/^award-org-\d+$/.test(id)) return 'org';
+    if(/^exp-start-\d+$/.test(id)) return 'start';
+    if(/^exp-end-\d+$/.test(id)) return 'end';
+    if(/^edu-deg-\d+$/.test(id)) return 'deg';
+    if(/^(edu-yr|award-year)-\d+$/.test(id)) return 'year';
+    if(/^edu-gpa-\d+$/.test(id)) return 'gpa';
+    if(id==='linkedin') return 'linkedin';
+    if(id==='github') return 'github';
+    if(el.closest('.r4l-row')||el.matches('input[type="url"]')) return 'url';
+    if(el.matches('textarea,[contenteditable="true"]')) return 'long';
+    if(el.matches('input')) return 'text';
+    return null;
+  }
+  function tyCss(){
+    if($('r4tCss')) return; var s=document.createElement('style'); s.id='r4tCss';
+    var F='.step-content input[type="text"],.step-content input[type="url"],.step-content input:not([type]),.step-content textarea';
+    var tick="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%2316a34a'/%3E%3Cpath d='M7 12.3l3.3 3.3L17.2 8.7' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")";
+    s.textContent=''
+    +F.split(',').map(function(x){ return x+':not(#skillInput)'; }).join(',')+'{font-size:1rem;min-height:46px;transition:border-color .2s,box-shadow .2s,background-color .2s,background-size .25s cubic-bezier(.34,1.56,.64,1)}'
+    +'.step-content textarea{min-height:96px;line-height:1.5}'
+    +F.split(',').map(function(x){ return x+':hover'; }).join(',')+'{border-color:#c4b8a8}'
+    +F.split(',').map(function(x){ return x+':focus'; }).join(',')+',.step-content #skillInput:focus{border-color:var(--accent,#b45309);box-shadow:0 0 0 4px rgba(217,119,6,.14),0 6px 18px -10px rgba(180,83,9,.45);background-color:#fffdf9}'
+    +'.step-content .rte-wrap{transition:border-color .2s,box-shadow .2s}'
+    +'.step-content .rte-wrap:focus-within{border-color:var(--accent,#b45309)!important;box-shadow:0 0 0 4px rgba(217,119,6,.14)}'
+    +'.step-content .form-group .form-label{transition:color .2s}'
+    +'.step-content .form-group:focus-within>.form-label{color:var(--accent,#b45309)}'
+    +'.step-content input.r4t-k{background-image:'+tick+';background-repeat:no-repeat;background-position:right 12px center;background-size:0 0;padding-right:40px}'
+    +'.step-content input.r4t-k.r4t-ok{background-size:20px 20px}'
+    +'.step-content input.r4t-k.r4t-ok:not(:focus){border-color:#86c99b}'
+    +'.r4t-hint{font-size:.8rem;line-height:1.4;color:var(--muted,#6b7280);margin-top:7px}'
+    +'.r4t-hint:empty{display:none}'
+    +'.r4t-hint.warn{color:#b45309}'
+    +'.r4t-hint b{color:var(--text,#1a1a1a)}'
+    +'.r4t-chip{display:inline-block;margin:0 6px 2px 0;font:inherit;font-size:.8rem;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid #f1d9b9;background:#fff7ed;color:#9a3412;cursor:pointer;transition:background .15s,border-color .15s,transform .1s;animation:r4cIn .18s ease-out both}'
+    +'.r4t-chip:hover{background:#ffedd5;border-color:#f59e0b}.r4t-chip:active{transform:scale(.96)}'
+    +'.r4t-rel{position:relative}'
+    +'.r4t-dd{position:absolute;z-index:40;background:#fff;border:1px solid #ece6dc;border-radius:12px;box-shadow:0 14px 34px -12px rgba(60,40,20,.28);padding:6px;margin:0;list-style:none;max-height:260px;overflow:auto;animation:r4cIn .16s ease-out both}'
+    +'.r4t-dd li{padding:10px 12px;border-radius:8px;cursor:pointer;font-size:.93rem;color:var(--text,#1a1a1a)}'
+    +'.r4t-dd li mark{background:none;color:var(--accent,#b45309);font-weight:700}'
+    +'.r4t-dd li.on,.r4t-dd li:hover{background:#fff4e6}'
+    +'@keyframes r4cIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}'
+    +'@media (prefers-reduced-motion:reduce){.step-content input,.r4t-chip,.r4t-dd{transition:none!important;animation:none!important}}';
+    document.head.appendChild(s);
+  }
+  function tyHintEl(el,make){
+    var n=el.nextElementSibling; if(n&&n.classList.contains('r4t-hint')) return n; if(!make) return null;
+    var h=document.createElement('div'); h.className='r4t-hint'; h.setAttribute('aria-live','polite'); el.parentNode.insertBefore(h,el.nextSibling); return h;
+  }
+  function tyHint(el,html,warn){ var h=tyHintEl(el,!!html); if(!h) return; if(h.innerHTML!==(html||'')) h.innerHTML=html||''; h.classList.toggle('warn',!!warn); }
+  function tyOk(el,ok){ el.classList.add('r4t-k'); el.classList.toggle('r4t-ok',!!ok); }
+  function tyVal(el){ return String(el.isContentEditable?el.textContent:el.value||'').trim(); }
+  /* the tick: shown once a field looks complete */
+  function tyCheck(el,k){
+    var v=tyVal(el); if(el.matches('textarea,[contenteditable="true"]')) return;
+    /* free text: a tick only once they've moved on — "data an" isn't done yet */
+    if(k==='name'||k==='title'||k==='org'||k==='deg'||k==='text') return tyOk(el,v.length>=2&&document.activeElement!==el);
+    if(k==='start'||k==='end'){ var d=tyDate(v); return tyOk(el,!!v&&d.ok); }
+    if(k==='year') return tyOk(el,tyYearOk(v)===true);
+    if(k==='gpa') return tyOk(el,/\d/.test(v));
+    if(k==='linkedin'||k==='github'||k==='url') return tyOk(el,/^[^\s]+\.[a-z]{2,}(\/\S*)?$/i.test(tyLink(v)));
+  }
+  function tySet(el,v){ if(el.value===v) return; el.value=v; try{ el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){} }
+  /* suggestion list (job titles, degrees) under the field */
+  function tyDdClose(){ if(TY.dd){ TY.dd.remove(); } if(TY.ddFor){ TY.ddFor.setAttribute('aria-expanded','false'); TY.ddFor.removeAttribute('aria-activedescendant'); } TY.dd=null; TY.ddFor=null; TY.ddAct=-1; TY.ddList=[]; }
+  function tyDdPaint(){ if(!TY.dd) return; Array.prototype.forEach.call(TY.dd.children,function(li,i){ li.classList.toggle('on',i===TY.ddAct); li.setAttribute('aria-selected',i===TY.ddAct); if(i===TY.ddAct) try{ li.scrollIntoView({block:'nearest'}); }catch(e){} }); if(TY.ddAct>=0&&TY.ddFor) TY.ddFor.setAttribute('aria-activedescendant','r4tO'+TY.ddAct); }
+  function tyDdOpen(el,src){
+    var q=tyVal(el).toLowerCase(); if(q.length<2){ tyDdClose(); return; }
+    var a=src.filter(function(x){ return x.toLowerCase().indexOf(q)===0; }), b=src.filter(function(x){ var i=x.toLowerCase().indexOf(q); return i>0&&/[\s(\/.]/.test(x.charAt(i-1)); });
+    var list=a.concat(b).filter(function(x){ return x.toLowerCase()!==q; }).slice(0,6); if(!list.length){ tyDdClose(); return; }
+    var host=el.parentNode; host.classList.add('r4t-rel');
+    if(!TY.dd||TY.ddFor!==el){ tyDdClose(); var d=document.createElement('ul'); d.className='r4t-dd'; d.id='r4tDd'; d.setAttribute('role','listbox'); host.appendChild(d); TY.dd=d; TY.ddFor=el;
+      el.setAttribute('role','combobox'); el.setAttribute('aria-autocomplete','list'); el.setAttribute('aria-controls','r4tDd'); el.setAttribute('aria-expanded','true');
+      d.addEventListener('mousedown',function(e){ e.preventDefault(); });
+      d.addEventListener('click',function(e){ var li=e.target.closest('li'); if(li) tyDdChoose(+li.getAttribute('data-i')); }); }
+    TY.dd.style.top=(el.offsetTop+el.offsetHeight+6)+'px'; TY.dd.style.left=el.offsetLeft+'px'; TY.dd.style.width=el.offsetWidth+'px';
+    TY.ddList=list; TY.dd.innerHTML=list.map(function(x,i){ var k=x.toLowerCase().indexOf(q), h=esc(x.slice(0,k))+'<mark>'+esc(x.slice(k,k+q.length))+'</mark>'+esc(x.slice(k+q.length)); return '<li role="option" id="r4tO'+i+'" data-i="'+i+'">'+h+'</li>'; }).join('');
+    TY.ddAct=-1; tyDdPaint();
+  }
+  function tyDdChoose(i){ var el=TY.ddFor, v=TY.ddList[i]; if(!el||v==null) return; tyDdClose(); tySet(el,v); tyCheck(el,tyKind(el)); track('typing suggestion '+(tyKind(el)||'')); try{ el.focus(); el.setSelectionRange(v.length,v.length); }catch(e){} }
+  /* phones: keep the field clear of the sticky header, the Back/Next bar and the keyboard */
+  function tyReveal(el,room){
+    try{ if(!window.matchMedia('(max-width: 768px)').matches) return;
+      setTimeout(function(){
+        var g=el.closest('.form-group')||el, r=g.getBoundingClientRect(), vh=window.visualViewport?window.visualViewport.height:window.innerHeight;
+        var hdr=$('mobileHeader'), top=hdr&&getComputedStyle(hdr).display!=='none'?hdr.getBoundingClientRect().bottom:0, bot=vh;
+        Array.prototype.forEach.call(document.querySelectorAll('.step-content.active .nav-buttons'),function(n){ if(n.offsetParent&&/fixed|sticky/.test(getComputedStyle(n).position)){ var t=n.getBoundingClientRect().top; if(t>vh*0.5) bot=Math.min(bot,t); } });
+        if(r.top>=top+8&&r.bottom+(room||0)+12<=bot) return;
+        var dy=r.top-top-12, m=$('main');
+        if(getComputedStyle(document.body).position==='fixed'&&m) m.scrollTo({top:Math.max(0,m.scrollTop+dy),behavior:'smooth'});
+        else window.scrollTo({top:Math.max(0,window.scrollY+dy),behavior:'smooth'});
+      },60);
+    }catch(e){}
+  }
+  function tyFields(el){ var st=el.closest('.step-content'); if(!st) return [];
+    return Array.prototype.filter.call(st.querySelectorAll('input,textarea,[contenteditable="true"]'),function(x){ return x.offsetParent&&!x.disabled&&!x.readOnly&&!x.matches('input[type="checkbox"],input[type="radio"],input[type="file"],input[type="hidden"]')&&!x.closest('.rte-toolbar'); }); }
+  function tyLive(el,k,blurred,typed){
+    var v=tyVal(el);
+    if(k==='title'&&typed&&document.activeElement===el) tyDdOpen(el,TY_TITLES);
+    if(k==='deg'&&typed&&document.activeElement===el) tyDdOpen(el,TY_DEG);
+    if(k==='start'||k==='end'){
+      var d=tyDate(v);
+      if(!v) tyHint(el,k==='end'&&!blurred?'<button type="button" class="r4t-chip" data-v="Present">Still working here</button>':'');
+      else if(!d.ok) tyHint(el,blurred?'Try a month and year \u2014 e.g. <b>Jun 2022</b>':'',true);
+      else if(d.v!==v&&!blurred) tyHint(el,'Will read as <b>'+esc(d.v)+'</b>');
+      else tyHint(el,'');
+      if(k==='end'&&blurred&&d.ok&&v){ var sId=el.id.replace('end','start'), s=$(sId), a=s&&tyYm(s.value), b=tyYm(d.v); if(a&&b&&b<a) tyHint(el,'This is before the start date \u2014 check the order',true); }
+    }
+    if(k==='year'){ var ok=tyYearOk(v); tyHint(el,blurred&&v&&ok===false?'Use a 4-digit year \u2014 e.g. <b>2021</b>, or \u201cPursuing\u201d':(!blurred&&!v&&/^edu-yr/.test(el.id)?'<button type="button" class="r4t-chip" data-v="Pursuing">Still studying</button>':''),blurred&&ok===false); }
+    if(k==='gpa'){ var n=parseFloat(v), h=''; if(!blurred&&/^\d+(\.\d+)?$/.test(v)){ if(n<=10) h='<button type="button" class="r4t-chip" data-v="'+v+'/10">'+esc(v)+'/10</button>'+(n<=4?'<button type="button" class="r4t-chip" data-v="'+v+'/4">'+esc(v)+'/4</button>':''); else if(n<=100) h='<button type="button" class="r4t-chip" data-v="'+v+'%">'+esc(v)+'%</button>'; } tyHint(el,h); }
+    if(k==='linkedin'||k==='github'){ var host=k==='linkedin'?'linkedin.com/in/':'github.com/', bare=/^[a-z0-9][a-z0-9\-_]{1,38}$/i.test(v);
+      tyHint(el,bare?'<button type="button" class="r4t-chip" data-v="'+esc(host+v)+'">Use '+esc(host+v)+'</button>':''); }
+    tyCheck(el,k);
+  }
+  function tyBlur(el,k){
+    var v=el.isContentEditable?null:el.value, t;
+    if(v!=null){
+      t=v.replace(/\s+/g,' ').trim();
+      if(k==='name'||k==='title'||k==='org'||k==='deg') t=tyTitle(t);
+      if(k==='start'||k==='end'){ var d=tyDate(t); if(d.ok) t=d.v; }
+      if(k==='linkedin') t=tyLink(t,'linkedin.com'); if(k==='github') t=tyLink(t,'github.com'); if(k==='url') t=tyLink(t);
+      if(k==='long') t=v.replace(/[ \t]+$/gm,'').replace(/^\s+|\s+$/g,'');
+      if(t!==v) tySet(el,t);
+    }
+    tyLive(el,k,true);
+    if(TY.ddFor===el) setTimeout(function(){ if(TY.ddFor===el) tyDdClose(); },120);
+  }
+  function tyScan(){ Array.prototype.forEach.call(document.querySelectorAll('.step-content.active input'),function(el){ if(!el.offsetParent) return; var k=tyKind(el); if(k&&k!=='own'&&k!=='long'&&tyVal(el)) tyCheck(el,k); }); }
+  function tyInit(){
+    if(TY.on) return; TY.on=true; tyCss();
+    document.addEventListener('focusin',function(e){ var el=e.target, k=tyKind(el); if(!k) return;
+      if(!el.__r4t){ el.__r4t=1;
+        if(el.matches('input')) el.setAttribute('enterkeyhint','next');
+        if(k==='name'){ el.setAttribute('autocomplete',el.id==='firstName'?'given-name':'family-name'); el.setAttribute('autocapitalize','words'); }
+        if(k==='title'){ el.setAttribute('autocomplete','off'); if(el.id==='jobTitle') el.setAttribute('autocomplete','organization-title'); }
+        if(k==='deg') el.setAttribute('autocomplete','off');
+        if(k==='org') el.setAttribute('autocapitalize','words');
+        if(/^award-year-/.test(el.id)) el.setAttribute('inputmode','numeric');
+        if(k==='linkedin'||k==='github'||k==='url'){ el.setAttribute('inputmode','url'); el.setAttribute('autocapitalize','off'); el.setAttribute('spellcheck','false'); }
+      }
+      if(k==='own') return;
+      tyReveal(el,(k==='title'||k==='deg')?260:(k==='long'?0:40)); tyLive(el,k,false);
+    });
+    document.addEventListener('input',function(e){ var el=e.target, k=tyKind(el); if(!k||k==='own') return; tyLive(el,k,false,e.isTrusted!==false); });
+    /* values filled without typing (chips, upload, restored progress) still get their ticks */
+    var scanT=0; document.addEventListener('click',function(){ clearTimeout(scanT); scanT=setTimeout(tyScan,180); },true); setTimeout(tyScan,1500);
+    document.addEventListener('focusout',function(e){ var el=e.target, k=tyKind(el); if(!k||k==='own') return; tyBlur(el,k); });
+    /* chips inside hints: keep focus in the field, then fill it */
+    document.addEventListener('mousedown',function(e){ if(e.target.closest&&e.target.closest('.r4t-hint button')) e.preventDefault(); },true);
+    document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('.r4t-hint button[data-v]'); if(!b) return; var h=b.parentNode, el=h.previousElementSibling; if(!el) return;
+      tySet(el,b.getAttribute('data-v')); var k=tyKind(el); tyHint(el,''); tyCheck(el,k); track('typing chip '+(k||'')); try{ el.focus(); el.setSelectionRange(el.value.length,el.value.length); }catch(x){} });
+    document.addEventListener('keydown',function(e){
+      var el=e.target, k=tyKind(el); if(!k||k==='own') return;
+      if(TY.dd&&TY.ddFor===el){
+        if(e.key==='ArrowDown'){ e.preventDefault(); TY.ddAct=(TY.ddAct+1)%TY.ddList.length; tyDdPaint(); return; }
+        if(e.key==='ArrowUp'){ e.preventDefault(); TY.ddAct=(TY.ddAct-1+TY.ddList.length)%TY.ddList.length; tyDdPaint(); return; }
+        if(e.key==='Escape'){ tyDdClose(); return; }
+        if(e.key==='Enter'&&TY.ddAct>=0){ e.preventDefault(); tyDdChoose(TY.ddAct); return; }
+      }
+      /* Enter in a one-line field → the next field (textareas and the bullet editor keep Enter for new lines) */
+      if(e.key!=='Enter'||e.defaultPrevented||e.isComposing||e.shiftKey||!el.matches('input')) return;
+      var all=tyFields(el), i=all.indexOf(el); e.preventDefault(); tyDdClose();
+      if(i>=0&&i<all.length-1){ var n=all[i+1]; try{ n.focus(); if(n.setSelectionRange&&n.value!=null) n.setSelectionRange(n.value.length,n.value.length); }catch(x){} }
+      else el.blur();
+    });
+  }
+  tyInit();
 
   /* ── other links (portfolio, website, Behance…) — kept in a "Links" section, so every design shows them ── */
   var LTYPES=['Portfolio','Personal website','Behance','Dribbble','Medium','Kaggle','Stack Overflow','YouTube','Other'];
