@@ -171,7 +171,7 @@ exports.handler = async (event) => {
   const subs = only ? [only] : ((await redis(['SMEMBERS', 'jobalerts:subs'])) || []);
   const TEMPLATE = process.env.WA_JOB_ALERT_TEMPLATE || '', TLANG = process.env.WA_JOB_ALERT_TEMPLATE_LANG || 'en';
   const LIST = process.env.WA_JOB_LIST_TEMPLATE === undefined ? 'job_alert_list' : process.env.WA_JOB_LIST_TEMPLATE, LLANG = process.env.WA_JOB_LIST_TEMPLATE_LANG || 'en';
-  const report = { at: new Date().toISOString(), manual: !scheduled, subscribers: subs.length, sent: 0, list_template: 0, template: 0, skipped_window: 0, no_new: 0, errors: 0, stopped_early: false, each: {} };
+  const report = { at: new Date().toISOString(), manual: !scheduled, subscribers: subs.length, sent: 0, list_template: 0, template: 0, skipped_window: 0, no_new: 0, no_listings: 0, errors: 0, stopped_early: false, each: {} };
   const mark = (p, what) => { report.each['…' + String(p).slice(-4)] = what; };
 
   const memo = {};
@@ -185,7 +185,13 @@ exports.handler = async (event) => {
       // Daily alerts: only listings seen in the last ~36h (fresher = far fewer "job expired").
       // Subscribers with the same role + city share one search per run.
       const mk = (search.role + '|' + (search.city || '')).toLowerCase();
-      const res = memo[mk] || (memo[mk] = await JOBS.fetchJobs(search, { maxDays: 1.5 }));
+      if (!memo[mk]) {
+        let r = await JOBS.fetchJobs(search, { maxDays: 1.5 });
+        // nothing posted in the last ~36h → look back 3 days before giving up
+        if (!r.jobs.length) { const wider = await JOBS.fetchJobs(search, { maxDays: 3 }); if (wider.jobs.length) r = wider; }
+        memo[mk] = r;
+      }
+      const res = memo[mk];
       let fresh = res.jobs;
       if (res.source !== 'links') {
         const seen = new Set((await redis(['SMEMBERS', 'jobseen:' + from])) || []);
@@ -195,6 +201,9 @@ exports.handler = async (event) => {
       const last = Number(await redis(['GET', 'lastseen:' + from])) || 0;
       // &template=1 on a manual run: send the paid template even inside the 24h window, to see it
       const inWindow = !(!scheduled && q.template === '1') && Date.now() - last < 23.5 * 3600 * 1000;
+      // no real listings today: don't pay for a template that promises "fresh jobs" and only has search links
+      // (manual &template=1 still sends it, to test)
+      if (!inWindow && !fresh.length && !(!scheduled && q.template === '1')) { report.no_listings++; mark(from, 'no listings found today — paid template not sent'); continue; }
       const first = String(pref.name || '').trim().split(/\s+/)[0] || 'there';
       // the full list behind the "See all jobs" button (and linked from the morning message)
       const tok = await pageToken(from);
@@ -231,7 +240,7 @@ exports.handler = async (event) => {
   }
   console.log('[job-alerts] run', JSON.stringify(report));
   await redis(['SET', 'jobalerts:lastrun', JSON.stringify(report), 'EX', '604800']);
-  return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify(report) };
+  return { statusCode: 200, headers: { 'content-type': 'application/json; charset=utf-8' }, body: JSON.stringify(report) };
 };
 
 // API usage report: count this function's requests and its calls to outside services
