@@ -15795,11 +15795,13 @@ try{window._r4uQRlib=qrcode;}catch(e){}})();</script>
   function rateFromLink(){
     try{
       var q=new URLSearchParams(location.search); if(q.get('rate')!=='1') return;
-      q.delete('rate'); var s=q.toString();
+      /* from /rate (WhatsApp): ?stars=N pre-picks that star, ?src=wa tags the rating */
+      var pre=+q.get('stars')||0, via=(q.get('src')==='wa')?'whatsapp':'link';
+      q.delete('rate'); q.delete('stars'); q.delete('src'); var s=q.toString();
       history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash);
     }catch(e){ return; }
     var t0=Date.now();
-    (function go(){ if(!window.__r4uIntroGo||window.__r4uIntroDone||!document.documentElement.classList.contains('r4i-on')||Date.now()-t0>9000) window._r4uShowRating(true,'link'); else setTimeout(go,250); })();
+    (function go(){ if(!window.__r4uIntroGo||window.__r4uIntroDone||!document.documentElement.classList.contains('r4i-on')||Date.now()-t0>9000){ window._r4uShowRating(true,via); if(pre>=1&&pre<=5){ try{ var b=document.querySelector('#r4uRateOverlay .r4u-star[data-n="'+pre+'"]'); if(b) b.click(); }catch(e){} } } else setTimeout(go,250); })();
   }
   if(document.readyState!=='loading'){ rateFromLink(); maybeShowOnVisit(); }
   else window.addEventListener('DOMContentLoaded', function(){ rateFromLink(); maybeShowOnVisit(); });
