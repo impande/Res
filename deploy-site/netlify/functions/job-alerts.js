@@ -82,8 +82,9 @@ exports.handler = async (event) => {
   let body = {}; try { body = JSON.parse((event && event.body) || '{}'); } catch (e) {}
   const scheduled = !!body.next_run;
   if (!scheduled) {
-    const tok = process.env.WHATSAPP_VERIFY_TOKEN || '';
-    if (!tok || q.key !== tok) return { statusCode: 401, body: 'unauthorized' };
+    // same key and messages as the email admin links (support desk token; stray spaces ignored)
+    const why = require('../lib/mail.js').adminWhy(q.key || q.token, event);
+    if (why) return { statusCode: 401, headers: { 'content-type': 'text/plain; charset=utf-8' }, body: why.replace(/^forbidden/, 'unauthorized') };
   }
   // Preview (token-guarded, sends nothing): check the job source and see the exact
   // message, e.g. ?key=<token>&preview=1&role=Product%20Owner&city=Pune
