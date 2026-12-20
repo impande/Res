@@ -17,7 +17,7 @@ const mail = require('../lib/mail.js');
 const fb = require('../lib/fbadmin.js');
 
 const TYPE = 'news';
-const J = (code, o) => ({ statusCode: code, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }, body: JSON.stringify(o, null, 1) });
+const J = (code, o) => ({ statusCode: code, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }, body: JSON.stringify(o, null, 1) });
 
 async function eligible() {
   const all = await fb.listUsers();
