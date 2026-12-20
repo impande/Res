@@ -1204,8 +1204,10 @@
       Array.prototype.forEach.call(G8.bar.querySelectorAll('button'),function(b){ b.onclick=function(){ g8show(b.getAttribute('data-k')); }; }); }
     var ih='<span class="ey">Step '+(i+1)+' of '+G8T.length+'</span><h3>'+esc(G8T[i][2])+'</h3><p>'+esc(G8I[G8.on])+'</p>'; if(G8.intro.innerHTML!==ih) G8.intro.innerHTML=ih;
     var bk=$('r4gBack'), nx=$('r4gNext');
-    var bh=lbl('Back','← '+(i>0?G8T[i-1][2]:'Details')); if(bk.innerHTML!==bh) bk.innerHTML=bh;
-    if(i<G8T.length-1){ var nh=lbl('Next step',G8T[i+1][2]+' →'); if(nx.innerHTML!==nh) nx.innerHTML=nh; nx.hidden=false; } else nx.hidden=true;
+    /* compare with the label we last wrote, not innerHTML: the tap ripple adds a span inside the
+       button on press, and rewriting the button mid-press made the browser drop the click */
+    var bh=lbl('Back','← '+(i>0?G8T[i-1][2]:'Details')); if(bk.getAttribute('data-l')!==bh){ bk.setAttribute('data-l',bh); bk.innerHTML=bh; }
+    if(i<G8T.length-1){ var nh=lbl('Next step',G8T[i+1][2]+' →'); if(nx.getAttribute('data-l')!==nh){ nx.setAttribute('data-l',nh); nx.innerHTML=nh; } nx.hidden=false; } else nx.hidden=true;
     G8.nav.classList.toggle('r4g-last',i===G8T.length-1);
     if(G8.on==='review') edChips();
     /* "Use this resume for" is the whole Next steps step: always open there */
