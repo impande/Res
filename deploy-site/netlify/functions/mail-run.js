@@ -14,7 +14,8 @@ const keyOk = mail.adminOk;
 
 exports.handler = async function (event) {
   const q = event.queryStringParameters || {};
-  if (!keyOk(q.key || q.token)) return { statusCode: 403, headers: { 'content-type': 'text/plain; charset=utf-8' }, body: 'forbidden: wrong or missing key. Use the same token you use for the support desk, e.g. ?key=<token>&send=welcome' };
+  const why = mail.adminWhy(q.key || q.token, event);
+  if (why) return { statusCode: 403, headers: { 'content-type': 'text/plain; charset=utf-8' }, body: why };
   if (q.preview) {
     const m = mail.build(String(q.preview), { e: 'you@example.com', n: 'Asha Kulkarni', pct: 64, step: 'Experience', paid: q.paid ? 1 : 0 });
     if (!m) return { statusCode: 400, body: 'unknown email' };
