@@ -1431,6 +1431,130 @@
   }
   tyInit();
 
+  /* ── "On your resume": a live card under every section showing how that part will read on the
+        resume, updated as they type. Contact has its own (#r4cCard); Upload and Generate need none. ── */
+  var RV={el:null,t:0,last:''};
+  var RV_STEP={step2:'exp',step5:'edu',step6:'skills',step7:'extras',step3:'awards',step4:'ka'};
+  var RV_NAME={you:'Header',links:'Header',exp:'Experience',edu:'Education',skills:'Skills',extras:'More sections',awards:'Awards & certifications',ka:'Key achievements'};
+  function rvCss(){
+    if($('r4vCss')) return; var s=document.createElement('style'); s.id='r4vCss';
+    s.textContent=''
+    +'#r4vCard{margin:18px 0 6px;border:1px dashed #e7d7c1;border-radius:14px;background:linear-gradient(180deg,#fffaf3,#fff);padding:14px 16px 15px;color:#292524}'
+    +'#r4vCard .r4v-k{font-size:.66rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#b45309;margin-bottom:10px;display:flex;align-items:center;gap:6px}'
+    +'#r4vCard .r4v-k:before{content:"";width:6px;height:6px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.18)}'
+    +'#r4vCard .r4v-k span{color:#a8a29e;font-weight:700}'
+    +'#r4vCard .r4v-h{font-family:Georgia,"Times New Roman",serif;font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#1c1917;border-bottom:1px solid #e7e1d8;padding-bottom:4px;margin:2px 0 9px}'
+    +'#r4vCard .r4v-nm{font-family:Georgia,"Times New Roman",serif;font-size:1.15rem;font-weight:700;color:#1c1917;line-height:1.25}'
+    +'#r4vCard .r4v-jt{font-size:.82rem;color:#57534e;margin-top:2px}'
+    +'#r4vCard .r4v-ln{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:9px;font-size:.84rem}'
+    +'#r4vCard .r4v-ln span{display:inline-flex;align-items:center;gap:5px;min-width:0;overflow-wrap:anywhere}'
+    +'#r4vCard .r4v-ln svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;opacity:.75}'
+    +'#r4vCard .r4v-e+.r4v-e{margin-top:11px;padding-top:11px;border-top:1px dotted #ece6dc}'
+    +'#r4vCard .r4v-r{display:flex;justify-content:space-between;align-items:baseline;gap:12px}'
+    +'#r4vCard .r4v-r b{font-size:.93rem;color:#1c1917;min-width:0;overflow-wrap:anywhere}'
+    +'#r4vCard .r4v-d{font-size:.78rem;color:#57534e;white-space:nowrap;font-variant-numeric:tabular-nums}'
+    +'#r4vCard .r4v-s{font-size:.84rem;color:#57534e;margin-top:1px}'
+    +'#r4vCard .r4v-p{font-size:.84rem;margin-top:4px;line-height:1.5;overflow-wrap:anywhere}'
+    +'#r4vCard ul{margin:5px 0 0;padding-left:18px;font-size:.84rem;line-height:1.5}'
+    +'#r4vCard li{margin:1px 0;overflow-wrap:anywhere}'
+    +'#r4vCard .r4v-sk{font-size:.86rem;line-height:1.6}'
+    +'#r4vCard .r4v-sk i{font-style:normal;color:#d6b98f;margin:0 7px}'
+    +'#r4vCard .e{color:#a8a29e!important;font-style:italic;font-weight:400!important}'
+    +'#r4vCard .r4v-note{font-size:.8rem;color:#92400e;background:#fef3c7;border-radius:8px;padding:7px 10px;margin-top:8px}'
+    +'#r4vCard .r4v-more{font-size:.78rem;color:#a8a29e;margin-top:8px}';
+    document.head.appendChild(s);
+  }
+  function rvV(id){ var e=$(id); return e?String(e.value||'').trim():''; }
+  function rvT(v,ph,tag){ tag=tag||'span'; return v?'<'+tag+'>'+esc(v)+'</'+tag+'>':'<'+tag+' class="e">'+esc(ph)+'</'+tag+'>'; }
+  function rvLines(el){ if(!el) return [];
+    var li=el.querySelectorAll('li'); if(li.length) return Array.prototype.map.call(li,function(x){ return String(x.textContent||'').trim(); }).filter(Boolean);
+    var t=el.isContentEditable||el.tagName==='DIV'?(el.children.length?Array.prototype.map.call(el.children,function(c){ return c.textContent||''; }).join('\n'):el.textContent):el.value;
+    return String(t||'').split(/\n+/).map(function(l){ return l.replace(/^[\s•\-*▪●]+/,'').trim(); }).filter(Boolean); }
+  function rvNums(prefix){ var seen={}; return Array.prototype.map.call(document.querySelectorAll('[id^="'+prefix+'"]'),function(e){ var m=e.id.slice(prefix.length).match(/^\d+$/); return m?+m[0]:null; }).filter(function(n){ if(n==null||seen[n]) return false; seen[n]=1; return true; }); }
+  function rvDates(a,b){ a=tyDate(a).v||a; b=tyDate(b).v||b; if(!a&&!b) return '<span class="r4v-d e">Start \u2013 End</span>'; return '<span class="r4v-d">'+esc([a,b].filter(Boolean).join(' \u2013 '))+'</span>'; }
+  function rvHeader(k){
+    var nm=[rvV('firstName'),rvV('lastName')].filter(Boolean).join(' '), jt=rvV('jobTitle'), parts=[];
+    var add=function(ic,v,ph){ if(v) parts.push('<span>'+ic+esc(v)+'</span>'); else if(ph) parts.push('<span class="e">'+ic+esc(ph)+'</span>'); };
+    var IL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+    add(CT_IC.email,rvV('email')); add(CT_IC.phone,rvV('phone')); add(CT_IC.location,rvV('location'));
+    add(IL,tyLink(rvV('linkedin')),k==='links'?'linkedin.com/in/yourname':''); add(IL,tyLink(rvV('github')),k==='links'?'github.com/yourname':'');
+    if(k==='links'){ try{ lkRead().forEach(function(x){ add(IL,x.u); }); }catch(e){} }
+    return '<div class="r4v-nm'+(nm?'':' e')+'">'+esc(nm||'Your name')+'</div>'+(jt||k==='you'?'<div class="r4v-jt'+(jt?'':' e')+'">'+esc(jt||'Professional title')+'</div>':'')+(parts.length?'<div class="r4v-ln">'+parts.join('')+'</div>':'');
+  }
+  function rvExp(){
+    var ns=rvNums('exp-title-'); if(!ns.length) return '';
+    return '<div class="r4v-h">Experience</div>'+ns.map(function(n){
+      var b=rvLines($('exp-desc-'+n));
+      return '<div class="r4v-e"><div class="r4v-r">'+rvT(rvV('exp-title-'+n),'Job title','b')+rvDates(rvV('exp-start-'+n),rvV('exp-end-'+n))+'</div><div class="r4v-s">'+rvT(rvV('exp-co-'+n),'Company')+'</div>'
+        +(b.length?'<ul>'+b.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>':'<ul><li class="e">Your achievements here \u2014 or let AI write them</li></ul>')+'</div>'; }).join('');
+  }
+  function rvEdu(){
+    var ns=rvNums('edu-deg-'); if(!ns.length) return '<div class="r4v-h">Education</div><div class="r4v-p e">Tap \u201c+ Add Education\u201d to add your degree</div>';
+    return '<div class="r4v-h">Education</div>'+ns.map(function(n){ var y=rvV('edu-yr-'+n), g=rvV('edu-gpa-'+n);
+      return '<div class="r4v-e"><div class="r4v-r">'+rvT(rvV('edu-deg-'+n),'Degree / qualification','b')+(y?'<span class="r4v-d">'+esc(y)+'</span>':'<span class="r4v-d e">Year</span>')+'</div><div class="r4v-s">'+rvT(rvV('edu-sch-'+n),'Institution')+(g?' \u00b7 '+esc(/gpa|cgpa|%|grade/i.test(g)?g:'GPA '+g):'')+'</div></div>'; }).join('');
+  }
+  function rvSkills(){
+    var box=$('skillTags'), sk=box?Array.prototype.map.call(box.children,function(c){ return String(c.textContent||'').replace(/[×✕✖]/g,'').trim(); }).filter(Boolean):[];
+    return '<div class="r4v-h">Skills</div>'+(sk.length?'<div class="r4v-sk">'+sk.map(esc).join('<i>\u2022</i>')+'</div>':'<div class="r4v-p e">Add skills \u2014 they show here as recruiters will see them</div>');
+  }
+  function rvExtras(){
+    var out=[];
+    Array.prototype.forEach.call(document.querySelectorAll('#customSectionEntries .entry-card[id^="custom-"]'),function(card){
+      if(card.classList.contains('r4l-card')||card.style.display==='none') return;
+      var n=card.id.slice(7), inc=$('custom-resume-'+n); if(inc&&inc.type==='checkbox'&&!inc.checked) return;
+      var sel=$('custom-title-sel-'+n), t=(sel&&sel.value&&sel.value!=='_other'?sel.value:'')||rvV('custom-title-'+n);
+      var pt=rvV('custom-proj-title-'+n), st=rvV('custom-start-'+n), en=rvV('custom-end-'+n), b=rvLines($('custom-content-'+n));
+      var body=(pt||st||en?'<div class="r4v-r">'+rvT(pt,'Entry title','b')+(st||en?rvDates(st,en):'')+'</div>':'')
+        +(b.length?(b.length>1?'<ul>'+b.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>':'<div class="r4v-p">'+esc(b[0])+'</div>'):'<div class="r4v-p e">Write a line or two here</div>');
+      out.push('<div class="r4v-e"><div class="r4v-h'+(t?'':' e')+'">'+esc(t||'Section title')+'</div>'+body+'</div>');
+    });
+    return out.length?out.join(''):'<div class="r4v-h">More sections</div><div class="r4v-p e">Add Languages, Projects or a section of your own \u2014 it shows here</div>';
+  }
+  function rvAwards(){
+    var ns=rvNums('award-name-'); if(!ns.length) return '<div class="r4v-h">Awards &amp; certifications</div><div class="r4v-p e">Optional \u2014 add one and it shows here</div>';
+    return '<div class="r4v-h">Awards &amp; certifications</div>'+ns.map(function(n){ var y=rvV('award-year-'+n), o=rvV('award-org-'+n), d=rvV('award-desc-'+n);
+      return '<div class="r4v-e"><div class="r4v-r">'+rvT(rvV('award-name-'+n),'Award or certification','b')+(y?'<span class="r4v-d">'+esc(y)+'</span>':'')+'</div>'+(o?'<div class="r4v-s">'+esc(o)+'</div>':'')+(d?'<div class="r4v-p">'+esc(d)+'</div>':'')+'</div>'; }).join('');
+  }
+  function rvKa(){
+    var inc=$('kaIncResume'), cards=Array.prototype.filter.call(document.querySelectorAll('#step4 .ka-entry'),function(c){ return c.offsetParent; });
+    var h='<div class="r4v-h">Key achievements</div>';
+    if(!cards.length) h+='<div class="r4v-p e">Optional \u2014 add one or tap \u201cSuggest 5 with AI\u201d</div>';
+    h+=cards.map(function(c){ var sel=c.querySelector('select'), ti=c.querySelector('.ka-row input[type="text"]'), ds=c.querySelector('textarea'), ur=c.querySelector('input[type="url"]');
+      var e=sel?String(sel.value||'').trim():'', t=ti?String(ti.value||'').trim():'', d=ds?String(ds.value||'').trim():'', u=ur?String(ur.value||'').trim():'';
+      return '<div class="r4v-e"><div class="r4v-r"><b'+(t?'':' class="e"')+'>'+(e&&e.length<5?esc(e)+' ':'')+esc(t||'Achievement title')+'</b></div>'+(d?'<div class="r4v-p">'+esc(d)+'</div>':'<div class="r4v-p e">One or two lines on the impact</div>')+(u?'<div class="r4v-s">'+esc(tyLink(u))+'</div>':'')+'</div>'; }).join('');
+    if(inc&&!inc.checked) h+='<div class="r4v-note">Hidden from your resume right now \u2014 tick \u201cShow Key Achievements on my resume\u201d to include it.</div>';
+    return h;
+  }
+  function rvWhere(){
+    var st=document.querySelector('.step-content.active'); if(!st) return null;
+    if(st.id==='step1'){ if(!st.classList.contains('r4p-mode')||(S1.on!=='you'&&S1.on!=='links')) return null; var sec=st.querySelector(':scope > .r4p-sec.on'); return sec?{k:S1.on,host:sec,before:null}:null; }
+    var k=RV_STEP[st.id]; if(!k) return null;
+    var nav=st.querySelector(':scope > #r4jNav')||null;
+    return {k:k,host:st,before:nav};
+  }
+  function rvRender(){
+    var w=rvWhere(), el=RV.el;
+    if(!w){ if(el&&el.parentNode) el.parentNode.removeChild(el); return; }
+    rvCss();
+    if(!el){ el=RV.el=document.createElement('div'); el.id='r4vCard'; el.setAttribute('aria-hidden','true'); }
+    var body=w.k==='you'||w.k==='links'?rvHeader(w.k):w.k==='exp'?rvExp():w.k==='edu'?rvEdu():w.k==='skills'?rvSkills():w.k==='extras'?rvExtras():w.k==='awards'?rvAwards():rvKa();
+    if(!body){ if(el.parentNode) el.parentNode.removeChild(el); return; }
+    var html='<div class="r4v-k">On your resume <span>\u00b7 '+esc(RV_NAME[w.k])+'</span></div>'+body;
+    if(el.parentNode!==w.host||(w.before&&el.nextSibling!==w.before)||(!w.before&&el!==w.host.lastElementChild)){ if(w.before) w.host.insertBefore(el,w.before); else w.host.appendChild(el); }
+    if(html!==RV.last){ el.innerHTML=html; RV.last=html; }
+  }
+  /* throttle, not debounce: steady typing still updates the card every ~120ms */
+  function rvSoon(){ if(RV.t) return; RV.t=setTimeout(function(){ RV.t=0; RV.n=(RV.n||0)+1; rvRender(); },120); }
+  function rvInit(){
+    ['input','change','keyup'].forEach(function(t){ document.addEventListener(t,function(e){ if(e.target&&e.target.closest&&e.target.closest('.step-content')) rvSoon(); },true); });
+    document.addEventListener('click',function(){ setTimeout(rvSoon,100); },true);
+    /* sections switching, entries added or removed, skills added — anything not typed */
+    try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ var t=ms[i].target; if(!(RV.el&&(t===RV.el||RV.el.contains(t)))){ rvSoon(); return; } } })
+      .observe($('main')||document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style']}); }catch(e){}
+    setTimeout(rvRender,1200);
+  }
+  rvInit();
+
   /* ── other links (portfolio, website, Behance…) — kept in a "Links" section, so every design shows them ── */
   var LTYPES=['Portfolio','Personal website','Behance','Dribbble','Medium','Kaggle','Stack Overflow','YouTube','Other'];
   function lkCard(){ var hit=null; Array.prototype.forEach.call(document.querySelectorAll('#customSectionEntries .entry-card[id^="custom-"]'),function(c){ var n=c.id.slice(7), t=$('custom-title-'+n); if(t&&/^links$/i.test(String(t.value||'').trim())) hit=c; }); return hit; }
