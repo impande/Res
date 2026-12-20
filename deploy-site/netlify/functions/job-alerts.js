@@ -147,6 +147,43 @@ exports.handler = async (event) => {
     }
     return { statusCode: 200, headers: { 'content-type': 'application/json; charset=utf-8' }, body: JSON.stringify({ set_in_netlify: { WHATSAPP_WABA_ID: process.env.WHATSAPP_WABA_ID || null, list_template: process.env.WA_JOB_LIST_TEMPLATE || 'job_alert_list', old_template: process.env.WA_JOB_ALERT_TEMPLATE || null }, accounts }, null, 2) };
   }
+  // Is Jooble answering? Raw reply per host, without showing the key (read-only):
+  // ?key=<token>&jooble=1[&role=..&city=..]
+  if (!scheduled && q.jooble) {
+    const jk = process.env.JOOBLE_API_KEY || '';
+    const role = JOBS.titleCase(q.role || 'Product Manager'), city = JOBS.titleCase(q.city || 'Pune');
+    const out = {
+      key: { set: !!jk, length: jk.length, has_spaces_or_newlines: /\s/.test(jk), pinned_host: process.env.JOOBLE_HOST || null },
+      search: { role, city }, hosts: {}, what_the_alert_gets: {}
+    };
+    const hide = (t) => String(t || '').split(jk || '\u0000').join('[key]').slice(0, 300);
+    const tries = [['in.jooble.org', city], ['jooble.org', city + ', India']];
+    for (const [h, loc] of tries) {
+      const t1 = Date.now(), ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
+      try {
+        const r = await fetch('https://' + h + '/api/' + encodeURIComponent(jk), { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal, body: JSON.stringify({ keywords: role, location: loc, page: '1' }) });
+        const txt = await r.text();
+        let j = null; try { j = JSON.parse(txt); } catch (e) {}
+        const jobs = (j && Array.isArray(j.jobs)) ? j.jobs : [];
+        const age = (x) => { const d = Date.parse(x.updated); return d ? (Date.now() - d) / 36e5 : null; };
+        out.hosts[h] = {
+          location_sent: loc, http: r.status, ms: Date.now() - t1,
+          total_count: j ? j.totalCount : null, returned: jobs.length,
+          within_36h: jobs.filter((x) => { const a = age(x); return a == null || a < 36; }).length,
+          within_3_days: jobs.filter((x) => { const a = age(x); return a == null || a < 72; }).length,
+          newest: jobs.slice().sort((a, b) => String(b.updated).localeCompare(String(a.updated))).slice(0, 3)
+            .map((x) => String(x.title || '').replace(/<[^>]+>/g, '') + ' – ' + (x.company || '') + ' · ' + (x.updated || 'no date')),
+          reply_if_not_json: j ? undefined : hide(txt)
+        };
+      } catch (e) { out.hosts[h] = { location_sent: loc, error: e && e.name === 'AbortError' ? 'timed out after 8s' : (e && e.message) }; }
+      finally { clearTimeout(timer); }
+    }
+    for (const d of [1.5, 3]) {
+      const res = await JOBS.fetchJobs({ role, city, skills: [] }, { maxDays: d });
+      out.what_the_alert_gets[d === 1.5 ? 'last_36h' : 'last_3_days'] = { source: res.source, host: res.host || null, listings: res.jobs.length };
+    }
+    return { statusCode: 200, headers: { 'content-type': 'application/json; charset=utf-8' }, body: JSON.stringify(out, null, 2) };
+  }
   if (!scheduled && q.preview) {
     const search = JOBS.deriveSearch({}, { role: JOBS.titleCase(q.role || 'Data Analyst'), city: JOBS.titleCase(q.city || '') });
     const res = await JOBS.fetchJobs(search, { maxDays: 1.5 });   // same window as the 9 AM alert
