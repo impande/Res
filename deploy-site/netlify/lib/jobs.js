@@ -69,12 +69,12 @@ const strip = (h) => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g,
 
 /* Jooble keys are issued per site, so try the India site first, then the global
  * one (with ", India" in the location). JOOBLE_HOST pins a single host. */
-async function joobleCall(host, key, s, location) {
+async function joobleCall(host, key, s, location, extra) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 7000);
   try {
     const r = await fetch('https://' + host + '/api/' + encodeURIComponent(key), {
       method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal,
-      body: JSON.stringify({ keywords: s.role, location: location, page: '1' })
+      body: JSON.stringify(Object.assign({ keywords: s.role, location: location, page: '1' }, extra || {}))
     });
     if (!r.ok) { console.error('[jobs] jooble', host, r.status); return null; }
     const j = await r.json();
@@ -106,22 +106,35 @@ async function verifyLinks(jobs, n) {
   return head.filter((j, i) => ok[i]).concat(rest);
 }
 
+/* Jooble often gives only a date ("2026-12-19T00:00:00.0000000"): count such a listing
+ * from the end of that day (IST), not from midnight, so yesterday's jobs aren't dropped as 40h old. */
+function ageMs(created) {
+  const d = Date.parse(created); if (!d) return null;
+  const dateOnly = /^\d{4}-\d{2}-\d{2}(T00:00:00(\.0+)?Z?)?$/.test(String(created).trim());
+  const at = dateOnly ? Date.parse(String(created).slice(0, 10) + 'T23:59:59+05:30') : d;
+  return Math.max(0, Date.now() - at);
+}
 async function fetchJooble(s, opts) {
   const key = process.env.JOOBLE_API_KEY;
   const pinned = (process.env.JOOBLE_HOST || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   const tries = pinned ? [[pinned, s.city || 'India']]
     : [['in.jooble.org', s.city || 'India'], ['jooble.org', s.city ? s.city + ', India' : 'India']];
   const maxMs = ((opts && opts.maxDays) || 3) * 864e5;
+  // Jooble sorts by relevance, so page 1 of a broad search is mostly older listings.
+  // Ask for recent ones only (and more of them); fall back to the plain search if refused.
+  const since = new Date(Date.now() - maxMs - 864e5).toISOString().slice(0, 10);
   for (const [host, loc] of tries) {
-    const raw = await joobleCall(host, key, s, loc);
-    if (!raw || !raw.length) continue;
+    let raw = await joobleCall(host, key, s, loc, { datecreatedfrom: since, ResultOnPage: '50' });
+    if (!raw || !raw.length) raw = await joobleCall(host, key, s, loc);
+    if (!raw) continue;                            // this host refused the key: try the next one
+    if (!raw.length) return null;                  // host answered: nothing for this search
     const jobs = raw.map((x) => ({
       id: 'jb:' + String(x.id || x.link || ''),
       title: strip(x.title), company: strip(x.company), location: strip(x.location),
       url: x.link || '', description: strip(x.snippet), created: x.updated || ''
-    })).filter((x) => { const d = Date.parse(x.created); return !d || Date.now() - d < maxMs; });
+    })).filter((x) => { const a = ageMs(x.created); return a == null || a < maxMs; });
     const ranked = await verifyLinks(rank(jobs, s), (opts && opts.verify) || 8);
-    if (ranked.length) return { jobs: ranked, host: host };
+    return ranked.length ? { jobs: ranked, host: host } : null;  // the key works here; another host won't add fresher jobs
   }
   return null;
 }
