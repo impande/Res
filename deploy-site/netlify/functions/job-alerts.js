@@ -164,6 +164,10 @@ exports.handler = async (event) => {
   }
   const t0 = Date.now();
   const only = q.to ? String(q.to).replace(/\D/g, '') : '';
+  // a manual link must name one number (&to=) or explicitly ask for everyone (&all=1) — never message all by accident
+  if (!scheduled && !only && q.all !== '1') {
+    return { statusCode: 400, headers: { 'content-type': 'text/plain; charset=utf-8' }, body: 'Nothing sent. Add &to=<number with country code, e.g. 91…> to send to one subscriber, or &all=1 to send today\'s alert to every subscriber now. (&status=1 shows the last run, &templates=1 checks templates — neither sends anything.)' };
+  }
   const subs = only ? [only] : ((await redis(['SMEMBERS', 'jobalerts:subs'])) || []);
   const TEMPLATE = process.env.WA_JOB_ALERT_TEMPLATE || '', TLANG = process.env.WA_JOB_ALERT_TEMPLATE_LANG || 'en';
   const LIST = process.env.WA_JOB_LIST_TEMPLATE === undefined ? 'job_alert_list' : process.env.WA_JOB_LIST_TEMPLATE, LLANG = process.env.WA_JOB_LIST_TEMPLATE_LANG || 'en';
