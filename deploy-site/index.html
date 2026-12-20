@@ -18,7 +18,7 @@
        it is ready, instead of the home page followed by a jump when the account copy arrives */
     if(!fresh&&has){
       var acct=localStorage.getItem('_r4uHadAccount')==='1';
-      var home=/^\/(index\.html)?$/.test(location.pathname)&&!location.hash&&!/[?&](?!utm_|gclid|fbclid)[^=&]+=/.test(location.search);
+      var home=/^\/(index\.html)?$/.test(location.pathname)&&!location.hash&&!/[?&](?!(?:utm_[^=&]*|gclid|gbraid|wbraid|gad_source|gad_campaignid|dclid|fbclid|igsh|igshid|srsltid|msclkid|ttclid|twclid|li_fat_id|trk|mc_cid|mc_eid|_ga|_gl|yclid|si|ref|ref_src|epik)=)[^=&]+=/.test(location.search);
       var rd=null; try{ rd=JSON.parse(localStorage.getItem('_r4uResumeData')||'null'); }catch(e){}
       var full=!!(rd&&(rd.summary||(rd.experience&&rd.experience.length)));
       /* coming from the free ATS checker ("fix it in the builder"): open the saved resume straight away */
@@ -89,7 +89,7 @@
   var W=window, go=false;
   try{
     if(/[?&]r4intro=1(&|$)/.test(location.search)) go=true;
-    else if(/^\/(index\.html)?$/.test(location.pathname)&&!location.hash&&!/[?&](?!utm_|gclid|fbclid)[^=&]+=/.test(location.search)
+    else if(/^\/(index\.html)?$/.test(location.pathname)&&!location.hash&&!/[?&](?!(?:utm_[^=&]*|gclid|gbraid|wbraid|gad_source|gad_campaignid|dclid|fbclid|igsh|igshid|srsltid|msclkid|ttclid|twclid|li_fat_id|trk|mc_cid|mc_eid|_ga|_gl|yclid|si|ref|ref_src|epik)=)[^=&]+=/.test(location.search)
       &&!(W.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)) go=true;
   }catch(e){ go=false; }
   W.__r4uIntroGo=go; if(!go) return;
@@ -3071,6 +3071,7 @@ html body #step0 .seo-links a:focus-visible{outline:3px solid rgba(217,119,6,.45
 <script src="/r4t.js" defer></script>
 <script src="/r4u-role.js" defer></script>
 <script src="/r4u-steps.js" defer></script>
+<script src="/r4u-mail.js" defer></script>
 <script src="/r4u-ats.js" defer></script>
 <script src="/r4u-flow.js" defer></script>
 <style id="r4uTapFeel">/* taps: no grey system box; every control dims briefly while pressed instead */html{-webkit-tap-highlight-color:transparent}@media (hover:none){button:not(:disabled):active,[role=button]:active,a[href]:active,summary:active,label[for]:active,[onclick]:active{opacity:.78;transition:opacity 0s}[onclick][id$=Overlay]:active,[onclick][class*=overlay]:active,[onclick][id$=Backdrop]:active,[onclick][class*=backdrop]:active{opacity:1}}@media (hover:none) and (max-width:768px){#mhdrSaveBtn,.mob-prog-top>button{position:relative}#mhdrSaveBtn::after,.mob-prog-top>button::after{content:'';position:absolute;inset:-7px -3px}html body .rte-btn{min-height:34px;min-width:34px}html body #r4uFsCtl button{min-height:32px;min-width:40px}html body .r4r-chg{min-height:32px;padding-top:6px;padding-bottom:6px}html body .r4rc-chip,html body .r4rc-go{min-height:36px}html body #clToneChips .chip{min-height:36px}html body .upload-tab{min-height:38px}html body .mf-links a{display:inline-block;padding:8px 4px}}</style>

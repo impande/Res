@@ -960,6 +960,7 @@
     mv(grp('email'),'contact');
     var li=$('linkedin'), lig=li&&li.closest('.form-group'), loc=grp('location'); mv(loc,'contact'); if(lig) W.links.appendChild(lig);
     var gh=$('github'); mv(gh&&gh.closest('.form-group'),'links'); lkBuild(W.links);
+    try{ ctBuild(W.contact); }catch(e){}
     /* GitHub import fills in your details, so it sits with the resume upload (it's an import, not a link) */
     var pf=st.querySelector(':scope > .prefill-section'); mv(pf,'start');
     if(pf){ var pt=pf.querySelector('.prefill-title'), pd=pf.querySelector('.prefill-desc'); if(pt) pt.textContent='Developer? Import from GitHub'; if(pd) pd.textContent='Fills in your name, location and links from your public GitHub profile.'; pf.classList.add('r4p-gh'); }
@@ -983,7 +984,7 @@
       for(var i=0;i<req.length;i++){ if(!s1val(req[i][0])){ s1show(req[i][1]); var f=$(req[i][0]); setTimeout(function(){ try{ f.focus(); }catch(e){} },300); return; } }
     },80);
   }
-  function s1show(k,noScroll){ S1.on=k; if(k==='links') lkRefresh(); s1tabs(); if(!noScroll) s1top(); track('basic '+k); }
+  function s1show(k,noScroll){ S1.on=k; if(k==='links') lkRefresh(); if(k==='contact') ctRefresh(); s1tabs(); if(!noScroll) s1top(); track('basic '+k); }
   function s1tabs(){
     var box=$('r4pTabs'); if(!box) return; var i=S1O.indexOf(S1.on);
     box.innerHTML=S1O.map(function(k){ var d=s1done(k)&&k!==S1.on; return '<button type="button" role="tab" data-k="'+k+'" class="r4s-tab'+(k===S1.on?' on':'')+(d?' done':'')+'" aria-selected="'+(k===S1.on)+'"><i>'+(d?'✓':S1T[k][0])+'</i>'+S1T[k][1]+'</button>'; }).join('');
@@ -1008,6 +1009,587 @@
       var r=t.getBoundingClientRect(); if(r.top<off+4||r.top>window.innerHeight*0.5) window.scrollTo({top:Math.max(0,window.scrollY+r.top-off-12),behavior:'smooth'});
     }catch(e){}
   }
+
+
+  /* ── Contact: icons, live checks, email domain + typo help, phone tidy-up, city suggestions,
+        Enter moves on, and a live "on your resume" line. Only adds UI around the original inputs:
+        their ids, values and oninput handlers are untouched, so saving and the preview work as before. ── */
+  var CT={built:false};
+  var CT_DOM=['gmail.com','yahoo.com','outlook.com','hotmail.com','icloud.com','rediffmail.com','yahoo.co.in','live.com'];
+  var CT_FIX={'gmial.com':'gmail.com','gmal.com':'gmail.com','gmai.com':'gmail.com','gamil.com':'gmail.com','gnail.com':'gmail.com','gmail.co':'gmail.com','gmail.con':'gmail.com','gmail.cm':'gmail.com','gmail.in':'gmail.com','gmaill.com':'gmail.com','gmail.om':'gmail.com',
+    'yaho.com':'yahoo.com','yahooo.com':'yahoo.com','yahoo.con':'yahoo.com','yahoo.co':'yahoo.com','yaoo.com':'yahoo.com','hotmial.com':'hotmail.com','hotmal.com':'hotmail.com','hotmail.con':'hotmail.com','outlok.com':'outlook.com','outloo.com':'outlook.com','outlook.con':'outlook.com','icloud.con':'icloud.com','redifmail.com':'rediffmail.com','rediffmail.con':'rediffmail.com'};
+  var CT_CITY=('Mumbai|Maharashtra;Pune|Maharashtra;Nagpur|Maharashtra;Nashik|Maharashtra;Thane|Maharashtra;Navi Mumbai|Maharashtra;Aurangabad|Maharashtra;Delhi|India;New Delhi|Delhi;Noida|Uttar Pradesh;Greater Noida|Uttar Pradesh;Gurugram|Haryana;Faridabad|Haryana;Ghaziabad|Uttar Pradesh;'
+    +'Bengaluru|Karnataka;Mysuru|Karnataka;Mangaluru|Karnataka;Hubballi|Karnataka;Hyderabad|Telangana;Warangal|Telangana;Chennai|Tamil Nadu;Coimbatore|Tamil Nadu;Madurai|Tamil Nadu;Tiruchirappalli|Tamil Nadu;Kolkata|West Bengal;Durgapur|West Bengal;Siliguri|West Bengal;'
+    +'Ahmedabad|Gujarat;Surat|Gujarat;Vadodara|Gujarat;Rajkot|Gujarat;Gandhinagar|Gujarat;Jaipur|Rajasthan;Jodhpur|Rajasthan;Udaipur|Rajasthan;Kota|Rajasthan;Lucknow|Uttar Pradesh;Kanpur|Uttar Pradesh;Varanasi|Uttar Pradesh;Agra|Uttar Pradesh;Prayagraj|Uttar Pradesh;Meerut|Uttar Pradesh;'
+    +'Patna|Bihar;Gaya|Bihar;Ranchi|Jharkhand;Jamshedpur|Jharkhand;Dhanbad|Jharkhand;Bhubaneswar|Odisha;Cuttack|Odisha;Raipur|Chhattisgarh;Bhopal|Madhya Pradesh;Indore|Madhya Pradesh;Gwalior|Madhya Pradesh;Jabalpur|Madhya Pradesh;Chandigarh|India;Ludhiana|Punjab;Amritsar|Punjab;Jalandhar|Punjab;Mohali|Punjab;'
+    +'Dehradun|Uttarakhand;Haridwar|Uttarakhand;Shimla|Himachal Pradesh;Jammu|Jammu and Kashmir;Srinagar|Jammu and Kashmir;Guwahati|Assam;Shillong|Meghalaya;Imphal|Manipur;Kochi|Kerala;Thiruvananthapuram|Kerala;Kozhikode|Kerala;Thrissur|Kerala;Visakhapatnam|Andhra Pradesh;Vijayawada|Andhra Pradesh;Tirupati|Andhra Pradesh;Guntur|Andhra Pradesh;'
+    +'Panaji|Goa;Margao|Goa;Puducherry|India;Dubai|UAE;Abu Dhabi|UAE;Singapore|Singapore;London|UK;Toronto|Canada;Remote|India').split(';').map(function(x){ x=x.split('|'); return {c:x[0],s:x[1],v:x[0]+', '+x[1]}; });
+  var CT_IC={
+    email:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>',
+    phone:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.4 4.1-2 1.4a12 12 0 0 0 6.4 6.4l1.4-2 4.1 1.4v2.6a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg>',
+    location:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>'};
+  var CT_OK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.3l4 4L18.5 7.5"/></svg>';
+  function ctCss(){
+    if($('r4cCss')) return; var s=document.createElement('style'); s.id='r4cCss';
+    s.textContent=''
+    +'#step1 .r4c-g .form-label{transition:color .2s}'
+    +'#step1 .r4c-g:focus-within .form-label{color:var(--accent,#b45309)}'
+    +'.r4c-f{position:relative}'
+    +'#step1 .r4c-f>input{padding-left:44px;padding-right:42px;min-height:48px;font-size:1rem;letter-spacing:.005em;transition:border-color .2s,box-shadow .2s,background-color .2s}'
+    +'#step1 .r4c-f>input:hover{border-color:#c4b8a8}'
+    +'#step1 .r4c-f>input:focus{border-color:var(--accent,#b45309);box-shadow:0 0 0 4px rgba(217,119,6,.14),0 6px 18px -10px rgba(180,83,9,.45);background:#fffdf9}'
+    +'.r4c-ic{position:absolute;left:14px;top:50%;width:20px;height:20px;margin-top:-10px;color:#a8a29e;pointer-events:none;transition:color .2s,transform .2s}'
+    +'.r4c-ic svg,.r4c-ok svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}'
+    +'.r4c-f:focus-within .r4c-ic{color:var(--accent,#b45309);transform:scale(1.06)}'
+    +'.r4c-f.ok .r4c-ic{color:#15803d}'
+    +'#step1 .r4c-f.ok>input:not(:focus){border-color:#86c99b}'
+    +'.r4c-ok{position:absolute;right:12px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:#16a34a;color:#fff;padding:4px;opacity:0;transform:scale(.4);transition:opacity .2s,transform .25s cubic-bezier(.34,1.56,.64,1);pointer-events:none}'
+    +'.r4c-ok svg{stroke-width:3}'
+    +'.r4c-f.ok .r4c-ok{opacity:1;transform:scale(1)}'
+    +'.r4c-hint{min-height:0;font-size:.8rem;line-height:1.4;color:var(--muted,#6b7280);margin-top:7px}'
+    +'.r4c-hint:empty{display:none}'
+    +'.r4c-hint.warn{color:#b45309}'
+    +'.r4c-hint b{font-weight:700;color:var(--text,#1a1a1a)}'
+    +'.r4c-chip{display:inline-block;margin:0 6px 2px 0;font:inherit;font-size:.8rem;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid #f1d9b9;background:#fff7ed;color:#9a3412;cursor:pointer;transition:background .15s,border-color .15s,transform .1s;animation:r4cIn .18s ease-out both}'
+    +'.r4c-chip:hover,.r4c-chip.on{background:#ffedd5;border-color:#f59e0b}'
+    +'.r4c-chip:active{transform:scale(.96)}'
+    +'.r4c-fix{font:inherit;font-size:.8rem;font-weight:700;padding:0;border:0;background:none;color:#9a3412;text-decoration:underline;text-underline-offset:3px;cursor:pointer}'
+    +'.r4c-cnt{font-variant-numeric:tabular-nums}'
+    +'.r4c-dd{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;background:#fff;border:1px solid #ece6dc;border-radius:12px;box-shadow:0 14px 34px -12px rgba(60,40,20,.28);padding:6px;margin:0;list-style:none;animation:r4cIn .16s ease-out both}'
+    +'.r4c-dd li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:.93rem;color:var(--text,#1a1a1a)}'
+    +'.r4c-dd li .r4c-cn{font-weight:500}'
+    +'.r4c-dd li span{color:var(--muted,#6b7280);font-size:.82rem}'
+    +'.r4c-dd li mark{background:none;color:var(--accent,#b45309);font-weight:700}'
+    +'.r4c-dd li.on,.r4c-dd li:hover{background:#fff4e6}'
+    +'.r4c-dd li svg{width:16px;height:16px;flex:none;fill:none;stroke:#c2410c;stroke-width:1.8}'
+    +'#r4cCard{margin-top:6px;border:1px dashed #e7d7c1;border-radius:14px;background:linear-gradient(180deg,#fffaf3,#fff);padding:14px 16px 15px}'
+    +'#r4cCard .r4c-k{font-size:.66rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#b45309;margin-bottom:9px;display:flex;align-items:center;gap:6px}'
+    +'#r4cCard .r4c-k:before{content:"";width:6px;height:6px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.18)}'
+    +'#r4cCard .r4c-nm{font-family:Georgia,"Times New Roman",serif;font-size:1.15rem;font-weight:700;color:#1c1917;line-height:1.25}'
+    +'#r4cCard .r4c-jt{font-size:.82rem;color:#57534e;margin-top:2px}'
+    +'#r4cCard .r4c-ln{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:9px;font-size:.84rem;color:#292524}'
+    +'#r4cCard .r4c-ln span{display:inline-flex;align-items:center;gap:5px;min-width:0;overflow-wrap:anywhere;transition:color .25s,background-color .4s;border-radius:4px}'
+    +'#r4cCard .r4c-ln span.e{color:#a8a29e;font-style:italic}'
+    +'#r4cCard .r4c-ln span.f{background:#fef3c7}'
+    +'#r4cCard .r4c-ln svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;opacity:.75}'
+    +'#step1.r4p-mode .r4p-sec[data-k="contact"] .form-grid-2:last-of-type{margin-bottom:0}'
+    +'@media (hover:hover) and (pointer:fine){#step1 .r4c-g .phone-link{display:none!important}}'
+    +'@keyframes r4cIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}'
+    +'@media (prefers-reduced-motion:reduce){.r4c-ok,.r4c-ic,.r4c-chip,.r4c-dd{transition:none!important;animation:none!important}}';
+    document.head.appendChild(s);
+  }
+  function ctEmailOk(v){ return /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[a-z]{2,}$/i.test(v); }
+  function ctDigits(v){ return String(v||'').replace(/\D/g,''); }
+  function ctPhoneOk(v){ var d=ctDigits(v); return d.length>=10&&d.length<=13; }
+  /* Indian numbers read as "+91 98765 43210"; anything else is left as typed */
+  function ctPhoneFmt(v){ var d=ctDigits(v);
+    if(d.length===12&&/^91[6-9]/.test(d)) d=d.slice(2); else if(d.length===11&&/^0[6-9]/.test(d)) d=d.slice(1); else if(!(d.length===10&&/^[6-9]/.test(d))) return v;
+    if(String(v).trim().charAt(0)==='+'&&!/^\+\s*91/.test(String(v).trim())) return v;
+    return '+91 '+d.slice(0,5)+' '+d.slice(5); }
+  function ctSet(inp,v){ inp.value=v; try{ inp.dispatchEvent(new Event('input',{bubbles:true})); inp.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){} }
+  function ctWrap(id){
+    var inp=$(id); if(!inp||inp.parentNode.classList.contains('r4c-f')) return null;
+    var w=document.createElement('div'); w.className='r4c-f'; inp.parentNode.insertBefore(w,inp); w.appendChild(inp);
+    var ic=document.createElement('span'); ic.className='r4c-ic'; ic.innerHTML=CT_IC[id]; w.insertBefore(ic,inp);
+    var ok=document.createElement('span'); ok.className='r4c-ok'; ok.innerHTML=CT_OK; w.appendChild(ok);
+    var h=document.createElement('div'); h.className='r4c-hint'; h.id='r4cH-'+id; h.setAttribute('aria-live','polite'); w.parentNode.insertBefore(h,w.nextSibling);
+    var g=inp.closest('.form-group'); if(g) g.classList.add('r4c-g');
+    inp.setAttribute('aria-describedby',h.id); inp.setAttribute('enterkeyhint','next');
+    return {i:inp,w:w,h:h};
+  }
+  function ctHint(f,html,warn){ if(f.h.innerHTML!==html) f.h.innerHTML=html; f.h.classList.toggle('warn',!!warn); }
+  function ctNextField(id){
+    var order=['email','phone','location'], i=order.indexOf(id);
+    if(i<order.length-1){ var n=$(order[i+1]); if(n){ n.focus(); try{ n.setSelectionRange(n.value.length,n.value.length); }catch(e){} } }
+    else { var nx=$('r4pNext'); if(nx){ $(id).blur(); nx.click(); } }
+  }
+  /* phones: keep the focused field (and the city list under it) clear of the sticky header, the Back/Next bar and the keyboard */
+  function ctReveal(inp,room){
+    try{
+      if(!window.matchMedia('(max-width: 768px)').matches) return;
+      setTimeout(function(){
+        var g=inp.closest('.form-group')||inp, r=g.getBoundingClientRect(), vh=window.visualViewport?window.visualViewport.height:window.innerHeight;
+        var hdr=$('mobileHeader'), top=hdr&&getComputedStyle(hdr).display!=='none'?hdr.getBoundingClientRect().bottom:0;
+        var nav=$('r4pNav'), bot=vh; if(nav&&/fixed|sticky/.test(getComputedStyle(nav).position)) bot=Math.min(bot,nav.getBoundingClientRect().top);
+        var need=r.bottom+(room||0)+12;
+        if(r.top>=top+8&&need<=bot) return;
+        var dy=r.top-top-12; var m=$('main');
+        if(getComputedStyle(document.body).position==='fixed'&&m) m.scrollTo({top:Math.max(0,m.scrollTop+dy),behavior:'smooth'});
+        else window.scrollTo({top:Math.max(0,window.scrollY+dy),behavior:'smooth'});
+      },60);
+    }catch(e){}
+  }
+  function ctBuild(sec){
+    if(CT.built||!sec) return; var E=ctWrap('email'), P=ctWrap('phone'), Lc=ctWrap('location'); if(!E||!P||!Lc) return;
+    CT.built=true; CT.E=E; CT.P=P; CT.L=Lc; ctCss();
+    E.i.setAttribute('autocomplete','email'); E.i.setAttribute('inputmode','email'); E.i.setAttribute('autocapitalize','off'); E.i.setAttribute('autocorrect','off'); E.i.setAttribute('spellcheck','false');
+    P.i.setAttribute('autocomplete','tel'); P.i.setAttribute('inputmode','tel');
+    Lc.i.setAttribute('autocomplete','off'); Lc.i.setAttribute('role','combobox'); Lc.i.setAttribute('aria-autocomplete','list'); Lc.i.setAttribute('aria-expanded','false');
+
+    /* email: domain chips after "@", "did you mean" for common typos */
+    function eHint(blurred){
+      var v=String(E.i.value||'').trim(), at=v.indexOf('@'), ok=ctEmailOk(v); E.w.classList.toggle('ok',ok);
+      if(at>0&&at===v.lastIndexOf('@')){
+        var dom=v.slice(at+1).toLowerCase(), fix=CT_FIX[dom];
+        if(fix){ ctHint(E,'Did you mean <button type="button" class="r4c-fix" data-v="'+esc(v.slice(0,at+1)+fix)+'">'+esc(v.slice(0,at+1)+fix)+'</button>?',true); return; }
+        if(!blurred&&CT_DOM.indexOf(dom)<0){ var m=CT_DOM.filter(function(d){ return d.indexOf(dom)===0&&d!==dom; }).slice(0,4);
+          if(m.length){ ctHint(E,m.map(function(d){ return '<button type="button" class="r4c-chip" data-v="'+esc(v.slice(0,at+1)+d)+'">@'+esc(d)+'</button>'; }).join('')); return; } }
+      }
+      if(blurred&&v&&!ok){ ctHint(E,'That doesn\u2019t look like an email yet \u2014 e.g. <b>name@gmail.com</b>',true); return; }
+      ctHint(E,'');
+    }
+    E.h.addEventListener('mousedown',function(e){ if(e.target.closest('button')) e.preventDefault(); });
+    E.h.addEventListener('click',function(e){ var b=e.target.closest('button[data-v]'); if(!b) return; ctSet(E.i,b.getAttribute('data-v')); try{ E.i.focus(); E.i.setSelectionRange(E.i.value.length,E.i.value.length); }catch(x){} eHint(); track(b.classList.contains('r4c-fix')?'email typo fixed':'email domain chip'); });
+    E.i.addEventListener('input',function(){ eHint(); ctCard('e'); });
+    E.i.addEventListener('blur',function(){ var v=E.i.value, t=v.trim(); if(t!==v) ctSet(E.i,t); eHint(true); });
+    E.i.addEventListener('focus',function(){ eHint(); ctReveal(E.i,40); });
+    P.i.addEventListener('focus',function(){ ctReveal(P.i,30); });
+
+    /* phone: digits only (plus + - ( ) and spaces), a counter while typing, tidy "+91 98765 43210" on leaving */
+    function pHint(blurred){
+      var v=String(P.i.value||''), d=ctDigits(v), ok=ctPhoneOk(v); P.w.classList.toggle('ok',ok);
+      if(!d){ ctHint(P,''); return; }
+      if(!blurred&&!ok&&v.trim().charAt(0)!=='+'&&d.length<10){ ctHint(P,'<span class="r4c-cnt"><b>'+d.length+'</b> of 10 digits</span>'); return; }
+      if(blurred&&!ok){ ctHint(P,d.length<10?'Looks short \u2014 a mobile number has 10 digits':'Looks long \u2014 check the number',true); return; }
+      ctHint(P,'');
+    }
+    P.i.addEventListener('input',function(){ var v=P.i.value, c=v.replace(/[^\d+\-()\s]/g,''); if(c!==v){ var pos=P.i.selectionStart-(v.length-c.length); P.i.value=c; try{ P.i.setSelectionRange(pos,pos); }catch(e){} } pHint(); ctCard('p'); });
+    P.i.addEventListener('blur',function(){ var v=P.i.value, f=ctPhoneFmt(v.trim()); if(f!==v) ctSet(P.i,f); pHint(true); ctCard(); });
+
+    /* location: suggestions for Indian cities (and a few abroad), arrow keys + Enter */
+    var dd=null, act=-1, list=[];
+    function lClose(){ if(dd){ dd.remove(); dd=null; } act=-1; list=[]; Lc.i.setAttribute('aria-expanded','false'); Lc.i.removeAttribute('aria-activedescendant'); }
+    function lPaint(){ if(!dd) return; Array.prototype.forEach.call(dd.children,function(li,i){ li.classList.toggle('on',i===act); li.setAttribute('aria-selected',i===act); }); if(act>=0) Lc.i.setAttribute('aria-activedescendant','r4cO'+act); }
+    function lOpen(){
+      var q=String(Lc.i.value||'').trim().toLowerCase(); if(q.length<2||q.indexOf(',')>=0){ lClose(); return; }
+      var a=CT_CITY.filter(function(x){ return x.c.toLowerCase().indexOf(q)===0; }), b=CT_CITY.filter(function(x){ return x.c.toLowerCase().indexOf(q)>0; });
+      list=a.concat(b).slice(0,5); if(!list.length){ lClose(); return; }
+      if(!dd){ dd=document.createElement('ul'); dd.className='r4c-dd'; dd.id='r4cDd'; dd.setAttribute('role','listbox'); Lc.w.appendChild(dd); Lc.i.setAttribute('aria-controls','r4cDd'); Lc.i.setAttribute('aria-expanded','true');
+        dd.addEventListener('mousedown',function(e){ e.preventDefault(); });
+        dd.addEventListener('click',function(e){ var li=e.target.closest('li'); if(li) lPick(+li.getAttribute('data-i')); }); }
+      dd.innerHTML=list.map(function(x,i){ var c=esc(x.c), k=x.c.toLowerCase().indexOf(q); if(k>=0) c=esc(x.c.slice(0,k))+'<mark>'+esc(x.c.slice(k,k+q.length))+'</mark>'+esc(x.c.slice(k+q.length));
+        return '<li role="option" id="r4cO'+i+'" data-i="'+i+'">'+CT_IC.location+'<b class="r4c-cn">'+c+'</b><span>'+esc(x.s)+'</span></li>'; }).join('');
+      act=-1; lPaint();
+    }
+    function lPick(i){ var x=list[i]; if(!x) return; ctSet(Lc.i,x.v); lClose(); lHint(); ctCard('l'); track('city suggestion'); setTimeout(function(){ try{ Lc.i.focus(); Lc.i.setSelectionRange(Lc.i.value.length,Lc.i.value.length); }catch(e){} },0); }
+    function lHint(){ Lc.w.classList.toggle('ok',!dd&&String(Lc.i.value||'').trim().length>=2); }
+    Lc.i.addEventListener('input',function(){ if(document.activeElement===Lc.i) lOpen(); lHint(); ctCard('l'); });
+    Lc.i.addEventListener('focus',function(){ ctReveal(Lc.i,250); ctHint(Lc,String(Lc.i.value||'').trim()?'':'City and state is enough \u2014 no full address'); });
+    Lc.i.addEventListener('blur',function(){ setTimeout(function(){ lClose(); lHint(); },120); var v=Lc.i.value, t=v.trim().replace(/\s+/g,' ').replace(/\s*,\s*/g,', '); if(t!==v) ctSet(Lc.i,t); ctHint(Lc,''); lHint(); });
+
+    /* Enter moves on; arrows drive the city list */
+    sec.addEventListener('keydown',function(e){
+      var id=e.target&&e.target.id; if(!/^(email|phone|location)$/.test(id||'')) return;
+      if(id==='location'&&dd){
+        if(e.key==='ArrowDown'){ e.preventDefault(); act=(act+1)%list.length; lPaint(); return; }
+        if(e.key==='ArrowUp'){ e.preventDefault(); act=(act-1+list.length)%list.length; lPaint(); return; }
+        if(e.key==='Escape'){ lClose(); return; }
+        if(e.key==='Enter'&&act>=0){ e.preventDefault(); lPick(act); return; }
+      }
+      if(e.key==='Tab'&&id==='email'){ var c=E.h.querySelector('.r4c-chip'); if(c&&!e.shiftKey&&String(E.i.value).slice(-1)==='@'){ /* "name@" + Tab → first suggestion */ e.preventDefault(); c.click(); return; } }
+      if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); ctNextField(id); }
+    });
+
+    /* live "on your resume" line */
+    var card=document.createElement('div'); card.id='r4cCard'; card.setAttribute('aria-hidden','true');
+    card.innerHTML='<div class="r4c-k">On your resume</div><div class="r4c-nm"></div><div class="r4c-jt"></div><div class="r4c-ln"><span data-k="e"></span><span data-k="p"></span><span data-k="l"></span></div>';
+    sec.appendChild(card);
+    sec.addEventListener('focusin',function(){ ctCard(); });
+    ctRefresh();
+  }
+  var ctFlashT=0;
+  function ctCard(flash){
+    var card=$('r4cCard'); if(!card) return;
+    var nm=[s1val('firstName'),s1val('lastName')].filter(Boolean).join(' '), jt=s1val('jobTitle');
+    var n=card.querySelector('.r4c-nm'), j=card.querySelector('.r4c-jt');
+    n.textContent=nm||'Your name'; n.style.color=nm?'':'#a8a29e'; j.textContent=jt; j.style.display=jt?'':'none';
+    var vals={e:[s1val('email'),'your.email@gmail.com','email'],p:[s1val('phone'),'phone number','phone'],l:[s1val('location'),'City, State','location']};
+    Object.keys(vals).forEach(function(k){ var s=card.querySelector('[data-k="'+k+'"]'), v=vals[k], html=CT_IC[v[2]]+esc(v[0]||v[1]);
+      if(s.innerHTML!==html) s.innerHTML=html; s.classList.toggle('e',!v[0]); });
+    if(flash){ var f=card.querySelector('[data-k="'+flash+'"]'); if(f){ f.classList.add('f'); clearTimeout(ctFlashT); ctFlashT=setTimeout(function(){ Array.prototype.forEach.call(card.querySelectorAll('.f'),function(x){ x.classList.remove('f'); }); },500); } }
+  }
+  function ctRefresh(){
+    if(!CT.built) return;
+    CT.E.w.classList.toggle('ok',ctEmailOk(s1val('email'))); CT.P.w.classList.toggle('ok',ctPhoneOk(s1val('phone'))); CT.L.w.classList.toggle('ok',s1val('location').length>=2);
+    ctCard();
+  }
+
+  /* ── Typing layer for every field in the builder (all steps, all sections, entries added later too).
+        Works by event delegation and never moves an input: ids, values and the original oninput
+        handlers stay as they were. Adds: a calmer focus glow, 16px text (no zoom-on-focus on iPhone),
+        green ticks, suggestion lists (job titles, degrees), tidy-ups on leaving a field (dates →
+        "Jun 2022", names → "Asha", links without https://), soft hints, Enter → next field. ── */
+  var TY={on:false,dd:null,ddFor:null,ddAct:-1,ddList:[],ddPick:null};
+  var TY_TITLES=('Software Engineer;Senior Software Engineer;Software Developer;Full Stack Developer;Frontend Developer;Backend Developer;Java Developer;Python Developer;Android Developer;iOS Developer;Web Developer;DevOps Engineer;Cloud Engineer;QA Engineer;Test Engineer;Data Analyst;Data Scientist;Data Engineer;Machine Learning Engineer;Business Analyst;Product Manager;Project Manager;Program Manager;Scrum Master;UI/UX Designer;Graphic Designer;'
+    +'Digital Marketing Executive;Digital Marketing Manager;Marketing Executive;Marketing Manager;SEO Executive;Social Media Manager;Content Writer;Copywriter;Sales Executive;Sales Manager;Business Development Executive;Business Development Manager;Relationship Manager;Account Manager;Key Account Manager;Customer Support Executive;Customer Service Representative;Customer Success Manager;Telecaller;'
+    +'HR Executive;HR Manager;HR Generalist;Talent Acquisition Specialist;Recruiter;Accountant;Senior Accountant;Chartered Accountant;Accounts Executive;Financial Analyst;Finance Manager;Auditor;Tax Consultant;Bank Officer;Operations Executive;Operations Manager;Supply Chain Executive;Logistics Coordinator;Purchase Executive;Store Manager;Retail Sales Associate;'
+    +'Admin Executive;Office Assistant;Receptionist;Front Office Executive;Data Entry Operator;Back Office Executive;Teacher;Primary Teacher;Assistant Professor;Lecturer;Tutor;Nurse;Staff Nurse;Pharmacist;Lab Technician;Medical Representative;Doctor;Mechanical Engineer;Civil Engineer;Electrical Engineer;Electronics Engineer;Site Engineer;Production Engineer;Quality Engineer;Maintenance Engineer;'
+    +'Hotel Manager;Chef;Delivery Executive;Driver;Electrician;Technician;Security Guard;Intern;Marketing Intern;Software Intern;Fresher;Consultant;Team Lead;Team Leader').split(';');
+  var TY_DEG=('B.Tech;B.Tech Computer Science;B.Tech Mechanical Engineering;B.Tech Electronics;B.Tech Civil Engineering;B.E.;B.E. Computer Science;B.Sc;B.Sc Computer Science;B.Sc Nursing;B.Com;B.Com (Hons);BBA;BCA;BA;BA English;BA Economics;B.Ed;B.Pharm;BDS;MBBS;LLB;B.Arch;B.Des;'
+    +'M.Tech;M.E.;M.Sc;M.Com;MBA;MBA Marketing;MBA Finance;MBA HR;MCA;MA;M.Ed;M.Pharm;LLM;Ph.D;PGDM;CA;CS;CMA;Diploma;Diploma in Engineering;Polytechnic Diploma;ITI;12th (HSC);12th Science;12th Commerce;12th Arts;10th (SSC)').split(';');
+  var TY_ACR={iit:'IIT',iim:'IIM',nit:'NIT',iiit:'IIIT',bits:'BITS',aiims:'AIIMS',vit:'VIT',srm:'SRM',mit:'MIT',iisc:'IISc',ignou:'IGNOU',cbse:'CBSE',icse:'ICSE',du:'DU',jnu:'JNU',amu:'AMU',bhu:'BHU',tcs:'TCS',hcl:'HCL',ibm:'IBM',sbi:'SBI',hdfc:'HDFC',icici:'ICICI',lic:'LIC',isro:'ISRO',drdo:'DRDO',ongc:'ONGC',bhel:'BHEL',ntpc:'NTPC',kpmg:'KPMG',ey:'EY',pwc:'PwC',lnt:'L&T',
+    it:'IT',hr:'HR',ui:'UI',ux:'UX','ui/ux':'UI/UX',ai:'AI',ml:'ML',seo:'SEO',qa:'QA',ceo:'CEO',cto:'CTO',cfo:'CFO',coo:'COO',vp:'VP',avp:'AVP',sr:'Sr',jr:'Jr',bpo:'BPO',kpo:'KPO',mba:'MBA',bba:'BBA',bca:'BCA',mca:'MCA',pgdm:'PGDM',iti:'ITI',btech:'B.Tech',mtech:'M.Tech',bcom:'B.Com',mcom:'M.Com',bsc:'B.Sc',msc:'M.Sc',ba:'BA',ma:'MA',phd:'Ph.D',llb:'LLB',mbbs:'MBBS',ca:'CA',sql:'SQL',aws:'AWS',ii:'II',iii:'III',iv:'IV',pvt:'Pvt',ltd:'Ltd',llp:'LLP',inc:'Inc'};
+  var TY_SMALL={of:1,and:1,in:1,for:1,the:1,at:1,to:1,'&':1,on:1};
+  var TY_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function tyTitle(v){ /* only when the whole thing was typed in lower case — never touch "eBay" or "McKinsey" */
+    if(!/[a-z]/.test(v)||/[A-Z]/.test(v)) return v;
+    return v.split(/(\s+)/).map(function(w,i){ if(/^\s+$/.test(w)||!w) return w; var k=w.toLowerCase(), bare=k.replace(/[.,()]/g,'');
+      if(TY_ACR[k]) return TY_ACR[k]; if(TY_ACR[bare]&&bare.length===k.length) return TY_ACR[bare];
+      if(i>0&&TY_SMALL[k]) return k;
+      return k.replace(/(^|[.\-\/(])([a-z])/g,function(m,a,b){ return a+b.toUpperCase(); }); }).join('');
+  }
+  function tyDate(v){ /* "06/2022", "2022-06", "june 22", "jun2022" → "Jun 2022"; "present"/"current" → "Present" */
+    var s=String(v||'').trim(), l=s.toLowerCase(), m, mo=-1, y=null; if(!s) return {v:'',ok:true};
+    if(/^(present|current|currently|now|till date|till now|ongoing|today|working)$/.test(l)) return {v:'Present',ok:true};
+    if((m=l.match(/^(\d{1,2})\s*[\/\-. ]\s*(\d{4}|\d{2})$/))){ mo=+m[1]-1; y=m[2]; }
+    else if((m=l.match(/^(\d{4})\s*[\/\-. ]\s*(\d{1,2})$/))){ y=m[1]; mo=+m[2]-1; }
+    else if((m=l.match(/^([a-z]{3,9})\.?\s*[,'\-\/]?\s*(\d{4}|\d{2})$/))){ for(var i=0;i<12;i++){ if(m[1].indexOf(TY_MON[i].toLowerCase())===0&&('january february march april may june july august september october november december'.split(' ')[i]).indexOf(m[1])===0){ mo=i; break; } } y=m[2]; if(mo<0&&m[1]==='sept') mo=8; }
+    else if(/^(19|20)\d{2}$/.test(l)) return {v:s,ok:true};
+    if(mo<0||mo>11||y===null) return {v:s,ok:false};
+    if(y.length===2){ var yy=+y, cy=new Date().getFullYear()%100; y=String(yy<=cy+6?2000+yy:1900+yy); }
+    return {v:TY_MON[mo]+' '+y,ok:true};
+  }
+  function tyYm(v){ var d=tyDate(v); if(!d.ok||!d.v) return null; if(d.v==='Present') return 999999; var m=d.v.match(/^(?:([A-Z][a-z]{2}) )?(\d{4})$/); if(!m) return null; return +m[2]*100+(m[1]?TY_MON.indexOf(m[1])+1:1); }
+  function tyYearOk(v){ var s=String(v||'').trim(), ny=new Date().getFullYear(); if(!s) return null; if(/pursuing|present|expected|ongoing|appearing/i.test(s)) return true;
+    var ys=s.match(/\b(19|20)\d{2}\b/g); if(!ys) return false; return ys.every(function(y){ return +y>=1950&&+y<=ny+6; }); }
+  function tyLink(v,host){ /* drop https://, www. and a trailing slash */
+    var s=String(v||'').trim(); if(!s) return s; s=s.replace(/^https?:\/\//i,'').replace(/^www\./i,'').replace(/[?#].*$/,'').replace(/\/+$/,''); if(host&&new RegExp('^'+host.replace('.','\\.'),'i').test(s)) s=s.charAt(0).toLowerCase()+s.slice(1); return s; }
+
+  /* what each field is — by id (and by class for the Key achievements rows, which have none) */
+  function tyKind(el){
+    if(!el||!el.matches) return null; if(el.closest('.r4c-f')) return null; /* Contact has its own */
+    if(!el.closest('#step1,#step2,#step3,#step4,#step5,#step6,#step7,#step8')) return null;
+    var id=el.id||'';
+    if(el.matches('input[type="checkbox"],input[type="radio"],input[type="file"],input[type="hidden"],select,button')) return null;
+    if(/^(skillInput|ghUsername)$/.test(id)) return 'own';
+    if(/^(firstName|lastName)$/.test(id)) return 'name';
+    if(id==='jobTitle'||/^exp-title-\d+$/.test(id)) return 'title';
+    if(/^exp-co-\d+$/.test(id)||/^edu-sch-\d+$/.test(id)||/^award-org-\d+$/.test(id)) return 'org';
+    if(/^exp-start-\d+$/.test(id)) return 'start';
+    if(/^exp-end-\d+$/.test(id)) return 'end';
+    if(/^edu-deg-\d+$/.test(id)) return 'deg';
+    if(/^(edu-yr|award-year)-\d+$/.test(id)) return 'year';
+    if(/^edu-gpa-\d+$/.test(id)) return 'gpa';
+    if(id==='linkedin') return 'linkedin';
+    if(id==='github') return 'github';
+    if(el.closest('.r4l-row')||el.matches('input[type="url"]')) return 'url';
+    if(el.matches('textarea,[contenteditable="true"]')) return 'long';
+    if(el.matches('input')) return 'text';
+    return null;
+  }
+  function tyCss(){
+    if($('r4tCss')) return; var s=document.createElement('style'); s.id='r4tCss';
+    var F='.step-content input[type="text"],.step-content input[type="url"],.step-content input:not([type]),.step-content textarea';
+    var tick="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%2316a34a'/%3E%3Cpath d='M7 12.3l3.3 3.3L17.2 8.7' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")";
+    s.textContent=''
+    +F.split(',').map(function(x){ return x+':not(#skillInput)'; }).join(',')+'{font-size:1rem;min-height:46px;transition:border-color .2s,box-shadow .2s,background-color .2s,background-size .25s cubic-bezier(.34,1.56,.64,1)}'
+    +'.step-content textarea{min-height:96px;line-height:1.5}'
+    +F.split(',').map(function(x){ return x+':hover'; }).join(',')+'{border-color:#c4b8a8}'
+    +F.split(',').map(function(x){ return x+':focus'; }).join(',')+',.step-content #skillInput:focus{border-color:var(--accent,#b45309);box-shadow:0 0 0 4px rgba(217,119,6,.14),0 6px 18px -10px rgba(180,83,9,.45);background-color:#fffdf9}'
+    +'.step-content .rte-wrap{transition:border-color .2s,box-shadow .2s}'
+    +'.step-content .rte-wrap:focus-within{border-color:var(--accent,#b45309)!important;box-shadow:0 0 0 4px rgba(217,119,6,.14)}'
+    +'.step-content .form-group .form-label{transition:color .2s}'
+    +'.step-content .form-group:focus-within>.form-label{color:var(--accent,#b45309)}'
+    +'.step-content input.r4t-k{background-image:'+tick+';background-repeat:no-repeat;background-position:right 12px center;background-size:0 0;padding-right:40px}'
+    +'.step-content input.r4t-k.r4t-ok{background-size:20px 20px}'
+    +'.step-content input.r4t-k.r4t-ok:not(:focus){border-color:#86c99b}'
+    +'.r4t-hint{font-size:.8rem;line-height:1.4;color:var(--muted,#6b7280);margin-top:7px}'
+    +'.r4t-hint:empty{display:none}'
+    +'.r4t-hint.warn{color:#b45309}'
+    +'.r4t-hint b{color:var(--text,#1a1a1a)}'
+    +'.r4t-chip{display:inline-block;margin:0 6px 2px 0;font:inherit;font-size:.8rem;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid #f1d9b9;background:#fff7ed;color:#9a3412;cursor:pointer;transition:background .15s,border-color .15s,transform .1s;animation:r4cIn .18s ease-out both}'
+    +'.r4t-chip:hover{background:#ffedd5;border-color:#f59e0b}.r4t-chip:active{transform:scale(.96)}'
+    +'.r4t-rel{position:relative}'
+    +'.r4t-dd{position:absolute;z-index:40;background:#fff;border:1px solid #ece6dc;border-radius:12px;box-shadow:0 14px 34px -12px rgba(60,40,20,.28);padding:6px;margin:0;list-style:none;max-height:260px;overflow:auto;animation:r4cIn .16s ease-out both}'
+    +'.r4t-dd li{padding:10px 12px;border-radius:8px;cursor:pointer;font-size:.93rem;color:var(--text,#1a1a1a)}'
+    +'.r4t-dd li mark{background:none;color:var(--accent,#b45309);font-weight:700}'
+    +'.r4t-dd li.on,.r4t-dd li:hover{background:#fff4e6}'
+    +'@keyframes r4cIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}'
+    +'@media (prefers-reduced-motion:reduce){.step-content input,.r4t-chip,.r4t-dd{transition:none!important;animation:none!important}}';
+    document.head.appendChild(s);
+  }
+  function tyHintEl(el,make){
+    var n=el.nextElementSibling; if(n&&n.classList.contains('r4t-hint')) return n; if(!make) return null;
+    var h=document.createElement('div'); h.className='r4t-hint'; h.setAttribute('aria-live','polite'); el.parentNode.insertBefore(h,el.nextSibling); return h;
+  }
+  function tyHint(el,html,warn){ var h=tyHintEl(el,!!html); if(!h) return; if(h.innerHTML!==(html||'')) h.innerHTML=html||''; h.classList.toggle('warn',!!warn); }
+  function tyOk(el,ok){ el.classList.add('r4t-k'); el.classList.toggle('r4t-ok',!!ok); }
+  function tyVal(el){ return String(el.isContentEditable?el.textContent:el.value||'').trim(); }
+  /* the tick: shown once a field looks complete */
+  function tyCheck(el,k){
+    var v=tyVal(el); if(el.matches('textarea,[contenteditable="true"]')) return;
+    /* free text: a tick only once they've moved on — "data an" isn't done yet */
+    if(k==='name'||k==='title'||k==='org'||k==='deg'||k==='text') return tyOk(el,v.length>=2&&document.activeElement!==el);
+    if(k==='start'||k==='end'){ var d=tyDate(v); return tyOk(el,!!v&&d.ok); }
+    if(k==='year') return tyOk(el,tyYearOk(v)===true);
+    if(k==='gpa') return tyOk(el,/\d/.test(v));
+    if(k==='linkedin'||k==='github'||k==='url') return tyOk(el,/^[^\s]+\.[a-z]{2,}(\/\S*)?$/i.test(tyLink(v)));
+  }
+  function tySet(el,v){ if(el.value===v) return; el.value=v; try{ el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){} }
+  /* suggestion list (job titles, degrees) under the field */
+  function tyDdClose(){ if(TY.dd){ TY.dd.remove(); } if(TY.ddFor){ TY.ddFor.setAttribute('aria-expanded','false'); TY.ddFor.removeAttribute('aria-activedescendant'); } TY.dd=null; TY.ddFor=null; TY.ddAct=-1; TY.ddList=[]; }
+  function tyDdPaint(){ if(!TY.dd) return; Array.prototype.forEach.call(TY.dd.children,function(li,i){ li.classList.toggle('on',i===TY.ddAct); li.setAttribute('aria-selected',i===TY.ddAct); if(i===TY.ddAct) try{ li.scrollIntoView({block:'nearest'}); }catch(e){} }); if(TY.ddAct>=0&&TY.ddFor) TY.ddFor.setAttribute('aria-activedescendant','r4tO'+TY.ddAct); }
+  function tyDdOpen(el,src){
+    var q=tyVal(el).toLowerCase(); if(q.length<2){ tyDdClose(); return; }
+    var a=src.filter(function(x){ return x.toLowerCase().indexOf(q)===0; }), b=src.filter(function(x){ var i=x.toLowerCase().indexOf(q); return i>0&&/[\s(\/.]/.test(x.charAt(i-1)); });
+    var list=a.concat(b).filter(function(x){ return x.toLowerCase()!==q; }).slice(0,6); if(!list.length){ tyDdClose(); return; }
+    var host=el.parentNode; host.classList.add('r4t-rel');
+    if(!TY.dd||TY.ddFor!==el){ tyDdClose(); var d=document.createElement('ul'); d.className='r4t-dd'; d.id='r4tDd'; d.setAttribute('role','listbox'); host.appendChild(d); TY.dd=d; TY.ddFor=el;
+      el.setAttribute('role','combobox'); el.setAttribute('aria-autocomplete','list'); el.setAttribute('aria-controls','r4tDd'); el.setAttribute('aria-expanded','true');
+      d.addEventListener('mousedown',function(e){ e.preventDefault(); });
+      d.addEventListener('click',function(e){ var li=e.target.closest('li'); if(li) tyDdChoose(+li.getAttribute('data-i')); }); }
+    TY.dd.style.top=(el.offsetTop+el.offsetHeight+6)+'px'; TY.dd.style.left=el.offsetLeft+'px'; TY.dd.style.width=el.offsetWidth+'px';
+    TY.ddList=list; TY.dd.innerHTML=list.map(function(x,i){ var k=x.toLowerCase().indexOf(q), h=esc(x.slice(0,k))+'<mark>'+esc(x.slice(k,k+q.length))+'</mark>'+esc(x.slice(k+q.length)); return '<li role="option" id="r4tO'+i+'" data-i="'+i+'">'+h+'</li>'; }).join('');
+    TY.ddAct=-1; tyDdPaint();
+  }
+  function tyDdChoose(i){ var el=TY.ddFor, v=TY.ddList[i]; if(!el||v==null) return; tyDdClose(); tySet(el,v); tyCheck(el,tyKind(el)); track('typing suggestion '+(tyKind(el)||'')); try{ el.focus(); el.setSelectionRange(v.length,v.length); }catch(e){} }
+  /* phones: keep the field clear of the sticky header, the Back/Next bar and the keyboard */
+  function tyReveal(el,room){
+    try{ if(!window.matchMedia('(max-width: 768px)').matches) return;
+      setTimeout(function(){
+        var g=el.closest('.form-group')||el, r=g.getBoundingClientRect(), vh=window.visualViewport?window.visualViewport.height:window.innerHeight;
+        var hdr=$('mobileHeader'), top=hdr&&getComputedStyle(hdr).display!=='none'?hdr.getBoundingClientRect().bottom:0, bot=vh;
+        Array.prototype.forEach.call(document.querySelectorAll('.step-content.active .nav-buttons'),function(n){ if(n.offsetParent&&/fixed|sticky/.test(getComputedStyle(n).position)){ var t=n.getBoundingClientRect().top; if(t>vh*0.5) bot=Math.min(bot,t); } });
+        if(r.top>=top+8&&r.bottom+(room||0)+12<=bot) return;
+        var dy=r.top-top-12, m=$('main');
+        if(getComputedStyle(document.body).position==='fixed'&&m) m.scrollTo({top:Math.max(0,m.scrollTop+dy),behavior:'smooth'});
+        else window.scrollTo({top:Math.max(0,window.scrollY+dy),behavior:'smooth'});
+      },60);
+    }catch(e){}
+  }
+  function tyFields(el){ var st=el.closest('.step-content'); if(!st) return [];
+    return Array.prototype.filter.call(st.querySelectorAll('input,textarea,[contenteditable="true"]'),function(x){ return x.offsetParent&&!x.disabled&&!x.readOnly&&!x.matches('input[type="checkbox"],input[type="radio"],input[type="file"],input[type="hidden"]')&&!x.closest('.rte-toolbar'); }); }
+  function tyLive(el,k,blurred,typed){
+    var v=tyVal(el);
+    if(k==='title'&&typed&&document.activeElement===el) tyDdOpen(el,TY_TITLES);
+    if(k==='deg'&&typed&&document.activeElement===el) tyDdOpen(el,TY_DEG);
+    if(k==='start'||k==='end'){
+      var d=tyDate(v);
+      if(!v) tyHint(el,k==='end'&&!blurred?'<button type="button" class="r4t-chip" data-v="Present">Still working here</button>':'');
+      else if(!d.ok) tyHint(el,blurred?'Try a month and year \u2014 e.g. <b>Jun 2022</b>':'',true);
+      else if(d.v!==v&&!blurred) tyHint(el,'Will read as <b>'+esc(d.v)+'</b>');
+      else tyHint(el,'');
+      if(k==='end'&&blurred&&d.ok&&v){ var sId=el.id.replace('end','start'), s=$(sId), a=s&&tyYm(s.value), b=tyYm(d.v); if(a&&b&&b<a) tyHint(el,'This is before the start date \u2014 check the order',true); }
+    }
+    if(k==='year'){ var ok=tyYearOk(v); tyHint(el,blurred&&v&&ok===false?'Use a 4-digit year \u2014 e.g. <b>2021</b>, or \u201cPursuing\u201d':(!blurred&&!v&&/^edu-yr/.test(el.id)?'<button type="button" class="r4t-chip" data-v="Pursuing">Still studying</button>':''),blurred&&ok===false); }
+    if(k==='gpa'){ var n=parseFloat(v), h=''; if(!blurred&&/^\d+(\.\d+)?$/.test(v)){ if(n<=10) h='<button type="button" class="r4t-chip" data-v="'+v+'/10">'+esc(v)+'/10</button>'+(n<=4?'<button type="button" class="r4t-chip" data-v="'+v+'/4">'+esc(v)+'/4</button>':''); else if(n<=100) h='<button type="button" class="r4t-chip" data-v="'+v+'%">'+esc(v)+'%</button>'; } tyHint(el,h); }
+    if(k==='linkedin'||k==='github'){ var host=k==='linkedin'?'linkedin.com/in/':'github.com/', bare=/^[a-z0-9][a-z0-9\-_]{1,38}$/i.test(v);
+      tyHint(el,bare?'<button type="button" class="r4t-chip" data-v="'+esc(host+v)+'">Use '+esc(host+v)+'</button>':''); }
+    tyCheck(el,k);
+  }
+  function tyBlur(el,k){
+    var v=el.isContentEditable?null:el.value, t;
+    if(v!=null){
+      t=v.replace(/\s+/g,' ').trim();
+      if(k==='name'||k==='title'||k==='org'||k==='deg') t=tyTitle(t);
+      if(k==='start'||k==='end'){ var d=tyDate(t); if(d.ok) t=d.v; }
+      if(k==='linkedin') t=tyLink(t,'linkedin.com'); if(k==='github') t=tyLink(t,'github.com'); if(k==='url') t=tyLink(t);
+      if(k==='long') t=v.replace(/[ \t]+$/gm,'').replace(/^\s+|\s+$/g,'');
+      if(t!==v) tySet(el,t);
+    }
+    tyLive(el,k,true);
+    if(TY.ddFor===el) setTimeout(function(){ if(TY.ddFor===el) tyDdClose(); },120);
+  }
+  function tyScan(){ Array.prototype.forEach.call(document.querySelectorAll('.step-content.active input'),function(el){ if(!el.offsetParent) return; var k=tyKind(el); if(k&&k!=='own'&&k!=='long'&&tyVal(el)) tyCheck(el,k); }); }
+  function tyInit(){
+    if(TY.on) return; TY.on=true; tyCss();
+    document.addEventListener('focusin',function(e){ var el=e.target, k=tyKind(el); if(!k) return;
+      if(!el.__r4t){ el.__r4t=1;
+        if(el.matches('input')) el.setAttribute('enterkeyhint','next');
+        if(k==='name'){ el.setAttribute('autocomplete',el.id==='firstName'?'given-name':'family-name'); el.setAttribute('autocapitalize','words'); }
+        if(k==='title'){ el.setAttribute('autocomplete','off'); if(el.id==='jobTitle') el.setAttribute('autocomplete','organization-title'); }
+        if(k==='deg') el.setAttribute('autocomplete','off');
+        if(k==='org') el.setAttribute('autocapitalize','words');
+        if(/^award-year-/.test(el.id)) el.setAttribute('inputmode','numeric');
+        if(k==='linkedin'||k==='github'||k==='url'){ el.setAttribute('inputmode','url'); el.setAttribute('autocapitalize','off'); el.setAttribute('spellcheck','false'); }
+      }
+      if(k==='own') return;
+      tyReveal(el,(k==='title'||k==='deg')?260:(k==='long'?0:40)); tyLive(el,k,false);
+    });
+    document.addEventListener('input',function(e){ var el=e.target, k=tyKind(el); if(!k||k==='own') return; tyLive(el,k,false,e.isTrusted!==false); });
+    /* values filled without typing (chips, upload, restored progress) still get their ticks */
+    var scanT=0; document.addEventListener('click',function(){ clearTimeout(scanT); scanT=setTimeout(tyScan,180); },true); setTimeout(tyScan,1500);
+    document.addEventListener('focusout',function(e){ var el=e.target, k=tyKind(el); if(!k||k==='own') return; tyBlur(el,k); });
+    /* chips inside hints: keep focus in the field, then fill it */
+    document.addEventListener('mousedown',function(e){ if(e.target.closest&&e.target.closest('.r4t-hint button')) e.preventDefault(); },true);
+    document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('.r4t-hint button[data-v]'); if(!b) return; var h=b.parentNode, el=h.previousElementSibling; if(!el) return;
+      tySet(el,b.getAttribute('data-v')); var k=tyKind(el); tyHint(el,''); tyCheck(el,k); track('typing chip '+(k||'')); try{ el.focus(); el.setSelectionRange(el.value.length,el.value.length); }catch(x){} });
+    document.addEventListener('keydown',function(e){
+      var el=e.target, k=tyKind(el); if(!k||k==='own') return;
+      if(TY.dd&&TY.ddFor===el){
+        if(e.key==='ArrowDown'){ e.preventDefault(); TY.ddAct=(TY.ddAct+1)%TY.ddList.length; tyDdPaint(); return; }
+        if(e.key==='ArrowUp'){ e.preventDefault(); TY.ddAct=(TY.ddAct-1+TY.ddList.length)%TY.ddList.length; tyDdPaint(); return; }
+        if(e.key==='Escape'){ tyDdClose(); return; }
+        if(e.key==='Enter'&&TY.ddAct>=0){ e.preventDefault(); tyDdChoose(TY.ddAct); return; }
+      }
+      /* Enter in a one-line field → the next field (textareas and the bullet editor keep Enter for new lines) */
+      if(e.key!=='Enter'||e.defaultPrevented||e.isComposing||e.shiftKey||!el.matches('input')) return;
+      var all=tyFields(el), i=all.indexOf(el); e.preventDefault(); tyDdClose();
+      if(i>=0&&i<all.length-1){ var n=all[i+1]; try{ n.focus(); if(n.setSelectionRange&&n.value!=null) n.setSelectionRange(n.value.length,n.value.length); }catch(x){} }
+      else el.blur();
+    });
+  }
+  tyInit();
+
+  /* ── "On your resume": a live card under every section showing how that part will read on the
+        resume, updated as they type. Contact has its own (#r4cCard); Upload and Generate need none. ── */
+  var RV={el:null,t:0,last:''};
+  var RV_STEP={step2:'exp',step5:'edu',step6:'skills',step7:'extras',step3:'awards',step4:'ka'};
+  var RV_NAME={you:'Header',links:'Header',exp:'Experience',edu:'Education',skills:'Skills',extras:'More sections',awards:'Awards & certifications',ka:'Key achievements'};
+  function rvCss(){
+    if($('r4vCss')) return; var s=document.createElement('style'); s.id='r4vCss';
+    s.textContent=''
+    +'#r4vCard{margin:18px 0 6px;border:1px dashed #e7d7c1;border-radius:14px;background:linear-gradient(180deg,#fffaf3,#fff);padding:14px 16px 15px;color:#292524}'
+    +'#r4vCard .r4v-k{font-size:.66rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#b45309;margin-bottom:10px;display:flex;align-items:center;gap:6px}'
+    +'#r4vCard .r4v-k:before{content:"";width:6px;height:6px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.18)}'
+    +'#r4vCard .r4v-k span{color:#a8a29e;font-weight:700}'
+    +'#r4vCard .r4v-h{font-family:Georgia,"Times New Roman",serif;font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#1c1917;border-bottom:1px solid #e7e1d8;padding-bottom:4px;margin:2px 0 9px}'
+    +'#r4vCard .r4v-nm{font-family:Georgia,"Times New Roman",serif;font-size:1.15rem;font-weight:700;color:#1c1917;line-height:1.25}'
+    +'#r4vCard .r4v-jt{font-size:.82rem;color:#57534e;margin-top:2px}'
+    +'#r4vCard .r4v-ln{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:9px;font-size:.84rem}'
+    +'#r4vCard .r4v-ln span{display:inline-flex;align-items:center;gap:5px;min-width:0;overflow-wrap:anywhere}'
+    +'#r4vCard .r4v-ln svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;opacity:.75}'
+    +'#r4vCard .r4v-e+.r4v-e{margin-top:11px;padding-top:11px;border-top:1px dotted #ece6dc}'
+    +'#r4vCard .r4v-r{display:flex;justify-content:space-between;align-items:baseline;gap:12px}'
+    +'#r4vCard .r4v-r b{font-size:.93rem;color:#1c1917;min-width:0;overflow-wrap:anywhere}'
+    +'#r4vCard .r4v-d{font-size:.78rem;color:#57534e;white-space:nowrap;font-variant-numeric:tabular-nums}'
+    +'#r4vCard .r4v-s{font-size:.84rem;color:#57534e;margin-top:1px}'
+    +'#r4vCard .r4v-p{font-size:.84rem;margin-top:4px;line-height:1.5;overflow-wrap:anywhere}'
+    +'#r4vCard ul{margin:5px 0 0;padding-left:18px;font-size:.84rem;line-height:1.5}'
+    +'#r4vCard li{margin:1px 0;overflow-wrap:anywhere}'
+    +'#r4vCard .r4v-sk{font-size:.86rem;line-height:1.6}'
+    +'#r4vCard .r4v-sk i{font-style:normal;color:#d6b98f;margin:0 7px}'
+    +'#r4vCard .e{color:#a8a29e!important;font-style:italic;font-weight:400!important}'
+    +'#r4vCard .r4v-note{font-size:.8rem;color:#92400e;background:#fef3c7;border-radius:8px;padding:7px 10px;margin-top:8px}'
+    +'#r4vCard .r4v-more{font-size:.78rem;color:#a8a29e;margin-top:8px}';
+    document.head.appendChild(s);
+  }
+  function rvV(id){ var e=$(id); return e?String(e.value||'').trim():''; }
+  function rvT(v,ph,tag){ tag=tag||'span'; return v?'<'+tag+'>'+esc(v)+'</'+tag+'>':'<'+tag+' class="e">'+esc(ph)+'</'+tag+'>'; }
+  function rvLines(el){ if(!el) return [];
+    var li=el.querySelectorAll('li'); if(li.length) return Array.prototype.map.call(li,function(x){ return String(x.textContent||'').trim(); }).filter(Boolean);
+    var t=el.isContentEditable||el.tagName==='DIV'?(el.children.length?Array.prototype.map.call(el.children,function(c){ return c.textContent||''; }).join('\n'):el.textContent):el.value;
+    return String(t||'').split(/\n+/).map(function(l){ return l.replace(/^[\s•\-*▪●]+/,'').trim(); }).filter(Boolean); }
+  function rvNums(prefix){ var seen={}; return Array.prototype.map.call(document.querySelectorAll('[id^="'+prefix+'"]'),function(e){ var m=e.id.slice(prefix.length).match(/^\d+$/); return m?+m[0]:null; }).filter(function(n){ if(n==null||seen[n]) return false; seen[n]=1; return true; }); }
+  function rvDates(a,b){ a=tyDate(a).v||a; b=tyDate(b).v||b; if(!a&&!b) return '<span class="r4v-d e">Start \u2013 End</span>'; return '<span class="r4v-d">'+esc([a,b].filter(Boolean).join(' \u2013 '))+'</span>'; }
+  function rvHeader(k){
+    var nm=[rvV('firstName'),rvV('lastName')].filter(Boolean).join(' '), jt=rvV('jobTitle'), parts=[];
+    var add=function(ic,v,ph){ if(v) parts.push('<span>'+ic+esc(v)+'</span>'); else if(ph) parts.push('<span class="e">'+ic+esc(ph)+'</span>'); };
+    var IL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+    add(CT_IC.email,rvV('email')); add(CT_IC.phone,rvV('phone')); add(CT_IC.location,rvV('location'));
+    add(IL,tyLink(rvV('linkedin')),k==='links'?'linkedin.com/in/yourname':''); add(IL,tyLink(rvV('github')),k==='links'?'github.com/yourname':'');
+    if(k==='links'){ try{ lkRead().forEach(function(x){ add(IL,x.u); }); }catch(e){} }
+    return '<div class="r4v-nm'+(nm?'':' e')+'">'+esc(nm||'Your name')+'</div>'+(jt||k==='you'?'<div class="r4v-jt'+(jt?'':' e')+'">'+esc(jt||'Professional title')+'</div>':'')+(parts.length?'<div class="r4v-ln">'+parts.join('')+'</div>':'');
+  }
+  function rvExp(){
+    var ns=rvNums('exp-title-'); if(!ns.length) return '';
+    return '<div class="r4v-h">Experience</div>'+ns.map(function(n){
+      var b=rvLines($('exp-desc-'+n));
+      return '<div class="r4v-e"><div class="r4v-r">'+rvT(rvV('exp-title-'+n),'Job title','b')+rvDates(rvV('exp-start-'+n),rvV('exp-end-'+n))+'</div><div class="r4v-s">'+rvT(rvV('exp-co-'+n),'Company')+'</div>'
+        +(b.length?'<ul>'+b.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>':'<ul><li class="e">Your achievements here \u2014 or let AI write them</li></ul>')+'</div>'; }).join('');
+  }
+  function rvEdu(){
+    var ns=rvNums('edu-deg-'); if(!ns.length) return '<div class="r4v-h">Education</div><div class="r4v-p e">Tap \u201c+ Add Education\u201d to add your degree</div>';
+    return '<div class="r4v-h">Education</div>'+ns.map(function(n){ var y=rvV('edu-yr-'+n), g=rvV('edu-gpa-'+n);
+      return '<div class="r4v-e"><div class="r4v-r">'+rvT(rvV('edu-deg-'+n),'Degree / qualification','b')+(y?'<span class="r4v-d">'+esc(y)+'</span>':'<span class="r4v-d e">Year</span>')+'</div><div class="r4v-s">'+rvT(rvV('edu-sch-'+n),'Institution')+(g?' \u00b7 '+esc(/gpa|cgpa|%|grade/i.test(g)?g:'GPA '+g):'')+'</div></div>'; }).join('');
+  }
+  function rvSkills(){
+    var box=$('skillTags'), sk=box?Array.prototype.map.call(box.children,function(c){ return String(c.textContent||'').replace(/[×✕✖]/g,'').trim(); }).filter(Boolean):[];
+    return '<div class="r4v-h">Skills</div>'+(sk.length?'<div class="r4v-sk">'+sk.map(esc).join('<i>\u2022</i>')+'</div>':'<div class="r4v-p e">Add skills \u2014 they show here as recruiters will see them</div>');
+  }
+  function rvExtras(){
+    var out=[];
+    Array.prototype.forEach.call(document.querySelectorAll('#customSectionEntries .entry-card[id^="custom-"]'),function(card){
+      if(card.classList.contains('r4l-card')||card.style.display==='none') return;
+      var n=card.id.slice(7), inc=$('custom-resume-'+n); if(inc&&inc.type==='checkbox'&&!inc.checked) return;
+      var sel=$('custom-title-sel-'+n), t=(sel&&sel.value&&sel.value!=='_other'?sel.value:'')||rvV('custom-title-'+n);
+      var pt=rvV('custom-proj-title-'+n), st=rvV('custom-start-'+n), en=rvV('custom-end-'+n), b=rvLines($('custom-content-'+n));
+      var body=(pt||st||en?'<div class="r4v-r">'+rvT(pt,'Entry title','b')+(st||en?rvDates(st,en):'')+'</div>':'')
+        +(b.length?(b.length>1?'<ul>'+b.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>':'<div class="r4v-p">'+esc(b[0])+'</div>'):'<div class="r4v-p e">Write a line or two here</div>');
+      out.push('<div class="r4v-e"><div class="r4v-h'+(t?'':' e')+'">'+esc(t||'Section title')+'</div>'+body+'</div>');
+    });
+    return out.length?out.join(''):'<div class="r4v-h">More sections</div><div class="r4v-p e">Add Languages, Projects or a section of your own \u2014 it shows here</div>';
+  }
+  function rvAwards(){
+    var ns=rvNums('award-name-'); if(!ns.length) return '<div class="r4v-h">Awards &amp; certifications</div><div class="r4v-p e">Optional \u2014 add one and it shows here</div>';
+    return '<div class="r4v-h">Awards &amp; certifications</div>'+ns.map(function(n){ var y=rvV('award-year-'+n), o=rvV('award-org-'+n), d=rvV('award-desc-'+n);
+      return '<div class="r4v-e"><div class="r4v-r">'+rvT(rvV('award-name-'+n),'Award or certification','b')+(y?'<span class="r4v-d">'+esc(y)+'</span>':'')+'</div>'+(o?'<div class="r4v-s">'+esc(o)+'</div>':'')+(d?'<div class="r4v-p">'+esc(d)+'</div>':'')+'</div>'; }).join('');
+  }
+  function rvKa(){
+    var inc=$('kaIncResume'), cards=Array.prototype.filter.call(document.querySelectorAll('#step4 .ka-entry'),function(c){ return c.offsetParent; });
+    var h='<div class="r4v-h">Key achievements</div>';
+    if(!cards.length) h+='<div class="r4v-p e">Optional \u2014 add one or tap \u201cSuggest 5 with AI\u201d</div>';
+    h+=cards.map(function(c){ var sel=c.querySelector('select'), ti=c.querySelector('.ka-row input[type="text"]'), ds=c.querySelector('textarea'), ur=c.querySelector('input[type="url"]');
+      var e=sel?String(sel.value||'').trim():'', t=ti?String(ti.value||'').trim():'', d=ds?String(ds.value||'').trim():'', u=ur?String(ur.value||'').trim():'';
+      return '<div class="r4v-e"><div class="r4v-r"><b'+(t?'':' class="e"')+'>'+(e&&e.length<5?esc(e)+' ':'')+esc(t||'Achievement title')+'</b></div>'+(d?'<div class="r4v-p">'+esc(d)+'</div>':'<div class="r4v-p e">One or two lines on the impact</div>')+(u?'<div class="r4v-s">'+esc(tyLink(u))+'</div>':'')+'</div>'; }).join('');
+    if(inc&&!inc.checked) h+='<div class="r4v-note">Hidden from your resume right now \u2014 tick \u201cShow Key Achievements on my resume\u201d to include it.</div>';
+    return h;
+  }
+  function rvWhere(){
+    var st=document.querySelector('.step-content.active'); if(!st) return null;
+    if(st.id==='step1'){ if(!st.classList.contains('r4p-mode')||(S1.on!=='you'&&S1.on!=='links')) return null; var sec=st.querySelector(':scope > .r4p-sec.on'); return sec?{k:S1.on,host:sec,before:null}:null; }
+    var k=RV_STEP[st.id]; if(!k) return null;
+    var nav=st.querySelector(':scope > #r4jNav')||null;
+    return {k:k,host:st,before:nav};
+  }
+  function rvRender(){
+    var w=rvWhere(), el=RV.el;
+    if(!w){ if(el&&el.parentNode) el.parentNode.removeChild(el); return; }
+    rvCss();
+    if(!el){ el=RV.el=document.createElement('div'); el.id='r4vCard'; el.setAttribute('aria-hidden','true'); }
+    var body=w.k==='you'||w.k==='links'?rvHeader(w.k):w.k==='exp'?rvExp():w.k==='edu'?rvEdu():w.k==='skills'?rvSkills():w.k==='extras'?rvExtras():w.k==='awards'?rvAwards():rvKa();
+    if(!body){ if(el.parentNode) el.parentNode.removeChild(el); return; }
+    var html='<div class="r4v-k">On your resume <span>\u00b7 '+esc(RV_NAME[w.k])+'</span></div>'+body;
+    if(el.parentNode!==w.host||(w.before&&el.nextSibling!==w.before)||(!w.before&&el!==w.host.lastElementChild)){ if(w.before) w.host.insertBefore(el,w.before); else w.host.appendChild(el); }
+    if(html!==RV.last){ el.innerHTML=html; RV.last=html; }
+  }
+  /* throttle, not debounce: steady typing still updates the card every ~120ms */
+  function rvSoon(){ if(RV.t) return; RV.t=setTimeout(function(){ RV.t=0; RV.n=(RV.n||0)+1; rvRender(); },120); }
+  function rvInit(){
+    ['input','change','keyup'].forEach(function(t){ document.addEventListener(t,function(e){ if(e.target&&e.target.closest&&e.target.closest('.step-content')) rvSoon(); },true); });
+    document.addEventListener('click',function(){ setTimeout(rvSoon,100); },true);
+    /* sections switching, entries added or removed, skills added — anything not typed */
+    try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ var t=ms[i].target; if(!(RV.el&&(t===RV.el||RV.el.contains(t)))){ rvSoon(); return; } } })
+      .observe($('main')||document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style']}); }catch(e){}
+    setTimeout(rvRender,1200);
+  }
+  rvInit();
+
+  /* ── Bullet lines in the rich-text boxes ──
+     The site reads these boxes with innerText. A box on a step that is not
+     showing has no layout, so innerText drops its line breaks and
+     "line one" + Enter + "line two" came out as "line onelinetwo" on the
+     resume. Read the line breaks from the markup instead when it's hidden. */
+  function rteText(el){
+    var out='', pre=/pre/.test((getComputedStyle(el).whiteSpace)||'');
+    var BLK=/^(DIV|P|LI|UL|OL|H[1-6]|BLOCKQUOTE|TR)$/;
+    (function walk(n){ for(var c=n.firstChild;c;c=c.nextSibling){
+      if(c.nodeType===3){ out+=pre?c.nodeValue:c.nodeValue.replace(/[\r\n\t ]+/g,' '); continue; }
+      if(c.nodeType!==1) continue;
+      if(c.tagName==='BR'){ out+='\n'; continue; }
+      var b=BLK.test(c.tagName);
+      if(b&&out&&out.slice(-1)!=='\n') out+='\n';
+      walk(c);
+      if(b&&out&&out.slice(-1)!=='\n') out+='\n';
+    } })(el);
+    return out.replace(/\u00a0/g,' ').replace(/ *\n */g,'\n').replace(/\n+$/,'');
+  }
+  try{ (function(){ var orig=window._rteGetText; if(typeof orig!=='function') return;
+    window._rteGetText=function(id){ var el=document.getElementById(id);
+      if(el&&el.contentEditable==='true'&&!el.getClientRects().length){ try{ return rteText(el); }catch(e){} }
+      return orig.apply(this,arguments); };
+  })(); }catch(e){}
+  /* The description is cleaned to plain text + b/i/u before the template splits it into bullets
+     on <br>/<div>. The clean-up also removed those line breaks, so every line typed with Enter
+     printed as one long bullet. Keep each line as a <br> so the template sees the lines. */
+  try{ (function(){ var orig=window._sanitizeRich; if(typeof orig!=='function') return;
+    window._sanitizeRich=function(h){
+      if(!h||!/<(br|div|p|li|h[1-6])\b/i.test(String(h))) return orig.apply(this,arguments);
+      var s=String(h).replace(/<br\s*\/?>/gi,'\n').replace(/<\/?(div|p|li|h[1-6])\b[^>]*>/gi,'\n');
+      var lines=String(orig(s)).split(/\n+/).map(function(x){ return x.replace(/\u00a0/g,' ').trim(); }).filter(function(x){ return x.replace(/<[^>]*>/g,'').trim(); });
+      return lines.join('<br>');
+    };
+  })(); }catch(e){}
 
 
   /* ── other links (portfolio, website, Behance…) — kept in a "Links" section, so every design shows them ── */
@@ -1204,8 +1786,10 @@
       Array.prototype.forEach.call(G8.bar.querySelectorAll('button'),function(b){ b.onclick=function(){ g8show(b.getAttribute('data-k')); }; }); }
     var ih='<span class="ey">Step '+(i+1)+' of '+G8T.length+'</span><h3>'+esc(G8T[i][2])+'</h3><p>'+esc(G8I[G8.on])+'</p>'; if(G8.intro.innerHTML!==ih) G8.intro.innerHTML=ih;
     var bk=$('r4gBack'), nx=$('r4gNext');
-    var bh=lbl('Back','← '+(i>0?G8T[i-1][2]:'Details')); if(bk.innerHTML!==bh) bk.innerHTML=bh;
-    if(i<G8T.length-1){ var nh=lbl('Next step',G8T[i+1][2]+' →'); if(nx.innerHTML!==nh) nx.innerHTML=nh; nx.hidden=false; } else nx.hidden=true;
+    /* compare with the label we last wrote, not innerHTML: the tap ripple adds a span inside the
+       button on press, and rewriting the button mid-press made the browser drop the click */
+    var bh=lbl('Back','← '+(i>0?G8T[i-1][2]:'Details')); if(bk.getAttribute('data-l')!==bh){ bk.setAttribute('data-l',bh); bk.innerHTML=bh; }
+    if(i<G8T.length-1){ var nh=lbl('Next step',G8T[i+1][2]+' →'); if(nx.getAttribute('data-l')!==nh){ nx.setAttribute('data-l',nh); nx.innerHTML=nh; } nx.hidden=false; } else nx.hidden=true;
     G8.nav.classList.toggle('r4g-last',i===G8T.length-1);
     if(G8.on==='review') edChips();
     /* "Use this resume for" is the whole Next steps step: always open there */

@@ -11,7 +11,7 @@
     try{
       if(/[?&]r4intro=1(&|$)/.test(location.search)) return true;           /* preview / QA */
       if(!/^\/(index\.html)?$/.test(location.pathname)) return false;      /* home page only */
-      if(location.hash||/[?&](?!utm_|gclid|fbclid)[^=&]+=/.test(location.search)) return false;
+      if(location.hash||/[?&](?!(?:utm_[^=&]*|gclid|gbraid|wbraid|gad_source|gad_campaignid|dclid|fbclid|igsh|igshid|srsltid|msclkid|ttclid|twclid|li_fat_id|trk|mc_cid|mc_eid|_ga|_gl|yclid|si|ref|ref_src|epik)=)[^=&]+=/.test(location.search)) return false;
       if(W.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
       return true;
     }catch(e){ return false; }
