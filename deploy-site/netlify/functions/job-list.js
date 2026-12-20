@@ -16,6 +16,15 @@ async function redisGet(key) {
     return (await r.json().catch(() => ({}))).result;
   } catch (e) { console.error('[job-list] redis failed', e && e.message); return null; }
 }
+async function redisExpire(key, secs) {
+  const url = process.env.UPSTASH_REDIS_REST_URL, tok = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !tok) return 0;
+  try {
+    const r = await fetch(url.replace(/\/$/, '') + '/expire/' + encodeURIComponent(key) + '/' + secs, { headers: { Authorization: 'Bearer ' + tok } });
+    return Number((await r.json().catch(() => ({}))).result) || 0;
+  } catch (e) { console.error('[job-list] redis failed', e && e.message); return 0; }
+}
+const RENEW = 60 * 60 * 24 * 120;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = (u) => (/^https?:\/\//i.test(String(u || '')) ? String(u) : '#');
 const age = (h) => (h == null ? '' : h < 24 ? 'Posted today' : h < 48 ? 'Posted yesterday' : 'Posted ' + Math.round(h / 24) + ' days ago');
@@ -62,7 +71,8 @@ function render(d) {
     + links.slice(0, 4).map((l) => '<li><a href="' + esc(safeUrl(l[1])) + '" target="_blank" rel="noopener nofollow">' + esc(l[0]) + '</a></li>').join('') + '</ul></div>';
   h += '<div class="box"><strong>Make your resume fit these jobs</strong><p class="sub" style="margin:4px 0 12px">Check your ATS score and fix what recruiters’ software looks for.</p>'
     + '<a class="btn" href="' + SITE + '/?utm_source=whatsapp&amp;utm_medium=job_alert&amp;utm_campaign=job_list">Open my resume</a></div>'
-    + '<p class="foot">New jobs arrive every morning on WhatsApp. <a href="' + esc(wa('jobs')) + '">Search another role</a> · <a href="' + esc(wa('stop alerts')) + '">Stop alerts</a></p>';
+    + '<p class="foot">' + (d.until ? 'Your daily alerts are on until ' + esc(new Date(d.until).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })) + ' — opening this page or messaging us keeps them going. ' : 'New jobs arrive every morning on WhatsApp. ')
+      + '<a href="' + esc(wa('jobs')) + '">Search another role</a> · <a href="' + esc(wa('stop alerts')) + '">Stop alerts</a></p>';
   return page((jobs.length ? jobs.length + ' fresh jobs' : 'Fresh jobs') + ' · Resume4U', h);
 }
 
@@ -76,6 +86,11 @@ exports.handler = async function (event) {
       '<h1>This job list has expired</h1><p class="sub">Lists stay up for a week. Send <b>jobs</b> to us on WhatsApp for today’s list.</p>'
       + '<a class="btn" href="' + esc(wa('jobs')) + '">Get today’s jobs on WhatsApp</a>') };
   }
+  // they opened their list: keep the alert on for another 120 days (no-op if they've stopped it)
+  if (d.p && /^\d{8,15}$/.test(String(d.p))) {
+    const renewed = await redisExpire('jobalert:' + d.p, RENEW);
+    d.until = renewed ? Date.now() + RENEW * 1000 : 0;
+  } else d.until = 0;
   return { statusCode: 200, headers: H, body: render(d) };
 };
 
