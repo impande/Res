@@ -2843,7 +2843,7 @@
 #_r4uToolsRow .tr-row { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 2px; padding: 10px 2px; margin: 0px -2px; scrollbar-width: none; }
 #_r4uToolsRow .tr-row::-webkit-scrollbar { display: none; }
 #_r4uToolsRow a { flex: 0 0 132px; scroll-snap-align: start; background: rgb(255, 255, 255); border: 1px solid rgb(235, 231, 223); border-radius: 14px; padding: 12px; text-decoration: none; box-shadow: rgba(0, 0, 0, 0.25) 0px 6px 16px -12px; transition: border-color 0.15s, transform 0.15s; }
-#_r4uToolsRow a:hover { border-color: rgb(231, 199, 154); transform: translateY(-1px); }
+@media (hover: hover) { #_r4uToolsRow a:hover { border-color: rgb(231, 199, 154); transform: translateY(-1px); } }
 #_r4uToolsRow a:focus-visible { outline: rgba(180, 83, 9, 0.4) solid 3px; outline-offset: 2px; }
 #_r4uToolsRow a .r4u-ic { width: 38px; height: 38px; border-radius: 11px; }
 #_r4uToolsRow a .r4u-ic svg { width: 20px; height: 20px; }
@@ -2866,11 +2866,13 @@
    a "Swipe" hint, a position bar, and a one-time peek of the next cards */
 #_r4uToolsRow .tr-sw, #_r4uToolsRow .tr-prog { display: none; }
 @media (max-width: 699.98px) {
+  /* Smooth swipe on iPhone: no mask on the scroller (Safari repaints a masked scroller every frame,
+     so the swipe stuttered); the cards already run to the screen edge, which reads as swipeable.
+     Snap gently (proximity) so a flick glides instead of being pulled back to the same card. */
   html body #_r4uToolsRow .tr-row { margin-inline: calc(50% - 50vw); padding-inline: calc(50vw - 50%);
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--trl, 0px), #000 calc(100% - var(--trr, 34px)), transparent 100%);
-            mask-image: linear-gradient(90deg, transparent 0, #000 var(--trl, 0px), #000 calc(100% - var(--trr, 34px)), transparent 100%); }
-  #_r4uToolsRow.tr-mid .tr-row { --trl: 22px; }
-  #_r4uToolsRow.tr-end .tr-row { --trl: 22px; --trr: 0px; }
+    scroll-snap-type: x proximity; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+  /* a swipe that starts on a card shouldn't flash it dimmed (only a real press-and-hold dims it) */
+  #_r4uToolsRow .tr-row > a:active { transition: opacity 0s .12s; }
   #_r4uToolsRow .tr-sw { display: inline-flex; align-items: center; gap: 4px; font-size: .72rem; font-weight: 700; color: #b45309; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 99px; padding: 3px 9px 3px 10px; transition: opacity .3s; }
   #_r4uToolsRow .tr-sw svg { width: 14px; height: 14px; animation: r4TrArrow 1.4s ease-in-out infinite; }
   #_r4uToolsRow.tr-swiped .tr-sw { opacity: 0; pointer-events: none; }
@@ -16370,7 +16372,7 @@ try{window._r4uQRlib=qrcode;}catch(e){}})();</script>
   +'#_r4uToolsRow .tr-row{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:2px;padding:10px 2px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}'
   +'#_r4uToolsRow .tr-row::-webkit-scrollbar{display:none;}'
   +'#_r4uToolsRow a{flex:0 0 132px;scroll-snap-align:start;background:#fff;border:1px solid #ebe7df;border-radius:14px;padding:12px;text-decoration:none;box-shadow:0 6px 16px -12px rgba(0,0,0,.25);transition:border-color .15s,transform .15s;}'
-  +'#_r4uToolsRow a:hover{border-color:#e7c79a;transform:translateY(-1px);}#_r4uToolsRow a:focus-visible{outline:3px solid rgba(180,83,9,.4);outline-offset:2px;}'
+  +'@media (hover:hover){#_r4uToolsRow a:hover{border-color:#e7c79a;transform:translateY(-1px);}}#_r4uToolsRow a:focus-visible{outline:3px solid rgba(180,83,9,.4);outline-offset:2px;}'
   +'#_r4uToolsRow a .r4u-ic{width:38px;height:38px;border-radius:11px;}#_r4uToolsRow a .r4u-ic svg{width:20px;height:20px;}'
   +'#_r4uToolsRow a b{display:block;font-size:.84rem;color:var(--text,#1a1a1a);line-height:1.25;margin-top:9px;}'
   +'#_r4uToolsRow a span.s{display:block;font-size:.7rem;color:var(--muted,#6b7280);margin-top:2px;line-height:1.3;}'
