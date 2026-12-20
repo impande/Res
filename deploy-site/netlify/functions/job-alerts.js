@@ -13,6 +13,13 @@
  * resume are ready. Reply JOBS to see them." Without a template, users outside
  * the 24h window are skipped (never an error).
  *
+ * Preferred outside the window: the LIST template, which carries the jobs themselves so
+ * nobody has to reply (tried first; on any failure we fall back to the one above):
+ *   WA_JOB_LIST_TEMPLATE       default "job_alert_list"   WA_JOB_LIST_TEMPLATE_LANG default "en"
+ *   body  {{1}} first name, {{2}} how many jobs, {{3}} {{4}} {{5}} the top three ("Title – Company")
+ *   button 0 (URL, dynamic): https://resume4u.help/j/{{1}}  ← the subscriber's page token
+ * Every run saves the subscriber's list at jl:<token> for the job-list page (/j/<token>).
+ *
  * Scheduled functions only fire on the PUBLISHED deploy, and Netlify blocks calling a
  * scheduled function by URL (403). Manual / preview links therefore go through
  * functions/job-alerts-check.js, e.g.
@@ -25,7 +32,7 @@ async function redis(cmd) {
   const url = process.env.UPSTASH_REDIS_REST_URL, tok = process.env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !tok) return null;
   try {
-    const r = await fetch(url.replace(/\/$/, '') + '/' + cmd.map(encodeURIComponent).join('/'), { headers: { Authorization: 'Bearer ' + tok } });
+    const r = await fetch(url.replace(/\/$/, ''), { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: JSON.stringify(cmd.map(String)) });
     const j = await r.json().catch(() => ({}));
     return j && j.result;
   } catch (e) { console.error('[job-alerts] redis failed', e && e.message); return null; }
@@ -42,6 +49,29 @@ async function wa(payload) {
   return r.ok;
 }
 const sendText = (to, body) => wa({ to, type: 'text', text: { body } });
+const SITE = 'https://resume4u.help';
+const oneLine = (t, n) => { t = String(t || '').replace(/[\r\n\t]+/g, ' ').replace(/ {2,}/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+/* the subscriber's stable, random page token (jltok:<phone>, 120 days) */
+async function pageToken(from) {
+  let t = await redis(['GET', 'jltok:' + from]);
+  if (!t) { t = require('crypto').randomBytes(9).toString('base64url'); }
+  await redis(['SET', 'jltok:' + from, t, 'EX', String(60 * 60 * 24 * 120)]);
+  return t;
+}
+/* three "Title – Company" lines for the list template; topped up with search links when fewer jobs */
+function topThree(search, jobs, links) {
+  const out = jobs.slice(0, 3).map((j) => oneLine(j.title + (j.company ? ' – ' + j.company : ''), 58));
+  (links || []).forEach((l) => { if (out.length < 3) out.push(oneLine('More ' + search.role + ' jobs on ' + l[0], 58)); });
+  while (out.length < 3) out.push('More on your list below');
+  return out;
+}
+const sendListTemplate = (to, name, lang, body, tok) => wa({
+  to, type: 'template',
+  template: { name, language: { code: lang }, components: [
+    { type: 'body', parameters: body.map((t) => ({ type: 'text', text: oneLine(t, 60) || '-' })) },
+    { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: tok }] },
+  ] }
+});
 const sendTemplate = (to, name, lang, params) => wa({
   to, type: 'template',
   template: { name, language: { code: lang }, components: [{ type: 'body', parameters: params.map((t) => ({ type: 'text', text: String(t).slice(0, 60) })) }] }
@@ -110,7 +140,8 @@ exports.handler = async (event) => {
   const only = q.to ? String(q.to).replace(/\D/g, '') : '';
   const subs = only ? [only] : ((await redis(['SMEMBERS', 'jobalerts:subs'])) || []);
   const TEMPLATE = process.env.WA_JOB_ALERT_TEMPLATE || '', TLANG = process.env.WA_JOB_ALERT_TEMPLATE_LANG || 'en';
-  const report = { at: new Date().toISOString(), manual: !scheduled, subscribers: subs.length, sent: 0, template: 0, skipped_window: 0, no_new: 0, errors: 0, stopped_early: false, each: {} };
+  const LIST = process.env.WA_JOB_LIST_TEMPLATE === undefined ? 'job_alert_list' : process.env.WA_JOB_LIST_TEMPLATE, LLANG = process.env.WA_JOB_LIST_TEMPLATE_LANG || 'en';
+  const report = { at: new Date().toISOString(), manual: !scheduled, subscribers: subs.length, sent: 0, list_template: 0, template: 0, skipped_window: 0, no_new: 0, errors: 0, stopped_early: false, each: {} };
   const mark = (p, what) => { report.each['…' + String(p).slice(-4)] = what; };
 
   const memo = {};
@@ -133,17 +164,33 @@ exports.handler = async (event) => {
       }
       const last = Number(await redis(['GET', 'lastseen:' + from])) || 0;
       const inWindow = Date.now() - last < 23.5 * 3600 * 1000;
+      const first = String(pref.name || '').trim().split(/\s+/)[0] || 'there';
+      // the full list behind the "See all jobs" button (and linked from the morning message)
+      const tok = await pageToken(from);
+      const keep = (j) => ({ title: j.title, company: j.company || '', location: j.location || '', url: j.url, ageH: j.ageH == null ? null : j.ageH, matched: (j.matched || []).slice(0, 6) });
+      await redis(['SET', 'jl:' + tok, JSON.stringify({ name: first === 'there' ? '' : first, role: search.role, city: search.city || '', at: Date.now(), jobs: fresh.slice(0, 10).map(keep), links: (res.links || []).slice(0, 4) }), 'EX', String(60 * 60 * 24 * 8)]);
+      const pageUrl = SITE + '/j/' + tok;
       let ok = false;
       if (inWindow) {
-        ok = await sendText(from, '☀️ Good morning! ' + JOBS.formatJobs(search, { source: res.source, jobs: fresh, links: res.links }));
+        ok = await sendText(from, '☀️ Good morning! ' + JOBS.formatJobs(search, { source: res.source, jobs: fresh, links: res.links }) + '\n\n📋 All of today’s jobs: ' + pageUrl);
         if (ok) report.sent++;
         mark(from, ok ? 'sent job list (' + fresh.length + ' jobs)' : 'job list send FAILED: ' + wa.lastErr);
-      } else if (TEMPLATE) {
-        const first = String(pref.name || '').trim().split(/\s+/)[0] || 'there';
-        ok = await sendTemplate(from, TEMPLATE, TLANG, [first, fresh.length ? String(Math.min(fresh.length, 5)) : 'New', search.role]);
-        if (ok) report.template++;
-        mark(from, ok ? 'sent template (outside 24h window)' : 'template send FAILED: ' + wa.lastErr);
-      } else { report.skipped_window++; mark(from, 'skipped: outside 24h window and no template'); continue; }
+      } else {
+        // outside 24h: the list template first (jobs inside, no reply needed), then the old "reply JOBS" one
+        let why = '';
+        if (LIST) {
+          ok = await sendListTemplate(from, LIST, LLANG, [first, fresh.length ? String(Math.min(fresh.length, 10)) : 'some'].concat(topThree(search, fresh, res.links)), tok);
+          if (ok) { report.list_template++; mark(from, 'sent list template (' + fresh.length + ' jobs, outside 24h window)'); }
+          else why = 'list template FAILED: ' + wa.lastErr;
+        }
+        if (!ok && TEMPLATE) {
+          ok = await sendTemplate(from, TEMPLATE, TLANG, [first, fresh.length ? String(Math.min(fresh.length, 5)) : 'New', search.role]);
+          if (ok) report.template++;
+          mark(from, (why ? why + ' → ' : '') + (ok ? 'sent template (outside 24h window)' : 'template send FAILED: ' + wa.lastErr));
+        }
+        if (!ok && !LIST && !TEMPLATE) { report.skipped_window++; mark(from, 'skipped: outside 24h window and no template'); continue; }
+        if (!ok && !TEMPLATE) mark(from, why);
+      }
       if (ok && fresh.length) {
         await redis(['SADD', 'jobseen:' + from].concat(fresh.slice(0, 5).map((j) => j.id)));
         await redis(['EXPIRE', 'jobseen:' + from, '1209600']);
