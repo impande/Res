@@ -19,7 +19,7 @@ exports.handler = async function (event) {
   const q = event.queryStringParameters || {};
   const html = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' };
   const email = mail.checkUnsub(q.e, q.t);
-  if (!email) return { statusCode: 400, headers: html, body: page('Link not valid', 'This unsubscribe link is incomplete. Reply to any of our emails and we\u2019ll remove you by hand.') };
+  if (!email) return { statusCode: 400, headers: html, body: page('Link not valid', 'This unsubscribe link is incomplete. Write to contact@resume4u.help and we\u2019ll remove you by hand.') };
   if (event.httpMethod === 'POST') {
     await mail.setUnsub(email);
     return { statusCode: 200, headers: html, body: page('You\u2019re unsubscribed', 'We won\u2019t send any more emails to this address. Your resume and account are not affected.') };

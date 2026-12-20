@@ -132,7 +132,7 @@ function layout(o) {
     + '</td></tr>'
     + '<tr><td style="padding:18px 8px 0;font:400 12px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#8a817a">'
     + 'You got this email because you signed in to <a href="' + SITE + '" style="color:#8a817a">resume4u.help</a> with this Google account. '
-    + 'Reply to this email or message us on <a href="https://wa.me/919309014196" style="color:#8a817a">WhatsApp</a> if you need help.<br>'
+    + '<b style="color:#78716c">Please don\u2019t reply to this email \u2014 replies aren\u2019t received.</b> For help, write to <a href="mailto:contact@resume4u.help" style="color:#8a817a">contact@resume4u.help</a> or message us on <a href="https://wa.me/919309014196" style="color:#8a817a">WhatsApp</a>.<br>'
     + '<a href="' + esc(o.unsub) + '" style="color:#8a817a">Unsubscribe</a> from Resume4U emails.'
     + '</td></tr></table></td></tr></table></body></html>';
 }
@@ -192,7 +192,7 @@ function build(type, rec) {
       pre: 'Your resume is saved. You can try again in a few seconds.',
       title: 'Your payment didn\u2019t go through',
       body: P(hi) + P('Your payment for the resume download didn\u2019t complete. Nothing is lost \u2014 your resume is saved, and you can try again in a few seconds.')
-        + '<div style="margin:16px 0 0;padding:12px 14px;background:#fff7ed;border:1px solid #fde3c4;border-radius:10px;font-size:14px;color:#7c2d12"><b>If money was deducted</b>, please don\u2019t pay again. Reply to this email or message us on WhatsApp with your payment ID and we\u2019ll unlock your download.</div>',
+        + '<div style="margin:16px 0 0;padding:12px 14px;background:#fff7ed;border:1px solid #fde3c4;border-radius:10px;font-size:14px;color:#7c2d12"><b>If money was deducted</b>, please don\u2019t pay again. Write to <a href="mailto:contact@resume4u.help" style="color:#7c2d12">contact@resume4u.help</a> or message us on WhatsApp with your payment ID and we\u2019ll unlock your download.</div>',
       cta: 'Try again', href: link('payfail'),
     };
   } else if (type === 'comeback') {
@@ -235,7 +235,7 @@ function build(type, rec) {
   } else return null;
   o.unsub = unsub;
   const text = (o.title + '\n\n' + o.body + '\n\n' + o.cta + ': ' + o.href + (o.after ? '\n\n' + o.after : '')
-    + '\n\n--\nYou got this email because you signed in to resume4u.help with this Google account.\nUnsubscribe: ' + unsub)
+    + '\n\n--\nPlease don\u2019t reply to this email \u2014 replies aren\u2019t received. For help, write to contact@resume4u.help or message us on WhatsApp: https://wa.me/919309014196\nYou got this email because you signed in to resume4u.help with this Google account.\nUnsubscribe: ' + unsub)
     .replace(/<li[^>]*>/g, '\u2022 ').replace(/<\/(p|li|div|ul)>/g, '\n').replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
@@ -257,13 +257,12 @@ async function send(type, rec, host) {
   if (n === 1) await redis(['EXPIRE', dayKey, String(3 * 86400)]);
   if (n > cap) { console.warn('[mail] daily cap reached', cap); return { ok: false, why: 'daily-cap' }; }
   const from = process.env.MAIL_FROM || 'Resume4U <hello@resume4u.help>';
-  const replyTo = (from.match(/<([^>]+)>/) || [0, from])[1];
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + key, 'content-type': 'application/json', 'Idempotency-Key': type + '-' + crypto.createHash('sha256').update(rec.e + '|' + type + '|' + (rec.seen || '') + '|' + (rec.co || '')).digest('hex').slice(0, 32) },
       body: JSON.stringify({
-        from, to: [rec.e], reply_to: replyTo, subject: m.subject, html: m.html, text: m.text,
+        from, to: [rec.e], subject: m.subject, html: m.html, text: m.text,
         headers: { 'List-Unsubscribe': '<' + m.unsub + '>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
         tags: [{ name: 'type', value: type }],
       }),
