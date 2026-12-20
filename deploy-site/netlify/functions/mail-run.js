@@ -8,15 +8,9 @@
  *   paid=1      with preview/send: the version for someone who already paid (comeback)
  *   send=x      send email x now to every MAIL_TEST_TO address; shows {"ok":true} or why it failed
  */
-const crypto = require('crypto');
 const mail = require('../lib/mail.js');
 
-function keyOk(k) {
-  const want = process.env.SUPPORT_ADMIN_TOKEN || process.env.WHATSAPP_VERIFY_TOKEN;   /* same token as the support desk */
-  if (!want || typeof k !== 'string') return false;
-  const a = crypto.createHash('sha256').update(k).digest(), b = crypto.createHash('sha256').update(want).digest();
-  return crypto.timingSafeEqual(a, b);
-}
+const keyOk = mail.adminOk;
 
 exports.handler = async function (event) {
   const q = event.queryStringParameters || {};
