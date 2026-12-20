@@ -644,6 +644,9 @@ exports.handler = wrap('whatsapp', async (event) => {
   // Last time this user messaged us: WhatsApp only allows free-form messages
   // within 24h of it, so the daily job alerts check this before sending.
   await redis(['SET', 'lastseen:' + from, String(Date.now()), 'EX', '172800']);
+  // Job alerts last 120 days from the subscriber's last sign of life: any message renews them
+  // (EXPIRE is a no-op for people without an alert, so this never subscribes anyone).
+  await redis(['EXPIRE', 'jobalert:' + from, String(60 * 60 * 24 * 120)]);
 
   // IVR-style main menu: one number per thing the bot can do. Typed commands
   // ("jobs", "job alerts data analyst in pune", "mock interview", "support")

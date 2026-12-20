@@ -116,6 +116,7 @@ exports.handler = async (event) => {
       const rec = ((await redis(['LRANGE', 'wastatus:' + p, '0', '14'])) || []).map((x) => { try { const r = JSON.parse(x); r.at = new Date(r.t).toISOString(); return r; } catch (e) { return x; } });
       subs[p.slice(0, -4).replace(/\d/g, '•') + p.slice(-4)] = {
         alert: pref ? JSON.parse(pref) : null,
+        alert_ends: await (async () => { const t = Number(await redis(['TTL', 'jobalert:' + p])); return t > 0 ? new Date(Date.now() + t * 1000).toISOString().slice(0, 10) : null; })(),
         last_message_from_user: lastSeen ? new Date(lastSeen).toISOString() : null,
         inside_24h_window: Date.now() - lastSeen < 23.5 * 3600 * 1000,
         delivery_receipts: rec
@@ -242,21 +243,29 @@ exports.handler = async (event) => {
       // (manual &template=1 still sends it, to test)
       if (!inWindow && !fresh.length && !(!scheduled && q.template === '1')) { report.no_listings++; mark(from, 'no listings found today — paid template not sent'); continue; }
       const first = String(pref.name || '').trim().split(/\s+/)[0] || 'there';
+      // when this alert ends unless they show up (a message to the bot or opening their jobs page renews it)
+      const ttl = Number(await redis(['TTL', 'jobalert:' + from])) || 0;
+      const until = ttl > 0 ? Date.now() + ttl * 1000 : 0;
+      const endsSoon = until && ttl < 8 * 86400;
+      const endDate = until ? new Date(until).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }) : '';
       // the full list behind the "See all jobs" button (and linked from the morning message)
       const tok = await pageToken(from);
       const keep = (j) => ({ title: j.title, company: j.company || '', location: j.location || '', url: j.url, ageH: j.ageH == null ? null : j.ageH, matched: (j.matched || []).slice(0, 6) });
-      await redis(['SET', 'jl:' + tok, JSON.stringify({ name: first === 'there' ? '' : first, role: search.role, city: search.city || '', at: Date.now(), jobs: fresh.slice(0, 10).map(keep), links: (res.links || []).slice(0, 4) }), 'EX', String(60 * 60 * 24 * 8)]);
+      await redis(['SET', 'jl:' + tok, JSON.stringify({ name: first === 'there' ? '' : first, role: search.role, city: search.city || '', at: Date.now(), p: from, until, jobs: fresh.slice(0, 10).map(keep), links: (res.links || []).slice(0, 4) }), 'EX', String(60 * 60 * 24 * 8)]);
       const pageUrl = SITE + '/j/' + tok;
       let ok = false;
       if (inWindow) {
-        ok = await sendText(from, '☀️ Good morning! ' + JOBS.formatJobs(search, { source: res.source, jobs: fresh, links: res.links }) + '\n\n📋 All of today’s jobs: ' + pageUrl);
+        ok = await sendText(from, '☀️ Good morning! ' + JOBS.formatJobs(search, { source: res.source, jobs: fresh, links: res.links }) + '\n\n📋 All of today’s jobs: ' + pageUrl
+          + (endsSoon ? '\n\n⏳ Your daily job alerts end on ' + endDate + '. Reply anything (e.g. *jobs*) to keep them on for another 4 months.' : ''));
         if (ok) report.sent++;
         mark(from, ok ? 'sent job list (' + fresh.length + ' jobs)' : 'job list send FAILED: ' + wa.lastErr);
       } else {
         // outside 24h: the list template first (jobs inside, no reply needed), then the old "reply JOBS" one
         let why = '';
         if (LIST) {
-          ok = await sendListTemplate(from, LIST, LLANG, [first, fresh.length ? String(Math.min(fresh.length, 10)) : 'some'].concat(topThree(search, fresh, res.links)), tok);
+          ok = await sendListTemplate(from, LIST, LLANG, [first, fresh.length ? String(Math.min(fresh.length, 10)) : 'some'].concat(endsSoon
+            ? topThree(search, fresh, res.links).slice(0, 2).concat(oneLine('⏳ Alerts end ' + endDate + ' – tap See all jobs to keep them', 58))
+            : topThree(search, fresh, res.links)), tok);
           if (ok) { report.list_template++; mark(from, 'sent list template (' + fresh.length + ' jobs, outside 24h window)'); }
           else why = 'list template FAILED: ' + wa.lastErr;
         }
