@@ -1,0 +1,32 @@
+'use strict';
+/*
+ * mail-run — run the reminder job by hand (scheduled functions can't be called by URL).
+ *   /.netlify/functions/mail-run?key=<SUPPORT_ADMIN_TOKEN>[&shift=<hours>][&preview=<type>]
+ * Only touches people whose address is in MAIL_TEST_TO, on any site, so it is safe on UAT.
+ *   shift=3     pretend 3 hours have passed (shift=73 → the 3-day reminder)
+ *   preview=x   show email x (welcome, remind1, remind2, payfail) in the browser; sends nothing
+ */
+const crypto = require('crypto');
+const mail = require('../lib/mail.js');
+
+function keyOk(k) {
+  const want = process.env.SUPPORT_ADMIN_TOKEN;
+  if (!want || typeof k !== 'string') return false;
+  const a = crypto.createHash('sha256').update(k).digest(), b = crypto.createHash('sha256').update(want).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+exports.handler = async function (event) {
+  const q = event.queryStringParameters || {};
+  if (!keyOk(q.key)) return { statusCode: 403, body: 'forbidden' };
+  if (q.preview) {
+    const m = mail.build(String(q.preview), { e: 'you@example.com', n: 'Asha Kulkarni', pct: 64, step: 'Experience' });
+    if (!m) return { statusCode: 400, body: 'unknown email' };
+    return { statusCode: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }, body: m.html };
+  }
+  const shift = Math.max(0, Math.min(24 * 40, +q.shift || 0));
+  const out = await mail.runJob(mail.hostOf(event), { shiftMs: shift * mail.H, onlyTest: true });
+  return { statusCode: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }, body: JSON.stringify(out) };
+};
+
+exports.handler = require('../lib/usage.js').wrap('mail-run', exports.handler);

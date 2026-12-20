@@ -45,6 +45,7 @@ const SERVICES = [
   [/(^|\.)api\.groq\.com$/, 'Groq (voice / AI)'],
   [/(^|\.)api\.razorpay\.com$/, 'Razorpay'],
   [/(^|\.)api\.pdfshift\.io$/, 'PDFShift (PDF)'],
+  [/(^|\.)api\.resend\.com$/, 'Resend (email)'],
   [/(^|\.)graph\.facebook\.com$/, 'WhatsApp (Meta)'],
   [/(^|\.)lookaside\.fbsbx\.com$/, 'WhatsApp (Meta)'],
   [/(^|\.)firestore\.googleapis\.com$/, 'Firestore'],
