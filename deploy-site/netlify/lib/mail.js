@@ -226,8 +226,9 @@ async function send(type, rec, host) {
         tags: [{ name: 'type', value: type }],
       }),
     });
-    if (!r.ok) { const t = await r.text().catch(() => ''); console.error('[mail] resend', r.status, t.slice(0, 300)); return { ok: false, why: 'resend-' + r.status }; }
-    return { ok: true };
+    if (!r.ok) { const t = await r.text().catch(() => ''); console.error('[mail] resend', r.status, t.slice(0, 300)); let msg = ''; try { msg = String(JSON.parse(t).message || ''); } catch (e) {} return { ok: false, why: 'resend-' + r.status, detail: msg.slice(0, 200) }; }
+    const j = await r.json().catch(() => ({}));
+    return { ok: true, id: j.id };
   } catch (e) { console.error('[mail] send', e && e.message); return { ok: false, why: 'network' }; }
 }
 
