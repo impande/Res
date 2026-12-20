@@ -7,6 +7,8 @@
  *   remind2   still not back: ~3 days after, the last reminder for that visit
  *   payfail   opened checkout, no payment captured 30 minutes later
  *   comeback  any signed-in user (paid or not) who hasn't been back for 15 days — once per absence
+ *   news      one-time announcement to every existing account (what's new + one-tap rating), sent by
+ *             mail-broadcast in small batches through the scheduler, under the daily cap
  *
  * Only people who signed in with Google get mail; the address comes from the verified
  * sign-in, never from what is typed into the resume. Every email has a one-click
@@ -209,6 +211,27 @@ function build(type, rec) {
         + (pct >= 10 ? bar(pct) : ''),
       cta: 'Open my resume', href: link('comeback'),
     };
+  } else if (type === 'news') {
+    const star = (n) => '<td align="center" style="padding:0 3px"><a href="' + SITE + '/?rate=1&amp;stars=' + n + '&amp;src=email&amp;utm_source=email&amp;utm_medium=email&amp;utm_campaign=news_rate" title="' + n + ' star' + (n > 1 ? 's' : '') + '" style="display:inline-block;font:400 34px/1 Arial,Helvetica,sans-serif;color:#f59e0b;text-decoration:none">&#9733;</a></td>';
+    const li = (b, t) => '<li style="margin:0 0 10px"><b style="color:#1c1917">' + b + '</b> \u2014 ' + t + '</li>';
+    o = {
+      subject: fn ? fn + ', here\u2019s what\u2019s new at Resume4U' : 'What\u2019s new at Resume4U',
+      pre: 'A simpler builder, a real ATS score, and help on WhatsApp.',
+      title: 'What\u2019s new at Resume4U',
+      body: P(hi) + P('Thanks for building your resume with us. Here\u2019s what we\u2019ve added:')
+        + '<ul style="margin:0 0 4px;padding-left:20px">'
+        + li('A simpler builder', 'four steps: About you, Experience, Details, Download. Your saved resume opens where you left it.')
+        + li('A real ATS score', 'see how your resume scores and exactly what to fix.')
+        + li('100+ ATS-friendly templates', 'switch any time without retyping.')
+        + li('Help on WhatsApp', 'job alerts and mock-interview practice.')
+        + '</ul>',
+      cta: 'Open my resume', href: link('news'),
+      after: '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 0;border-top:1px solid #f0e9df"><tr><td align="center" style="padding:22px 0 0">'
+        + '<p style="margin:0 0 4px;font:700 16px/1.4 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1c1917">How are we doing?</p>'
+        + '<p style="margin:0 0 10px;font-size:14px;color:#78716c">Tap a star \u2014 it takes two seconds.</p>'
+        + '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>' + [1, 2, 3, 4, 5].map(star).join('') + '</tr></table>'
+        + '<p style="margin:6px 0 0;font-size:12px;color:#a8a29e">1 = poor \u00b7 5 = great</p></td></tr></table>',
+    };
   } else return null;
   o.unsub = unsub;
   const text = (o.title + '\n\n' + o.body + '\n\n' + o.cta + ': ' + o.href + (o.after ? '\n\n' + o.after : '')
@@ -302,4 +325,69 @@ async function runJob(host, opts) {
   return out;
 }
 
-module.exports = { redis, getRec, putRec, verifyUser, hostOf, isProdHost, mayEmail, send, build, due, runJob, RULES, checkUnsub, setUnsub, unsubUrl, normEmail, H, D };
+/* the support desk's token (SUPPORT_ADMIN_TOKEN, else WHATSAPP_VERIFY_TOKEN) */
+function adminOk(k) {
+  const want = process.env.SUPPORT_ADMIN_TOKEN || process.env.WHATSAPP_VERIFY_TOKEN;
+  if (!want || typeof k !== 'string') return false;
+  const a = crypto.createHash('sha256').update(k).digest(), b = crypto.createHash('sha256').update(want).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+/* ── one-time announcement: a queue the scheduler works through, a few per run ──
+ *   r4u:m:bc:cur          JSON {id, type, total, started, state: running|done|stopped}
+ *   r4u:m:bc:<id>:q       list of {e, n} still to send
+ *   r4u:m:bc:<id>:sent    set of addresses already sent (never twice)
+ *   r4u:m:bc:<id>:st      hash sent / skipped:<why>                                      */
+const BC = 'r4u:m:bc:';
+async function bcCur() { const s = await redis(['GET', BC + 'cur']); try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+async function bcSave(c) { return redis(['SET', BC + 'cur', JSON.stringify(c), 'EX', String(120 * 86400)]); }
+async function bcStatus() {
+  const c = await bcCur(); if (!c) return { state: 'none' };
+  const left = +(await redis(['LLEN', BC + c.id + ':q'])) || 0;
+  const st = (await redis(['HGETALL', BC + c.id + ':st'])) || [];
+  const stats = {}; for (let i = 0; i < st.length; i += 2) stats[st[i]] = +st[i + 1];
+  return Object.assign({}, c, { left, stats });
+}
+async function bcStart(type, people) {
+  const id = 'b' + Date.now().toString(36);
+  const ttl = String(120 * 86400);
+  for (let i = 0; i < people.length; i += 100) {
+    await redis(['RPUSH', BC + id + ':q'].concat(people.slice(i, i + 100).map((p) => JSON.stringify({ e: p.email, n: p.name }))));
+  }
+  await redis(['EXPIRE', BC + id + ':q', ttl]);
+  const c = { id, type, total: people.length, started: Date.now(), state: 'running' };
+  await bcSave(c);
+  return c;
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/* send the next few; stops at the daily cap, after `max`, or when time runs short (scheduled runs get 30 s) */
+async function bcRun(host, max, deadline) {
+  const c = await bcCur();
+  if (!c || c.state !== 'running') return { state: c ? c.state : 'none' };
+  const out = { sent: 0, skipped: 0 };
+  const ttl = String(120 * 86400);
+  for (let i = 0; i < (max || 20); i++) {
+    if (Date.now() > deadline) break;
+    const raw = await redis(['LPOP', BC + c.id + ':q']);
+    if (!raw) { c.state = 'done'; c.finished = Date.now(); await bcSave(c); break; }
+    let p; try { p = JSON.parse(raw); } catch (e) { continue; }
+    if (await redis(['SISMEMBER', BC + c.id + ':sent', p.e])) continue;
+    const res = await send(c.type, { e: p.e, n: p.n, seen: c.started }, host);
+    if (res.ok) {
+      out.sent++;
+      await redis(['SADD', BC + c.id + ':sent', p.e]); await redis(['EXPIRE', BC + c.id + ':sent', ttl]);
+      await redis(['HINCRBY', BC + c.id + ':st', 'sent', '1']);
+    } else if (res.why === 'daily-cap' || res.why === 'dry' || /^resend-(429|5)/.test(res.why) || res.why === 'network') {
+      await redis(['LPUSH', BC + c.id + ':q', raw]);          // not their fault: put them back, try next run
+      out.stopped = res.why; break;
+    } else {
+      out.skipped++;
+      await redis(['HINCRBY', BC + c.id + ':st', 'skipped:' + res.why, '1']);
+    }
+    await redis(['EXPIRE', BC + c.id + ':st', ttl]);
+    await sleep(process.env.MAIL_PAUSE_MS != null ? +process.env.MAIL_PAUSE_MS : 550);                                          // Resend allows 2 requests a second
+  }
+  return out;
+}
+
+module.exports = { adminOk, bcCur, bcSave, bcStatus, bcStart, bcRun, isUnsub, testList, redis, getRec, putRec, verifyUser, hostOf, isProdHost, mayEmail, send, build, due, runJob, RULES, checkUnsub, setUnsub, unsubUrl, normEmail, H, D };

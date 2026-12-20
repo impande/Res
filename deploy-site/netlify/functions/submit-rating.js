@@ -29,7 +29,7 @@ exports.handler = async function (event) {
     const where = clean(body.where, 40);
     // where the rating came from, for the owner's dashboard: the page (path only) and how the sheet opened
     const page  = clean(body.page, 90).replace(/[?#].*$/, '') || '/';
-    const via   = ['auto', 'footer', 'sidebar', 'link', 'whatsapp'].includes(body.via) ? body.via : 'other';
+    const via   = ['auto', 'footer', 'sidebar', 'link', 'whatsapp', 'email'].includes(body.via) ? body.via : 'other';
 
     // Store the rating. status 'public' for 4–5★ (eligible to display as a review);
     // 1–3★ kept 'private' (internal feedback only, routed to the owner).
