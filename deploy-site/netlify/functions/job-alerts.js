@@ -123,6 +123,30 @@ exports.handler = async (event) => {
     }
     return { statusCode: 200, headers: { 'content-type': 'text/plain; charset=utf-8' }, body: JSON.stringify({ last_run: last ? JSON.parse(last) : null, template: process.env.WA_JOB_ALERT_TEMPLATE || null, subscribers: subs }, null, 2) };
   }
+  // Which WhatsApp account holds the bot's number, and which templates each account has
+  // (read-only): ?key=<token>&templates=1[&waba=<id>]
+  if (!scheduled && q.templates) {
+    const tok = process.env.WHATSAPP_TOKEN, pn = process.env.WHATSAPP_PHONE_NUMBER_ID || '';
+    const ids = [...new Set([q.waba, process.env.WHATSAPP_WABA_ID, '1655351576268549', '1137844662513139', '2356692575145331'].filter(Boolean).map(String))];
+    const get = async (path) => {
+      try {
+        const r = await fetch(GRAPH + '/' + path, { headers: { Authorization: 'Bearer ' + tok } });
+        const j = await r.json().catch(() => ({}));
+        return r.ok ? j : { error: (j.error && j.error.message) || ('HTTP ' + r.status) };
+      } catch (e) { return { error: e && e.message }; }
+    };
+    const accounts = {};
+    for (const id of ids) {
+      const nums = await get(id + '/phone_numbers?fields=id,display_phone_number,verified_name');
+      const tpls = await get(id + '/message_templates?fields=name,language,status,category&limit=100');
+      accounts[id] = {
+        holds_bot_number: !!(nums.data || []).find((n) => String(n.id) === String(pn)),
+        numbers: nums.error ? nums.error : (nums.data || []).map((n) => n.display_phone_number + ' (' + (n.verified_name || '') + ')'),
+        templates: tpls.error ? tpls.error : (tpls.data || []).map((t) => t.name + ' · ' + t.language + ' · ' + t.status + ' · ' + t.category),
+      };
+    }
+    return { statusCode: 200, headers: { 'content-type': 'application/json; charset=utf-8' }, body: JSON.stringify({ set_in_netlify: { WHATSAPP_WABA_ID: process.env.WHATSAPP_WABA_ID || null, list_template: process.env.WA_JOB_LIST_TEMPLATE || 'job_alert_list', old_template: process.env.WA_JOB_ALERT_TEMPLATE || null }, accounts }, null, 2) };
+  }
   if (!scheduled && q.preview) {
     const search = JOBS.deriveSearch({}, { role: JOBS.titleCase(q.role || 'Data Analyst'), city: JOBS.titleCase(q.city || '') });
     const res = await JOBS.fetchJobs(search, { maxDays: 1.5 });   // same window as the 9 AM alert
