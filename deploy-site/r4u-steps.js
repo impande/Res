@@ -463,6 +463,7 @@
   }
   function setSec(k,noScroll){
     if(!STEP[k]) return; curK=k; tabs();
+    try{ sessionStorage.setItem('_r4sSec',k); }catch(e){}
     var nb=document.querySelector('#mhdrSection'); if(nb&&document.body.classList.contains('r4s-g3')) nb.textContent=title(k);
     if(!noScroll) toTabs();
   }
@@ -556,7 +557,8 @@
     mpb(); navWatch(); navSoon();
     if(JB.built) setTimeout(jfab,0);
     try{ var n0=curStep(); document.documentElement.classList.toggle('r4s-exp',n0===1||n0===2);   /* no floating Resume AI on Basic info and Experience */ }catch(e){}
-    var n=curStep(); if(!n) return; var g=group(n);
+    /* landing page: details mode off, or the "Your details" block shows under the hero */
+    var n=curStep(); if(!n){ document.body.classList.remove('r4s-g3'); return; } var g=group(n);
     document.body.classList.toggle('r4s-g3',g===3);
     if(detLi){ detLi.classList.toggle('active',g===3); detLi.classList.toggle('completed',g===4); }
     header();
@@ -568,7 +570,10 @@
       shape();
       var t=target, fresh=prevGroup!==3; target=null;
       var k=t?CARD[t.n]:null, o=order();
-      if(k&&(t.ex||(t.n>=4&&t.n<=6))) setSec(k,fresh);
+      /* a reload reopening this step comes back to the section the person was on */
+      var sv=null; try{ sv=window._r4uQuickReload?sessionStorage.getItem('_r4sSec'):null; }catch(e){}
+      if(fresh&&sv&&o.indexOf(sv)>=0&&!(t&&t.ex)) setSec(sv,true);
+      else if(k&&(t.ex||(t.n>=4&&t.n<=6))) setSec(k,fresh);
       else if(fresh) setSec(prevGroup===4?o[o.length-1]:o[0],true);
       else tabs();
     }
