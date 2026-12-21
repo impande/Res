@@ -20,13 +20,14 @@ const SYS = {
   score:    'You are a strict ATS (Applicant Tracking System) screener and veteran recruiter. Grade resumes rigorously, consistently and honestly: reward specific, quantified, action-led achievements; penalise vagueness, filler, missing metrics, unfinished placeholder brackets and over-length. Follow the scoring rubric and exact JSON shape in the user message. Output only that JSON — no prose, no markdown, no code fences.',
   parse:    'You are a precise resume data-extraction assistant. Extract every field faithfully into the requested JSON structure. Never invent, infer or omit data. Output valid JSON only.',
   skills:   'You are a career expert. Suggest relevant, specific, ATS-friendly skills matched to the candidate\'s role and experience. No duplicates, no generic filler. Be concise.',
+  highlights: 'You pick the strongest quantified results from a resume for a one-line "Key results" strip. Use ONLY facts and numbers that appear in the text, copying each number exactly as written. Never invent, round or combine numbers. Skip any line containing a [X] placeholder. Output only the requested JSON.',
   generate: 'You are an elite resume writer. Produce ATS-optimised, recruiter-ready content: strong action verbs, quantified achievements, tight lines, zero cliches or filler. Never invent employers, titles, metrics or tools the candidate did not supply — where a number would clearly strengthen a line but is missing, use a [X] placeholder for the candidate to fill. Output plain text, no markdown.'
 };
 
 // Task-aware model routing (Claude 5 family) — unchanged.
-const PRIMARY  = { score: 'claude-opus-5-5', generate: 'claude-sonnet-5-5', rewrite: 'claude-sonnet-5-5', parse: 'claude-sonnet-5-5', skills: 'claude-haiku-5-5' };
+const PRIMARY  = { highlights: 'claude-haiku-5-5', score: 'claude-opus-5-5', generate: 'claude-sonnet-5-5', rewrite: 'claude-sonnet-5-5', parse: 'claude-sonnet-5-5', skills: 'claude-haiku-5-5' };
 // Known-good fallback if a Claude 5 model isn't enabled on this API key.
-const FALLBACK = { score: 'claude-sonnet-4-6', generate: 'claude-sonnet-4-6', rewrite: 'claude-haiku-4-5-20251001', parse: 'claude-sonnet-4-6', skills: 'claude-haiku-4-5-20251001' };
+const FALLBACK = { highlights: 'claude-haiku-4-5-20251001', score: 'claude-sonnet-4-6', generate: 'claude-sonnet-4-6', rewrite: 'claude-haiku-4-5-20251001', parse: 'claude-sonnet-4-6', skills: 'claude-haiku-4-5-20251001' };
 
 const SCORE_SCHEMA = {
   type: 'object',
@@ -44,7 +45,7 @@ const SCORE_SCHEMA = {
 
 function detectTask(body, prompt, hasImages) {
   let task = String(body.task || '').toLowerCase();
-  if (!['score', 'generate', 'parse', 'skills', 'rewrite'].includes(task)) {
+  if (!['score', 'generate', 'parse', 'skills', 'rewrite', 'highlights'].includes(task)) {
     if (hasImages) task = 'parse';
     else if (/\bATS\s*SCORE\b|ATS readiness|"roasts"\s*:/i.test(prompt || '')) task = 'score';
     else if (/\bParse resume\b|\bExtract\b|JSON object/i.test(prompt || '')) task = 'parse';
@@ -94,7 +95,7 @@ async function runAI(body, opts) {
   const primaryModel = hasImages ? 'claude-sonnet-5-5' : (PRIMARY[task] || 'claude-sonnet-5-5');
   const fallbackModel = hasImages ? 'claude-sonnet-4-6' : (FALLBACK[task] || 'claude-sonnet-4-6');
 
-  const base = { max_tokens: 8192, system: SYS[task] || SYS.generate };
+  const base = { max_tokens: task === 'highlights' ? 400 : 8192, system: SYS[task] || SYS.generate };
 
   if (hasImages) {
     const mimeType = imageMimeType || 'image/jpeg';
