@@ -7690,9 +7690,14 @@ if ('serviceWorker' in navigator) {
     return (el.getBoundingClientRect().height+pad)/(r.width*A4);
   }
   function balance(el){
-    el.classList.remove('pm-fit1','pm-fit2','pm-airy');
+    el.classList.remove('pm-fit1','pm-fit2','pm-airy','pm-fill');
     var p=measure(el); if(!p) return;
-    if(p<0.8){ el.classList.add('pm-airy'); if(measure(el)>0.98) el.classList.remove('pm-airy'); return; }
+    /* a page that is not full: the most air that still fits on the page */
+    if(p<0.93){
+      var steps=['pm-airy','pm-fill'];
+      for(var i=0;i<steps.length;i++){ el.classList.add(steps[i]); if(measure(el)<=0.97) return; el.classList.remove(steps[i]); }
+      return;
+    }
     var whole=Math.floor(p), frac=p-whole;
     if(whole>=1&&frac>0&&frac<0.18){
       el.classList.add('pm-fit1');
@@ -20042,6 +20047,7 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
 .resume-a4-page .r4-pm.pm-fit1{--pmf:.93;--pmlh:1.45;}
 .resume-a4-page .r4-pm.pm-fit2{--pmf:.86;--pmlh:1.4;}
 .resume-a4-page .r4-pm.pm-airy{--pmlh:1.62;}
+.resume-a4-page .r4-pm.pm-fill{--pmlh:1.56;}
 .resume-a4-page .r4-pm:not(#_r4pm):not(#_r4pm2) .r-name{font-size:calc(36px*var(--pmf))!important;line-height:1.1!important;letter-spacing:-.4px;}
 .resume-a4-page .r4-pm:not(#_r4pm):not(#_r4pm2) .r-title{font-size:calc(14.5px*var(--pmf))!important;}
 .resume-a4-page .r4-pm:not(#_r4pm):not(#_r4pm2) :is(.r-contact,.r-ci,.r-ci a,.r-sep){font-size:calc(11.5px*var(--pmf))!important;}
@@ -20059,6 +20065,11 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
 .resume-a4-page .r4-pm.pm-airy:not(#_r4pm):not(#_r4pm2) .r-sec{margin-bottom:24px!important;}
 .resume-a4-page .r4-pm.pm-airy:not(#_r4pm):not(#_r4pm2) .r-exp{margin-bottom:14px!important;}
 .resume-a4-page .r4-pm.pm-fit2:not(#_r4pm):not(#_r4pm2) .r-sec{margin-bottom:12px!important;}
+.resume-a4-page .r4-pm.pm-fill:not(#_r4pm):not(#_r4pm2) .r-sec{margin-bottom:20px!important;}
+.resume-a4-page .r4-pm.pm-fill:not(#_r4pm):not(#_r4pm2) .r-exp{margin-bottom:12px!important;}
+/* polish: no one-word last lines; dates in even-width digits so they line up */
+.resume-a4-page .r4-pm :is(li,.r-sum,.r-desc,.r-keyres){text-wrap:pretty;}
+.resume-a4-page .r4-pm :is(.r-period,.r-yr,.r-award-year){font-variant-numeric:tabular-nums;}
 /* numbers in bullets. NOTE: inline classes here must not start with "r-":
    [class^="r-"] elements are position:relative, and Chrome paints positioned
    inline boxes in a later pass, which writes them OUT OF ORDER in the PDF
@@ -20066,7 +20077,8 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
    120K 1.1M"). Same reason for the pmk-* names in the Key results line. */
 .resume-a4-page .r4-pm .pm-m{font-weight:700;color:inherit;}
 /* Key results line: plain text in reading order (ATS-safe), accent label */
-.resume-a4-page .r4-pm .r-keyres{margin:9px 0 2px;font-size:calc(13px*var(--pmf));line-height:1.5;color:inherit;}
+/* a soft band in the design's accent colour: still one plain line of text */
+.resume-a4-page .r4-pm .r-keyres{margin:10px 0 2px;padding:6px 11px;border-radius:6px;font-size:calc(13px*var(--pmf));line-height:1.5;color:inherit;background:#f1f5f9;background:color-mix(in srgb,var(--a,var(--rf-a,#1d4ed8)) 8%,transparent);-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 .resume-a4-page .r4-pm .r-keyres[hidden]{display:none!important;}
 .resume-a4-page .r4-pm .pmk-l{color:var(--a,var(--rf-a,#1d4ed8));font-weight:800;margin-right:2px;}
 /* faded with a colour, not opacity: opacity changes the paint order and the
