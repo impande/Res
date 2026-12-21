@@ -7530,9 +7530,8 @@ if ('serviceWorker' in navigator) {
 })();
 </script>
 <script>
-/* ── PREMIUM SET (2026-12) ───────────────────────────────────────────────────
-   Twelve "Premium" designs (ids pm-<base>) built on the best existing layouts.
-   Each renders exactly like its base design and then gets the r4-pm layer
+/* ── PREMIUM LAYER (2026-12) — applied to EVERY resume design ──────────────
+   Each design renders as before and then gets the r4-pm layer
    (_r4uPremiumSetCss, end of document):
      • readable 10pt body text, a larger name, clearer hierarchy
      • numbers in bullets set in bold (a <span>, which the rich-text sanitiser
@@ -7542,24 +7541,17 @@ if ('serviceWorker' in navigator) {
        resume verbatim or the line is not shown
      • page balancing: a resume that just spills onto a new page is tightened
        until it fits; a short one gets more air so the page looks finished
-   Also, for EVERY design: skill chips carry an invisible comma (1px,
-   transparent, still in the PDF text) so ATS read a list, not one long run
-   of words. */
+     • skill chips carry an invisible comma (1px, transparent, still in the PDF
+       text) so ATS read a list, not one long run of words.
+   Old "pm-<design>" ids (UAT only, briefly) are mapped back to the design. */
 (function(){
-  if(typeof TPL_META==='undefined'||typeof TPL_COLORS==='undefined'||typeof renderResumeHTML!=='function') return;
-  var PM=[
-    ['atlas','Atlas'],['regent','Regent'],['harbor','Harbor'],['summit','Summit'],
-    ['pulse','Pulse'],['sierra','Sierra'],['folio','Folio'],['linea','Linea'],
-    ['vista','Vista'],['carbon','Carbon'],['executive-navy','Executive'],['meridian-navy','Meridian']
-  ];
-  var BASE={};
-  PM.forEach(function(t){
-    if(!TPL_META[t[0]]) return;
-    var id='pm-'+t[0]; BASE[id]=t[0];
-    TPL_META[id]={label:t[1]+' Premium',tag:'Premium \u00b7 Key results',cat:'premium'};
-    TPL_COLORS[id]=TPL_COLORS[t[0]];
-  });
-  window._r4uPremiumTpls=Object.keys(BASE);
+  if(typeof TPL_META==='undefined'||typeof renderResumeHTML!=='function') return;
+  function unpm(id){ return (typeof id==='string'&&id.indexOf('pm-')===0&&TPL_META[id.slice(3)])?id.slice(3):id; }
+  try{ if(unpm(currentTemplate)!==currentTemplate) currentTemplate=unpm(currentTemplate); }catch(e){}
+  if(typeof selectTemplate==='function'){
+    var st=selectTemplate;
+    window.selectTemplate=selectTemplate=function(id){ arguments[0]=unpm(id); return st.apply(this,arguments); };
+  }
 
   /* ── helpers ── */
   function strip(h){ return String(h||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g,' ').trim(); }
@@ -7577,22 +7569,25 @@ if ('serviceWorker' in navigator) {
   }
   function metricCount(t){ var n=0; t.replace(MET,function(){ n++; return ''; }); return n; }
 
-  /* ── ATS: invisible comma between skill chips (all designs) ── */
+  /* ── ATS: invisible comma between skill chips ── */
   var OWNSEP={regent:1,linea:1,carbon:1};   /* these already draw "·" / "," between chips */
   function skillCommas(h,id){
     if(OWNSEP[id]) return h;
     return h.replace(/(<span class="r-sk"[^>]*>)([^<]*)(<\/span>)(?=\s*<span class="r-sk")/g,'$1$2<span class="r-skx">,</span>$3');
   }
 
-  /* ── Key results: cache + one AI call per distinct resume text ── */
-  var CK='_r4uKeyResults', mem={}, inflight={}, tried={}, timers={};
+  /* ── Key results: cache + at most one AI call per distinct resume text ──
+     Calls are made only for the resume on the result page (#resumeOutput),
+     never for gallery thumbnails, and an edit that keeps the same numbers
+     reuses the previous line without a new call. */
+  var CK='_r4uKeyResults', mem={}, inflight={}, tried={}, timers={}, calls=0, MAXCALLS=8, last=null;
   function cacheGet(k){
     if(mem[k]) return mem[k];
     try{ var all=JSON.parse(localStorage.getItem(CK)||'{}'); if(all[k]){ mem[k]=all[k].i; return mem[k]; } }catch(e){}
     return null;
   }
   function cachePut(k,items){
-    mem[k]=items;
+    mem[k]=items; if(items&&items.length>=2) last=items;
     try{
       var all=JSON.parse(localStorage.getItem(CK)||'{}'); all[k]={i:items,t:Date.now()};
       var keys=Object.keys(all).sort(function(a,b){ return all[b].t-all[a].t; });
@@ -7601,9 +7596,9 @@ if ('serviceWorker' in navigator) {
     }catch(e){}
   }
   function nums(s){ var out=[]; String(s).replace(/\d[\d,]*(?:\.\d+)?/g,function(m){ out.push(m.replace(/,/g,'')); return ''; }); return out; }
-  /* keep only lines whose every number appears in the resume text */
-  /* whole figures ("₹2.4 Cr", "23%", "40+") must appear in the resume; a bare
-     "9" in the resume is not enough to allow "₹9 Cr" */
+  /* keep only lines whose every number appears in the resume text; whole
+     figures ("₹2.4 Cr", "23%", "40+") must appear too, so a bare "9" in the
+     resume is not enough to allow "₹9 Cr" */
   function figs(s){ var out=[]; String(s).replace(MET,function(m,pre,num){ out.push(num.replace(/\s+/g,'').replace(/,/g,'').toLowerCase()); return ''; }); return out; }
   function validate(items,src){
     var have={}, haveF={}; nums(src).forEach(function(n){ have[n]=1; }); figs(src).forEach(function(f){ haveF[f]=1; });
@@ -7632,7 +7627,10 @@ if ('serviceWorker' in navigator) {
     clearTimeout(timers[k]);
     timers[k]=setTimeout(function(){
       if(inflight[k]||tried[k]) return;
-      inflight[k]=1; tried[k]=1;
+      /* only for the resume the user is looking at, not a thumbnail */
+      if(!document.querySelector('#resumeOutput .r-keyres[data-pmk="'+k+'"]')) return;
+      if(calls>=MAXCALLS){ fill(k,[]); return; }
+      inflight[k]=1; tried[k]=1; calls++;
       var prompt='Resume text:\n"""\n'+src.slice(0,4000)+'\n"""\n\nPick the 3 strongest quantified results for a one-line "Key results" strip at the top of this resume. '
         +'Each item: 2 to 5 words and at most 32 characters, leading with the number (e.g. "4M+ users served", "₹2.4 Cr cost saved", "23% less drop-off"). '
         +'Copy every number EXACTLY as written in the text. Prefer business impact (revenue, savings, growth, users, scale) over team size or durations. '
@@ -7660,6 +7658,8 @@ if ('serviceWorker' in navigator) {
     var k=hash(src), items=cacheGet(k), block;
     /* the gallery's built-in sample résumé (Aarav Sharma): fixed results, no AI call */
     if(!items&&/^Senior engineer with 8\+ years designing and shipping scalable web platforms/.test(sum)) items=validate(['2M+ people served','30% lower cloud spend','99.99% payments uptime'],src);
+    /* an edit that kept the numbers: reuse the previous line */
+    if(!items&&last){ var re=validate(last,src); if(re.length===last.length) items=re; }
     if(items){ if(items.length<2) return h; block='<div class="r-keyres" data-pmk="'+k+'">'+lineHTML(items)+'</div>'; }
     else { block='<div class="r-keyres" data-pmk="'+k+'" hidden></div>'; ask(k,src); }
     if(sm){ var at=h.indexOf(sm[0])+sm[0].length; return h.slice(0,at)+block+h.slice(at); }
@@ -7669,20 +7669,19 @@ if ('serviceWorker' in navigator) {
   /* ── renderer ── */
   var prev=renderResumeHTML;
   window.renderResumeHTML=renderResumeHTML=function(d){
-    var id=currentTemplate, base=BASE[id], h;
-    if(!base) return skillCommas(String(prev.apply(this,arguments)),id);
-    try{ currentTemplate=base; h=String(prev.apply(this,arguments)); }
-    finally{ currentTemplate=id; }
-    /* tag the wrapper: keep the base class first, add ours */
-    h=h.replace(/^(\s*<div class=")(tpl-[a-z0-9-]+)/,'$1$2 tpl-'+id+' r4-pm');
-    h=skillCommas(boldLis(h),base);
+    var id=unpm(currentTemplate), h;
+    if(id!==currentTemplate){ try{ currentTemplate=id; }catch(e){} }
+    h=String(prev.apply(this,arguments));
+    /* tag the design's wrapper */
+    h=h.replace(/^(\s*<div class=")(tpl-[a-z0-9-]+)/,'$1$2 r4-pm');
+    h=skillCommas(boldLis(h),id);
     try{ h=keyResults(h); }catch(e){}
     schedule();
     return h;
   };
 
-  /* ── page balancing for Premium pages ── */
-  var A4=1123/794, pend=0;
+  /* ── page balancing (the full-size resume only; thumbnails are skipped) ── */
+  var A4=1123/794, pend=0, THUMB='.tpl-card,.pvs-mini,.tn-th,.tpl-mini-inner';
   function measure(el){
     var page=el.closest('.resume-a4-page')||el.parentElement; if(!page) return 0;
     var r=page.getBoundingClientRect(); if(!r.width||!page.offsetWidth) return 0;
@@ -7703,61 +7702,10 @@ if ('serviceWorker' in navigator) {
   /* also re-balance when a page first becomes visible or changes width (a hidden
      step measures 0, so the first pass there does nothing) */
   var ro=null; try{ ro=new ResizeObserver(function(){ schedule(); }); }catch(e){}
-  function run(){ pend=0; Array.prototype.forEach.call(document.querySelectorAll('.r4-pm'),function(el){ if(el.closest('.tpl-card')) return; if(ro&&!el.__r4ro){ el.__r4ro=1; try{ ro.observe(el.closest('.resume-a4-page')||el); }catch(e){} } try{ balance(el); }catch(e){} }); }
+  function run(){ pend=0; Array.prototype.forEach.call(document.querySelectorAll('.resume-a4-page .r4-pm'),function(el){ if(el.closest(THUMB)) return; if(ro&&!el.__r4ro){ el.__r4ro=1; try{ ro.observe(el.closest('.resume-a4-page')||el); }catch(e){} } try{ balance(el); }catch(e){} }); }
   function schedule(){ if(pend) return; pend=1; setTimeout(function(){ (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){ requestAnimationFrame(run); }); },60); }
-  try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ var t=ms[i].target; if(t&&t.nodeType===1&&(t.closest&&t.closest('.r4-pm')||t.querySelector&&t.querySelector('.r4-pm'))){ schedule(); return; } } }).observe(document.documentElement,{childList:true,subtree:true,characterData:true}); }catch(e){}
+  try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ var t=ms[i].target; if(t&&t.nodeType===1&&!(t.closest&&t.closest(THUMB))&&(t.closest&&t.closest('.r4-pm')||t.querySelector&&t.querySelector('.resume-a4-page .r4-pm'))){ schedule(); return; } } }).observe(document.documentElement,{childList:true,subtree:true,characterData:true}); }catch(e){}
   window.addEventListener('resize',schedule);
-
-  /* ── gallery: "Premium" tab, styled thumbnails, badge ── */
-  function tagCards(){
-    var grid=document.getElementById('tplGrid'); if(!grid) return;
-    Array.prototype.forEach.call(grid.querySelectorAll('.tpl-card'),function(c){
-      var m=(c.getAttribute('onclick')||'').match(/selectTemplate\((?:'|")(pm-[^'"]+)/); if(!m||!BASE[m[1]]) return;
-      c.classList.add('r4pm-card');
-      var mini=c.querySelector('.tpl-mini-inner');
-      if(mini&&!mini.classList.contains('r4-pm')){
-        mini.classList.add('tpl-'+BASE[m[1]],'r4-pm');
-        Array.prototype.forEach.call(mini.querySelectorAll('li'),function(li){ li.innerHTML=boldText(li.innerHTML); });
-      }
-      var meta=c.querySelector('.tpl-card-meta');
-      if(meta&&!meta.querySelector('.r4pm-flag')){ var f=document.createElement('span'); f.className='r4n-flag r4pm-flag'; f.textContent='\u2605 Premium'; meta.appendChild(f); }
-    });
-  }
-  if(typeof renderTemplateGrid==='function'){
-    var rg=renderTemplateGrid;
-    window.renderTemplateGrid=renderTemplateGrid=function(cat){
-      var r=rg.apply(this,arguments);
-      try{
-        tagCards();
-        if(cat==='premium'){ var grid=document.getElementById('tplGrid'); Array.prototype.slice.call(grid.querySelectorAll('.r4pm-card')).sort(function(a,b){ return order(a)-order(b); }).forEach(function(c){ grid.appendChild(c); }); }
-      }catch(e){}
-      return r;
-    };
-  }
-  function order(c){ var m=(c.getAttribute('onclick')||'').match(/selectTemplate\((?:'|")pm-([^'"]+)/); for(var i=0;i<PM.length;i++){ if(m&&PM[i][0]===m[1]) return i; } return 99; }
-  function fillSelect(sel){
-    if(!sel) return; var have={};
-    Array.prototype.forEach.call(sel.options,function(o){ have[o.value]=1; });
-    PM.slice().reverse().forEach(function(t){ var id='pm-'+t[0]; if(have[id]||!BASE[id]) return; var o=document.createElement('option'); o.value=id; o.textContent=t[1]+' Premium'; sel.insertBefore(o,sel.firstChild); });
-  }
-  function ui(){
-    try{
-      fillSelect(document.getElementById('tplSelect')); fillSelect(document.getElementById('previewTplSelect'));
-      var row=document.querySelector('.tpl-filter-row'); if(!row) return;
-      var b=row.querySelector('[data-cat="premium"]');
-      if(!b){
-        b=document.createElement('button'); b.className='tpl-filter-btn r4pm-tab'; b.setAttribute('data-cat','premium');
-        b.setAttribute('onclick',"filterTpls(this,'premium')");
-        var nw=row.querySelector('[data-cat="new"]'); row.insertBefore(b,nw?nw.nextSibling:row.firstChild);
-      }
-      var n=Object.keys(BASE).length;
-      b.innerHTML='\u2605 Premium<span class="tpl-fcount">'+n+'</span>';
-      b.setAttribute('aria-label','Premium templates, '+n);
-      tagCards();
-    }catch(e){}
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',ui); else ui();
-  setTimeout(ui,950);
 })();
 </script>
 <script>
@@ -20086,8 +20034,8 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
 })();
 </script>
 <style id="_r4uPremiumSetCss">
-/* ══ PREMIUM SET (pm-*) — see the "PREMIUM SET" script. Scoped to .r4-pm, so
-   the existing designs are untouched (except the two fixes at the end).
+/* ══ PREMIUM LAYER — see the "PREMIUM LAYER" script, which adds .r4-pm to
+   every resume design.
    Sizes are for the 794px A4 page: 13px body ≈ 10pt. --pmf steps the whole
    scale down when page balancing tightens a page (pm-fit1 / pm-fit2). ══ */
 .resume-a4-page .r4-pm{--pmf:1;--pmlh:1.5;}
@@ -20106,6 +20054,8 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
 .resume-a4-page .r4-pm:not(#_r4pm):not(#_r4pm2) :is(.r-sch,.r-award-org){font-size:calc(12.25px*var(--pmf))!important;}
 .resume-a4-page .r4-pm:not(#_r4pm):not(#_r4pm2) .r-sk{font-size:calc(11.5px*var(--pmf))!important;}
 .resume-a4-page .r4-pm:not(#_r4pm):not(#_r4pm2) li{margin-bottom:calc(3px*var(--pmf));}
+/* sidebar designs: the name sits in a ~230px column */
+.resume-a4-page .r4-pm:is(.tpl-tc-blush,.tpl-tc-verdant,.tpl-tc-lilac,.tpl-tc-azure):not(#_r4pm):not(#_r4pm2) .r-name{font-size:calc(30px*var(--pmf))!important;overflow-wrap:break-word;}
 .resume-a4-page .r4-pm.pm-airy:not(#_r4pm):not(#_r4pm2) .r-sec{margin-bottom:24px!important;}
 .resume-a4-page .r4-pm.pm-airy:not(#_r4pm):not(#_r4pm2) .r-exp{margin-bottom:14px!important;}
 .resume-a4-page .r4-pm.pm-fit2:not(#_r4pm):not(#_r4pm2) .r-sec{margin-bottom:12px!important;}
@@ -20114,18 +20064,14 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
    inline boxes in a later pass, which writes them OUT OF ORDER in the PDF
    text (an ATS reading raw text order would see "grew from to in 14 months
    120K 1.1M"). Same reason for the pmk-* names in the Key results line. */
-.resume-a4-page .r4-pm .pm-m,.tpl-mini-inner.r4-pm .pm-m{font-weight:700;color:#0f172a;}
-.resume-a4-page .r4-pm:is(.rf-band,.rf-band2) .r-head .pm-m{color:inherit;}
+.resume-a4-page .r4-pm .pm-m{font-weight:700;color:inherit;}
 /* Key results line: plain text in reading order (ATS-safe), accent label */
-.resume-a4-page .r4-pm .r-keyres{margin:9px 0 2px;font-size:calc(13px*var(--pmf));line-height:1.5;color:#1f2937;}
+.resume-a4-page .r4-pm .r-keyres{margin:9px 0 2px;font-size:calc(13px*var(--pmf));line-height:1.5;color:inherit;}
 .resume-a4-page .r4-pm .r-keyres[hidden]{display:none!important;}
 .resume-a4-page .r4-pm .pmk-l{color:var(--a,var(--rf-a,#1d4ed8));font-weight:800;margin-right:2px;}
-.resume-a4-page .r4-pm .pmk-s{color:#94a3b8;}
-.tpl-mini-inner.r4-pm .r-keyres{font-size:10px;margin:4px 0 6px;color:#1f2937;}
-.tpl-mini-inner.r4-pm .pmk-l{color:var(--a,#1d4ed8);font-weight:800;}
-/* gallery */
-#tplGrid .r4pm-card .r4pm-flag{background:linear-gradient(135deg,#fde68a,#f59e0b);color:#422006;}
-.tpl-filter-btn.r4pm-tab{font-weight:700;}
+/* faded with a colour, not opacity: opacity changes the paint order and the
+   dots would come out at the end of the line in the PDF text */
+.resume-a4-page .r4-pm .pmk-s{color:#94a3b8;color:color-mix(in srgb,currentColor 45%,transparent);}
 
 /* ══ FIXES FOR EVERY DESIGN ══ */
 /* ATS: invisible comma between skill chips — kept in the PDF text layer
