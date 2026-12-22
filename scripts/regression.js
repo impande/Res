@@ -179,7 +179,7 @@ check('feature: /r/* redirect configured (both netlify.toml)', () => {
   return true;
 });
 
-// Payment reliability + webhook recovery (₹9 PDF): the "UPI charged but no
+// Payment reliability + webhook recovery (PDF pass): the "UPI charged but no
 // download" bug. create-order retry, order notes, webhook + check-paid, client sync.
 present('payment: create-order retry (longer timeout)', '_createOrderOnce');
 present('payment: order notes carry account uid', 'notes: notes');
@@ -199,6 +199,36 @@ check('payment: generate.js check-paid action (Redis-backed, fail-safe)', () => 
   const g = fs.readFileSync(fp, 'utf8');
   cp.execSync('node --check ' + JSON.stringify(fp), { stdio: 'pipe' });
   return g.indexOf("action === 'check-paid'") > -1 || 'check-paid action missing from generate.js';
+});
+
+// Download passes (₹49 = 7 days, ₹149 = 30 days): the server sets the price, the
+// webhook sets the length from what was captured, and the page shows both passes.
+check('payment: pass prices and lengths (lib/passes.js)', () => {
+  const P = require(path.join(ROOT, 'deploy-site', 'netlify', 'lib', 'passes.js'));
+  const a = P.priceFor('7d', 'INR'), b = P.priceFor('30d', 'INR');
+  if (a.amount !== 4900 || a.days !== 7) return '7-day pass is not ₹49 / 7 days';
+  if (b.amount !== 14900 || b.days !== 30) return '30-day pass is not ₹149 / 30 days';
+  if (P.passForPayment(14900, 'INR').pass !== '30d') return '₹149 captured does not map to the 30-day pass';
+  if (P.passForPayment(4900, 'INR').pass !== '7d') return '₹49 captured does not map to the 7-day pass';
+  if (P.passForPayment(100, 'INR').ms !== 86400000) return 'an underpayment gets more than 24 hours';
+  return true;
+});
+check('payment: create-order prices from the pass, not the page', () => {
+  const g = fs.readFileSync(path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'generate.js'), 'utf8');
+  if (g.indexOf('passes.priceFor(body.pass') === -1) return 'create-order does not price from the pass';
+  if (/parseInt\(body\.amount/.test(g)) return 'create-order still reads the amount sent by the page';
+  const w = fs.readFileSync(path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'razorpay-webhook.js'), 'utf8');
+  if (w.indexOf('passForPayment(pay.amount') === -1) return 'webhook does not size the pass from the captured amount';
+  return true;
+});
+present('payment: pass picker in the payment sheet', 'id="payPlans"');
+present('payment: pass-aware hasPaid/markPaid', 'window.markPaid=function(rec)');
+check('payment: pass script stays out of idd.js (must run after the core)', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  const i = h.indexOf('/* ── Download passes:');
+  if (i === -1) return 'pass script missing';
+  const tag = h.lastIndexOf('<script', i);
+  return h.slice(tag, i).indexOf('id=') === -1 || 'pass script has an id, so build.js would run it before the core';
 });
 
 // Product rating feature (star prompt after download + submit-rating function)

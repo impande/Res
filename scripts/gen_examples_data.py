@@ -37,7 +37,7 @@ ROLES = [
    ('What should a data analyst resume include?','A short professional summary, a technical skills section (SQL, Excel, Python, a BI tool), 2–4 quantified experience bullets per role, projects if you are a fresher, and education with any relevant certifications.'),
    ('How do I write a data analyst resume with no experience?','Lead with projects instead of jobs: pick 2–3 real datasets, state the tools you used and the insight you found, and quantify it. Add internships, a strong skills section and relevant certifications. Our AI can turn each project into ATS-friendly bullets.'),
    ('Which skills are most important on a data analyst resume?','SQL and Excel are essential, plus at least one of Python or R and one BI tool (Power BI or Tableau). Add statistics, data cleaning and A/B testing if you have them.'),
-   ('Is this data analyst resume example free to use?','Yes. Building, editing and previewing your resume is completely free with no sign-up. A PDF download is optional at ₹9 in India (Word download is free).'),
+   ('Is this data analyst resume example free to use?','Yes. Building, editing and previewing your resume is completely free with no sign-up. PDF downloads are optional, with a pass from ₹49 in India (Word download is free).'),
  ],
 },
 {
@@ -76,7 +76,7 @@ ROLES = [
    ('What does a good business analyst resume look like?','A concise summary, a skills section with BA keywords (requirements, SQL, Agile, JIRA, UAT), and experience bullets framed as outcomes — time saved, cost reduced, adoption improved — plus your education and any BA certifications.'),
    ('How do I make a business analyst resume with no experience?','Highlight transferable work: analysis coursework, a capstone or internship where you gathered requirements or mapped a process, and tools like Excel, SQL and JIRA. Quantify wherever you can and add a Scrum or CBAP-track certification.'),
    ('Which certifications help a business analyst resume?','CBAP or ECBA (IIBA), PMI-PBA, and a Scrum certification (CSM/PSM) are the most recognised. List them in a dedicated certifications line.'),
-   ('Is the business analyst resume builder free?','Yes — build, edit and preview for free with no sign-up. PDF download is ₹9 in India; Word download is free.'),
+   ('Is the business analyst resume builder free?','Yes — build, edit and preview for free with no sign-up. PDF downloads need a pass from ₹49 in India; Word download is free.'),
  ],
 },
 {
@@ -115,7 +115,7 @@ ROLES = [
    ('What should an accountant resume include in India?','A summary with your years and specialisms, a skills section with Tally, GST, TDS and Excel, quantified experience (transactions, reconciliations, close time, audits), plus your B.Com/M.Com and any CA/CMA or Tally certification.'),
    ('How do I write an accountant resume for a fresher?','Lead with your B.Com/M.Com, internships, and hands-on tools (Tally, Excel, GST basics). Add academic projects or articleship work and quantify anything you can, like number of invoices processed.'),
    ('Should I mention GST and TDS on my resume?','Yes — GST and TDS are high-value keywords for Indian accounting roles. If you have filed returns or prepared workings, state it explicitly with frequency and volume.'),
-   ('Is the accountant resume builder free?','Yes, building and editing are free with no sign-up. PDF download is ₹9 in India; Word is free.'),
+   ('Is the accountant resume builder free?','Yes, building and editing are free with no sign-up. PDF downloads need a pass from ₹49 in India; Word is free.'),
  ],
 },
 {
@@ -154,7 +154,7 @@ ROLES = [
    ('What makes a strong digital marketing resume?','Metrics. State the channels you own and quantify results — organic traffic growth, ROAS, CAC reduction, leads and conversion rate — plus tools (Google Ads, GA4, SEO) and relevant certifications.'),
    ('How do I write a digital marketing resume as a fresher?','Show projects and internships: a blog you grew, a small ad campaign, or a college fest you promoted, with real numbers. Add Google Ads and GA4 certifications (both free) and a skills section with the core channels.'),
    ('Which certifications should I add?','Google Ads, Google Analytics (GA4), HubSpot Content/Inbound, and Meta Blueprint are the most recognised and several are free.'),
-   ('Is this resume builder free for marketers?','Yes — build and edit free with no sign-up. PDF download is ₹9 in India; Word is free.'),
+   ('Is this resume builder free for marketers?','Yes — build and edit free with no sign-up. PDF downloads need a pass from ₹49 in India; Word is free.'),
  ],
 },
 {
@@ -193,7 +193,7 @@ ROLES = [
    ('What should a sales executive resume highlight?','Numbers: quota attainment %, revenue closed, deal size, win rate and pipeline built. Add a skills section (B2B sales, CRM, negotiation, lead gen) and any top-performer awards.'),
    ('How do I write a sales resume with no experience?','Lead with transferable wins — internships, campus placements you drove, fundraising, or part-time sales — with real numbers. Add a skills section with CRM basics and communication, and quantify results wherever possible.'),
    ('Which numbers matter most on a sales resume?','Quota attainment percentage, total revenue closed, average deal size, win/conversion rate and pipeline value. Even one strong number in your summary makes recruiters read on.'),
-   ('Is the sales resume builder free?','Yes — build and edit free, no sign-up. PDF download is ₹9 in India; Word is free.'),
+   ('Is the sales resume builder free?','Yes — build and edit free, no sign-up. PDF downloads need a pass from ₹49 in India; Word is free.'),
  ],
 },
 {
@@ -232,7 +232,7 @@ ROLES = [
    ('What should an HR resume include?','A summary with your HR functions and one people metric, a skills section (talent acquisition, payroll, HRBP, HRMS), and quantified experience — hires, time-to-fill, attrition, eNPS — plus your MBA-HR or SHRM certification.'),
    ('How do I write an HR resume for a fresher?','Highlight your MBA-HR, internships, and any live recruitment, payroll or engagement project. Add HRMS familiarity (Darwinbox, SAP) and a skills section, and quantify anything you supported.'),
    ('Which HR certifications help?','SHRM-CP, HRCI (aPHR/PHR) and platform certifications (Darwinbox, SAP SuccessFactors) are the most recognised. List them clearly.'),
-   ('Is the HR resume builder free?','Yes — free to build and edit, no sign-up. PDF download is ₹9 in India; Word is free.'),
+   ('Is the HR resume builder free?','Yes — free to build and edit, no sign-up. PDF downloads need a pass from ₹49 in India; Word is free.'),
  ],
 },
 {
@@ -271,7 +271,7 @@ ROLES = [
    ('What should a mechanical engineer resume include?','A summary with your domain and CAD tools, a technical skills section (SolidWorks, AutoCAD, GD&T, FEA), quantified project outcomes (cost, weight, cycle time, defects), and your B.E./B.Tech with CGPA plus any CSWA/Six Sigma certification.'),
    ('How do I write a mechanical engineer resume for a fresher?','Lead with academic and internship projects: state the CAD tools used, what you designed or analysed, and the result. Add a strong skills section and CGPA, and any SolidWorks (CSWA) or NPTEL certifications.'),
    ('Which software should I list?','SolidWorks, AutoCAD and CATIA for design; ANSYS for FEA; plus GD&T and any PLM/CAM tools you know. Only list what you can actually use in an interview.'),
-   ('Is the mechanical engineer resume builder free?','Yes — build and edit free, no sign-up. PDF download is ₹9 in India; Word is free.'),
+   ('Is the mechanical engineer resume builder free?','Yes — build and edit free, no sign-up. PDF downloads need a pass from ₹49 in India; Word is free.'),
  ],
 },
 {
@@ -310,7 +310,7 @@ ROLES = [
    ('What should a graphic designer resume include?','A portfolio link at the top, a short summary, a software/skills section (Photoshop, Illustrator, InDesign, Figma), quantified experience where possible, and your design degree. Keep the resume itself clean and ATS-friendly.'),
    ('Do graphic designers need an ATS-friendly resume?','Yes. Many companies screen resumes through ATS first, so use a clean single-column layout with real text (not an image) and the right tool keywords — then let your portfolio show the creativity.'),
    ('How do I make a designer resume with no experience?','Lead with your portfolio and college/freelance projects: state the brief, tools used and outcome. Add a strong software skills section and any client or competition work.'),
-   ('Is the graphic designer resume builder free?','Yes — build and edit free, no sign-up. PDF download is ₹9 in India; Word is free.'),
+   ('Is the graphic designer resume builder free?','Yes — build and edit free, no sign-up. PDF downloads need a pass from ₹49 in India; Word is free.'),
  ],
 },
 ]
