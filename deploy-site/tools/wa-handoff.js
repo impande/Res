@@ -119,6 +119,11 @@
     });
   }
   function optin(payload) {
+    // Signed in? Send the Google sign-in token so the account's Job Hunt Pass covers this number's alerts.
+    var tok = (typeof window.R4UIdToken === 'function') ? Promise.resolve().then(window.R4UIdToken).catch(function () { return null; }) : Promise.resolve(null);
+    return tok.then(function (t) { if (t) payload.idToken = t; return post(payload); });
+  }
+  function post(payload) {
     return fetch('/.netlify/functions/wa-optin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       .then(function (r) { return r.json().catch(function () { return { status: 'error' }; }); })
       .catch(function () { return { status: 'network' }; });
@@ -233,6 +238,12 @@
         go.disabled = false; go.innerHTML = WA_SVG + '<span>Send to my WhatsApp</span>';
         if (st === 'unavailable') { avail = null; try { sessionStorage.removeItem('_r4uWaAvail'); } catch (e) {} o.mode = 'qr'; open(o); return; } if (false) { showErr('Sending to your number isn’t available right now. Use “WhatsApp on this computer” or open WhatsApp on your phone.'); return; }
         if (st === 'network') { showErr('No connection. Check your internet and try again.'); return; }
+        if (st === 'need_pass') {
+          showErr(r.error || 'This number has used its free days of job alerts.');
+          var a = document.createElement('a'); a.href = '/?pass=alerts'; a.className = 'r4wa-pass'; a.textContent = ' See the Job Hunt Pass →';
+          a.style.cssText = 'font-weight:700;color:inherit;text-decoration:underline'; err.appendChild(a);
+          return;
+        }
         showErr((r && r.error) || 'Something went wrong. Please try again.');
       });
     });

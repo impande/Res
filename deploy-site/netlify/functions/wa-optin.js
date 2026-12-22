@@ -22,6 +22,7 @@
  * every 12 h. The message itself tells the recipient how to stop.
  */
 const JOBS = require('../lib/jobs.js');
+const ENT = require('../lib/entitle.js');
 const GRAPH = 'https://graph.facebook.com/v21.0';
 const H = { 'content-type': 'application/json', 'cache-control': 'no-store' };
 const out = (code, obj) => ({ statusCode: code, headers: H, body: JSON.stringify(obj) });
@@ -96,8 +97,18 @@ exports.handler = async (event) => {
     return out(200, { status: 'already', masked: '••••' + phone.slice(-4) });
   }
 
-  let res;
+  // Signed in on the site: remember this number belongs to the account, so its Job Hunt
+  // Pass covers the alerts (alerts only — editing the resume by chat still needs LINK).
+  const who = b.idToken ? await ENT.verifyIdToken(b.idToken) : null;
+  if (who) await redis(['SET', 'japass:' + phone, who.uid, 'EX', String(120 * 86400)]);
+
+  let res, acc = null;
   if (intent === 'alerts') {
+    acc = await ENT.alertStart(phone);
+    if (acc.until <= Date.now()) {
+      await redis(['DEL', 'optin:ph:' + phone + ':' + intent]);
+      return out(200, { status: 'need_pass', masked: '••••' + phone.slice(-4), error: 'This number has used its 15 free days of job alerts. Keep them coming with a Job Hunt Pass.' });
+    }
     const search = { role: JOBS.titleCase(role), city: JOBS.titleCase(city), skills: [] };
     // Re-subscribing to the same role keeps skills learned from their WhatsApp resume.
     let prev = null; try { prev = JSON.parse((await redis(['GET', 'jobalert:' + phone])) || 'null'); } catch (e) {}
@@ -119,7 +130,7 @@ exports.handler = async (event) => {
     await redis(['DEL', 'optin:ph:' + phone + ':' + intent]);   // let them retry once fixed
     return out(502, { status: 'send_failed', error: "We couldn't message that number on WhatsApp. Check the number, or scan the QR code instead." });
   }
-  return out(200, { status: 'sent', masked: '••••' + phone.slice(-4) });
+  return out(200, Object.assign({ status: 'sent', masked: '••••' + phone.slice(-4) }, acc ? { until: acc.until, onPass: !!(acc.pass && acc.pass >= acc.freeUntil) } : {}));
 };
 
 // API usage report: count this function's requests and its calls to outside services

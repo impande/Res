@@ -20,16 +20,26 @@ exports.handler = wrap('career-tools', async (event) => {
 
   let body = {};
   try { body = JSON.parse(event.body || '{}'); } catch (e) {}
+  if (body.action === 'unlock') {
+    const u = await core.unlock(String(body.jobId || ''), body.idToken);
+    return { statusCode: u.status, headers: H, body: JSON.stringify(u.body) };
+  }
   if (body.tool === 'ats_check') {
     const hit = await core.cachedAts(body.input || {});
     if (hit) return { statusCode: 200, headers: H, body: JSON.stringify({ status: 'done', result: hit }) };
   }
   const rl = await core.rateLimit(event, { mult: body.input && body.input.source === 'builder' ? 3 : 1 });
   if (!rl.ok) return { statusCode: 429, headers: H, body: JSON.stringify({ status: 'error', error: rl.message }) };
-  const out = await core.runTool(String(body.tool || ''), body.input || {}, 'fast');
+  const tool = String(body.tool || '');
+  const g = await core.gate(tool, body);
+  if (!g.ok) return { statusCode: g.status, headers: H, body: JSON.stringify({ status: 'error', code: g.code, error: g.error }) };
+  const out = await core.runTool(tool, body.input || {}, 'fast');
+  if (!out.ok) await core.ungate(g);
+  const jobId = core.JOB_RE.test(String(body.jobId || '')) ? String(body.jobId) : '';
+  const result = out.ok ? await core.shape(tool, jobId, out.result, g) : null;
   return {
     statusCode: out.ok ? 200 : (out.status || 500),
     headers: H,
-    body: JSON.stringify(out.ok ? { status: 'done', result: out.result } : { status: 'error', error: out.error })
+    body: JSON.stringify(out.ok ? { status: 'done', result, jobId } : { status: 'error', error: out.error })
   };
 });
