@@ -12,8 +12,8 @@
 const DAY_MS = 86400000;
 
 const PASSES = {
-  '7d':  { days: 7,  label: '7-day pass',  prices: { INR: 4900,  USD: 299 } },
-  '30d': { days: 30, label: '30-day pass', prices: { INR: 14900, USD: 699 } },
+  '7d':  { days: 7,  label: '7-day pass',  prices: { INR: 4900,  USD: 699 } },
+  '30d': { days: 30, label: '30-day pass', prices: { INR: 14900, USD: 1199 } },
 };
 const DEFAULT_PASS = '7d';
 
