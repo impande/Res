@@ -7690,7 +7690,7 @@ if ('serviceWorker' in navigator) {
     return (el.getBoundingClientRect().height+pad)/(r.width*A4);
   }
   function balance(el){
-    el.classList.remove('pm-fit1','pm-fit2','pm-airy','pm-fill');
+    el.classList.remove('pm-fit1','pm-fit2','pm-fit3','pm-base','pm-nokr','pm-airy','pm-fill');
     var p=measure(el); if(!p) return;
     /* a page that is not full: the most air that still fits on the page */
     if(p<0.93){
@@ -7698,10 +7698,18 @@ if ('serviceWorker' in navigator) {
       for(var i=0;i<steps.length;i++){ el.classList.add(steps[i]); if(measure(el)<=0.97) return; el.classList.remove(steps[i]); }
       return;
     }
+    /* spills onto another page: tighten step by step, but never end up with
+       more pages than the design had before this layer, and never with text
+       smaller than the design's own (pm-fit3 ≈ the original 10.6px). The last
+       steps go back to the design's own sizes, then drop the Key results line. */
     var whole=Math.floor(p), frac=p-whole;
-    if(whole>=1&&frac>0&&frac<0.18){
-      el.classList.add('pm-fit1');
-      if(measure(el)>whole){ el.classList.remove('pm-fit1'); el.classList.add('pm-fit2'); }
+    if(whole>=1&&frac>0){
+      var fits=[['pm-fit1'],['pm-fit2'],['pm-fit3'],['pm-base'],['pm-base','pm-nokr']];
+      for(var j=0;j<fits.length;j++){
+        DOMTokenList.prototype.add.apply(el.classList,fits[j]);
+        if(measure(el)<=whole-0.01) return;
+        DOMTokenList.prototype.remove.apply(el.classList,fits[j]);
+      }
     }
   }
   /* also re-balance when a page first becomes visible or changes width (a hidden
@@ -20046,27 +20054,32 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
 .resume-a4-page .r4-pm{--pmf:1;--pmlh:1.5;}
 .resume-a4-page .r4-pm.pm-fit1{--pmf:.93;--pmlh:1.45;}
 .resume-a4-page .r4-pm.pm-fit2{--pmf:.86;--pmlh:1.4;}
+.resume-a4-page .r4-pm.pm-fit3{--pmf:.82;--pmlh:1.38;}
+/* pm-base: the design's own sizes (only the Key results line uses --pmf) */
+.resume-a4-page .r4-pm.pm-base{--pmf:.82;}
+.resume-a4-page .r4-pm.pm-nokr .r-keyres{display:none!important;}
 .resume-a4-page .r4-pm.pm-airy{--pmlh:1.62;}
 .resume-a4-page .r4-pm.pm-fill{--pmlh:1.56;}
-.resume-a4-page .r4-pm:not(#_r4pm):not(#_r4pm2) .r-name{font-size:calc(36px*var(--pmf))!important;line-height:1.1!important;letter-spacing:-.4px;}
-.resume-a4-page .r4-pm:not(#_r4pm):not(#_r4pm2) .r-title{font-size:calc(14.5px*var(--pmf))!important;}
-.resume-a4-page .r4-pm:not(#_r4pm):not(#_r4pm2) :is(.r-contact,.r-ci,.r-ci a,.r-sep){font-size:calc(11.5px*var(--pmf))!important;}
-.resume-a4-page .r4-pm:not(#_r4pm):not(#_r4pm2) .r-sec-t{font-size:calc(14.5px*var(--pmf))!important;}
-.resume-a4-page .r4-pm:not(#_r4pm):not(#_r4pm2) :is(.r-sum,.r-desc,li){font-size:calc(13px*var(--pmf))!important;line-height:var(--pmlh)!important;}
-.resume-a4-page .r4-pm:not(#_r4pm):not(#_r4pm2) .r-role{font-size:calc(14px*var(--pmf))!important;}
-.resume-a4-page .r4-pm:not(#_r4pm):not(#_r4pm2) .r-co{font-size:calc(12.5px*var(--pmf))!important;}
-.resume-a4-page .r4-pm:not(#_r4pm):not(#_r4pm2) :is(.r-period,.r-yr,.r-award-year){font-size:calc(11.5px*var(--pmf))!important;}
-.resume-a4-page .r4-pm:not(#_r4pm):not(#_r4pm2) :is(.r-deg,.r-award-name){font-size:calc(13px*var(--pmf))!important;}
-.resume-a4-page .r4-pm:not(#_r4pm):not(#_r4pm2) :is(.r-sch,.r-award-org){font-size:calc(12.25px*var(--pmf))!important;}
-.resume-a4-page .r4-pm:not(#_r4pm):not(#_r4pm2) .r-sk{font-size:calc(11.5px*var(--pmf))!important;}
-.resume-a4-page .r4-pm:not(#_r4pm):not(#_r4pm2) li{margin-bottom:calc(3px*var(--pmf));}
+.resume-a4-page .r4-pm:not(.pm-base):not(#_r4pm):not(#_r4pm2) .r-name{font-size:calc(36px*var(--pmf))!important;line-height:1.1!important;letter-spacing:-.4px;}
+.resume-a4-page .r4-pm:not(.pm-base):not(#_r4pm):not(#_r4pm2) .r-title{font-size:calc(14.5px*var(--pmf))!important;}
+.resume-a4-page .r4-pm:not(.pm-base):not(#_r4pm):not(#_r4pm2) :is(.r-contact,.r-ci,.r-ci a,.r-sep){font-size:calc(11.5px*var(--pmf))!important;}
+.resume-a4-page .r4-pm:not(.pm-base):not(#_r4pm):not(#_r4pm2) .r-sec-t{font-size:calc(14.5px*var(--pmf))!important;}
+.resume-a4-page .r4-pm:not(.pm-base):not(#_r4pm):not(#_r4pm2) :is(.r-sum,.r-desc,li){font-size:calc(13px*var(--pmf))!important;line-height:var(--pmlh)!important;}
+.resume-a4-page .r4-pm:not(.pm-base):not(#_r4pm):not(#_r4pm2) .r-role{font-size:calc(14px*var(--pmf))!important;}
+.resume-a4-page .r4-pm:not(.pm-base):not(#_r4pm):not(#_r4pm2) .r-co{font-size:calc(12.5px*var(--pmf))!important;}
+.resume-a4-page .r4-pm:not(.pm-base):not(#_r4pm):not(#_r4pm2) :is(.r-period,.r-yr,.r-award-year){font-size:calc(11.5px*var(--pmf))!important;}
+.resume-a4-page .r4-pm:not(.pm-base):not(#_r4pm):not(#_r4pm2) :is(.r-deg,.r-award-name){font-size:calc(13px*var(--pmf))!important;}
+.resume-a4-page .r4-pm:not(.pm-base):not(#_r4pm):not(#_r4pm2) :is(.r-sch,.r-award-org){font-size:calc(12.25px*var(--pmf))!important;}
+.resume-a4-page .r4-pm:not(.pm-base):not(#_r4pm):not(#_r4pm2) .r-sk{font-size:calc(11.5px*var(--pmf))!important;}
+.resume-a4-page .r4-pm:not(.pm-base):not(#_r4pm):not(#_r4pm2) li{margin-bottom:calc(3px*var(--pmf));}
 /* sidebar designs: the name sits in a ~230px column */
-.resume-a4-page .r4-pm:is(.tpl-tc-blush,.tpl-tc-verdant,.tpl-tc-lilac,.tpl-tc-azure):not(#_r4pm):not(#_r4pm2) .r-name{font-size:calc(30px*var(--pmf))!important;overflow-wrap:break-word;}
-.resume-a4-page .r4-pm.pm-airy:not(#_r4pm):not(#_r4pm2) .r-sec{margin-bottom:24px!important;}
-.resume-a4-page .r4-pm.pm-airy:not(#_r4pm):not(#_r4pm2) .r-exp{margin-bottom:14px!important;}
-.resume-a4-page .r4-pm.pm-fit2:not(#_r4pm):not(#_r4pm2) .r-sec{margin-bottom:12px!important;}
-.resume-a4-page .r4-pm.pm-fill:not(#_r4pm):not(#_r4pm2) .r-sec{margin-bottom:20px!important;}
-.resume-a4-page .r4-pm.pm-fill:not(#_r4pm):not(#_r4pm2) .r-exp{margin-bottom:12px!important;}
+.resume-a4-page .r4-pm:is(.tpl-tc-blush,.tpl-tc-verdant,.tpl-tc-lilac,.tpl-tc-azure):not(.pm-base):not(#_r4pm):not(#_r4pm2) .r-name{font-size:calc(30px*var(--pmf))!important;overflow-wrap:break-word;}
+.resume-a4-page .r4-pm.pm-airy:not(.pm-base):not(#_r4pm):not(#_r4pm2) .r-sec{margin-bottom:24px!important;}
+.resume-a4-page .r4-pm.pm-airy:not(.pm-base):not(#_r4pm):not(#_r4pm2) .r-exp{margin-bottom:14px!important;}
+.resume-a4-page .r4-pm:is(.pm-fit2,.pm-fit3):not(.pm-base):not(#_r4pm):not(#_r4pm2) .r-sec{margin-bottom:12px!important;}
+.resume-a4-page .r4-pm.pm-fit3:not(.pm-base):not(#_r4pm):not(#_r4pm2) li{margin-bottom:1px;}
+.resume-a4-page .r4-pm.pm-fill:not(.pm-base):not(#_r4pm):not(#_r4pm2) .r-sec{margin-bottom:20px!important;}
+.resume-a4-page .r4-pm.pm-fill:not(.pm-base):not(#_r4pm):not(#_r4pm2) .r-exp{margin-bottom:12px!important;}
 /* polish: no one-word last lines; dates in even-width digits so they line up */
 .resume-a4-page .r4-pm :is(li,.r-sum,.r-desc,.r-keyres){text-wrap:pretty;}
 .resume-a4-page .r4-pm :is(.r-period,.r-yr,.r-award-year){font-variant-numeric:tabular-nums;}
