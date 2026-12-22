@@ -49,6 +49,11 @@ exports.handler = wrap('generate', async function(event) {
           if (n.email) orderBody.notes.email = String(n.email).slice(0, 200);
         }
       } catch (e) {}
+      // Passes belong to a signed-in account: the webhook records them by uid/email,
+      // and that is how a pass follows the user to other devices. No account → no order.
+      if (!orderBody.notes.uid) {
+        return { statusCode: 401, headers: CORS, body: JSON.stringify({ error: 'sign-in-required' }) };
+      }
       const orderRes = await fetch('https://api.razorpay.com/v1/orders', {
         method: 'POST',
         headers: {

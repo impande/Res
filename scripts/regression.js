@@ -222,6 +222,15 @@ check('payment: create-order prices from the pass, not the page', () => {
   return true;
 });
 present('payment: pass picker in the payment sheet', 'id="payPlans"');
+check('payment: passes need a signed-in account (server + sheet)', () => {
+  const g = fs.readFileSync(path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'generate.js'), 'utf8');
+  if (g.indexOf("'sign-in-required'") === -1) return 'create-order accepts orders with no account';
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  if (h.indexOf('Sign in with Google to continue') === -1) return 'payment sheet has no sign-in step';
+  if (h.indexOf('__r4uSignGuard') === -1) return 'startRazorpayPayment is not guarded by sign-in';
+  return true;
+});
+present('payment: pass prompts as the resume fills in', 'function completion(){');
 present('payment: pass-aware hasPaid/markPaid', 'window.markPaid=function(rec)');
 check('payment: pass script stays out of idd.js (must run after the core)', () => {
   const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
