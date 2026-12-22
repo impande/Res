@@ -396,7 +396,7 @@
             "name": "Do I need to create an account to use Resume For You?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No account or sign-up is needed. Open the website, fill in your details, and your resume is ready in minutes. Your data stays in your browser and is never stored on our servers."
+              "text": "Not to build it. Open the website, fill in your details, and your resume is ready in minutes — your data stays in your browser. To buy a PDF download pass you sign in with Google, so the pass stays with your account on every device."
             }
           },
           {
@@ -3349,7 +3349,7 @@ html body #step0 .seo-links a:focus-visible{outline:3px solid rgba(217,119,6,.45
           </details>
           <details>
             <summary>Do I need to create an account?</summary>
-            <div class="faq-answer">No account needed. Open the website, fill in your details, and your resume is ready in minutes. Your data stays in your browser and is never stored on our servers.</div>
+            <div class="faq-answer">Not to build it. Open the website, fill in your details, and your resume is ready in minutes — your data stays in your browser. To buy a PDF download pass you sign in with Google, so the pass stays with your account on every device.</div>
           </details>
           <details>
             <summary>How does the AI resume builder work?</summary>
@@ -3914,6 +3914,8 @@ _anchor();})();}setTimeout(function(){URL['revokeObjectURL'](_0x231d60);},0x1d4c
     var tip=document.getElementById('tipsPriceNote'); if(tip) tip.textContent='from '+PASSES['7d'][r].d;
   }
   window._r4uRenderPasses=render;
+  window._r4uChoosePass=function(p){ setSel(p); try{ render(); }catch(e){} };
+  window._r4uPassSel=sel;
   function choose(p, focus){
     setSel(p); render();
     try{ if(typeof window._r4uPrepareOrder==='function') window._r4uPrepareOrder(); }catch(e){}
@@ -8988,6 +8990,7 @@ if ('serviceWorker' in navigator) {
   function _amtNow(){ try{ return (typeof _getPayAmount === 'function') ? _getPayAmount() : null; }catch(e){ return null; } }
   function _prepare(){
     var a=_amtNow(); if(!a) return;
+    try{ if(!(window._fbUser && window._fbUser.uid)) return; }catch(e){ return; }   /* passes need an account: no order while signed out */
     try{ _ensureRzp(function(){}); }catch(e){}
     var key=a.amount+'|'+a.currency+'|'+(a.pass||'');
     if(_pre && _pre.key===key && Date.now()-_pre.t<10*60*1000) return;
@@ -9037,6 +9040,192 @@ if ('serviceWorker' in navigator) {
       });
     });
   };
+})();
+</script>
+<script>
+/* ── Passes: sign-in required + gentle prompts as the resume fills in ──────────
+   1) Passes are for signed-in accounts only. Signed out, the payment sheet's button
+      becomes "Continue with Google"; after sign-in (popup, or redirect + reload) the
+      sheet comes back with the same pass chosen. The server also refuses orders with
+      no account (generate.js create-order).
+   2) Instead of meeting the price only at Download, people see it in three steps,
+      inline (never a pop-up), as their resume gets more complete:
+        • Experience stage, ≥25% done — one line: building is free, passes from ₹49.
+        • Details stage, ≥50% done   — a card with their % done and both passes.
+        • After Generate             — "ready to send" card above the download buttons.
+      None show during an active pass (the last one turns into the pass status).
+      Dismissing the first two hides them for 3 days; the last, for this visit.
+   Must stay an id-less block placed AFTER the order-creation wrapper, so the sign-in
+   check wraps startRazorpayPayment from the outside (build.js runs id'd blocks first). */
+(function(){
+  var DAY=86400000, INTENT='_r4uPassResume';
+  function $(id){ return document.getElementById(id); }
+  function uid(){ try{ return (typeof _fbUser!=='undefined'&&_fbUser&&_fbUser.uid)||''; }catch(e){ return ''; } }
+  function paid(){ try{ return typeof window.hasPaid==='function'&&window.hasPaid(); }catch(e){ return false; } }
+  function track(l){ try{ if(window.r4t) window.r4t('c','Pass: '+l); }catch(e){} }
+  function region(){ try{ return (typeof _getPayRegion==='function'&&_getPayRegion()==='INR')?'INR':'USD'; }catch(e){ return 'INR'; } }
+  function price(p){ var P=window.__r4uPasses; return P&&P[p]?P[p][region()].d:''; }
+  function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function ssGet(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null; } }
+  function ssSet(k,v){ try{ sessionStorage.setItem(k,v); }catch(e){} }
+  function ssDel(k){ try{ sessionStorage.removeItem(k); }catch(e){} }
+  function sheetOpen(){ var o=$('payOverlay'); return !!o&&getComputedStyle(o).display!=='none'; }
+  function pending(){ try{ return (typeof _pendingPayAction!=='undefined')?_pendingPayAction:null; }catch(e){ return null; } }
+  function hasResume(){ return !!document.querySelector('#resumeOutput .resume-a4-page, #resumeOutput [class*="tpl-"]'); }
+
+  /* ── 1. sign-in inside the payment sheet ── */
+  var LOCK='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="flex-shrink:0"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+  var GOOGLE='<span class="pp-g" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg></span>';
+  function signState(){
+    var m=$('payModal'), b=$('payNowBtn'); if(!m||!b) return;
+    var out=!uid(), note=$('paySignNote');
+    if(!note){
+      var cta=m.querySelector('.pay-cta'); if(!cta) return;
+      note=document.createElement('p'); note.id='paySignNote'; note.className='pay-sign-note';
+      note.textContent='Passes are linked to your Google account, so your pass works on every device you sign in on.';
+      cta.insertBefore(note, cta.firstChild);
+    }
+    m.classList.toggle('pp-signin', out);
+    if(b.disabled && !out) return;                    /* checkout opening — leave the busy label alone */
+    var want=out?'g':'p';
+    if(b.getAttribute('data-pp')!==want || (!out && !/Pay/.test(b.textContent))){
+      b.innerHTML=out?(GOOGLE+' Sign in with Google to continue'):(LOCK+' Pay &amp; Download PDF');
+      b.setAttribute('data-pp',want);
+    }
+  }
+  window._r4uPassSignState=signState;
+  var _open=window.openPayModal;
+  if(typeof _open==='function'){
+    window.openPayModal=function(){ var r=_open.apply(this,arguments); try{ signState(); }catch(e){} return r; };
+  }
+  /* keep the button right if sign-in finishes while the sheet is open (popup sign-in) */
+  setInterval(function(){ if(sheetOpen()) try{ signState(); }catch(e){} }, 700);
+
+  function guardStart(){
+    var prev=window.startRazorpayPayment;
+    if(typeof prev!=='function'||prev.__r4uSignGuard) return;
+    var g=function(){
+      if(uid()) return prev.apply(this,arguments);
+      var sel=(typeof window._r4uPassSel==='function')?window._r4uPassSel():'7d';
+      ssSet(INTENT, JSON.stringify({pass:sel, action:pending(), t:Date.now()}));
+      track('sign in to buy');
+      try{ if(typeof window.signInWithGoogle==='function') window.signInWithGoogle(); }catch(e){}
+    };
+    g.__r4uSignGuard=true; window.startRazorpayPayment=g;
+  }
+  guardStart(); setTimeout(guardStart,0); setTimeout(guardStart,1500);
+
+  /* after sign-in, bring the sheet back (or confirm the account already has a pass) */
+  var seenUidAt=0;
+  setInterval(function(){
+    var raw=ssGet(INTENT); if(!raw) return;
+    var it=null; try{ it=JSON.parse(raw); }catch(e){}
+    if(!it || Date.now()-(it.t||0)>20*60000){ ssDel(INTENT); return; }
+    if(!uid()){ seenUidAt=0; return; }
+    if(!seenUidAt){ seenUidAt=Date.now(); return; }
+    if(Date.now()-seenUidAt<2500) return;             /* let the account's data and pass sync land */
+    ssDel(INTENT);
+    if(paid()){
+      try{ if(sheetOpen()&&typeof closePayModal==='function') closePayModal(); }catch(e){}
+      try{ if(typeof showToast==='function') showToast('✓ This account already has an active pass — download as often as you like.','success'); }catch(e){}
+      return;
+    }
+    try{ if(typeof window._r4uChoosePass==='function') window._r4uChoosePass(it.pass); }catch(e){}
+    if(sheetOpen()){ signState(); }
+    else { try{ openPayModal(it.action==='pdf'&&hasResume()?'pdf':null); }catch(e){} }
+    track('back after sign in');
+  }, 700);
+
+  /* ── 2. prompts as the resume fills in ── */
+  function completion(){
+    var d={}; try{ d=collectData()||{}; }catch(e){}
+    var n=0, t=function(v){ return String(v||'').trim().length>0; };
+    if(t(d.firstName)||t(d.lastName)) n+=10;
+    if(t(d.jobTitle)) n+=5;
+    if(t(d.email)||t(d.phone)) n+=10;
+    var ex=(d.experience||[]).filter(function(e){ return e&&(t(e.title)||t(e.company)); }).length;
+    if(ex) n+=20;
+    if((d.education||[]).length) n+=15;
+    var sk=(d.skills||[]).length; n+= sk>=3?15:(sk?8:0);
+    if((d.awards||[]).length||(d.customSections||[]).length) n+=5;
+    if(hasResume()) n+=20;
+    return Math.min(100,n);
+  }
+  function group(){
+    var a=document.querySelector('.step-content.active'), m=a&&/^step(\d)$/.exec(a.id), s=m?+m[1]:0;
+    return s<=2?s:(s<=7?3:4);
+  }
+  function snoozed(k){ var v=parseInt(lsGet('_r4uPassNudge'+k),10); return v && Date.now()-v<3*DAY; }
+  function chips(action){
+    return '<div class="r4pn-chips">'
+      +'<button type="button" class="r4pn-chip" data-pass="7d" data-act="'+(action||'')+'"><b>7 days</b><span>'+price('7d')+'</span></button>'
+      +'<button type="button" class="r4pn-chip r4pn-best" data-pass="30d" data-act="'+(action||'')+'"><b>30 days</b><span>'+price('30d')+'</span><i>Best value</i></button>'
+      +'</div>';
+  }
+  function make(stage, pct){
+    var el=document.createElement('div'); el.className='r4pn r4pn-'+stage; el.setAttribute('data-stage',stage);
+    var X='<button type="button" class="r4pn-x" aria-label="Hide this">×</button>';
+    if(stage===1){
+      el.innerHTML='<p class="r4pn-t"><b>Free to build.</b> Unlimited PDF downloads from '+price('7d')+' when you\'re ready. <button type="button" class="r4pn-link" data-pass="7d">See passes</button></p>'+X;
+    } else if(stage===2){
+      el.innerHTML=X+'<div class="r4pn-head"><span class="r4pn-pct">'+pct+'% done</span><span class="r4pn-bar"><i style="width:'+pct+'%"></i></span></div>'
+        +'<p class="r4pn-t"><b>Applying to lots of jobs?</b> A pass gives you unlimited PDF downloads, so you can tailor and download a version for every application.</p>'
+        +chips('')+(uid()?'':'<p class="r4pn-s">Sign in with Google when you buy — the pass stays with your account.</p>');
+    } else if(stage===3){
+      var u=(typeof window._r4uPassUntil==='function')?window._r4uPassUntil():0;
+      if(u){
+        el.className+=' r4pn-on';
+        el.innerHTML='<span class="r4pn-ic" aria-hidden="true">✓</span><p class="r4pn-t"><b>Pass active until '+(window._r4uFmtPassDate?window._r4uFmtPassDate(u):'')+'.</b> Download as many versions as you like.</p>';
+      } else {
+        el.innerHTML=X+'<p class="r4pn-h">Your resume is ready to send</p>'
+          +'<p class="r4pn-t">Pick a pass to download it as a PDF — then edit and re-download for every job, as often as you like.</p>'
+          +chips('pdf')+(uid()?'':'<p class="r4pn-s">You\'ll sign in with Google first — your pass then works on any device.</p>');
+      }
+    }
+    return el;
+  }
+  function anchor(stage){
+    if(stage===1){ var s2=$('step2'); return s2&&s2.querySelector('.step-subtitle'); }
+    if(stage===2){ var t=document.querySelector('#r4sDet .r4s-top'); return t; }
+    if(stage===3){ var s8=$('step8'); return s8&&s8.querySelector('.resume-bar'); }
+  }
+  function place(stage, el){
+    var a=anchor(stage); if(!a) return false;
+    if(stage===3) a.parentNode.insertBefore(el, a); else a.parentNode.insertBefore(el, a.nextSibling);
+    return true;
+  }
+  var shown={}, cur=null, lastKey='';
+  function tick(){
+    var g=group(), stage=0, pct=0, active=paid();
+    if(g===2||g===3){ pct=completion(); if(!active){ if(g===2&&pct>=25&&!snoozed(1)) stage=1; if(g===3&&pct>=50&&!snoozed(2)) stage=2; } }
+    if(g===4){ var dl=$('dlActions'); if(dl&&getComputedStyle(dl).display!=='none'&&hasResume()&&(active||!ssGet('_r4uPassNudge3'))) stage=3; }
+    var key=stage+'|'+(stage===2?Math.round(pct/5):'')+'|'+(active?1:0)+'|'+(uid()?1:0)+'|'+region();
+    if(cur && (!stage || key!==lastKey || !document.body.contains(cur))){ cur.remove(); cur=null; }
+    if(stage && !cur){
+      var el=make(stage,pct);
+      if(place(stage,el)){
+        cur=el; lastKey=key;
+        if(!shown[stage] && !(stage===3&&active)){ shown[stage]=1; track('prompt '+stage+' shown ('+pct+'%)'); }
+      }
+    }
+  }
+  document.addEventListener('click', function(e){
+    var t=e.target, box=t&&t.closest&&t.closest('.r4pn'); if(!box) return;
+    var stage=+box.getAttribute('data-stage');
+    if(t.closest('.r4pn-x')){
+      if(stage===3) ssSet('_r4uPassNudge3','1'); else lsSet('_r4uPassNudge'+stage, String(Date.now()));
+      track('prompt '+stage+' hidden'); box.remove(); if(box===cur) cur=null; return;
+    }
+    var b=t.closest('[data-pass]'); if(!b) return;
+    var p=b.getAttribute('data-pass'), act=b.getAttribute('data-act')||null;
+    try{ if(typeof window._r4uChoosePass==='function') window._r4uChoosePass(p); }catch(err){}
+    track('prompt '+stage+' → '+p);
+    try{ openPayModal(act==='pdf'&&hasResume()?'pdf':null); }catch(err){}
+    try{ if(typeof window._r4uChoosePass==='function') window._r4uChoosePass(p); }catch(err){}
+  });
+  setInterval(tick, 1200);
+  window._r4uPassTick=tick; window._r4uCompletion=completion;
 })();
 </script>
 <script id="_r4uPaidWebhookSync">
@@ -19525,6 +19714,37 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
 .pay-plan .pp-tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#16a34a;color:#fff;font-size:.6rem;font-weight:800;letter-spacing:.6px;text-transform:uppercase;padding:2px 8px;border-radius:99px;}
 @media(max-width:520px){ .pay-plans{padding:14px 16px 0;gap:8px;} .pay-plan{padding:12px 8px 10px;} }
 @media (prefers-reduced-motion:reduce){ .pay-plan{transition:none;} }
+/* signed out: the sheet asks for Google sign-in before payment */
+.pay-sign-note{display:none;margin:0 0 10px;font-size:.76rem;line-height:1.45;color:#78716c;text-align:center;text-wrap:balance;}
+#payModal.pp-signin .pay-sign-note{display:block;}
+#payNowBtn .pp-g{display:inline-flex;width:20px;height:20px;align-items:center;justify-content:center;background:#fff;border-radius:50%;}
+/* pass prompts inside the builder (Experience → Details → Generate) */
+.r4pn{position:relative;margin:14px 0 18px;padding:14px 16px;border:1px solid #f5ead9;background:#fffaf3;border-radius:14px;color:#44403c;font-size:.86rem;line-height:1.5;}
+.r4pn p{margin:0;}
+.r4pn b{color:#1c1917;}
+.r4pn-1{padding:9px 38px 9px 14px;font-size:.82rem;border-style:dashed;}
+.r4pn-1 .r4pn-x{top:3px;}
+.r4pn-ic{flex:none;font-size:1.05rem;}
+.r4pn-link{display:inline;font:inherit;font-weight:700;color:#b45309;background:none;border:0;padding:4px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
+.r4pn-x{position:absolute;top:6px;right:6px;width:28px;height:28px;border:0;background:none;color:#a8a29e;font-size:1.15rem;line-height:1;border-radius:50%;cursor:pointer;}
+.r4pn-x:hover{background:#f5ead9;color:#78716c;}
+.r4pn-head{display:flex;align-items:center;gap:10px;margin:0 30px 8px 0;}
+.r4pn-pct{flex:none;font-weight:800;font-size:.8rem;color:#b45309;font-variant-numeric:tabular-nums;}
+.r4pn-bar{flex:1;height:6px;background:#f5ead9;border-radius:99px;overflow:hidden;}
+.r4pn-bar i{display:block;height:100%;background:linear-gradient(90deg,#fbbf24,#d97706);border-radius:inherit;}
+.r4pn-h{font-weight:800;font-size:1rem;color:#1c1917;margin:0 30px 4px 0 !important;}
+.r4pn-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;}
+.r4pn-chip{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 8px;background:#fff;border:1.5px solid #eadfcd;border-radius:12px;cursor:pointer;font:inherit;color:#44403c;transition:border-color .15s,box-shadow .15s;}
+.r4pn-chip:hover{border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.14);}
+.r4pn-chip b{font-size:.72rem;letter-spacing:.3px;text-transform:uppercase;color:#78716c;}
+.r4pn-chip span{font-size:1.15rem;font-weight:800;color:#1c1917;font-variant-numeric:tabular-nums;}
+.r4pn-chip i{position:absolute;top:-8px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;background:#16a34a;color:#fff;font-size:.56rem;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:2px 7px;border-radius:99px;}
+.r4pn-chip:focus-visible,.r4pn-link:focus-visible,.r4pn-x:focus-visible{outline:2px solid #d97706;outline-offset:2px;}
+.r4pn-s{margin-top:8px !important;font-size:.74rem;color:#78716c;}
+.r4pn-3{border-color:#fcd9a0;background:linear-gradient(180deg,#fff7ea,#fffaf3);}
+.r4pn-on{display:flex;align-items:center;gap:10px;padding:10px 14px;border-color:#bbf7d0;background:#f0fdf4;}
+.r4pn-on .r4pn-ic{color:#16a34a;font-weight:900;}
+@media (prefers-reduced-motion:reduce){ .r4pn-chip{transition:none;} }
 @media (prefers-reduced-motion:reduce){
   html body .btn-primary, html body #generateBtn, html body .btn-dl, html body #payNowBtn, html body .btn-gen-bullets, html body #aiSkillsBtn, html body #aiChatCta, html body .btn-secondary{transition:none !important;animation:none !important;}
   .r4rip{display:none;}
