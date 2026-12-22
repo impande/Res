@@ -6,8 +6,9 @@
  * When a payment is captured, Razorpay POSTs here (server-to-server), which is
  * reliable even if the browser's checkout success handler never ran (the exact
  * failure that charged users without delivering a PDF). We verify the webhook
- * signature, then record a 24h "paid" flag keyed by the account uid/email that
- * was attached to the order as notes. The client polls `check-paid` and, when it
+ * signature, then record the account's download pass (7 or 30 days, worked
+ * out from the amount actually captured) keyed by the uid/email that was
+ * attached to the order as notes. The client polls `check-paid` and, when it
  * sees the flag, unlocks the download for free — so a captured payment can never
  * lead to a second charge.
  *
@@ -22,10 +23,10 @@
  * credentials are needed.
  */
 const crypto = require('crypto');
+const passes = require('../lib/passes.js');
 
 const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL;
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
-const PAID_TTL_SECONDS = 90000; // ~25h, so a 24h access window never expires early
 
 // Run one Upstash REST command, e.g. redisCmd(['SET', key, val, 'EX', '90000']).
 async function redisCmd(args) {
@@ -90,19 +91,43 @@ exports.handler = async function (event) {
     const uid = notes.uid ? String(notes.uid).slice(0, 128) : '';
     const email = normEmail(notes.email || pay.email);
     const nowMs = Date.now();
+    const ids = [];
+    if (uid) ids.push('uid:' + uid);
+    if (email) ids.push('email:' + email);
 
-    // Write a paid flag under every key we can tie to this account, TTL ~25h.
-    const writes = [];
-    if (uid) writes.push(redisCmd(['SET', 'r4u:paid:uid:' + uid, String(nowMs), 'EX', String(PAID_TTL_SECONDS)]));
-    if (email) writes.push(redisCmd(['SET', 'r4u:paid:email:' + email, String(nowMs), 'EX', String(PAID_TTL_SECONDS)]));
-
-    if (!writes.length) {
+    if (!ids.length) {
       // Payment captured but no account identifier on the order — nothing to key
       // access to. Ack anyway; the browser handler path still covers this case.
       return { statusCode: 200, body: JSON.stringify({ ok: true, note: 'no-account-key' }) };
     }
-    await Promise.all(writes);
-    return { statusCode: 200, body: JSON.stringify({ ok: true, recorded: { uid: !!uid, email: !!email } }) };
+
+    // The pass length comes from what was actually captured, not from the notes.
+    // Razorpay retries webhooks and sends both payment.captured and order.paid, so
+    // the same payment must not stack: a payment id already recorded is skipped.
+    const { pass, ms } = passes.passForPayment(pay.amount, pay.currency);
+    const payId = String(pay.id || '');
+    if (payId) {
+      const seen = await redisCmd(['SET', 'r4u:passpay:' + payId, '1', 'NX', 'EX', String(40 * 86400)]);
+      if (seen && seen.result === null) {
+        return { statusCode: 200, body: JSON.stringify({ ok: true, note: 'already-recorded' }) };
+      }
+    }
+
+    // A pass bought while another is still running starts when that one ends.
+    let from = nowMs;
+    for (const id of ids) {
+      try {
+        const cur = await redisCmd(['GET', 'r4u:pass:' + id]);
+        const o = cur && cur.result ? JSON.parse(cur.result) : null;
+        const u = o && parseInt(o.u, 10);
+        if (u && u > from) from = u;
+      } catch (e) {}
+    }
+    const until = from + ms;
+    const ttl = String(Math.ceil((until - nowMs) / 1000) + 3600);
+    const val = JSON.stringify({ u: until, p: pass, t: nowMs });
+    await Promise.all(ids.map(id => redisCmd(['SET', 'r4u:pass:' + id, val, 'EX', ttl])));
+    return { statusCode: 200, body: JSON.stringify({ ok: true, pass, recorded: { uid: !!uid, email: !!email } }) };
   } catch (e) {
     console.error('[razorpay-webhook]', e && e.message);
     // Ack so Razorpay doesn't hammer retries; the client poll is a backstop.
