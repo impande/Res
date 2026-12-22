@@ -27,6 +27,7 @@
  *   GET /.netlify/functions/job-alerts-check?key=<WHATSAPP_VERIFY_TOKEN>&to=<phone>
  */
 const JOBS = require('../lib/jobs.js');
+const ENT = require('../lib/entitle.js');
 const GRAPH = 'https://graph.facebook.com/v21.0';
 
 async function redis(cmd) {
@@ -219,6 +220,19 @@ exports.handler = async (event) => {
       const raw = await redis(['GET', 'jobalert:' + from]);
       if (!raw) { await redis(['SREM', 'jobalerts:subs', from]); mark(from, only ? 'not subscribed — send "job alerts" to the bot on WhatsApp first (number must start with the country code, e.g. 91)' : 'removed: alert expired'); continue; }
       const pref = JSON.parse(raw);
+      // Job Hunt Pass: 15 free days per number (people already subscribed get theirs from
+      // today), then only while a connected account has a pass.
+      const acc = await ENT.alertStart(from);
+      if (acc.until <= Date.now()) {
+        // stays on the list (alert settings kept for 120 days) so a pass bought later restarts it
+        const lastSeen = Number(await redis(['GET', 'lastseen:' + from])) || 0;
+        if (Date.now() - lastSeen < 23.5 * 3600 * 1000 && !(await redis(['GET', 'jaend:' + from]))) {
+          await redis(['SET', 'jaend:' + from, '1', 'EX', String(30 * 86400)]);
+          await sendText(from, '🔕 Your ' + (acc.pass ? 'Job Hunt Pass has' : 'free daily job alerts have') + ' ended, so the morning ' + pref.role + ' jobs stop here.\n\nKeep them coming with a Job Hunt Pass (from ₹49): ' + SITE + '/?pass=alerts\n\nAlready have a pass? On resume4u.help open the pass card and tap *Connect WhatsApp*, then send the code here.');
+        }
+        mark(from, 'paused: ' + (acc.pass ? 'pass ended' : 'free days used'));
+        continue;
+      }
       const search = { role: pref.role, city: pref.city, skills: pref.skills || [] };
       // Daily alerts: only listings seen in the last ~36h (fresher = far fewer "job expired").
       // Subscribers with the same role + city share one search per run.
@@ -243,11 +257,11 @@ exports.handler = async (event) => {
       // (manual &template=1 still sends it, to test)
       if (!inWindow && !fresh.length && !(!scheduled && q.template === '1')) { report.no_listings++; mark(from, 'no listings found today — paid template not sent'); continue; }
       const first = String(pref.name || '').trim().split(/\s+/)[0] || 'there';
-      // when this alert ends unless they show up (a message to the bot or opening their jobs page renews it)
-      const ttl = Number(await redis(['TTL', 'jobalert:' + from])) || 0;
-      const until = ttl > 0 ? Date.now() + ttl * 1000 : 0;
-      const endsSoon = until && ttl < 8 * 86400;
-      const endDate = until ? new Date(until).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }) : '';
+      // when this alert ends: the free days or the connected pass (the reminder starts 2 days before)
+      const until = acc.until;
+      const onPass = acc.pass && acc.pass >= acc.freeUntil;
+      const endsSoon = until - Date.now() < 2.5 * 86400 * 1000;
+      const endDate = new Date(until).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
       // the full list behind the "See all jobs" button (and linked from the morning message)
       const tok = await pageToken(from);
       const keep = (j) => ({ title: j.title, company: j.company || '', location: j.location || '', url: j.url, ageH: j.ageH == null ? null : j.ageH, matched: (j.matched || []).slice(0, 6) });
@@ -256,7 +270,9 @@ exports.handler = async (event) => {
       let ok = false;
       if (inWindow) {
         ok = await sendText(from, '☀️ Good morning! ' + JOBS.formatJobs(search, { source: res.source, jobs: fresh, links: res.links }) + '\n\n📋 All of today’s jobs: ' + pageUrl
-          + (endsSoon ? '\n\n⏳ Your daily job alerts end on ' + endDate + '. Reply anything (e.g. *jobs*) to keep them on for another 4 months.' : ''));
+          + (endsSoon ? (onPass
+            ? '\n\n⏳ Your Job Hunt Pass ends on ' + endDate + '. Renew it to keep your daily alerts: ' + SITE + '/?pass=alerts'
+            : '\n\n⏳ Your free job alerts end on ' + endDate + '. Keep them coming with a Job Hunt Pass (from ₹49): ' + SITE + '/?pass=alerts') : ''));
         if (ok) report.sent++;
         mark(from, ok ? 'sent job list (' + fresh.length + ' jobs)' : 'job list send FAILED: ' + wa.lastErr);
       } else {
@@ -264,7 +280,7 @@ exports.handler = async (event) => {
         let why = '';
         if (LIST) {
           ok = await sendListTemplate(from, LIST, LLANG, [first, fresh.length ? String(Math.min(fresh.length, 10)) : 'some'].concat(endsSoon
-            ? topThree(search, fresh, res.links).slice(0, 2).concat(oneLine('⏳ Alerts end ' + endDate + ' – tap See all jobs to keep them', 58))
+            ? topThree(search, fresh, res.links).slice(0, 2).concat(oneLine('⏳ ' + (onPass ? 'Pass' : 'Free alerts') + ' end ' + endDate + ' – tap See all jobs', 58))
             : topThree(search, fresh, res.links)), tok);
           if (ok) { report.list_template++; mark(from, 'sent list template (' + fresh.length + ' jobs, outside 24h window)'); }
           else why = 'list template FAILED: ' + wa.lastErr;

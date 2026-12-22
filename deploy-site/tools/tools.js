@@ -183,6 +183,56 @@
     };
   };
 
+  /* ---------- Google sign-in (the same login as the builder) + Job Hunt Pass ----------
+   * Signed-in people send a Firebase ID token with each run; the server checks it and
+   * their Job Hunt Pass (interview prep answers, LinkedIn rewrites). The SDK only loads
+   * for people who have signed in on this device before, or when they choose to sign in. */
+  var FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  var FB_CFG = { apiKey: 'AIzaSyDUgpJQ8PbQgwqj1EUAe9Va4iG8BnNQm10', authDomain: 'resume-ai-2eda1.firebaseapp.com', projectId: 'resume-ai-2eda1' };
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function load(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = src; s.onload = res;
+      s.onerror = function () { rej(new Error('Could not reach Google sign-in. Check your connection and try again.')); };
+      document.head.appendChild(s);
+    });
+  }
+  var authP = null, AUTH = null;
+  RT.auth = function () {
+    if (!authP) authP = load(FB + 'firebase-app-compat.js').then(function () { return load(FB + 'firebase-auth-compat.js'); }).then(function () {
+      var fb = window.firebase; if (!fb.apps.length) fb.initializeApp(FB_CFG);
+      var a = fb.auth();
+      return new Promise(function (res) {
+        var off = a.onAuthStateChanged(function (u) { off(); lsSet('_r4uHadAccount', u ? '1' : null); AUTH = a; res(a); });
+      });
+    });
+    return authP;
+  };
+  RT.user = function () { return AUTH && AUTH.currentUser; };
+  RT.token = function () {
+    if (!AUTH && lsGet('_r4uHadAccount') !== '1') return Promise.resolve(null);   // never signed in here: skip the SDK
+    return RT.auth().then(function (a) { return a.currentUser ? a.currentUser.getIdToken() : null; }).catch(function () { return null; });
+  };
+  window.R4UIdToken = RT.token;   // the WhatsApp job-alert form sends it too
+  // Call straight from a click (popups must open on the click). Resolves with the user.
+  RT.signIn = function () {
+    function go(a) {
+      var pr = new window.firebase.auth.GoogleAuthProvider();
+      return a.signInWithPopup(pr).then(function (r) { lsSet('_r4uHadAccount', '1'); return r.user; }, function (e) {
+        var c = e && e.code || '';
+        if (/popup-blocked|operation-not-supported|web-storage/.test(c)) { lsSet('_r4uAfterSignIn', location.pathname); return a.signInWithRedirect(pr).then(function () { return null; }); }
+        if (/popup-closed|cancelled-popup/.test(c)) return null;
+        throw e;
+      });
+    }
+    return AUTH ? go(AUTH) : RT.auth().then(go);
+  };
+  RT.region = function () { try { return /Calcutta|Kolkata/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '') ? 'INR' : 'USD'; } catch (e) { return 'INR'; } };
+  RT.fromPrice = function () { return RT.region() === 'INR' ? '₹49' : '$6.99'; };
+  RT.passUrl = function (from, back) { return '/?pass=' + from + (back ? '&back=' + encodeURIComponent(back) : ''); };
+  RT.track = function (l) { try { if (window.r4t) window.r4t('c', 'Pass: ' + l); } catch (e) {} };
+
   /* ---------- run a tool: background job + poll, else fast sync ---------- */
   function hexId(n) {
     var a = new Uint8Array(n); (window.crypto || window.msCrypto).getRandomValues(a);
@@ -203,33 +253,46 @@
     }
     return null;
   }
+  function fail(j) { var e = new Error((j && j.error) || 'Something went wrong. Please try again.'); if (j && j.code) e.code = j.code; return e; }
   RT.run = async function (tool, input, onStatus) {
-    var id = hexId(20), bg = null;
+    var id = hexId(20), bg = null, tok = await RT.token();
+    RT.lastJob = id;
     try {
       bg = await fetch('/.netlify/functions/career-tools-background', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ jobId: id, tool: tool, input: input })
+        body: JSON.stringify({ jobId: id, tool: tool, input: input, idToken: tok })
       });
     } catch (e) { bg = null; }
-    if (bg && bg.status === 200) {               // platform ran it synchronously
+    if (bg && (bg.status === 200 || bg.status === 401 || bg.status === 402)) {   // platform ran it synchronously
       var direct = await bg.json().catch(function () { return null; });
       if (direct && direct.status === 'done') return direct.result;
-      if (direct && direct.status === 'error') throw new Error(direct.error);
+      if (direct && direct.status === 'error') throw fail(direct);
     }
     if (bg && (bg.status === 202 || bg.status === 429)) {
       var j = await poll(id, bg.status === 429 ? 6000 : 170000);
       if (j && j.status === 'done') return j.result;
-      if (j && j.status === 'error') throw new Error(j.error);
+      if (j && j.status === 'error') throw fail(j);
       if (bg.status === 429) throw new Error('Too many requests right now. Please try again in a little while.');
     }
     if (onStatus) onStatus('Almost there…');
     var r = await fetch('/.netlify/functions/career-tools', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tool: tool, input: input })
+      body: JSON.stringify({ tool: tool, input: input, jobId: id, idToken: tok })
     });
     var out = await r.json().catch(function () { return {}; });
     if (out.status === 'done') return out.result;
-    throw new Error(out.error || 'Something went wrong. Please try again.');
+    throw fail(out);
+  };
+  // Interview prep: the full answers for a result made earlier, once there's a pass.
+  RT.unlock = async function (jobId) {
+    var tok = await RT.token();
+    var r = await fetch('/.netlify/functions/career-tools', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'unlock', jobId: jobId, idToken: tok })
+    });
+    var out = await r.json().catch(function () { return {}; });
+    if (out.status === 'done') return out.result;
+    throw fail(out);
   };
 
   /* ---------- UI helpers ---------- */
@@ -239,23 +302,61 @@
     function fb() { var ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta); done(); }
   };
   // Wire a page's Run button: shows rotating status lines while the tool runs.
+  // A small card in the results area: sign in, or get the Job Hunt Pass.
+  RT.passCard = function (out, kind, opts) {
+    var back = location.pathname;
+    var html;
+    if (kind === 'sign-in') {
+      html = '<div class="card passcard"><h2>' + RT.esc(opts.signInTitle || 'Sign in to continue') + '</h2><p>' + RT.esc(opts.signInText || 'It\'s free — your Google account keeps your work on every device.') + '</p>'
+        + '<button type="button" class="btn gbtn" data-r4u-signin="1"><span class="g" aria-hidden="true">G</span> Continue with Google</button></div>';
+    } else {
+      html = '<div class="card passcard"><span class="eyebrow">Job Hunt Pass</span><h2>' + RT.esc(opts.limitTitle || 'You\'ve used your free go this month') + '</h2>'
+        + '<p>' + RT.esc(opts.limitText || 'The Job Hunt Pass gives you unlimited use') + ' — from ' + RT.fromPrice() + ', with unlimited PDF downloads, daily job alerts, interview prep and cover letters included.</p>'
+        + '<a class="btn" href="' + RT.passUrl(opts.tool, back) + '">See the Job Hunt Pass →</a></div>';
+    }
+    out.innerHTML = html; out.classList.add('on');
+    if (kind === 'sign-in') RT.auth().catch(function () {});   // loaded before they tap, so Google opens as a popup
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    RT.track(opts.tool + ' → ' + (kind === 'sign-in' ? 'sign-in card' : 'limit card'));
+  };
   RT.wire = function (opts) {
     var btn = opts.button, status = opts.status, err = opts.error, out = opts.results;
+    RT.opts = opts;
+    if (opts.note) { var n = document.createElement('p'); n.className = 'pass-hint'; n.innerHTML = opts.note; btn.parentNode.insertBefore(n, btn.nextSibling); }
+    if (opts.signIn) {
+      if (lsGet('_r4uHadAccount') === '1') RT.auth().catch(function () {});        // ready for a popup on click
+      out.addEventListener('click', function (e) {
+        if (!e.target.closest('[data-r4u-signin]')) return;
+        RT.signIn().then(function (u) { if (u) { RT.track(opts.tool + ' → signed in'); btn.click(); } })
+          .catch(function (x) { err.textContent = x.message || 'Sign-in failed. Please try again.'; err.classList.add('on'); });
+      });
+      if (lsGet('_r4uAfterSignIn') === location.pathname) { lsSet('_r4uAfterSignIn', null); RT.auth().catch(function () {}); }
+    }
     btn.addEventListener('click', async function () {
       err.classList.remove('on');
       var input;
       try { input = opts.collect(); } catch (e) { err.textContent = e.message; err.classList.add('on'); return; }
+      if (opts.signIn && !RT.user()) {
+        if (AUTH) {   // SDK ready: sign in right here, on the click
+          var u = null;
+          try { u = await RT.signIn(); } catch (e) { err.textContent = e.message || 'Sign-in failed. Please try again.'; err.classList.add('on'); return; }
+          if (!u) return;
+        } else if (lsGet('_r4uHadAccount') !== '1') { RT.passCard(out, 'sign-in', opts); return; }
+      }
       btn.disabled = true; out.classList.remove('on');
       var msgs = opts.messages || ['Working on it…'], k = 0, label = status.querySelector('.lbl');
       label.textContent = msgs[0]; status.classList.add('on');
       var iv = setInterval(function () { k = Math.min(k + 1, msgs.length - 1); label.textContent = msgs[k]; }, 5000);
       try {
         var result = await RT.run(opts.tool, input, function (m) { label.textContent = m; });
+        out.setAttribute('data-job', RT.lastJob || '');
         opts.render(result);
         out.classList.add('on');
         out.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } catch (e) {
-        err.textContent = e.message || 'Something went wrong. Please try again.'; err.classList.add('on');
+        if (e.code === 'sign-in-required') RT.passCard(out, 'sign-in', opts);
+        else if (e.code === 'free-used') RT.passCard(out, 'limit', opts);
+        else { err.textContent = e.message || 'Something went wrong. Please try again.'; err.classList.add('on'); }
       } finally {
         clearInterval(iv); status.classList.remove('on'); btn.disabled = false;
       }

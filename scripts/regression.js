@@ -240,6 +240,42 @@ check('payment: pass script stays out of idd.js (must run after the core)', () =
   return h.slice(tag, i).indexOf('id=') === -1 || 'pass script has an id, so build.js would run it before the core';
 });
 
+// Job Hunt Pass: free samples + pass checks for tools, alerts and cover letters
+check('job hunt pass: shared entitlement module and limits', () => {
+  const p = path.join(ROOT, 'deploy-site', 'netlify', 'lib', 'entitle.js');
+  if (!fs.existsSync(p)) return 'netlify/lib/entitle.js missing';
+  const E = require(p);
+  if (E.INTERVIEW_FREE_ANSWERS !== 5) return 'interview free answers should be 5';
+  if (E.ALERT_FREE_DAYS !== 15) return 'free job alert days should be 15';
+  for (const k of ['cover_letter', 'linkedin', 'mock']) if (!E.FREE[k] || E.FREE[k].limit !== 1) return 'free ' + k + ' should be 1 a month';
+  return true;
+});
+check('job hunt pass: tools are gated on the server', () => {
+  const core = fs.readFileSync(path.join(ROOT, 'deploy-site', 'netlify', 'lib', 'career-core.js'), 'utf8');
+  for (const w of ['gate', 'ungate', 'shape', 'unlock', 'lockInterview']) if (core.indexOf(w) === -1) return 'career-core is missing ' + w;
+  for (const fn of ['career-tools.js', 'career-tools-background.js']) {
+    const t = fs.readFileSync(path.join(ROOT, 'deploy-site', 'netlify', 'functions', fn), 'utf8');
+    if (t.indexOf('core.gate(') === -1 && t.indexOf('.gate(') === -1) return fn + ' does not check the pass';
+    if (t.indexOf('shape(') === -1) return fn + ' returns full results to everyone';
+  }
+  const ja = fs.readFileSync(path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'job-alerts.js'), 'utf8');
+  if (ja.indexOf('alertStart') === -1) return 'job-alerts.js ignores the 15 free days';
+  const wa = fs.readFileSync(path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'whatsapp.js'), 'utf8');
+  if (wa.indexOf("takeFree('mock'") === -1) return 'WhatsApp mock interviews are not limited';
+  return true;
+});
+check('job hunt pass: page wiring (name, cover letter check, tool sign-in)', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  if (h.indexOf('🎯 Job Hunt Pass') === -1) return 'pay sheet badge is not "Job Hunt Pass"';
+  if (h.indexOf('g.__r4uCL=true; g.__r4uGate=true;') === -1) return 'cover letter check would be bypassed by the writer block';
+  if (h.indexOf("_r4uPassBack") === -1) return '?pass= links lost their way back';
+  const t = fs.readFileSync(path.join(ROOT, 'deploy-site', 'tools', 'tools.js'), 'utf8');
+  for (const w of ['RT.signIn', 'RT.unlock', 'window.R4UIdToken', "e.code === 'free-used'"]) if (t.indexOf(w) === -1) return 'tools.js is missing ' + w;
+  const i = h.indexOf("var CL='_r4uClAfterSignIn';"); const tag = h.lastIndexOf('<script', i);
+  if (i === -1 || /\sid=/.test(h.slice(tag, h.indexOf('>', tag)))) return 'pass prompts script must stay id-less (run after the core)';
+  return true;
+});
+
 // Product rating feature (star prompt after download + submit-rating function)
 present('feature: product rating prompt UI', '_r4uRatingJS');
 present('feature: product rating show fn', 'window._r4uShowRating');

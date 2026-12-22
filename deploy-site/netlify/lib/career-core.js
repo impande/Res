@@ -408,4 +408,50 @@ function finalizeAts(j, i) {
   };
 }
 
-module.exports = { TOOLS, runTool, rateLimit, setJob, getJob, JOB_RE, finalizeAts, cleanInput, validate, SCHEMAS, PROMPTS, MODELS, cachedAts, atsKey };
+/* ------------------------------------------------- Job Hunt Pass limits
+ * interview: anyone can run it; without a pass, answer outlines after the first
+ *            INTERVIEW_FREE_ANSWERS are held back. The full result is kept for 2h
+ *            so buying a pass unlocks it without running the AI again.
+ * linkedin:  needs Google sign-in; one free rewrite a month, unlimited with a pass.
+ * Everything else is unchanged. */
+const ENT = require('./entitle.js');
+async function gate(tool, body) {
+  if (tool !== 'interview' && tool !== 'linkedin') return { ok: true, pass: 0 };
+  const who = await ENT.verifyIdToken(body && body.idToken);
+  const pass = who ? await ENT.passUntil(who) : 0;
+  if (tool === 'interview') return { ok: true, pass, who };
+  if (!who) return { ok: false, status: 401, code: 'sign-in-required', error: 'Sign in with Google to get your free LinkedIn rewrite.' };
+  if (pass) return { ok: true, pass, who };
+  const t = await ENT.takeFree('linkedin', who.uid);
+  if (!t.ok) return { ok: false, status: 402, code: 'free-used', error: "You've used your free LinkedIn rewrite this month. The Job Hunt Pass gives you unlimited rewrites." };
+  return { ok: true, pass: 0, who, free: 'linkedin' };
+}
+// Call when the tool failed, so a failed run doesn't use up the free rewrite.
+async function ungate(g) { if (g && g.free && g.who) await ENT.refundFree(g.free, g.who.uid); }
+function lockInterview(r) {
+  if (!r || !Array.isArray(r.questions)) return r;
+  const n = ENT.INTERVIEW_FREE_ANSWERS;
+  return Object.assign({}, r, {
+    locked: Math.max(0, r.questions.length - n),
+    questions: r.questions.map((q, i) => i < n ? q : Object.assign({}, q, { why_asked: '', answer_outline: '', locked: true }))
+  });
+}
+// What the page gets back: the full result with a pass, the free part without.
+async function shape(tool, jobId, result, g) {
+  if (tool !== 'interview' || (g && g.pass)) return result;
+  const locked = lockInterview(result);
+  if (locked.locked && JOB_RE.test(jobId || '')) await rcmd(['SET', 'ct:full:' + jobId, JSON.stringify(result), 'EX', '7200']);
+  return locked;
+}
+async function unlock(jobId, idToken) {
+  if (!JOB_RE.test(jobId || '')) return { status: 400, body: { status: 'error', error: 'bad job id' } };
+  const who = await ENT.verifyIdToken(idToken);
+  if (!who) return { status: 401, body: { status: 'error', code: 'sign-in-required', error: 'Sign in to unlock.' } };
+  if (!(await ENT.passUntil(who))) return { status: 402, body: { status: 'error', code: 'no-pass', error: 'Unlock every answer with a Job Hunt Pass.' } };
+  const r = await rcmd(['GET', 'ct:full:' + jobId]);
+  if (!r.result) return { status: 410, body: { status: 'error', code: 'expired', error: 'That result has expired — run it again (it\'s included in your pass).' } };
+  let full = null; try { full = JSON.parse(r.result); } catch (e) {}
+  return full ? { status: 200, body: { status: 'done', result: full } } : { status: 410, body: { status: 'error', code: 'expired', error: 'Please run it again.' } };
+}
+
+module.exports = { gate, ungate, shape, unlock, lockInterview, TOOLS, runTool, rateLimit, setJob, getJob, JOB_RE, finalizeAts, cleanInput, validate, SCHEMAS, PROMPTS, MODELS, cachedAts, atsKey };

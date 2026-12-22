@@ -21,14 +21,24 @@ exports.handler = wrap('career-tools-background', async (event) => {
   const rl = await core.rateLimit(event, { mult: body.input && body.input.source === 'builder' ? 3 : 1 });
   if (!rl.ok) { await core.setJob(jobId, { status: 'error', error: rl.message }); return { statusCode: 429, body: '' }; }
 
+  const tool = String(body.tool || '');
+  const g = await core.gate(tool, body);
+  if (!g.ok) {
+    const err = { status: 'error', code: g.code, error: g.error };
+    await core.setJob(jobId, err);
+    return { statusCode: g.status, headers: { 'content-type': 'application/json' }, body: JSON.stringify(err) };
+  }
   await core.setJob(jobId, { status: 'running', at: Date.now() });
   try {
-    const out = await core.runTool(String(body.tool || ''), body.input || {}, 'full');
-    await core.setJob(jobId, out.ok ? { status: 'done', result: out.result } : { status: 'error', error: out.error });
+    const out = await core.runTool(tool, body.input || {}, 'full');
+    if (!out.ok) await core.ungate(g);
+    const result = out.ok ? await core.shape(tool, jobId, out.result, g) : null;
+    await core.setJob(jobId, out.ok ? { status: 'done', result } : { status: 'error', error: out.error });
     // If this platform ran us synchronously (no background support), the page can
     // use this response directly.
-    return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify(out.ok ? { status: 'done', result: out.result } : { status: 'error', error: out.error }) };
+    return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify(out.ok ? { status: 'done', result } : { status: 'error', error: out.error }) };
   } catch (e) {
+    await core.ungate(g);
     console.error('[career-bg] failed', e && e.message);
     await core.setJob(jobId, { status: 'error', error: 'Something went wrong. Please try again.' });
     return { statusCode: 500, body: '' };

@@ -80,6 +80,22 @@ exports.handler = wrap('generate', async function(event) {
     // client polls this so a captured payment unlocks the download even when the
     // browser's checkout success handler never fired — preventing a second
     // charge. Fail-safe: any error or missing config returns { paid:false }.
+    // ── Free samples (cover letter): peek before writing, take after it worked ──
+    if (body.action === 'free-peek' || body.action === 'free-take') {
+      const ENT = require('../lib/entitle.js');
+      const kind = String(body.kind || '');
+      if (kind !== 'cover_letter') return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'unknown' }) };
+      const who = await ENT.verifyIdToken(body.idToken);
+      if (!who) return { statusCode: 401, headers: CORS, body: JSON.stringify({ error: 'sign-in-required' }) };
+      if (await ENT.passUntil(who)) return { statusCode: 200, headers: CORS, body: JSON.stringify({ ok: true, pass: true }) };
+      if (body.action === 'free-peek') {
+        const p = await ENT.peekFree(kind, who.uid);
+        return { statusCode: 200, headers: CORS, body: JSON.stringify({ ok: p.left > 0, left: p.left, limit: p.limit }) };
+      }
+      const t = await ENT.takeFree(kind, who.uid);
+      return { statusCode: 200, headers: CORS, body: JSON.stringify({ ok: t.ok, used: t.used, limit: t.limit }) };
+    }
+
     if (body.action === 'check-paid') {
       const RURL = process.env.UPSTASH_REDIS_REST_URL;
       const RTOK = process.env.UPSTASH_REDIS_REST_TOKEN;

@@ -7,6 +7,7 @@
  */
 const BOT = process.env.WA_BOT_NUMBER || '919309014196';
 const SITE = 'https://resume4u.help';
+const ENT = require('../lib/entitle.js');
 
 async function redisGet(key) {
   const url = process.env.UPSTASH_REDIS_REST_URL, tok = process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -71,7 +72,10 @@ function render(d) {
     + links.slice(0, 4).map((l) => '<li><a href="' + esc(safeUrl(l[1])) + '" target="_blank" rel="noopener nofollow">' + esc(l[0]) + '</a></li>').join('') + '</ul></div>';
   h += '<div class="box"><strong>Make your resume fit these jobs</strong><p class="sub" style="margin:4px 0 12px">Check your ATS score and fix what recruiters’ software looks for.</p>'
     + '<a class="btn" href="' + SITE + '/?utm_source=whatsapp&amp;utm_medium=job_alert&amp;utm_campaign=job_list">Open my resume</a></div>'
-    + '<p class="foot">' + (d.until ? 'Your daily alerts are on until ' + esc(new Date(d.until).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })) + ' — opening this page or messaging us keeps them going. ' : 'New jobs arrive every morning on WhatsApp. ')
+    + (d.until && d.until - Date.now() < 2.5 * 86400000 || d.ended ? '<div class="box"><strong>' + (d.ended ? 'Your daily job alerts have ended' : (d.onPass ? 'Your Job Hunt Pass ends on ' : 'Your free job alerts end on ') + esc(new Date(d.until).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }))) + '</strong>'
+      + '<p class="sub" style="margin:4px 0 12px">Keep fresh ' + esc(d.role || '') + ' jobs coming every morning with a Job Hunt Pass — from ₹49, and it includes unlimited PDF downloads, interview prep and cover letters.</p>'
+      + '<a class="btn" href="' + SITE + '/?pass=alerts&amp;utm_source=whatsapp&amp;utm_medium=job_alert&amp;utm_campaign=alerts_ending">See the Job Hunt Pass</a></div>' : '')
+    + '<p class="foot">' + (d.until && !d.ended ? 'Your daily alerts are on until ' + esc(new Date(d.until).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })) + (d.onPass ? ' (Job Hunt Pass). ' : ' (free). ') : 'New jobs arrive every morning on WhatsApp. ')
       + '<a href="' + esc(wa('jobs')) + '">Search another role</a> · <a href="' + esc(wa('stop alerts')) + '">Stop alerts</a></p>';
   return page((jobs.length ? jobs.length + ' fresh jobs' : 'Fresh jobs') + ' · Resume4U', h);
 }
@@ -86,11 +90,16 @@ exports.handler = async function (event) {
       '<h1>This job list has expired</h1><p class="sub">Lists stay up for a week. Send <b>jobs</b> to us on WhatsApp for today’s list.</p>'
       + '<a class="btn" href="' + esc(wa('jobs')) + '">Get today’s jobs on WhatsApp</a>') };
   }
-  // they opened their list: keep the alert on for another 120 days (no-op if they've stopped it)
+  // they opened their list: keep their alert settings for another 120 days (no-op if they've
+  // stopped it). How long alerts actually run is the free days / Job Hunt Pass (entitle.js).
   if (d.p && /^\d{8,15}$/.test(String(d.p))) {
-    const renewed = await redisExpire('jobalert:' + d.p, RENEW);
-    d.until = renewed ? Date.now() + RENEW * 1000 : 0;
+    const kept = await redisExpire('jobalert:' + d.p, RENEW);
+    const acc = kept ? await ENT.alertAccess(d.p) : null;
+    d.until = acc ? acc.until : 0;
+    d.onPass = !!(acc && acc.pass && acc.pass >= acc.freeUntil);
+    d.ended = !!(acc && acc.until && acc.until <= Date.now());
   } else d.until = 0;
+  delete d.p;
   return { statusCode: 200, headers: H, body: render(d) };
 };
 
