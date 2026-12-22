@@ -249,7 +249,7 @@ def page(role):
 
 <section class="bottom-cta">
   <h2>Your {esc(title.lower())} resume, ready in minutes</h2>
-  <p>Free to build. No sign-up required. PDF download pass from ₹49.</p>
+  <p>Free to build. No sign-up required. Job Hunt Pass from ₹49.</p>
   <a class="cta-btn" href="/">Start Building for Free →</a>
 </section>
 
