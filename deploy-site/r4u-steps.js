@@ -281,7 +281,14 @@
     +'#r4seoGate h2{margin:0 0 8px;font-size:1.3rem;line-height:1.25;color:#1c1917;letter-spacing:-.01em;text-wrap:balance}'
     +'#r4seoGate p{margin:0 0 12px;font-size:.92rem;line-height:1.5;color:#57534e}'
     +'#r4seoGate ul{list-style:none;margin:0 auto 16px;padding:0;display:inline-flex;flex-direction:column;gap:5px;text-align:left;font-size:.86rem;color:#44403c}'
-    +'#r4seoGate li::before{content:"✓";color:#16a34a;font-weight:800;margin-right:8px}'
+    +'#r4seoGate li{padding-left:1.35em;text-indent:-1.35em}'
+    +'#r4seoGate li::before{content:"✓";color:#16a34a;font-weight:800;margin-right:8px;display:inline-block;width:calc(1.35em - 8px);text-indent:0}'
+    +'@media (max-height:700px){#r4seoGate .sg-ic{display:none}#r4seoGate h2{margin-top:2px}}'
+    +'#r4seoGate .sg-free{margin:0 0 6px;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#15803d}'
+    +'#r4seoGate .sg-pass{margin:0 0 16px;padding:9px 12px;border:1px dashed #f0c48a;border-radius:12px;background:#fffaf2;font-size:.8rem;line-height:1.45;color:#57534e;text-align:left}'
+    +'#r4seoGate .sg-pass b{color:#9a3412}'
+    +'#r4seoGate .sg-see{font:inherit;font-weight:700;color:#b45309;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}'
+    +'#r4lnCard .ln-perk{display:block;margin-top:4px;color:#15803d;font-weight:600}'
     +'#r4seoGate .sg-go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:50px;border-radius:14px;border:1.5px solid #dadce0;background:#fff;color:#1f1f1f;font:inherit;font-size:1rem;font-weight:700;cursor:pointer}'
     +'#r4seoGate .sg-go svg{width:20px;height:20px}#r4seoGate .sg-go:hover{background:#f8fafc}'
     +'#r4seoGate .sg-skip{margin-top:6px;width:100%;height:44px;border:0;background:none;color:#78716c;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}'
@@ -2375,6 +2382,7 @@
     var T=hasRes?['Save your resume to your account','Sign in to keep this resume, edit it later and download it again from any device.']
       :started?['Don’t lose your progress','Sign in with Google to save what you’ve entered and carry on from any device.']
       :['Keep everything you create','Sign in with Google to save your resumes, cover letters and job alerts in one place.'];
+    T[1]+=' <span class="ln-perk">Free with sign-in: 15 days of job alerts, a cover letter &amp; LinkedIn rewrite every month.</span>';
     var el=document.createElement('div'); el.id='r4lnCard'; el.setAttribute('role','dialog'); el.setAttribute('aria-labelledby','r4lnT'); el.setAttribute('aria-describedby','r4lnD');
     el.innerHTML='<button type="button" class="ln-x" aria-label="Close">✕</button>'
       +'<div class="ln-top"><span class="ln-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9a4 4 0 0 1 .5 7.97"/><path d="m9 15 3 3 3-3M12 18v-7"/></svg></span>'
@@ -2439,6 +2447,11 @@
       seoShow(from);
     })();
   }
+  /* the cheapest pass in the visitor's currency (₹49 in India, $6.99 elsewhere) */
+  function passFrom(){
+    try{ var rg=(typeof _getPayRegion==='function'&&_getPayRegion()==='INR')?'INR':'USD', P=window.__r4uPasses;
+      if(P&&P['7d']&&P['7d'][rg]&&P['7d'][rg].d) return P['7d'][rg].d; return rg==='INR'?'₹49':'$6.99'; }catch(e){ return '₹49'; }
+  }
   function seoShow(from){
     if($('r4seoGate')) return;
     try{ sessionStorage.setItem(SEO.S,'1'); sessionStorage.setItem(LN.S,'1'); }catch(e){}   /* the later nudge isn't needed this visit */
@@ -2448,8 +2461,10 @@
       +'<span class="sg-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9a4 4 0 0 1 .5 7.97"/><path d="m9 15 3 3 3-3M12 18v-7"/></svg></span>'
       +'<h2 id="r4seoT">'+(up?'Sign in to save your resume':'Sign in before you start')+'</h2>'
       +'<p>'+(up?'We’ll read your resume next. Sign in with Google so it’s saved to your account — edit it, download it or share it again from any device.'
-               :'Sign in with Google so your resume is saved to your account from the first line — pick up where you left off on any device.')+'</p>'
-      +'<ul><li>Your resume saved automatically</li><li>Edit and download again anytime</li><li>Job alerts and cover letters in one place</li></ul>'
+               :'Your resume is saved to your account from the first line — pick up where you left off on any device.')+'</p>'
+      +'<div class="sg-free">Free with Google sign-in</div>'
+      +'<ul><li>Your resume saved on every device</li><li>15 days of daily job alerts on WhatsApp</li><li>A free cover letter &amp; LinkedIn rewrite every month</li><li>5 free interview answers for any job</li></ul>'
+      +'<div class="sg-pass"><b>🎯 Job Hunt Pass</b> from '+passFrom()+' · 7 days — unlimited PDFs, job alerts, interview prep and cover letters. Only if you need it. <button type="button" class="sg-see">See passes</button></div>'
       +'<button type="button" class="sg-go"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>'
       +'<button type="button" class="sg-skip">Continue without signing in</button>'
       +'<div class="sg-f">Free · we never post anything</div></div>';
@@ -2461,6 +2476,7 @@
     function close(why){ if(closed) return; closed=true; g.classList.remove('on'); scrollLock(false); window.r4uGate='done'; setTimeout(function(){ if(g.parentNode) g.parentNode.removeChild(g); },250); track('seo sign-in '+why); }
     g.querySelector('.sg-go').onclick=function(){ close('google'); try{ signInWithGoogle(); }catch(e){} };
     g.querySelector('.sg-skip').onclick=function(){ close('skipped'); };
+    g.querySelector('.sg-see').onclick=function(){ close('see passes'); setTimeout(function(){ try{ if(typeof window._r4uChoosePass==='function') window._r4uChoosePass('7d'); openPayModal(null); if(typeof window._r4uChoosePass==='function') window._r4uChoosePass('7d'); }catch(e){} },260); };
     g.addEventListener('keydown',function(e){ if(e.key==='Escape') close('skipped'); });
     requestAnimationFrame(function(){ g.classList.add('on'); try{ g.querySelector('.sg-go').focus(); }catch(e){} });
     track('seo sign-in shown ('+String(from).slice(0,60)+')');
