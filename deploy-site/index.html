@@ -3088,7 +3088,7 @@ html body #step0 .seo-links a:focus-visible{outline:3px solid rgba(217,119,6,.45
 </style>
 <script src="/r4t.js" defer></script>
 <script src="/r4u-role.js" defer></script>
-<script src="/r4u-steps.js" defer></script>
+<script src="/r4u-steps.js?v=20261223" defer></script>
 <script src="/r4u-mail.js" defer></script>
 <script src="/r4u-ats.js" defer></script>
 <script src="/r4u-flow.js" defer></script>
@@ -7741,14 +7741,14 @@ if ('serviceWorker' in navigator) {
      Calls are made only for the resume on the result page (#resumeOutput),
      never for gallery thumbnails, and an edit that keeps the same numbers
      reuses the previous line without a new call. */
-  var CK='_r4uKeyResults', mem={}, inflight={}, tried={}, timers={}, calls=0, MAXCALLS=8, last=null;
+  var CK='_r4uKeyResults', mem={}, inflight={}, tried={}, timers={}, calls=0, MAXCALLS=8, last=null, lastSig='';
   function cacheGet(k){
     if(mem[k]) return mem[k];
     try{ var all=JSON.parse(localStorage.getItem(CK)||'{}'); if(all[k]){ mem[k]=all[k].i; return mem[k]; } }catch(e){}
     return null;
   }
-  function cachePut(k,items){
-    mem[k]=items; if(items&&items.length>=2) last=items;
+  function cachePut(k,items,src){
+    mem[k]=items; if(items&&items.length>=2){ last=items; lastSig=sig(src); }
     try{
       var all=JSON.parse(localStorage.getItem(CK)||'{}'); all[k]={i:items,t:Date.now()};
       var keys=Object.keys(all).sort(function(a,b){ return all[b].t-all[a].t; });
@@ -7756,6 +7756,8 @@ if ('serviceWorker' in navigator) {
       localStorage.setItem(CK,JSON.stringify(all));
     }catch(e){}
   }
+  /* the numbers a resume shows, as a set: wording edits keep it, a new or removed figure changes it */
+  function sig(s){ var o={}; figs(s||'').forEach(function(f){ o[f]=1; }); return Object.keys(o).sort().join('|'); }
   function nums(s){ var out=[]; String(s).replace(/\d[\d,]*(?:\.\d+)?/g,function(m){ out.push(m.replace(/,/g,'')); return ''; }); return out; }
   /* keep only lines whose every number appears in the resume text; whole
      figures ("₹2.4 Cr", "23%", "40+") must appear too, so a bare "9" in the
@@ -7790,7 +7792,7 @@ if ('serviceWorker' in navigator) {
       if(inflight[k]||tried[k]) return;
       /* only for the resume the user is looking at, not a thumbnail */
       if(!document.querySelector('#resumeOutput .r-keyres[data-pmk="'+k+'"]')) return;
-      if(calls>=MAXCALLS){ fill(k,[]); return; }
+      if(calls>=MAXCALLS){ var keep=last?validate(last,src):[]; fill(k,keep.length>=2?keep:[]); return; }
       inflight[k]=1; tried[k]=1; calls++;
       var prompt='Resume text:\n"""\n'+src.slice(0,4000)+'\n"""\n\nPick the 3 strongest quantified results for a one-line "Key results" strip at the top of this resume. '
         +'Each item: 2 to 5 words and at most 32 characters, leading with the number (e.g. "4M+ users served", "₹2.4 Cr cost saved", "23% less drop-off"). '
@@ -7803,14 +7805,15 @@ if ('serviceWorker' in navigator) {
           var t=String(j&&j.text||''), m=t.match(/\{[\s\S]*\}/), items=[];
           try{ items=m?(JSON.parse(m[0]).items||[]):[]; }catch(e){ items=[]; }
           items=validate(items,src);
-          cachePut(k,items); fill(k,items); schedule();
+          cachePut(k,items,src); fill(k,items); schedule();
         })
         .catch(function(){ fill(k,[]); })
         .then(function(){ inflight[k]=0; });
     },1200);
   }
   /* put the line right after the summary (else before the first section) */
-  function keyResults(h){
+  function keyResults(h,d){
+    if(d&&d.keyResultsOff===true) return h;          /* turned off in Edit details → Summary */
     var lis=[], sum='';
     h.replace(/<li\b[^>]*>([\s\S]*?)<\/li>/g,function(m,b){ lis.push(strip(b)); return ''; });
     var sm=h.match(/<div class="r-sum[^"]*"[^>]*>([\s\S]*?)<\/div>/); if(sm) sum=strip(sm[1]);
@@ -7819,14 +7822,29 @@ if ('serviceWorker' in navigator) {
     var k=hash(src), items=cacheGet(k), block;
     /* the gallery's built-in sample résumé (Aarav Sharma): fixed results, no AI call */
     if(!items&&/^Senior engineer with 8\+ years designing and shipping scalable web platforms/.test(sum)) items=validate(['2M+ people served','30% lower cloud spend','99.99% payments uptime'],src);
-    /* an edit that kept the numbers: reuse the previous line */
-    if(!items&&last){ var re=validate(last,src); if(re.length===last.length) items=re; }
+    /* an edit that kept the same numbers (wording only): reuse the previous line.
+       Any number added, changed or removed asks again, so the line follows the summary. */
+    if(!items&&last&&lastSig&&sig(src)===lastSig){ var re=validate(last,src); if(re.length===last.length) items=re; }
     if(items){ if(items.length<2) return h; block='<div class="r-keyres" data-pmk="'+k+'">'+lineHTML(items)+'</div>'; }
     else { block='<div class="r-keyres" data-pmk="'+k+'" hidden></div>'; ask(k,src); }
     if(sm){ var at=h.indexOf(sm[0])+sm[0].length; return h.slice(0,at)+block+h.slice(at); }
     var s=h.search(/<div class="r-sec[" ]/); return s>0?h.slice(0,s)+block+h.slice(s):h;
   }
 
+  /* The "Key results" switch lives on the resume data (keyResultsOff), so it is saved
+     with each resume. A fresh render of the same resume (e.g. Generate again) brings
+     data without the flag: carry it over, so turning it off sticks. */
+  var krLast={vid:null,off:false};
+  function krVid(){ try{ return ((typeof _currentVersionId!=='undefined')?_currentVersionId:window._currentVersionId)||'local'; }catch(e){ return 'local'; } }
+  function krCarry(d){
+    if(!d||typeof d!=='object') return;
+    var v=krVid();
+    if(d.keyResultsOff===true||d.keyResultsOff===false){ krLast={vid:v,off:d.keyResultsOff===true}; return; }
+    if(krLast.off&&krLast.vid===v){ d.keyResultsOff=true; try{ if(typeof lastResumeData!=='undefined'&&lastResumeData&&lastResumeData!==d&&lastResumeData.keyResultsOff===undefined) lastResumeData.keyResultsOff=true; }catch(e){} }
+  }
+  window._r4uKeyResultsOn=function(on){
+    try{ var L=lastResumeData; if(!L) return; L.keyResultsOff=!on; krLast={vid:krVid(),off:!on}; }catch(e){}
+  };
   /* ── renderer ── */
   var prev=renderResumeHTML;
   window.renderResumeHTML=renderResumeHTML=function(d){
@@ -7836,7 +7854,7 @@ if ('serviceWorker' in navigator) {
     /* tag the design's wrapper */
     h=h.replace(/^(\s*<div class=")(tpl-[a-z0-9-]+)/,'$1$2 r4-pm');
     h=skillCommas(boldLis(h),id);
-    try{ h=keyResults(h); }catch(e){}
+    try{ krCarry(d); h=keyResults(h,d); }catch(e){}
     schedule();
     return h;
   };
@@ -13590,6 +13608,8 @@ window.__novaPortfolioHTML=function(d,sections){
         var _live=(typeof window._r4uCaptureSecOrder==='function')?window._r4uCaptureSecOrder():null;
         var so=_live || ((typeof lastResumeData!=='undefined' && lastResumeData && lastResumeData.sectionOrder) ? lastResumeData.sectionOrder : null);
         if(d && typeof d==='object' && so) d.sectionOrder=so;
+        /* the "Key results" line switch (Edit details → Summary) belongs to this resume */
+        try{ if(d && typeof d==='object' && typeof lastResumeData!=='undefined' && lastResumeData && lastResumeData.keyResultsOff===true) d.keyResultsOff=true; }catch(e){}
         /* Persist Key Achievements into the resume document too — it otherwise
            lives only in this browser's localStorage and would be lost on a cloud
            restore or another device. */
