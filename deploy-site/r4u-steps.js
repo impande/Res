@@ -2374,7 +2374,7 @@
   function lnHide(why){
     var el=LN.el; if(!el) return; LN.el=null; el.classList.remove('on');
     setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); },300);
-    try{ if(why==='later') localStorage.setItem(LN.K,String(Date.now()+3*864e5)); sessionStorage.setItem(LN.S,'1'); }catch(e){}
+    try{ if(why==='later'||why==='closed') localStorage.setItem(LN.K,String(Date.now()+3*864e5)); sessionStorage.setItem(LN.S,'1'); }catch(e){}   /* "Not now" or ✕: rest for 3 days */
     track('login nudge '+why);
   }
   function lnShow(){
@@ -2408,7 +2408,8 @@
   }
   /* ── Visitors arriving from a guide / SEO page (or a keyword URL that serves the builder) are asked
        to sign in first, so their resume is saved from the start. They can continue without it. ── */
-  var SEO={S:'r4u_seoSignIn'};
+  var SEO={S:'r4u_seoSignIn',K:'r4u_seoSkip',WAIT:7*864e5,MAX:2};   /* K: {n: times skipped, until: no dialog before this time} */
+  function seoSkips(){ try{ var v=JSON.parse(localStorage.getItem(SEO.K)||'{}'); return {n:+v.n||0,until:+v.until||0}; }catch(e){ return {n:0,until:0}; } }
   /* Keep the page behind a pop-up still (iPhone Safari ignores overflow:hidden on the body, so the
      body is pinned in place and put back where it was when the pop-up closes). */
   var SL={n:0};
@@ -2440,6 +2441,9 @@
   function seoInit(){
     var from=seoFrom(); if(!from) return;
     try{ if(sessionStorage.getItem(SEO.S)) return; }catch(e){}
+    /* someone who said "without signing in" isn't asked again for a week, and after two "no"s
+       the full-screen ask stops for good (the small sign-in card still appears now and then) */
+    var sk=seoSkips(); if(sk.n>=SEO.MAX||sk.until>Date.now()) return;
     var t0=Date.now(); window.r4uGate='wait';
     (function wait(){
       if(lnSignedIn()){ window.r4uGate='done'; return; }
@@ -2476,9 +2480,10 @@
     var closed=false;
     function close(why){ if(closed) return; closed=true; g.classList.remove('on'); scrollLock(false); window.r4uGate='done'; setTimeout(function(){ if(g.parentNode) g.parentNode.removeChild(g); },250); track('seo sign-in '+why); }
     g.querySelector('.sg-go').onclick=function(){ close('google'); try{ signInWithGoogle(); }catch(e){} };
-    g.querySelector('.sg-skip').onclick=function(){ close('skipped'); };
+    function skipped(){ var sk=seoSkips(); try{ localStorage.setItem(SEO.K,JSON.stringify({n:sk.n+1,until:Date.now()+SEO.WAIT})); }catch(e){} }
+    g.querySelector('.sg-skip').onclick=function(){ skipped(); close('skipped'); };
     g.querySelector('.sg-see').onclick=function(){ close('see passes'); setTimeout(function(){ try{ if(typeof window._r4uChoosePass==='function') window._r4uChoosePass('7d'); openPayModal(null); if(typeof window._r4uChoosePass==='function') window._r4uChoosePass('7d'); }catch(e){} },260); };
-    g.addEventListener('keydown',function(e){ if(e.key==='Escape') close('skipped'); });
+    g.addEventListener('keydown',function(e){ if(e.key==='Escape'){ skipped(); close('skipped'); } });
     requestAnimationFrame(function(){ g.classList.add('on'); try{ g.querySelector('.sg-go').focus(); }catch(e){} });
     track('seo sign-in shown ('+String(from).slice(0,60)+')');
   }
