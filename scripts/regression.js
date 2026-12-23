@@ -303,6 +303,7 @@ check('pass prompts: one rule for sign-in pop-ups, preview only on test sites', 
   if (st.indexOf("G8.edit.hidden=true;") === -1) return 'the "Edit your details" card is back on step 4';
   if (st.indexOf('r4g-edcta') !== -1) return 'step 4 has a second Edit details button again (one is enough)';
   if (st.indexOf('function g8tpl(ready, res)') === -1 || st.indexOf('g8tpl(ready, res);') === -1) return 'the template row is no longer next to the resume on step 4';
+  if (st.indexOf('html[data-r4g="review"] #_r4uWaConnectRow,html[data-r4g="tailor"] #_r4uWaConnectRow,html[data-r4g="download"] #_r4uWaConnectRow{display:none!important}') === -1) return 'WhatsApp connect row shows outside Next steps on step 4';
   if (st.indexOf("if(G8.intro.getAttribute('data-ih')!==ih)") === -1) return 'step 4 intro redraws every cycle (buttons flicker under taps)';
   const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
   if (h.indexOf('window._r4uPnMake=make;') === -1) return 'prompt preview cannot draw the in-page cards';
