@@ -389,7 +389,37 @@
     +'#r4gEd.on .ep{transform:none}'
     +'@media(min-width:769px){html.r4g-edopen #main{padding-right:min(440px,42vw)!important}}'
     +'#_buildStamp{display:none!important}'
-    +'#tplSection.r4g-tplres{margin:10px 0 12px!important}'
+    +'#tplSection.r4g-tplres{margin:4px 0 12px!important}#tplSection.r4g-tplres.tpl-folded{display:none!important}'
+    /* ── Review tools, one system: neutral cards (1px #e7e0d6, 14px radius), one orange primary action,
+       neutral secondary buttons, dark send. ── */
+    +'#r4gHead{flex-wrap:wrap;row-gap:10px}#r4gHead .tb{display:flex;align-items:center;gap:8px;flex:none}'
+    +'#r4gTplBtn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 10px 0 11px;font:inherit;border:1px solid #e7e0d6;border-radius:11px;background:#fff;color:#1c1917;cursor:pointer;box-shadow:0 1px 2px rgba(28,25,23,.05);transition:border-color .15s,background .15s}'
+    +'#r4gTplBtn[hidden]{display:none!important}#r4gTplBtn:hover{border-color:#d6c7b3;background:#fffcf8}#r4gTplBtn:focus-visible{outline:2px solid #b45309;outline-offset:2px}'
+    +'#r4gTplBtn .ti{flex:none;width:17px;height:17px;color:#c2410c}#r4gTplBtn .tc{flex:none;width:15px;height:15px;color:#a8a29e;transition:transform .2s}#r4gTplBtn[aria-expanded="true"] .tc{transform:rotate(180deg)}'
+    +'#r4gTplBtn .tt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;min-width:0}#r4gTplBtn .tt small{font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#a8a29e}'
+    +'#r4gTplBtn .tt b{font-size:.84rem;font-weight:750;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +'html body #r4gEditBtn{height:40px;padding:0 15px 0 13px;border-radius:11px;background:#ea580c;box-shadow:0 1px 2px rgba(28,25,23,.08),0 6px 14px -8px rgba(234,88,12,.7);font-size:.86rem}html body #r4gEditBtn:hover{background:#c2410c;transform:none}'
+    +'@media(max-width:768px){#r4gHead .tb{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}#r4gHead #r4gTplBtn,html body #r4gHead #r4gEditBtn{height:46px;width:100%;justify-content:center}'
+      +'#r4gTplBtn{justify-content:flex-start!important}#r4gTplBtn .tt{flex:1}#r4gTplBtn .tt b{max-width:none}html body #r4gHead #r4gEditBtn{font-size:.9rem}'
+      +'#r4gHead:has(#r4gTplBtn[hidden]) .tb{grid-template-columns:1fr}}'
+    /* Ask Resume AI: reads as a message box with a send button */
+    +'html body #r4uAskBar{gap:10px;padding:8px 8px 8px 10px;border:1px solid #e7e0d6;border-radius:14px;background:#fff;box-shadow:0 1px 2px rgba(28,25,23,.05);transition:border-color .15s,box-shadow .15s}'
+    +'html body #r4uAskBar:hover{border-color:#f0c79e;box-shadow:0 1px 2px rgba(28,25,23,.05),0 0 0 3px rgba(234,88,12,.07)}'
+    +'html body #r4uAskBar .ab-av{width:36px;height:36px;border-radius:10px;background:#fff4e8;box-shadow:none;font-size:0;color:#ea580c}html body #r4uAskBar .ab-av::after{display:none}'
+    +'html body #r4uAskBar .ab-av svg{width:19px;height:19px}'
+    +'html body #r4uAskBar .ab-tx b{font-size:.88rem;font-weight:750;gap:6px}html body #r4uAskBar .ab-tx span{font-size:.78rem;color:#a8a29e;margin-top:1px}'
+    +'html body #r4uAskBar .r4u-new{font-style:normal;font-size:.56rem!important;font-weight:800;letter-spacing:.06em;padding:2px 6px!important;border-radius:6px!important;background:#fff4e8!important;color:#c2410c!important;border:0!important;box-shadow:none!important;line-height:1.3}'
+    +'html body #r4uAskBar .ab-go{width:38px;height:38px;border-radius:11px;background:#292524;color:#fff;box-shadow:none}html body #r4uAskBar .ab-go svg{width:16px;height:16px}html body #r4uAskBar:hover .ab-go{background:#ea580c}'
+    /* Resume length + Text size: one settings card */
+    +'html body #step8 .pcs-label{display:inline-flex;align-items:center;gap:9px;font-size:.84rem!important;font-weight:600!important;color:#292524!important}'
+    +'html body #step8 .pcs-label::before{content:"";flex:none;width:16px;height:16px;background:#a8a29e;-webkit-mask:var(--r4ico) center/contain no-repeat;mask:var(--r4ico) center/contain no-repeat}'
+    +'#pageCountStrip .pcs-label{--r4ico:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z%27/%3E%3Cpath d=%27M14 3v5h5%27/%3E%3C/svg%3E")}'
+    +'#r4uFsRow .pcs-label{--r4ico:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 7V5h11v2M9.5 5v14M7.5 19h4M14 12v-1h6v1M17 11v8M15.5 19h3%27/%3E%3C/svg%3E")}'
+    +'html body #pageCountStrip{border-color:#e7e0d6!important;padding:9px 10px 9px 14px!important;min-height:52px;box-sizing:border-box}html body #r4uFsRow{border-color:#e7e0d6!important;border-top-color:#f1ece4!important;padding:9px 10px 9px 14px!important;min-height:52px;box-sizing:border-box;box-shadow:0 1px 2px rgba(28,25,23,.05)!important}'
+    +'html body #pageCountChip{font-size:.76rem!important;font-weight:700!important;padding:6px 11px!important;border-width:1px!important;border-radius:9px!important;box-shadow:none!important;line-height:1.2!important}'
+    +'html body #r4uFsCtl{background:#f5f2ed!important;border:1px solid #ece6dc!important;border-radius:10px!important;padding:3px!important;gap:2px!important}'
+    +'html body #r4uFsCtl button{min-width:38px!important;height:30px!important;padding:0 10px!important;border-radius:7px!important;font-size:.8rem!important;color:#78716c!important;font-weight:600!important}'
+    +'html body #r4uFsCtl button[style*="card-bg"]{color:#1c1917!important;font-weight:750!important;background:#fff!important;box-shadow:0 1px 2px rgba(28,25,23,.12),0 0 0 1px rgba(28,25,23,.04)!important}'
     +'html[data-r4g="review"] #_r4uWaConnectRow,html[data-r4g="tailor"] #_r4uWaConnectRow,html[data-r4g="download"] #_r4uWaConnectRow{display:none!important}'   /* WhatsApp connect: only on Next steps */   /* the UAT build label is never shown on screen */
     +'html[data-r4g]:not([data-r4g="download"]) #step8 .r4pn-3{display:none!important}'   /* step 4: the pass card only where the PDF is downloaded */
     +'html.r4g-edanim #r4pvHost{transition:left .35s cubic-bezier(.4,0,.2,1),width .35s cubic-bezier(.4,0,.2,1),height .35s cubic-bezier(.4,0,.2,1)}html.r4g-edanim #resumeOutput{transition:height .35s cubic-bezier(.4,0,.2,1)}'
@@ -1809,11 +1839,19 @@
     G8.nav=g8mk('div','r4gNav','nav-buttons r4n','<button type="button" class="btn-secondary" id="r4gBack"></button><button type="button" class="btn-primary" id="r4gNext"></button>');
     G8.head=g8mk('div','r4gHead','','<span class="hi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>'
       +'<div class="ht"><b>Your resume</b><span class="hm"><span class="lv"><i></i>Updates live</span><span class="tp tp-t">Tap to edit</span><span class="tp tp-c">Click any part to edit</span></span></div>'
-      +'<button type="button" id="r4gEditBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg><span>Edit details</span></button>');
+      +'<div class="tb"><button type="button" id="r4gTplBtn" aria-expanded="false" hidden><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 9h17M9.5 9v11.5"/></svg><span class="tt"><small>Template</small><b>—</b></span><svg class="tc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'
+      +'<button type="button" id="r4gEditBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg><span>Edit details</span></button></div>');
     [G8.bar,G8.intro,G8.edit,G8.nav,G8.head].forEach(function(e){ e.hidden=true; st.appendChild(e); });
     G8.nav.querySelector('#r4gBack').onclick=function(){ var i=g8i(); if(i>0) g8show(G8T[i-1][0]); else { try{ goToStep(7); }catch(e){} } };
     G8.nav.querySelector('#r4gNext').onclick=function(){ var i=g8i(); if(i<G8T.length-1) g8show(G8T[i+1][0]); };
     G8.head.querySelector('#r4gEditBtn').onclick=function(){ edOpen(G8.ed&&G8.ed.sec||'contact'); };
+    G8.head.querySelector('#r4gTplBtn').onclick=function(){
+      var t=$('tplSection'); if(!t) return;
+      if(t.classList.contains('tpl-folded')){ var su=$('tplSum'); if(su) su.click(); track('template (toolbar)'); }
+      else { var hd=t.querySelector('.tpl-hide'); if(hd) hd.click(); }
+      setTimeout(g8tplSync,60);
+    };
+    setInterval(g8tplSync,700);
     st.addEventListener('click',function(e){ var t=e.target; if(!(t.closest&&t.closest('#generateBtn'))) return;
       /* regenerating rewrites the resume from the form: don't silently drop changes made here */
       if(G8.allow){ G8.allow=false; } else if(g8ready()&&g8edited()){ e.preventDefault(); e.stopPropagation(); if(e.stopImmediatePropagation) e.stopImmediatePropagation(); g8confirm(); return; }
@@ -1863,8 +1901,17 @@
     if(ready&&res&&res.parentNode){
       if(t.parentNode!==res.parentNode||t.nextElementSibling!==res) res.parentNode.insertBefore(t,res);
       if(G8.head.parentNode===res.parentNode&&t.previousElementSibling!==G8.head) res.parentNode.insertBefore(G8.head,t);
-      t.classList.add('r4g-tplres');
-    } else if(G8.tplMark.parentNode&&G8.tplMark.nextSibling!==t){ G8.tplMark.parentNode.insertBefore(t,G8.tplMark.nextSibling); t.classList.remove('r4g-tplres'); }
+      t.classList.add('r4g-tplres'); g8tplSync();
+    } else if(G8.tplMark.parentNode&&G8.tplMark.nextSibling!==t){ G8.tplMark.parentNode.insertBefore(t,G8.tplMark.nextSibling); t.classList.remove('r4g-tplres'); g8tplSync(); }
+  }
+  function g8tplSync(){
+    var bt=$('r4gTplBtn'), t=$('tplSection'); if(!bt) return;
+    var on=!!(t&&t.classList.contains('r4g-tplres')); if(bt.hidden===on) bt.hidden=!on;
+    if(!on) return;
+    var nm=(t.querySelector('#tplSum .ts-t b')||{}).textContent||''; nm=nm.trim()||'Choose';
+    var b=bt.querySelector('.tt b'); if(b.textContent!==nm) b.textContent=nm;
+    var open=!t.classList.contains('tpl-folded'); if(bt.getAttribute('aria-expanded')!==String(open)) bt.setAttribute('aria-expanded',String(open));
+    bt.setAttribute('aria-label','Template: '+nm+(open?' — hide templates':' — change template'));
   }
   function g8i(){ for(var i=0;i<G8T.length;i++) if(G8T[i][0]===G8.on) return i; return 0; }
   function g8show(k,quiet){ if(G8.on===k){ g8apply(); if(!quiet) g8top(); return; } G8.on=k; G8.quiet=Date.now()+900; g8apply(); if(!quiet){ g8top(); track('generate step '+k); } }
