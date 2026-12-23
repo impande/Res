@@ -140,6 +140,17 @@
     +'#r4gEdit .rc{flex:none;width:16px;height:16px;color:#c9b8a2;transition:transform .15s}#r4gEdit .ec button:hover .rc{transform:translateX(2px);color:#ea580c}'
     +'@media(min-width:769px){#r4gEdit .ec{grid-template-columns:1fr 1fr;column-gap:0}'
       +'#r4gEdit .ec button{border-top:1px solid #f0e8dc}#r4gEdit .ec button:nth-child(-n+2){border-top:0}#r4gEdit .ec button:nth-child(odd){border-right:1px solid #f0e8dc}}'
+    /* phone: a compact 2-column grid of tiles, not a full-height list */
+    +'@media(max-width:768px){#r4gEdit{padding:14px 14px 12px}#r4gEdit .ei{width:34px;height:34px;border-radius:11px}#r4gEdit .ei svg{width:17px;height:17px}'
+      +'#r4gEdit .eh{align-items:center;gap:10px}#r4gEdit .eh small .x{display:none}'
+      +'#r4gEdit .ec{grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;border:0;border-radius:0;overflow:visible;background:none}'
+      +'#r4gEdit .ec button{gap:8px;padding:9px 9px;border:1px solid #f0e8dc!important;border-radius:12px;background:#fffdfa}'
+      +'#r4gEdit .ec button:hover{background:#fff7ed}#r4gEdit .ec button:active{transform:scale(.98)}'
+      +'#r4gEdit .ri{width:28px;height:28px;border-radius:9px}#r4gEdit .ri svg{width:15px;height:15px}'
+      +'#r4gEdit .rt b{font-size:.8rem;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}#r4gEdit .rt small{font-size:.7rem}#r4gEdit .rc{display:none}'
+      +'#r4gEdit .ec button.empty .rt small{font-size:0}#r4gEdit .ec button.empty .rt small::after{content:"Optional";font-size:.7rem}'
+      +'#r4gEdit .ec button:last-child:nth-child(odd){grid-column:1/-1}}'
+    +'@media(max-width:360px){#r4gEdit .ri{display:none}#r4gEdit .ec button{padding:9px 10px}}'
     /* Back / Next sit right after the step tools, above the resume */
     /* Back / Next always sit at the bottom of the screen (they used to move up and down with the content) */
     +'#step1>.nav-buttons,#step2>.nav-buttons,#r4sDet .r4s-nav,#r4gNav{position:sticky!important;bottom:calc(-1 * var(--r4mpb,64px));z-index:40;background:rgba(250,250,247,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-top:1px solid #ece6dc;box-shadow:0 -10px 24px -18px rgba(60,40,10,.35);padding:12px 0!important;margin-bottom:0!important}'
@@ -1792,7 +1803,7 @@
     G8.bar=g8mk('div','r4gTabs'); G8.bar.setAttribute('role','tablist'); G8.bar.setAttribute('aria-label','Finish your resume');
     G8.intro=g8mk('div','r4gIntro');
     G8.edit=g8mk('div','r4gEdit','',
-      '<div class="eh"><span class="ei" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></span><div><b>Edit your details</b><small>Tap a section to change it. Your resume updates as you type — no need to regenerate.</small></div></div><div class="ec"></div>');
+      '<div class="eh"><span class="ei" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></span><div><b>Edit your details</b><small>Tap a section to change it.<span class="x"> Your resume updates as you type — no need to regenerate.</span></small></div></div><div class="ec"></div>');
     G8.nav=g8mk('div','r4gNav','nav-buttons r4n','<button type="button" class="btn-secondary" id="r4gBack"></button><button type="button" class="btn-primary" id="r4gNext"></button>');
     G8.head=g8mk('div','r4gHead','','<span class="hi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>'
       +'<div class="ht"><b>Your resume</b><span class="hm"><span class="lv"><i></i>Updates live</span><span class="tp tp-t">Tap to edit</span><span class="tp tp-c">Click any part to edit</span></span></div>'

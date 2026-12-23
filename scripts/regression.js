@@ -300,6 +300,7 @@ check('pass prompts: one rule for sign-in pop-ups, preview only on test sites', 
   if (st.indexOf("if(navigator.webdriver||window.__r4uPreview) return;") === -1) return 'signed-in welcome would show in automated browsers';
   if (st.indexOf('html[data-r4g]:not([data-r4g="download"]) #step8 .r4pn-3{display:none!important}') === -1) return 'step 4 shows the pass card outside Download';
   if (st.indexOf("+'#_buildStamp{display:none!important}'") === -1) return 'the build label is back on screen';
+  if (st.indexOf("#r4gEdit .ec{grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;") === -1) return 'Edit your details is a full-height list on phones again';
   const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
   if (h.indexOf('window._r4uPnMake=make;') === -1) return 'prompt preview cannot draw the in-page cards';
   return true;
