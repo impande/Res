@@ -292,6 +292,9 @@ check('pass prompts: one rule for sign-in pop-ups, preview only on test sites', 
   if (st.indexOf("if(why==='later'||why==='closed') seoSaidNo();") === -1) return 'a "no" to the small sign-in card is not remembered';
   if (!/function pjOn\(\)\{\s*var h=location\.hostname, test=h==='localhost'\|\|h==='127\.0\.0\.1'\|\|\/\\\.netlify\\\.app\$\/\.test\(h\);/.test(st)) return 'prompt preview is not limited to test sites';
   if (st.indexOf('f.__r4uSignGuard=true; window.startRazorpayPayment=f;') === -1) return 'prompt preview can take a payment';
+  if (st.indexOf("if(!navigator.webdriver&&") === -1) return 'landing sign-in dialog would show to crawlers';
+  if (st.indexOf("if(from==='landing-search'&&(!touched||") === -1) return 'visitors from search get the sign-in dialog before they touch the page';
+  if (st.indexOf("if(fly&&seoFly(g)) return;") === -1 || st.indexOf('function perkShow(btn)') === -1) return 'closing the sign-in dialog no longer shows the free benefits at the sign-in button';
   const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
   if (h.indexOf('window._r4uPnMake=make;') === -1) return 'prompt preview cannot draw the in-page cards';
   return true;
