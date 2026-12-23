@@ -2347,6 +2347,7 @@
   }
   function lnCan(){
     try{ if(+(localStorage.getItem(LN.K)||0)>Date.now()) return false; if(sessionStorage.getItem(LN.S)) return false; }catch(e){}
+    var sk=seoSkips(); if(sk.n>=SEO.MAX||sk.until>Date.now()) return false;   /* one shared rule for sign-in pop-ups */
     return typeof signInWithGoogle==='function'&&!lnSignedIn();
   }
   function lnVisible(e){ if(!e) return false; var c=getComputedStyle(e); return c.display!=='none'&&c.visibility!=='hidden'&&+c.opacity>.05&&e.getClientRects().length>0; }
@@ -2374,7 +2375,8 @@
   function lnHide(why){
     var el=LN.el; if(!el) return; LN.el=null; el.classList.remove('on');
     setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); },300);
-    try{ if(why==='later'||why==='closed') localStorage.setItem(LN.K,String(Date.now()+3*864e5)); sessionStorage.setItem(LN.S,'1'); }catch(e){}   /* "Not now" or ✕: rest for 3 days */
+    try{ sessionStorage.setItem(LN.S,'1'); }catch(e){}
+    if(why==='later'||why==='closed') seoSaidNo();   /* "Not now" or ✕ counts as a no, like the dialog */
     track('login nudge '+why);
   }
   function lnShow(){
@@ -2409,6 +2411,7 @@
   /* ── Visitors arriving from a guide / SEO page (or a keyword URL that serves the builder) are asked
        to sign in first, so their resume is saved from the start. They can continue without it. ── */
   var SEO={S:'r4u_seoSignIn',K:'r4u_seoSkip',WAIT:7*864e5,MAX:2};   /* K: {n: times skipped, until: no dialog before this time} */
+  function seoSaidNo(){ if(window.__r4uPreview) return; var sk=seoSkips(); try{ localStorage.setItem(SEO.K,JSON.stringify({n:sk.n+1,until:Date.now()+SEO.WAIT})); }catch(e){} }
   function seoSkips(){ try{ var v=JSON.parse(localStorage.getItem(SEO.K)||'{}'); return {n:+v.n||0,until:+v.until||0}; }catch(e){ return {n:0,until:0}; } }
   /* Keep the page behind a pop-up still (iPhone Safari ignores overflow:hidden on the body, so the
      body is pinned in place and put back where it was when the pop-up closes). */
@@ -2441,8 +2444,8 @@
   function seoInit(){
     var from=seoFrom(); if(!from) return;
     try{ if(sessionStorage.getItem(SEO.S)) return; }catch(e){}
-    /* someone who said "without signing in" isn't asked again for a week, and after two "no"s
-       the full-screen ask stops for good (the small sign-in card still appears now and then) */
+    /* Sign-in pop-ups (this dialog and the small card) share one rule: a "no" to either rests both
+       for 7 days, and after two "no"s they stop for good. The in-page cards and the pass sheet stay. */
     var sk=seoSkips(); if(sk.n>=SEO.MAX||sk.until>Date.now()) return;
     var t0=Date.now(); window.r4uGate='wait';
     (function wait(){
@@ -2457,6 +2460,8 @@
     try{ var rg=(typeof _getPayRegion==='function'&&_getPayRegion()==='INR')?'INR':'USD', P=window.__r4uPasses;
       if(P&&P['7d']&&P['7d'][rg]&&P['7d'][rg].d) return P['7d'][rg].d; return rg==='INR'?'₹49':'$6.99'; }catch(e){ return '₹49'; }
   }
+  window._r4uPreviewSignIn=function(){ var o=$('r4seoGate'); if(o) o.remove(); try{ sessionStorage.removeItem(SEO.S); }catch(e){} seoShow('preview'); };
+  window._r4uPreviewNudge=function(){ if(LN.el) lnHide('preview'); lnShow(); };
   function seoShow(from){
     if($('r4seoGate')) return;
     try{ sessionStorage.setItem(SEO.S,'1'); sessionStorage.setItem(LN.S,'1'); }catch(e){}   /* the later nudge isn't needed this visit */
@@ -2480,12 +2485,92 @@
     var closed=false;
     function close(why){ if(closed) return; closed=true; g.classList.remove('on'); scrollLock(false); window.r4uGate='done'; setTimeout(function(){ if(g.parentNode) g.parentNode.removeChild(g); },250); track('seo sign-in '+why); }
     g.querySelector('.sg-go').onclick=function(){ close('google'); try{ signInWithGoogle(); }catch(e){} };
-    function skipped(){ var sk=seoSkips(); try{ localStorage.setItem(SEO.K,JSON.stringify({n:sk.n+1,until:Date.now()+SEO.WAIT})); }catch(e){} }
+    function skipped(){ seoSaidNo(); }
     g.querySelector('.sg-skip').onclick=function(){ skipped(); close('skipped'); };
     g.querySelector('.sg-see').onclick=function(){ close('see passes'); setTimeout(function(){ try{ if(typeof window._r4uChoosePass==='function') window._r4uChoosePass('7d'); openPayModal(null); if(typeof window._r4uChoosePass==='function') window._r4uChoosePass('7d'); }catch(e){} },260); };
     g.addEventListener('keydown',function(e){ if(e.key==='Escape'){ skipped(); close('skipped'); } });
     requestAnimationFrame(function(){ g.classList.add('on'); try{ g.querySelector('.sg-go').focus(); }catch(e){} });
     track('seo sign-in shown ('+String(from).slice(0,60)+')');
+  }
+  /* ── Prompt preview: open UAT with ?prompts=1 to see every way the Job Hunt Pass is introduced,
+       in order, with the rule for each, without having to reach each state. Nothing is saved,
+       tracked or bought from it. Not available on the live site. ── */
+  function pjOn(){
+    var h=location.hostname, test=h==='localhost'||h==='127.0.0.1'||/\.netlify\.app$/.test(h);
+    try{ if(test&&/[?&]prompts=1/.test(location.search)) sessionStorage.setItem('r4u_prompts','1'); return test&&sessionStorage.getItem('r4u_prompts')==='1'; }catch(e){ return false; }
+  }
+  var PJ=[
+    {h:'Signed out', rows:[
+      {w:'Arrives from a guide page', k:'pop', show:'signin', r:'Once a visit. A “no” rests every sign-in pop-up for 7 days; after two “no”s they stop for good.'},
+      {w:'About a minute into the builder', k:'pop', show:'nudge', r:'Only if the sign-in dialog didn’t show this visit. Same 7-day rest and two-“no” limit.'},
+      {w:'Resume about 25% filled in', k:'card', st:'1', r:'In the page, never a pop-up. No price. ✕ hides it for 3 days.'}]},
+    {h:'Signed in, no pass', rows:[
+      {w:'On Experience', k:'card', st:'1b', r:'Offers the 15 free days of job alerts. Shown until they tap it; ✕ hides it for 3 days.'},
+      {w:'On the Details steps, 50% or more done', k:'card', st:'2', pct:60, r:'One quiet line with the lowest price. ✕ hides it for 3 days.'},
+      {w:'After Generate', k:'card', st:'3', until:0, r:'Above the download buttons, with both passes. ✕ hides it for this visit.'}]},
+    {h:'When they need it', rows:[
+      {w:'Taps Download PDF, “See passes”, or a pass link', k:'pop', show:'sheet', r:'Always, because they asked. Buying needs sign-in, and the sheet asks for it.'},
+      {w:'Uses up a free tool (cover letter, LinkedIn rewrite, interview answers)', k:'note', r:'A pass card on that tool’s page. The cover letter and LinkedIn rewrite are free again after 30 days; interview prep always shows 5 answers free.'},
+      {w:'Last 2 days of the free job alerts', k:'note', r:'The daily WhatsApp alert adds one line: when the free days end, and that a pass keeps them going.'}]},
+    {h:'Has a pass', rows:[
+      {w:'After Generate', k:'card', st:'3', until:Date.now()+5*864e5, r:'Nothing is sold while a pass is active. They see its end date and can connect WhatsApp.'}]}
+  ];
+  function pjInit(){
+    if(window.__r4uPreview) return; window.__r4uPreview=true;
+    try{ Object.defineProperty(window,'r4t',{get:function(){ return function(){}; },set:function(){},configurable:true}); }catch(e){}   /* no analytics from the preview */
+    function noPay(){ var f=function(){ try{ showToast('Preview only: no payment is taken here.'); }catch(e){} }; f.__r4uSignGuard=true; window.startRazorpayPayment=f; }
+    noPay(); setTimeout(noPay,2000); setTimeout(noPay,5000);
+    var css=document.createElement('style'); css.textContent=
+      '#r4pj{position:fixed;inset:0;z-index:100010;background:#f5f5f4;overflow-y:auto;-webkit-overflow-scrolling:touch;font-size:15px;color:#1c1917}'
+      +'#r4pj .pj-in{max-width:560px;margin:0 auto;padding:18px 16px 60px}'
+      +'#r4pj .pj-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}'
+      +'#r4pj h1{font-size:1.15rem;margin:0}#r4pj .pj-sub{margin:0 0 18px;color:#57534e;font-size:.85rem;line-height:1.45}'
+      +'#r4pj h2{margin:22px 0 8px;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:#78716c}'
+      +'#r4pj .pj-row{background:#fff;border:1px solid #e7e5e4;border-radius:14px;padding:12px 14px;margin-bottom:10px}'
+      +'#r4pj .pj-w{font-weight:700;font-size:.9rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}'
+      +'#r4pj .pj-k{font-size:.66rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:#f5f5f4;color:#57534e}'
+      +'#r4pj .pj-k.pop{background:#fff1e6;color:#9a3412}#r4pj .pj-r{margin:4px 0 0;color:#57534e;font-size:.82rem;line-height:1.45}'
+      +'#r4pj .pj-demo{margin-top:10px}#r4pj .pj-demo .r4pn{margin:0}'
+      +'#r4pj button.pj-show{margin-top:10px;font:inherit;font-size:.85rem;font-weight:700;color:#fff;background:#c2410c;border:0;border-radius:10px;padding:8px 14px;cursor:pointer}'
+      +'#r4pj .pj-x{font:inherit;font-size:.82rem;font-weight:700;background:#fff;border:1px solid #d6d3d1;border-radius:10px;padding:6px 10px;cursor:pointer}'
+      +'#r4pjPill{position:fixed;left:12px;bottom:12px;z-index:100009;font:inherit;font-size:.8rem;font-weight:800;color:#fff;background:#1c1917;border:0;border-radius:99px;padding:9px 14px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}';
+    document.head.appendChild(css);
+    var pill=document.createElement('button'); pill.type='button'; pill.id='r4pjPill'; pill.textContent='Prompt preview'; pill.onclick=open; document.body.appendChild(pill);
+    function open(){
+      var old=$('r4pj'); if(old) old.remove();
+      ['r4seoGate','r4lnCard'].forEach(function(id){ var e=$(id); if(e) e.remove(); });
+      try{ if(typeof closePayModal==='function') closePayModal(); }catch(e){}
+      var o=document.createElement('div'); o.id='r4pj'; o.setAttribute('role','dialog'); o.setAttribute('aria-label','Prompt preview');
+      o.innerHTML='<div class="pj-in"><div class="pj-top"><h1>How the Job Hunt Pass is introduced</h1><button type="button" class="pj-x">Close</button></div>'
+        +'<p class="pj-sub">Every prompt, in the order a visitor meets them. Grey labels are in the page; orange ones open on top. Buttons here don’t do anything; use “Show it” to open a pop-up as a visitor sees it. Test only: nothing is saved or bought.</p></div>';
+      var inn=o.firstChild;
+      PJ.forEach(function(g){
+        var h=document.createElement('h2'); h.textContent=g.h; inn.appendChild(h);
+        g.rows.forEach(function(r){
+          var row=document.createElement('div'); row.className='pj-row';
+          row.innerHTML='<div class="pj-w"><span class="pj-k'+(r.k==='pop'?' pop':'')+'">'+(r.k==='pop'?'Pop-up':r.k==='card'?'In the page':'Elsewhere')+'</span>'+r.w+'</div><p class="pj-r">'+r.r+'</p>';
+          if(r.k==='card'&&typeof window._r4uPnMake==='function'){
+            var d=document.createElement('div'); d.className='pj-demo';
+            try{ d.appendChild(window._r4uPnMake(r.st, r.pct||0, 'until' in r?{until:r.until}:null)); }catch(e){}
+            d.addEventListener('click',function(e){ e.stopPropagation(); e.preventDefault(); },true);
+            row.appendChild(d);
+          }
+          if(r.show){
+            var b=document.createElement('button'); b.type='button'; b.className='pj-show'; b.textContent='Show it';
+            b.onclick=function(){ o.remove(); setTimeout(function(){
+              if(r.show==='signin') window._r4uPreviewSignIn();
+              else if(r.show==='nudge') window._r4uPreviewNudge();
+              else { try{ if(typeof window._r4uChoosePass==='function') window._r4uChoosePass('7d'); openPayModal(null); }catch(e){} }
+            },150); };
+            row.appendChild(b);
+          }
+          inn.appendChild(row);
+        });
+      });
+      o.querySelector('.pj-x').onclick=function(){ o.remove(); };
+      document.body.appendChild(o);
+    }
+    setTimeout(open, 400);
   }
   /* ── Keep the generated resume when moving between steps ──
      The app copies the Basic-info form over the generated resume on every step change
@@ -2559,7 +2644,8 @@
     if(m&&!m.__r4nf){ m.__r4nf=1; ro.observe(m); }
   }
   function init(){
-    lnInit(); seoInit(); pvModalInit(); var pvmi=setInterval(function(){ if(PVM.init) clearInterval(pvmi); else pvModalInit(); },1500);
+    if(pjOn()) pjInit(); else { lnInit(); seoInit(); }   /* in the preview, pop-ups open only from its "Show it" buttons */
+    pvModalInit(); var pvmi=setInterval(function(){ if(PVM.init) clearInterval(pvmi); else pvModalInit(); },1500);
     if(!build()) return false;
     /* on the live site the page's own scripts can finish loading after this file: keep trying until goToStep exists */
     if(!wrap()){ var wn=0, wi=setInterval(function(){ if(wrap()||++wn>300) clearInterval(wi); },50); }

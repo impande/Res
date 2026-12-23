@@ -286,6 +286,17 @@ check('key results line: follows the summary numbers and can be turned off', () 
   return true;
 });
 
+check('pass prompts: one rule for sign-in pop-ups, preview only on test sites', () => {
+  const st = fs.readFileSync(path.join(ROOT, 'deploy-site', 'r4u-steps.js'), 'utf8');
+  if (st.indexOf("var sk=seoSkips(); if(sk.n>=SEO.MAX||sk.until>Date.now()) return false;") === -1) return 'small sign-in card ignores an earlier "no"';
+  if (st.indexOf("if(why==='later'||why==='closed') seoSaidNo();") === -1) return 'a "no" to the small sign-in card is not remembered';
+  if (!/function pjOn\(\)\{\s*var h=location\.hostname, test=h==='localhost'\|\|h==='127\.0\.0\.1'\|\|\/\\\.netlify\\\.app\$\/\.test\(h\);/.test(st)) return 'prompt preview is not limited to test sites';
+  if (st.indexOf('f.__r4uSignGuard=true; window.startRazorpayPayment=f;') === -1) return 'prompt preview can take a payment';
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  if (h.indexOf('window._r4uPnMake=make;') === -1) return 'prompt preview cannot draw the in-page cards';
+  return true;
+});
+
 // Product rating feature (star prompt after download + submit-rating function)
 present('feature: product rating prompt UI', '_r4uRatingJS');
 present('feature: product rating show fn', 'window._r4uShowRating');
