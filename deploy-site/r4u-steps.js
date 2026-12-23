@@ -388,7 +388,8 @@
     +'#r4gEd .ep{position:absolute;top:0;right:0;bottom:0;width:min(440px,42vw);display:flex;flex-direction:column;background:#fff;box-shadow:-20px 0 50px -24px rgba(60,40,10,.35);border-left:1px solid #ece4d8;transform:translateX(105%);transition:transform .25s ease;pointer-events:auto}'
     +'#r4gEd.on .ep{transform:none}'
     +'@media(min-width:769px){html.r4g-edopen #main{padding-right:min(440px,42vw)!important}}'
-    +'#_buildStamp{display:none!important}'   /* the UAT build label is never shown on screen */
+    +'#_buildStamp{display:none!important}'
+    +'#tplSection.r4g-tplres{margin:10px 0 12px!important}'   /* the UAT build label is never shown on screen */
     +'html[data-r4g]:not([data-r4g="download"]) #step8 .r4pn-3{display:none!important}'   /* step 4: the pass card only where the PDF is downloaded */
     +'html.r4g-edanim #r4pvHost{transition:left .35s cubic-bezier(.4,0,.2,1),width .35s cubic-bezier(.4,0,.2,1),height .35s cubic-bezier(.4,0,.2,1)}html.r4g-edanim #resumeOutput{transition:height .35s cubic-bezier(.4,0,.2,1)}'
     +'#r4gEd .ehd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 10px}'
@@ -1853,6 +1854,17 @@
     return (head&&g8secOf(head.textContent))||'contact';
   }
   function g8edited(){ if(G8.edited) return true; try{ return manuallyEdited===true; }catch(e){ return false; } }
+  /* "Template: X · Change" sits with the resume (under "Your resume") once there is one, so the
+     look can be changed right where it is seen; before that it stays where the template is first picked. */
+  function g8tpl(ready, res){
+    var t=$('tplSection'); if(!t||!t.parentNode) return;
+    if(!G8.tplMark){ G8.tplMark=document.createComment('tplSection home'); t.parentNode.insertBefore(G8.tplMark,t); }
+    if(ready&&res&&res.parentNode){
+      if(t.parentNode!==res.parentNode||t.nextElementSibling!==res) res.parentNode.insertBefore(t,res);
+      if(G8.head.parentNode===res.parentNode&&t.previousElementSibling!==G8.head) res.parentNode.insertBefore(G8.head,t);
+      t.classList.add('r4g-tplres');
+    } else if(G8.tplMark.parentNode&&G8.tplMark.nextSibling!==t){ G8.tplMark.parentNode.insertBefore(t,G8.tplMark.nextSibling); t.classList.remove('r4g-tplres'); }
+  }
   function g8i(){ for(var i=0;i<G8T.length;i++) if(G8T[i][0]===G8.on) return i; return 0; }
   function g8show(k,quiet){ if(G8.on===k){ g8apply(); if(!quiet) g8top(); return; } G8.on=k; G8.quiet=Date.now()+900; g8apply(); if(!quiet){ g8top(); track('generate step '+k); } }
   function g8place(st,el,after){ if(after&&after.parentNode===st&&after.nextElementSibling!==el) st.insertBefore(el,after.nextElementSibling); }
@@ -1864,7 +1876,8 @@
     var top=st.querySelector(':scope > .nav-buttons:not(#r4gNav)');
     g8place(st,G8.bar,top); g8place(st,G8.intro,G8.bar); g8place(st,G8.edit,G8.intro);
     var res=g8el('@res');
-    if(res&&res.parentNode){ if(res.previousElementSibling!==G8.head) res.parentNode.insertBefore(G8.head,res); var s8=$('step8'); if(s8&&s8.lastElementChild!==G8.nav) s8.appendChild(G8.nav); }
+    if(res&&res.parentNode){ if(res.previousElementSibling!==G8.head&&res.previousElementSibling!==$('tplSection')) res.parentNode.insertBefore(G8.head,res); var s8=$('step8'); if(s8&&s8.lastElementChild!==G8.nav) s8.appendChild(G8.nav); }
+    g8tpl(ready, res);
     [G8.bar,G8.intro,G8.nav,G8.head].forEach(function(e){ if(e.hidden!==!ready) e.hidden=!ready; });
     G8.edit.hidden=true;   /* the "Edit details" button above the resume is the way in; the editor has a tab per section */
     document.documentElement.setAttribute('data-r4g',ready?G8.on:'');
