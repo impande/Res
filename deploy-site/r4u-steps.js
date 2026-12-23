@@ -151,6 +151,14 @@
       +'#r4gEdit .ec button.empty .rt small{font-size:0}#r4gEdit .ec button.empty .rt small::after{content:"Optional";font-size:.7rem}'
       +'#r4gEdit .ec button:last-child:nth-child(odd){grid-column:1/-1}}'
     +'@media(max-width:360px){#r4gEdit .ri{display:none}#r4gEdit .ec button{padding:9px 10px}}'
+    /* phone, Review: one clear "Edit details" button under the step text (desktop has it beside the resume) */
+    +'#r4gIntro .r4g-edcta{display:none}'
+    +'@media(max-width:768px){html[data-r4g="review"] #r4gIntro .ey,html[data-r4g="review"] #r4gIntro h3,html[data-r4g="review"] #r4gIntro p{display:none}'   /* header + step bar already say "Review & edit" */
+      +'#r4gIntro .r4g-edcta{display:flex;align-items:center;gap:12px;width:100%;margin:2px 0 2px;padding:12px 14px 12px 12px;border:0;border-radius:16px;background:linear-gradient(135deg,#fb923c,#ea580c);color:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:0 12px 22px -14px rgba(234,88,12,.95);transition:transform .15s}'
+      +'#r4gIntro .r4g-edcta:active{transform:scale(.985)}#r4gIntro .r4g-edcta:focus-visible{outline:2px solid #9a3412;outline-offset:2px}'
+      +'#r4gIntro .r4g-edcta .ci{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.2)}#r4gIntro .r4g-edcta .ci svg{width:19px;height:19px}'
+      +'#r4gIntro .r4g-edcta .ct{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}#r4gIntro .r4g-edcta b{font-size:1rem;font-weight:800;letter-spacing:-.01em}'
+      +'#r4gIntro .r4g-edcta small{font-size:.76rem;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#r4gIntro .r4g-edcta .cc{flex:none;width:18px;height:18px}}'
     /* Back / Next sit right after the step tools, above the resume */
     /* Back / Next always sit at the bottom of the screen (they used to move up and down with the content) */
     +'#step1>.nav-buttons,#step2>.nav-buttons,#r4sDet .r4s-nav,#r4gNav{position:sticky!important;bottom:calc(-1 * var(--r4mpb,64px));z-index:40;background:rgba(250,250,247,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-top:1px solid #ece6dc;box-shadow:0 -10px 24px -18px rgba(60,40,10,.35);padding:12px 0!important;margin-bottom:0!important}'
@@ -1866,7 +1874,7 @@
     var res=g8el('@res');
     if(res&&res.parentNode){ if(res.previousElementSibling!==G8.head) res.parentNode.insertBefore(G8.head,res); var s8=$('step8'); if(s8&&s8.lastElementChild!==G8.nav) s8.appendChild(G8.nav); }
     [G8.bar,G8.intro,G8.nav,G8.head].forEach(function(e){ if(e.hidden!==!ready) e.hidden=!ready; });
-    G8.edit.hidden=!ready||G8.on!=='review';
+    G8.edit.hidden=true;   /* the "Edit details" button above the resume is the way in; the editor has a tab per section */
     document.documentElement.setAttribute('data-r4g',ready?G8.on:'');
     var mem={}; Object.keys(G8M).forEach(function(k){ G8M[k].forEach(function(id){ (mem[id]=mem[id]||[]).push(k); }); });
     Object.keys(mem).forEach(function(id){ var e=g8el(id); if(!e) return; var tl=mem[id].join(' ');
@@ -1882,7 +1890,9 @@
       return '<button type="button" role="tab" data-k="'+t[0]+'" class="r4g-st'+(on?' on':'')+(done?' done':'')+(j<i?' past':'')+'" aria-selected="'+on+'" aria-label="Step '+(j+1)+' of '+G8T.length+': '+t[2]+'"><span class="n">'+(done?'✓':(j+1))+'</span><span class="l">'+t[1]+'</span></button>'; }).join('')+'</div>';
     if(G8.bar.getAttribute('data-h')!==html){ G8.bar.setAttribute('data-h',html); G8.bar.innerHTML=html;
       Array.prototype.forEach.call(G8.bar.querySelectorAll('button'),function(b){ b.onclick=function(){ g8show(b.getAttribute('data-k')); }; }); }
-    var ih='<span class="ey">Step '+(i+1)+' of '+G8T.length+'</span><h3>'+esc(G8T[i][2])+'</h3><p>'+esc(G8I[G8.on])+'</p>'; if(G8.intro.innerHTML!==ih) G8.intro.innerHTML=ih;
+    var ih='<span class="ey">Step '+(i+1)+' of '+G8T.length+'</span><h3>'+esc(G8T[i][2])+'</h3><p>'+esc(G8I[G8.on])+'</p>'
+      +(G8.on==='review'?'<button type="button" class="r4g-edcta"><span class="ci" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></span><span class="ct"><b>Edit details</b><small>Name, summary, experience, skills &amp; more</small></span><svg class="cc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>':'');
+    if(G8.intro.getAttribute('data-ih')!==ih){ G8.intro.setAttribute('data-ih',ih); G8.intro.innerHTML=ih; var ec=G8.intro.querySelector('.r4g-edcta'); if(ec) ec.onclick=function(){ track('edit details (review)'); edOpen(G8.ed&&G8.ed.sec||'contact'); }; }
     var bk=$('r4gBack'), nx=$('r4gNext');
     /* compare with the label we last wrote, not innerHTML: the tap ripple adds a span inside the
        button on press, and rewriting the button mid-press made the browser drop the click */
