@@ -298,6 +298,8 @@ check('pass prompts: one rule for sign-in pop-ups, preview only on test sites', 
   if (st.indexOf("localStorage.setItem(WEL.K+uid,'1')") === -1) return 'signed-in welcome is not limited to once per account';
   if (st.indexOf("if(sessionStorage.getItem('_r4uPassResume')) return;") === -1) return 'signed-in welcome can get in the way of someone who signed in to buy';
   if (st.indexOf("if(navigator.webdriver||window.__r4uPreview) return;") === -1) return 'signed-in welcome would show in automated browsers';
+  if (st.indexOf('html[data-r4g]:not([data-r4g="download"]) #step8 .r4pn-3{display:none!important}') === -1) return 'step 4 shows the pass card outside Download';
+  if (st.indexOf("+'#_buildStamp{display:none!important}'") === -1) return 'the build label is back on screen';
   const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
   if (h.indexOf('window._r4uPnMake=make;') === -1) return 'prompt preview cannot draw the in-page cards';
   return true;
