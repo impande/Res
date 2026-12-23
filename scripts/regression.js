@@ -294,7 +294,10 @@ check('pass prompts: one rule for sign-in pop-ups, preview only on test sites', 
   if (st.indexOf('f.__r4uSignGuard=true; window.startRazorpayPayment=f;') === -1) return 'prompt preview can take a payment';
   if (st.indexOf("if(!navigator.webdriver&&") === -1) return 'landing sign-in dialog would show to crawlers';
   if (st.indexOf("if(from==='landing-search'&&(!touched||") === -1) return 'visitors from search get the sign-in dialog before they touch the page';
-  if (st.indexOf("if(fly&&seoFly(g)) return;") === -1 || st.indexOf('function perkShow(btn)') === -1) return 'closing the sign-in dialog no longer shows the free benefits at the sign-in button';
+  if (st.indexOf("if(fly&&seoFly(g)) return;") === -1 || st.indexOf('function perkShow(btn, acct)') === -1) return 'closing the sign-in dialog no longer shows the free benefits at the sign-in button';
+  if (st.indexOf("localStorage.setItem(WEL.K+uid,'1')") === -1) return 'signed-in welcome is not limited to once per account';
+  if (st.indexOf("if(sessionStorage.getItem('_r4uPassResume')) return;") === -1) return 'signed-in welcome can get in the way of someone who signed in to buy';
+  if (st.indexOf("if(navigator.webdriver||window.__r4uPreview) return;") === -1) return 'signed-in welcome would show in automated browsers';
   const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
   if (h.indexOf('window._r4uPnMake=make;') === -1) return 'prompt preview cannot draw the in-page cards';
   return true;
