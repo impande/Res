@@ -377,7 +377,8 @@
     +'#r4gEd .ep{position:absolute;top:0;right:0;bottom:0;width:min(440px,42vw);display:flex;flex-direction:column;background:#fff;box-shadow:-20px 0 50px -24px rgba(60,40,10,.35);border-left:1px solid #ece4d8;transform:translateX(105%);transition:transform .25s ease;pointer-events:auto}'
     +'#r4gEd.on .ep{transform:none}'
     +'@media(min-width:769px){html.r4g-edopen #main{padding-right:min(440px,42vw)!important}}'
-    +'html.r4g-edopen #_buildStamp,html.r4-lock #_buildStamp{display:none!important}'   /* UAT build label: never over the edit panel or a pop-up */
+    +'#_buildStamp{display:none!important}'   /* the UAT build label is never shown on screen */
+    +'html[data-r4g]:not([data-r4g="download"]) #step8 .r4pn-3{display:none!important}'   /* step 4: the pass card only where the PDF is downloaded */
     +'html.r4g-edanim #r4pvHost{transition:left .35s cubic-bezier(.4,0,.2,1),width .35s cubic-bezier(.4,0,.2,1),height .35s cubic-bezier(.4,0,.2,1)}html.r4g-edanim #resumeOutput{transition:height .35s cubic-bezier(.4,0,.2,1)}'
     +'#r4gEd .ehd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 10px}'
     +'#r4gEd .ehd b{display:block;font-size:1.05rem;color:#1c1917}#r4gEd .ehd small{display:block;font-size:.78rem;color:#15803d;font-weight:600;margin-top:2px}'
