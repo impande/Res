@@ -389,7 +389,8 @@
     +'#r4gEd.on .ep{transform:none}'
     +'@media(min-width:769px){html.r4g-edopen #main{padding-right:min(440px,42vw)!important}}'
     +'#_buildStamp{display:none!important}'
-    +'#tplSection.r4g-tplres{margin:10px 0 12px!important}'   /* the UAT build label is never shown on screen */
+    +'#tplSection.r4g-tplres{margin:10px 0 12px!important}'
+    +'html[data-r4g="review"] #_r4uWaConnectRow,html[data-r4g="tailor"] #_r4uWaConnectRow,html[data-r4g="download"] #_r4uWaConnectRow{display:none!important}'   /* WhatsApp connect: only on Next steps */   /* the UAT build label is never shown on screen */
     +'html[data-r4g]:not([data-r4g="download"]) #step8 .r4pn-3{display:none!important}'   /* step 4: the pass card only where the PDF is downloaded */
     +'html.r4g-edanim #r4pvHost{transition:left .35s cubic-bezier(.4,0,.2,1),width .35s cubic-bezier(.4,0,.2,1),height .35s cubic-bezier(.4,0,.2,1)}html.r4g-edanim #resumeOutput{transition:height .35s cubic-bezier(.4,0,.2,1)}'
     +'#r4gEd .ehd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 10px}'
