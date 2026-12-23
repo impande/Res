@@ -276,6 +276,16 @@ check('job hunt pass: page wiring (name, cover letter check, tool sign-in)', () 
   return true;
 });
 
+check('key results line: follows the summary numbers and can be turned off', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  if (h.indexOf("if(d&&d.keyResultsOff===true) return h;") === -1) return 'renderer ignores the Key results switch';
+  if (h.indexOf('sig(src)===lastSig') === -1) return 'Key results line can go stale when a number is added';
+  if (h.indexOf('d.keyResultsOff=true') === -1) return 'Key results switch is not saved with the resume';
+  const st = fs.readFileSync(path.join(ROOT, 'deploy-site', 'r4u-steps.js'), 'utf8');
+  if (st.indexOf('eshow-kr') === -1) return 'Edit details → Summary has no Key results switch';
+  return true;
+});
+
 // Product rating feature (star prompt after download + submit-rating function)
 present('feature: product rating prompt UI', '_r4uRatingJS');
 present('feature: product rating show fn', 'window._r4uShowRating');

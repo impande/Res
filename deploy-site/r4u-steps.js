@@ -322,6 +322,7 @@
     +'#r4gEd .etabs button.on .ct{background:rgba(255,255,255,.24);color:#fff;box-shadow:none}'
     +'#r4gEd .ep{overflow:hidden}#r4gEd .ebody{flex:1 1 auto;min-height:0;overflow-y:auto;padding:14px 18px 28px;overscroll-behavior:contain}'
     +'#r4gEd .eg2{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}'
+    +'#r4gEd .ebtn+.eshow-kr{margin-top:14px}'
     +'#r4gEd .eshow{display:flex;align-items:center;gap:9px;padding:10px 12px;margin:0 0 12px;border:1.5px solid #f1e6d4;border-radius:12px;background:#fffaf2;font-size:.88rem;font-weight:600;color:#44403c;cursor:pointer}#r4gEd .eshow input{width:18px;height:18px;accent-color:#d97706;margin:0}'
     +'#r4gEd .ef{display:flex;flex-direction:column;gap:4px;min-width:0}#r4gEd .ef span{font-size:.76rem;font-weight:700;color:#57534e}'
     +'#r4gEd .ef input,#r4gEd .ef textarea{font:inherit;font-size:16px;padding:9px 11px;border:1.5px solid #e7e0d4;border-radius:10px;background:#fffdf9;color:#1c1917;width:100%;box-sizing:border-box;min-width:0}'
@@ -1979,6 +1980,12 @@
     cnt(); x.i.addEventListener('input',function(){ L.summary=x.i.value; cnt(); edApply(); });
     if(typeof window.r4uOpenSummaryEditor==='function'){ var b=document.createElement('button'); b.type='button'; b.className='ebtn'; b.textContent='✨ Write or improve it with AI';
       b.onclick=function(){ edClose(true); try{ window.r4uOpenSummaryEditor(); }catch(e){} }; body.appendChild(b); }
+    /* the one-line "Key results" strip the premium designs add under the summary */
+    var sw=document.createElement('label'); sw.className='eshow eshow-kr';
+    sw.innerHTML='<input type="checkbox"> <span>Show a “Key results” line under my summary</span>';
+    var kc=sw.querySelector('input'); kc.checked=L.keyResultsOff!==true; body.appendChild(sw);
+    var kn=document.createElement('p'); kn.className='enote'; kn.textContent='It picks your 3 strongest numbers from your summary and bullets, and updates when they change.'; body.appendChild(kn);
+    kc.onchange=function(){ L.keyResultsOff=!kc.checked; try{ if(window._r4uKeyResultsOn) window._r4uKeyResultsOn(kc.checked); }catch(e){} try{ if(window.r4t) window.r4t('c','Key results line '+(kc.checked?'on':'off')); }catch(e){} edApply(true); };
   }
   function lines(v){ return String(v||'').split(/\n/).map(function(s){ return s.replace(/^\s*[•\-\*▪●]\s*/,'').trim(); }).filter(Boolean); }
   function edItems(body,L,key,o){
