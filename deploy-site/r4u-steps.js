@@ -446,10 +446,11 @@
       +'html body #_r4uNextBar .r4u-tl b{align-self:end;white-space:nowrap}html body #_r4uNextBar .r4u-tl small{align-self:start;max-width:none!important;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:100%}}'
     +'@media(max-width:360px){html body #_r4uNextBar .r4u-tl{grid-template-columns:28px 1fr;column-gap:8px;padding:9px 8px!important}html body #_r4uNextBar .r4u-ic{width:28px!important;height:28px!important;border-radius:8px!important}html body #_r4uNextBar .r4u-ic svg{width:15px!important;height:15px!important}html body #_r4uNextBar .r4u-tl small{-webkit-line-clamp:3}}'
     /* WhatsApp "Edit & switch versions": the same card and a quiet secondary button */
-    +'html body #step8 #_r4uWaConnectRow{max-width:none!important;margin:10px 0 14px!important;padding:10px 10px 10px 12px!important;gap:12px!important;border-radius:14px!important;background:#fff!important;border:1px solid #e7e0d6!important;box-shadow:0 1px 2px rgba(28,25,23,.05)!important}'
-    +'html body #_r4uWaConnectRow>span:first-child{width:34px!important;height:34px!important;border-radius:10px!important;background:#e8f7ee!important}html body #_r4uWaConnectRow>span:first-child svg{fill:#16a34a!important;width:18px!important;height:18px!important}'
-    +'html body #_r4uWaConnectRow>span:nth-child(2){font-size:.86rem!important;font-weight:700!important;color:#1c1917!important}html body #_r4uWaConnectRow>span:nth-child(2) span{font-weight:500!important;color:#78716c!important}'
-    +'html body #_r4uWaConnectRow button{height:36px;padding:0 14px!important;border-radius:10px!important;border:1px solid #cfe9d8!important;background:#fff!important;color:#15803d!important;font-size:.8rem!important;font-weight:750!important}html body #_r4uWaConnectRow button:hover{background:#f3fbf6!important}'
+    +'html body #step8 #_r4uWaConnectRow~#_r4uNextBar{margin-top:0!important}html body #step8 #s8Side>#_r4uWaConnectRow{margin-bottom:0!important}'
+    +'html body #step8 #_r4uWaConnectRow{max-width:none!important;margin:0 0 12px!important;padding:10px 10px 10px 12px!important;gap:12px!important;border-radius:14px!important;background:#fff!important;border:1px solid #e7e0d6!important;box-shadow:0 1px 2px rgba(28,25,23,.05)!important}'
+    +'html body #step8 #_r4uWaConnectRow>span:first-child{width:34px!important;height:34px!important;border-radius:10px!important;background:#e8f7ee!important}html body #step8 #_r4uWaConnectRow>span:first-child svg{fill:#16a34a!important;width:18px!important;height:18px!important}'
+    +'html body #step8 #_r4uWaConnectRow>span:nth-child(2){font-size:.86rem!important;font-weight:700!important;color:#1c1917!important}html body #step8 #_r4uWaConnectRow>span:nth-child(2) span{font-weight:500!important;color:#78716c!important}'
+    +'html body #step8 #_r4uWaConnectRow button{height:36px;padding:0 14px!important;border-radius:10px!important;border:1px solid #cfe9d8!important;background:#fff!important;color:#15803d!important;font-size:.8rem!important;font-weight:750!important}html body #step8 #_r4uWaConnectRow button:hover{background:#f3fbf6!important}'
     +'html body #r4uFsCtl button[style*="card-bg"]{color:#1c1917!important;font-weight:750!important;background:#fff!important;box-shadow:0 1px 2px rgba(28,25,23,.12),0 0 0 1px rgba(28,25,23,.04)!important}'
     +'html[data-r4g="review"] #_r4uWaConnectRow,html[data-r4g="tailor"] #_r4uWaConnectRow,html[data-r4g="download"] #_r4uWaConnectRow{display:none!important}'   /* WhatsApp connect: only on Next steps */   /* the UAT build label is never shown on screen */
     +'html[data-r4g]:not([data-r4g="download"]) #step8 .r4pn-3{display:none!important}'   /* step 4: the pass card only where the PDF is downloaded */
@@ -1935,11 +1936,17 @@
       t.classList.add('r4g-tplres'); g8tplSync();
     } else if(G8.tplMark.parentNode&&G8.tplMark.nextSibling!==t){ G8.tplMark.parentNode.insertBefore(t,G8.tplMark.nextSibling); t.classList.remove('r4g-tplres'); g8tplSync(); }
   }
-  /* WhatsApp "Edit & switch versions" sits right under "Use this resume for" on every screen */
+  /* WhatsApp "Edit & switch versions" shows right above "Use this resume for". "Use this resume
+     for" is kept glued after Download -> Tailor -> ATS by their own placers, and all of those are
+     hidden on Next steps, so the row goes just before that run - it looks directly above the card
+     and no placer fights over the spot. */
   function g8waPlace(){
     var w=$('_r4uWaConnectRow'), n=$('_r4uNextBar'); if(!w||!n||!n.parentNode) return;
-    var at=n; if(n.nextElementSibling&&n.nextElementSibling.id==='r4uAskBar') at=n.nextElementSibling;   /* the AI box keeps its place after the card (hidden on Next steps) */
-    if(at.nextElementSibling!==w) at.parentNode.insertBefore(w,at.nextSibling);
+    var at=null, k=n.parentNode.firstElementChild;
+    for(; k; k=k.nextElementSibling){ if(k.classList&&k.classList.contains('resume-bar')){ at=k; break; } }
+    if(!at) return;
+    if(at.previousElementSibling&&at.previousElementSibling.classList.contains('r4pn')) at=at.previousElementSibling;   /* the pass card stays next to Download */
+    if(at.previousElementSibling!==w) at.parentNode.insertBefore(w,at);
   }
   function g8tplSync(){
     try{ g8waPlace(); }catch(e){}
