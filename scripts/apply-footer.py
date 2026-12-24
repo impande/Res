@@ -13,24 +13,25 @@ import html, os, re, sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'deploy-site')
 # utility screens (loading / testimonial / support / test) and the app itself keep their own layout
-SKIP = {'index.html', 'p/index.html', 'r/index.html', 't/index.html', 'support.html', 'test.html'}
+SKIP = {'index.html', 'p/index.html', 'r/index.html', 't/index.html', 'rate/index.html', 'support.html', 'test.html'}
 WA = 'https://wa.me/919309014196?text=Hello%20Resume4U'
 STANDARD = {'/', '/about/', '/privacy/', '/terms/', '/refund/', '#'}
 
 CSS = ('<style id="r4fCss">'
- 'html body footer.r4f{display:block;clear:both;box-sizing:border-box;max-width:720px;margin:44px auto 0;padding:22px 16px calc(20px + env(safe-area-inset-bottom,0px));'
- 'background:none;border:0;border-top:1px solid #e7e3db;border-radius:0;box-shadow:none;color:#6b7280;text-align:center;'
+ # a soft warm panel instead of a hairline rule
+ 'html body footer.r4f{display:block;clear:both;box-sizing:border-box;max-width:720px;margin:44px auto calc(16px + env(safe-area-inset-bottom,0px));padding:22px 16px 20px;'
+ 'background:linear-gradient(180deg,#fffdfa 0%,#fff5ea 100%);border:1px solid #f3e4d1;border-radius:22px;box-shadow:0 18px 36px -30px rgba(154,52,18,.45);color:#6b7280;text-align:center;'
  'font:400 16px/1.4 Inter,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;}'
  'html body footer.r4f *{box-sizing:border-box;}'
  'html body footer.r4f a{text-decoration:none;background:none;border:0;box-shadow:none;}'
  'html body footer.r4f nav{display:flex;flex-wrap:wrap;justify-content:center;margin:0 auto;padding:0;background:none;border:0;}'
  'html body footer.r4f .r4f-more{gap:4px 16px;max-width:560px;margin-bottom:12px;}'
  'html body footer.r4f .r4f-more a{display:inline-block;padding:4px 0;font-size:11.5px;font-weight:500;color:#a1978c;}'
- 'html body footer.r4f .r4f-links{gap:6px 20px;max-width:420px;}'
- 'html body footer.r4f .r4f-links a{display:inline-block;padding:6px 0;font-size:12.2px;font-weight:550;color:#6b7280;}'
+ 'html body footer.r4f .r4f-links{gap:4px 22px;max-width:420px;}'
+ 'html body footer.r4f .r4f-links a{display:inline-block;padding:6px 0;font-size:12.8px;font-weight:600;color:#57534e;}'
  'html body footer.r4f a:hover{color:#b45309;}'
  'html body footer.r4f .r4f-rate{display:inline-flex;align-items:center;gap:7px;margin:14px auto 0;padding:7px 14px 7px 13px;border-radius:99px;'
- 'background:#fff7ed;border:1px solid #fde1c3;color:#9a3412;font-size:11.5px;font-weight:600;line-height:1.3;}'
+ 'background:#fff;border:1px solid #fbd9b4;box-shadow:0 4px 10px -8px rgba(154,52,18,.5);color:#9a3412;font-size:11.5px;font-weight:600;line-height:1.3;}'
  'html body footer.r4f .r4f-rate i{font-style:normal;}'
  'html body footer.r4f .r4f-rate b{font-weight:800;color:#9a3412;}'
  'html body footer.r4f .r4f-rate span{color:#f59e0b;letter-spacing:1px;font-size:12.5px;}'
@@ -43,13 +44,14 @@ CSS = ('<style id="r4fCss">'
  'html body footer.r4f a:focus-visible{outline:2px solid rgba(180,83,9,.45);outline-offset:2px;border-radius:8px;}'
  '@media(min-width:769px){html body footer.r4f .r4f-links a{font-size:13.5px;}html body footer.r4f .r4f-rate{font-size:12.5px;}'
  'html body footer.r4f .r4f-bt b{font-size:14px;}html body footer.r4f .r4f-bt span{font-size:11.5px;}}'
- '@media(max-width:340px){html body footer.r4f .r4f-links{gap:6px 14px;}}'
+ '@media(max-width:760px){html body footer.r4f{margin-left:12px;margin-right:12px;}}'
+ '@media(max-width:340px){html body footer.r4f .r4f-links{gap:4px 14px;}}'
  # dark pages (games, some examples): same layout, light ink
- 'html body footer.r4f.r4f-dk{border-top-color:rgba(255,255,255,.1);color:rgba(255,255,255,.6);}'
+ 'html body footer.r4f.r4f-dk{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1);box-shadow:none;color:rgba(255,255,255,.6);}'
  'html body footer.r4f.r4f-dk .r4f-more a{color:rgba(255,255,255,.42);}'
  'html body footer.r4f.r4f-dk .r4f-links a,html body footer.r4f.r4f-dk .r4f-bt span{color:rgba(255,255,255,.62);}'
  'html body footer.r4f.r4f-dk a:hover{color:#fdba74;}'
- 'html body footer.r4f.r4f-dk .r4f-rate{background:rgba(251,146,60,.12);border-color:rgba(251,146,60,.32);color:#fdba74;}'
+ 'html body footer.r4f.r4f-dk .r4f-rate{background:rgba(251,146,60,.12);border-color:rgba(251,146,60,.32);box-shadow:none;color:#fdba74;}'
  'html body footer.r4f.r4f-dk .r4f-rate b{color:#fed7aa;}'
  'html body footer.r4f.r4f-dk .r4f-bt b{color:#f5f5f4;}'
  'html body footer.r4f.r4f-dk .r4f-bt b em{color:#fb923c;}'
