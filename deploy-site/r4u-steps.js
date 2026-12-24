@@ -2993,7 +2993,8 @@
     {h:'Signed in', rows:[
       {w:'First time signed in on this device', k:'pop', show:'welcome', r:'Once per account. Says what their account gives free, with both passes. “Continue” sends the bird to their account picture: a PASS tag lands there and their plan unfolds (with a pass: its end date and what it covers). The account menu always has a Job Hunt Pass line.'}]},
     {h:'Signed in, no pass', rows:[
-      {w:'On Experience', k:'card', st:'1b', r:'Offers the 15 free days of job alerts. Shown until they tap it; ✕ hides it for 3 days.'},
+      {w:'On Experience', k:'card', st:'1b', r:'Offers the 15 free days of job alerts — only if this account\u2019s alerts are off and its free days are unused (asked from the server). Shown until they tap it; ✕ hides it for 3 days.'},
+      {w:'On Experience, free days used', k:'card', st:'1c', r:'The account\u2019s WhatsApp number has used its 15 free days: offers the Job Hunt Pass instead. Nothing shows if alerts are already on.'},
       {w:'On the Details steps, 50% or more done', k:'card', st:'2', pct:60, r:'One quiet line with the lowest price. ✕ hides it for 3 days.'},
       {w:'After Generate', k:'card', st:'3', until:0, r:'Above the download buttons, with both passes. ✕ hides it for this visit.'}]},
     {h:'When they need it', rows:[

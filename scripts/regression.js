@@ -346,6 +346,16 @@ check('free with sign-in: interview answers, job alerts and WhatsApp practice ne
 // Product rating feature (star prompt after download + submit-rating function)
 present('feature: product rating prompt UI', '_r4uRatingJS');
 present('feature: product rating show fn', 'window._r4uShowRating');
+check('job alerts card: only offers what the account can get (free days, the pass, or nothing)', () => {
+  const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f), 'utf8');
+  const ent = rd('netlify/lib/entitle.js'), opt = rd('netlify/functions/wa-optin.js'), bot = rd('netlify/functions/whatsapp.js'), ja = rd('netlify/functions/job-alerts.js'), h = rd('index.html');
+  if (ent.indexOf("'r4u:uphone:' + u") === -1 || ent.indexOf('async function accountAlerts(uid)') === -1) return 'accounts no longer remember their WhatsApp number';
+  if (opt.indexOf("if (b.action === 'status') {") === -1 || opt.indexOf('await ENT.rememberPhone(who.uid, phone);') === -1) return 'no alert status check for the site, or the site form forgets the number';
+  if ((bot.match(/ENT\.rememberPhone\(/g) || []).length < 3 || ja.indexOf('await ENT.rememberPhone(acc.uid, from);') === -1) return 'WhatsApp linking / the daily run no longer remember the number';
+  if (h.indexOf("var c1=(as.on||as.pass)?'':(as.known&&as.freeLeft===false?'1c':'1b');") === -1 || h.indexOf("} else if(stage==='1c'){") === -1) return 'builder job alerts card ignores the account status';
+  return true;
+});
+
 check('courses: free course list for every career, open to everyone, linked from the builder and sitemap', () => {
   const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f), 'utf8');
   const c = rd('courses/index.html'), h = rd('index.html'), sm = rd('sitemap.xml');

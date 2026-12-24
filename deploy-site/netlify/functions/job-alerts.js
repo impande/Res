@@ -223,6 +223,7 @@ exports.handler = async (event) => {
       // Job Hunt Pass: 15 free days per number (people already subscribed get theirs from
       // today), then only while a connected account has a pass.
       const acc = await ENT.alertStart(from);
+      if (acc.uid) await ENT.rememberPhone(acc.uid, from);   // so the site knows this account's alerts
       if (acc.until <= Date.now()) {
         // stays on the list (alert settings kept for 120 days) so a pass bought later restarts it
         const lastSeen = Number(await redis(['GET', 'lastseen:' + from])) || 0;
