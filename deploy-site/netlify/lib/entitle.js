@@ -123,6 +123,28 @@ async function alertStart(phone) {
   }
   return a;
 }
+/* An account's WhatsApp number (the other way round from phoneUid), so the site can tell
+ * whether that account's job alerts are on and whether its free days are used.
+ * Saved whenever a number is connected to an account; the daily alert run fills it in
+ * for people who connected before this existed. r4u:uphone:<uid> = phone, 120 days. */
+async function rememberPhone(uid, phone) {
+  const p = String(phone || '').replace(/\D/g, ''), u = String(uid || '').slice(0, 128);
+  if (!p || !u) return;
+  await redis(['SET', 'r4u:uphone:' + u, p, 'EX', String(120 * 86400)]);
+}
+// { known, on, freeLeft, freeUntil, pass, masked } for a signed-in account.
+//   known:false  → no number connected yet (the free days can't have been used by this account)
+//   on           → alerts are running today (free days or pass)
+//   freeLeft     → the number's 15 free days haven't started yet
+async function accountAlerts(uid) {
+  const pass = await passUntil({ uid });
+  const p = uid ? await redis(['GET', 'r4u:uphone:' + String(uid).slice(0, 128)]) : null;
+  if (!p) return { known: false, on: false, freeLeft: true, freeUntil: 0, pass };
+  const a = await alertAccess(p);
+  const sub = !!(await redis(['GET', 'jobalert:' + p]));
+  const now = Date.now();
+  return { known: true, on: sub && a.until > now, freeLeft: !a.start, freeUntil: a.freeUntil, pass: Math.max(pass, a.pass || 0), masked: '••••' + String(p).slice(-4) };
+}
 function fmtDate(ms) { return new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }); }
 
-module.exports = { alertAccess, alertStart, fmtDate, FREE, INTERVIEW_FREE_ANSWERS, ALERT_FREE_DAYS, passUntil, verifyIdToken, peekFree, takeFree, refundFree, phoneUid, redis };
+module.exports = { rememberPhone, accountAlerts, alertAccess, alertStart, fmtDate, FREE, INTERVIEW_FREE_ANSWERS, ALERT_FREE_DAYS, passUntil, verifyIdToken, peekFree, takeFree, refundFree, phoneUid, redis };

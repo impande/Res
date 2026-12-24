@@ -692,6 +692,7 @@ exports.handler = wrap('whatsapp', async (event) => {
       const cu = await redis(['GET', 'walink:' + code]);
       if (cu) {
         await redis(['SET', 'wamap:' + from, cu, 'EX', '7776000']);   // phone → account for 90 days, as LINK does
+        await ENT.rememberPhone(cu, from);
         await redis(['DEL', 'walink:' + code]); await redis(['DEL', 'walinkp:' + code]);
       }
     }
@@ -967,6 +968,7 @@ exports.handler = wrap('whatsapp', async (event) => {
         await send(from, '🔔 Your 15 free days of job alerts are used up.\n\nKeep getting fresh ' + search.role + ' jobs every morning with a *Job Hunt Pass* (from ₹49) — it also unlocks unlimited PDF downloads, interview prep and cover letters:\n' + base + '/?pass=alerts\n\nAlready have a pass? On resume4u.help open the pass card and tap *Connect WhatsApp*, then send the code here.');
         return OK;
       }
+      if (acc.uid) await ENT.rememberPhone(acc.uid, from);
       const accLine = acc.pass && acc.pass >= acc.freeUntil ? 'Included in your Job Hunt Pass until ' + ENT.fmtDate(acc.pass) + '.' : 'Free for 15 days — until ' + ENT.fmtDate(acc.until) + '.';
       await redis(['SET', 'jobalert:' + from, JSON.stringify({ role: search.role, city: search.city, skills: search.skills, name: (prof && (prof.name || prof.firstName)) || '', since: Date.now() }), 'EX', String(60 * 60 * 24 * 120)]);
       await redis(['SADD', 'jobalerts:subs', from]);
@@ -1106,6 +1108,7 @@ exports.handler = wrap('whatsapp', async (event) => {
         return { statusCode: 200, body: 'ok' };
       }
       await redis(['SET', 'wamap:' + from, uid, 'EX', '7776000']); // remember phone→account for 90 days
+      await ENT.rememberPhone(uid, from);
       await redis(['DEL', 'walink:' + code]);
       // Code from the pass card: just connect the number to the account's Job Hunt Pass.
       if (await redis(['GET', 'walinkp:' + code])) {

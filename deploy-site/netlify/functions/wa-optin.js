@@ -76,6 +76,14 @@ exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return out(405, { status: 'error', error: 'POST only' });
   let b = {}; try { b = JSON.parse(event.body || '{}'); } catch (e) { return out(400, { status: 'error', error: 'Bad request' }); }
 
+  // The builder asks before offering "15 free days": { action:'status', idToken } →
+  // { status:'ok', known, on, freeLeft, pass } for that account (no number needed, nothing sent).
+  if (b.action === 'status') {
+    const me = await ENT.verifyIdToken(b.idToken);
+    if (!me) return out(401, { status: 'sign_in', error: 'Sign in first.' });
+    const a = await ENT.accountAlerts(me.uid);
+    return out(200, { status: 'ok', known: a.known, on: a.on, freeLeft: a.freeLeft, pass: a.pass > Date.now(), masked: a.masked || '' });
+  }
   const intent = ['alerts', 'resume', 'interview'].includes(b.intent) ? b.intent : '';
   if (!intent) return out(400, { status: 'error', error: 'Unknown request' });
   const phone = normPhone(b.phone);
@@ -103,7 +111,7 @@ exports.handler = async (event) => {
 
   // Signed in on the site: remember this number belongs to the account, so its Job Hunt
   // Pass covers the alerts (alerts only — editing the resume by chat still needs LINK).
-  if (who) await redis(['SET', 'japass:' + phone, who.uid, 'EX', String(120 * 86400)]);
+  if (who) { await redis(['SET', 'japass:' + phone, who.uid, 'EX', String(120 * 86400)]); await ENT.rememberPhone(who.uid, phone); }
 
   let res, acc = null;
   if (intent === 'alerts') {
