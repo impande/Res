@@ -20,6 +20,7 @@ const FREE = {
   cover_letter: { limit: 1, days: 30, label: 'cover letter' },
   linkedin:     { limit: 1, days: 30, label: 'LinkedIn rewrite' },
   mock:         { limit: 1, days: 30, label: 'mock interview' },     // per WhatsApp number
+  mock_web:     { limit: 1, days: 30, label: 'mock interview' },     // interview chat on the site, per account
 };
 const INTERVIEW_FREE_ANSWERS = 5;       // interview prep: answer outlines shown free
 const ALERT_FREE_DAYS = 15;             // WhatsApp job alerts, free, once per number per 120 days

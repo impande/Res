@@ -323,7 +323,12 @@ check('free with sign-in: interview answers, job alerts and WhatsApp practice ne
   if (bot.indexOf('const SITE_CODE_RE') === -1) return 'bot no longer links numbers from the site code';
   if (hand.indexOf('function withCode(url)') === -1 || hand.indexOf("action: 'pass-link'") === -1) return 'site no longer adds the one-time link code to WhatsApp messages';
   if (h.indexOf('url=window.R4UWa.withCode(url);') === -1 || h.indexOf("'_r4uAlertsAfterSignIn'") === -1) return 'builder job alerts card skips sign-in or the link code';
-  if (iv.indexOf('signIn: true,') === -1 || iv.indexOf('No sign-up') !== -1) return 'interview page runs without sign-in or still says no sign-up';
+  if (iv.indexOf('/interview-prep/iv.js') === -1 || iv.indexOf('No sign-up') !== -1) return 'interview page lost its chat or still says no sign-up';
+  const ivj = rd('interview-prep/iv.js'), ivc = rd('netlify/functions/interview-chat.js'), ent = rd('netlify/lib/entitle.js');
+  if (ivj.indexOf("var u = await RT.ask({ tool: 'interview'") === -1 || ivj.indexOf('if (!u) return;') === -1) return 'interview chat starts without the sign-in dialog';
+  if (ivc.indexOf("if (!who) return out(401, { code: 'sign-in-required'") === -1 || ivc.indexOf("ENT.takeFree('mock_web', who.uid)") === -1 || ivc.indexOf('if (!s || s.uid !== who.uid) return out(410') === -1) return 'interview chat server: no sign-in, no monthly limit, or sessions not tied to the account';
+  if (ent.indexOf("mock_web:     { limit: 1, days: 30") === -1) return 'web mock interview should be 1 free a month';
+  if (!/\[functions\."interview-chat"\]\n  timeout = 26/.test(fs.readFileSync(path.join(ROOT, 'netlify.toml'), 'utf8'))) return 'interview-chat needs the 26s timeout';
   if (ja.indexOf("label('Sign in free & get alerts')") === -1 || ja.indexOf('Free forever') !== -1) return 'job alerts page skips sign-in or still says free forever';
   if (st.indexOf("perkShow(b); track('perks opened from sign-in button');") === -1) return 'phones can no longer reopen the free-with-sign-in card';
   if (st.indexOf("cont.onclick=function(){ close('continue → pass '+sel); setTimeout(function(){ openPass(sel,'welcome'); },120); };") === -1) return 'welcome card Continue no longer opens the payment sheet';
@@ -341,6 +346,19 @@ check('free with sign-in: interview answers, job alerts and WhatsApp practice ne
 // Product rating feature (star prompt after download + submit-rating function)
 present('feature: product rating prompt UI', '_r4uRatingJS');
 present('feature: product rating show fn', 'window._r4uShowRating');
+check('courses: free course list for every career, open to everyone, linked from the builder and sitemap', () => {
+  const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f), 'utf8');
+  const c = rd('courses/index.html'), h = rd('index.html'), sm = rd('sitemap.xml');
+  const n = (c.match(/class="cs-card"/g) || []).length, secs = (c.match(/class="cs-sec"/g) || []).length;
+  if (n < 35 || secs < 12) return 'courses page lost courses or careers (' + n + ' / ' + secs + ')';
+  if (/R4UTools|RT\.ask|signInWith/.test(c)) return 'courses page should not need sign-in';
+  if ((c.match(/class="cs-card" href="https:\/\//g) || []).length !== n || (c.match(/target="_blank" rel="noopener" data-course=/g) || []).length !== n) return 'every course must open its provider site in a new tab';
+  if (h.indexOf('<a href="/courses/">Free Courses</a>') === -1 || h.indexOf('<a href="/courses/"><span class="r4u-ic"') === -1) return 'builder no longer links the courses page';
+  if (sm.indexOf('<loc>https://resume4u.help/courses/</loc>') === -1) return 'courses page missing from the sitemap';
+  if (rd('interview-prep/iv.js').indexOf("href=\"/courses/?role=") === -1) return 'mock interview score no longer suggests courses';
+  return true;
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';

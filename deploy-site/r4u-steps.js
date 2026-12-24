@@ -2738,7 +2738,7 @@
     var cx=Math.max(20,Math.min(W-20,r.left+r.width/2-left));
     var e=document.createElement('div'); e.id='r4perk'; e.setAttribute('role','dialog'); e.setAttribute('aria-label',acct?'Your plan':'Free with Google sign-in');
     e.style.left=left+'px'; e.style.top=(r.bottom+12)+'px'; e.style.setProperty('--cx',cx+'px');
-    var items=['Your resume saved on every device','15 days of daily job alerts on WhatsApp','A cover letter &amp; LinkedIn rewrite every month','5 interview answers for any job'];
+    var items=['Your resume saved on every device','15 days of daily job alerts on WhatsApp','A cover letter &amp; LinkedIn rewrite every month','A mock interview every month'];
     if(acct){ e.className='pk-acct'; e.innerHTML=acctHtml(); }
     else e.innerHTML='<button type="button" class="pk-x" aria-label="Close">✕</button><div class="pk-h">Free with Google sign-in</div>'
       +'<ul>'+items.map(function(x,i){ return '<li style="--i:'+i+'"><i aria-hidden="true">✓</i><span>'+x+'</span></li>'; }).join('')+'</ul>'
@@ -2805,7 +2805,7 @@
     }
     return null;
   }
-  var FREEPLAN=['Your resumes saved to your account','15 days of daily job alerts on WhatsApp','A cover letter &amp; LinkedIn rewrite every month','5 interview answers for any job'];
+  var FREEPLAN=['Your resumes saved to your account','15 days of daily job alerts on WhatsApp','A cover letter &amp; LinkedIn rewrite every month','A mock interview every month'];
   var PASSPLAN=['Unlimited PDF downloads','Daily job alerts on WhatsApp','Interview prep with model answers','Cover letters &amp; LinkedIn rewrites'];
   function li(list, plain){ return '<ul>'+list.map(function(x,i){ return plain?'<li>'+x+'</li>':'<li style="--i:'+i+'"><i aria-hidden="true">✓</i><span>'+x+'</span></li>'; }).join('')+'</ul>'; }
   function chipsHtml(){ return '<div class="pk-chips"><button type="button" class="pk-chip" data-pass="7d"><b>7 days</b><span>'+pPrice('7d')+'</span></button><button type="button" class="pk-chip pk-best" data-pass="30d"><b>30 days</b><span>'+pPrice('30d')+'</span><i>Best value</i></button></div>'; }
@@ -2941,7 +2941,7 @@
       +'<button type="button" class="sg-go"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>'
       +'<button type="button" class="sg-skip">'+(feat?'Not now':'Continue without signing in')+'</button>'
       +'<div class="sg-more"><div class="sg-free">What you get — free</div>'
-      +'<ul><li>15 days of daily job alerts on WhatsApp</li><li>A free cover letter &amp; LinkedIn rewrite every month</li><li>5 free interview answers for any job</li></ul>'
+      +'<ul><li>15 days of daily job alerts on WhatsApp</li><li>A free cover letter &amp; LinkedIn rewrite every month</li><li>A free mock interview every month</li></ul>'
       +'<p class="sg-pass">Need more later? <b>Job Hunt Pass</b> from '+passFrom()+' · 7 days. <button type="button" class="sg-see">See passes</button></p></div>'
       +'<div class="sg-f">Free · we never post anything</div></div>';
     document.body.appendChild(g); window.r4uGate='open'; scrollLock(true);
@@ -2998,7 +2998,7 @@
       {w:'After Generate', k:'card', st:'3', until:0, r:'Above the download buttons, with both passes. ✕ hides it for this visit.'}]},
     {h:'When they need it', rows:[
       {w:'Taps Download PDF, “See passes”, or a pass link', k:'pop', show:'sheet', r:'Always, because they asked. Buying needs sign-in, and the sheet asks for it.'},
-      {w:'Uses up a free tool (cover letter, LinkedIn rewrite, interview answers)', k:'note', r:'A pass card on that tool’s page. The cover letter and LinkedIn rewrite are free again after 30 days; interview prep always shows 5 answers free.'},
+      {w:'Uses up a free tool (cover letter, LinkedIn rewrite, mock interview)', k:'note', r:'A pass card on that tool’s page. Each is free again after 30 days.'},
       {w:'Last 2 days of the free job alerts', k:'note', r:'The daily WhatsApp alert adds one line: when the free days end, and that a pass keeps them going.'}]},
     {h:'Has a pass', rows:[
       {w:'After Generate', k:'card', st:'3', until:Date.now()+5*864e5, r:'Nothing is sold while a pass is active. They see its end date and can connect WhatsApp.'}]}

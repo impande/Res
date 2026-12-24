@@ -262,7 +262,7 @@
       + '<p class="sg-err" role="alert"></p>'
       + '<button type="button" class="sg-skip">Not now</button>'
       + '<div class="sg-more"><div class="sg-free">What you get — free</div>'
-      + '<ul><li>15 days of daily job alerts on WhatsApp</li><li>A free cover letter &amp; LinkedIn rewrite every month</li><li>5 free interview answers for any job</li></ul>'
+      + '<ul><li>15 days of daily job alerts on WhatsApp</li><li>A free cover letter &amp; LinkedIn rewrite every month</li><li>A free mock interview every month</li></ul>'
       + '<p class="sg-pass">Need more later? <b>Job Hunt Pass</b> from ' + RT.fromPrice() + ' · 7 days. <a href="' + RT.passUrl(opts.tool || 'tool', location.pathname) + '">See passes</a></p></div>'
       + '<div class="sg-f">Free · we never post anything</div></div>';
     document.body.appendChild(g);
