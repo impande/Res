@@ -2842,25 +2842,25 @@
     acts.parentNode.insertBefore(row, acts.nextSibling);
     var see=row.querySelector('.r4am-see'); if(see) see.onclick=function(ev){ ev.stopPropagation(); try{ m.style.display='none'; }catch(e){} openPass('7d','account menu'); };
   }
-  var WEL={K:'r4u_wel_'};
-  function welShow(force){
+  var WEL={K:'r4u_wel_', N:'r4u_weln_', EVERY:4};   /* shown at sign-in, then again on every 4th signed-in page load (free plan only) */
+  function welShow(force, again){
     if($('r4seoGate')) return false;
     var uid=acctUid(), u=passOn(), nm=acctName();
     if(!uid&&!force) return false;
-    if(!force) try{ localStorage.setItem(WEL.K+uid,'1'); }catch(e){}
+    if(!force) try{ localStorage.setItem(WEL.K+uid,'1'); localStorage.setItem(WEL.N+uid,'0'); }catch(e){}
     var g=document.createElement('div'); g.id='r4seoGate'; g.className='sg-wel'; g.setAttribute('role','dialog'); g.setAttribute('aria-modal','true'); g.setAttribute('aria-labelledby','r4seoT');
     var TICK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
     g.innerHTML='<div class="sg-card">'
       +'<span class="sg-ic sg-ok" aria-hidden="true">'+TICK+'</span>'
-      +'<h2 id="r4seoT">'+(u?'Welcome back'+(nm?', '+nm:''):'You’re signed in'+(nm?', '+nm:''))+'</h2>'
-      +'<p>'+(u?'Your Job Hunt Pass is active until <b>'+passDate(u)+'</b>. Everything below is unlimited.':'Your resume now saves to your account automatically.')+'</p>'
+      +'<h2 id="r4seoT">'+(u||again?'Welcome back'+(nm?', '+nm:''):'You’re signed in'+(nm?', '+nm:''))+'</h2>'
+      +'<p>'+(u?'Your Job Hunt Pass is active until <b>'+passDate(u)+'</b>. Everything below is unlimited.':again?'Your resume is saved to your account.':'Your resume now saves to your account automatically.')+'</p>'
       +'<div class="sg-more"><div class="sg-free">'+(u?'In your pass':'Free with your account')+'</div>'+li(u?PASSPLAN:FREEPLAN.slice(1),true)+'</div>'
       +(u?'':'<div class="sg-passbox"><div class="pb-h">🎯 Job Hunt Pass</div><p>When you start applying: unlimited PDFs, daily job alerts, interview prep and cover letters.</p>'+chipsHtml()+'</div>')
       +'<button type="button" class="sg-go sg-cont">Continue</button>'
       +(u?'<button type="button" class="sg-skip pk-wa">Connect WhatsApp for job alerts</button>':'<button type="button" class="sg-skip sg-later">Skip for now</button>')
       +'</div>';
     document.body.appendChild(g); window.r4uGate='open'; scrollLock(true);
-    var H=document.documentElement; H.classList.remove('r4fly-pop'); H.classList.add('r4fly-wait');   /* the PASS tag arrives with the bird */
+    var H=document.documentElement; if(!again){ H.classList.remove('r4fly-pop'); H.classList.add('r4fly-wait'); }   /* the PASS tag arrives with the bird (first time only) */
     g.addEventListener('touchmove',function(e){ var c=g.querySelector('.sg-card'); if(!(c&&c.contains(e.target)&&c.scrollHeight>c.clientHeight+1)) e.preventDefault(); },{passive:false});
     var closed=false;
     function close(why, fly, quiet){
@@ -2887,23 +2887,30 @@
       chips.forEach(function(c){ c.onclick=function(){ pick(c.getAttribute('data-pass')); track('welcome picked '+c.getAttribute('data-pass')); }; });
       pick('30d');
       cont.onclick=function(){ close('continue → pass '+sel); setTimeout(function(){ openPass(sel,'welcome'); },120); };
-      g.querySelector('.sg-later').onclick=function(){ close('skipped', true, true); };
-      g.addEventListener('keydown',function(e){ if(e.key==='Escape') close('skipped', true, true); });
+      g.querySelector('.sg-later').onclick=function(){ close('skipped', !again, true); };
+      g.addEventListener('keydown',function(e){ if(e.key==='Escape') close('skipped', !again, true); });
     }
     requestAnimationFrame(function(){ g.classList.add('on'); try{ g.querySelector('.sg-cont').focus(); }catch(e){} });
-    track('welcome shown'+(u?' (pass)':''));
+    track('welcome shown'+(u?' (pass)':'')+(again?' (again)':''));
     return true;
   }
   window._r4uPreviewWelcome=function(){ var o=$('r4seoGate'); if(o) o.remove(); welShow(true); };
   function welInit(){
-    var t0=0;
+    var t0=0, counted=null;
+    /* each signed-in page load counts once — a reload, or a tab the browser restores (bfcache included) */
+    function countView(uid){
+      if(counted===uid) return; counted=uid;
+      try{ if(localStorage.getItem(WEL.K+uid)) localStorage.setItem(WEL.N+uid,String((+localStorage.getItem(WEL.N+uid)||0)+1)); }catch(e){}
+    }
+    window.addEventListener('pageshow',function(e){ if(e.persisted){ counted=null; t0=0; } });
     setInterval(function(){ try{ acctMark(); menuRow(); }catch(e){} },1500);
     document.addEventListener('click',function(){ setTimeout(function(){ try{ menuRow(); }catch(e){} },60); },true);
     (function tick(){
       setTimeout(tick,1200);
       var uid=acctUid(); if(!uid){ t0=0; return; }
       if(!t0) t0=Date.now();
-      try{ if(localStorage.getItem(WEL.K+uid)) return; }catch(e){ return; }
+      countView(uid);
+      var seen; try{ seen=!!localStorage.getItem(WEL.K+uid); if(seen&&(+localStorage.getItem(WEL.N+uid)||0)<WEL.EVERY) return; }catch(e){ return; }
       if(navigator.webdriver||window.__r4uPreview) return;
       if(Date.now()-t0<2500) return;                                          /* let the account and its pass sync */
       if(window.__r4uIntroGo&&!window.__r4uIntroDone) return;
@@ -2915,7 +2922,8 @@
       if(document.querySelector('#r4uGenLoad.on')||document.body.classList.contains('pdf-printing')) return;
       if(Date.now()-LN.typing<5000||document.hidden) return;
       var a=document.activeElement; if(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable)) return;
-      welShow(false);
+      if(seen&&passOn()) return;                                              /* pass holders: once is enough */
+      welShow(false, seen);
     })();
   }
   window._r4uPreviewSignIn=function(){ var o=$('r4seoGate'); if(o) o.remove(); try{ sessionStorage.removeItem(SEO.S); }catch(e){} seoShow('preview'); };

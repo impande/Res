@@ -328,6 +328,7 @@ check('free with sign-in: interview answers, job alerts and WhatsApp practice ne
   if (st.indexOf("perkShow(b); track('perks opened from sign-in button');") === -1) return 'phones can no longer reopen the free-with-sign-in card';
   if (st.indexOf("cont.onclick=function(){ close('continue → pass '+sel); setTimeout(function(){ openPass(sel,'welcome'); },120); };") === -1) return 'welcome card Continue no longer opens the payment sheet';
   if (st.indexOf('<button type="button" class="sg-skip sg-later">Skip for now</button>') === -1) return 'welcome card has no Skip for now';
+  if (st.indexOf("var WEL={K:'r4u_wel_', N:'r4u_weln_', EVERY:4};") === -1 || st.indexOf('welShow(false, seen);') === -1) return 'welcome card no longer comes back every 4th signed-in visit';
   return true;
 });
 
