@@ -331,6 +331,9 @@ check('free with sign-in: interview answers, job alerts and WhatsApp practice ne
   const tj = fs.readFileSync(path.join(ROOT, 'deploy-site', 'tools', 'tools.js'), 'utf8');
   if (st.indexOf('window._r4uSignInFor=function(key, onNo){') === -1 || h.indexOf("window._r4uSignInFor('alerts'") === -1 || h.indexOf("window._r4uSignInFor('cover'") === -1) return 'builder features sign in without the sign-in dialog';
   if (tj.indexOf('RT.ask = function (opts) {') === -1 || tj.indexOf('var u = await RT.ask(opts); if (!u) return;') === -1 || ja.indexOf('RT.ask({ tool: \'job alerts\'') === -1) return 'tool pages sign in without the sign-in dialog';
+  const li = rd('linkedin-profile-optimizer/index.html');
+  if (li.indexOf('signIn: true,') === -1 || /no sign-up/i.test(li)) return 'LinkedIn page runs without sign-in or still says no sign-up';
+  if (li.indexOf('li.css') === -1 || li.indexOf('data-head=') === -1 || li.indexOf('class="li-hero"') === -1 || !fs.existsSync(path.join(ROOT, 'deploy-site', 'linkedin-profile-optimizer', 'li.css'))) return 'LinkedIn landing page (hero, profile preview) is missing';
   if (st.indexOf("var WEL={K:'r4u_wel_', N:'r4u_weln_', EVERY:4};") === -1 || st.indexOf('welShow(false, seen);') === -1) return 'welcome card no longer comes back every 4th signed-in visit';
   return true;
 });
