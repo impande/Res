@@ -2761,6 +2761,20 @@
     track(acct?'plan shown':'perks shown');
   }
   window._r4uPerkShow=function(){ var t=signBtn(); if(t) perkShow(t); };
+  /* phones and tablets: there's no hover, so tapping the sign-in button opens the same list
+     (any time, not only when the bird brings it); "Continue with Google" — or a second tap on
+     the button while it's open — signs in */
+  (function(){
+    var fine=false; try{ fine=matchMedia('(hover:hover) and (pointer:fine)').matches; }catch(e){}
+    if(fine) return;
+    document.addEventListener('click',function(ev){
+      if(!ev.isTrusted) return;
+      var b=ev.target&&ev.target.closest&&ev.target.closest('#_authBtn:not(._signed-in),#mhdrSaveBtn');
+      if(!b||b.disabled||lnSignedIn()||PK.el) return;
+      ev.preventDefault(); ev.stopPropagation(); if(ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+      perkShow(b); track('perks opened from sign-in button');
+    },true);
+  })();
   /* desktop: hovering the sign-in button shows the same list */
   (function(){
     var fine=false; try{ fine=matchMedia('(hover:hover) and (pointer:fine)').matches; }catch(e){}
