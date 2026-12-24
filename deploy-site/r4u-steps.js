@@ -366,6 +366,7 @@
     +'.pk-chip{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 6px;background:#fff;border:1.5px solid #eadfcd;border-radius:12px;cursor:pointer;font:inherit;color:#1c1917}'
     +'.pk-chip b{font-size:.78rem;color:#57534e;font-weight:700}.pk-chip span{font-size:1.02rem;font-weight:800}'
     +'.pk-chip.pk-best{border-color:#f59e0b;background:#fffbeb}.pk-chip i{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-style:normal;font-size:.58rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:#16a34a;color:#fff;padding:1px 7px;border-radius:99px;white-space:nowrap}'
+    +'#r4seoGate .pk-chip.pk-best:not(.pk-sel){border-color:#eadfcd;background:#fff}#r4seoGate .pk-chip.pk-sel{border:2px solid #ea580c;background:#fff7ed;box-shadow:0 0 0 3px rgba(234,88,12,.12)}'
     +'.pk-chip:hover{border-color:#f59e0b}.pk-chip:focus-visible{outline:2px solid #b45309;outline-offset:2px}'
     +'#r4seoGate .sg-cont{background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;border:0;justify-content:center}#r4seoGate .sg-cont:hover{background:linear-gradient(135deg,#f59e0b,#c2410c)}'
     +'#r4perk.pk-acct .pk-pass{border-top:1px solid #f1ede6;padding-top:11px;opacity:0;animation:r4pkLi .42s ease both;animation-delay:.7s}'
@@ -2856,24 +2857,39 @@
       +'<div class="sg-more"><div class="sg-free">'+(u?'In your pass':'Free with your account')+'</div>'+li(u?PASSPLAN:FREEPLAN.slice(1),true)+'</div>'
       +(u?'':'<div class="sg-passbox"><div class="pb-h">🎯 Job Hunt Pass</div><p>When you start applying: unlimited PDFs, daily job alerts, interview prep and cover letters.</p>'+chipsHtml()+'</div>')
       +'<button type="button" class="sg-go sg-cont">Continue</button>'
-      +(u?'<button type="button" class="sg-skip pk-wa">Connect WhatsApp for job alerts</button>':'')
+      +(u?'<button type="button" class="sg-skip pk-wa">Connect WhatsApp for job alerts</button>':'<button type="button" class="sg-skip sg-later">Skip for now</button>')
       +'</div>';
     document.body.appendChild(g); window.r4uGate='open'; scrollLock(true);
     var H=document.documentElement; H.classList.remove('r4fly-pop'); H.classList.add('r4fly-wait');   /* the PASS tag arrives with the bird */
     g.addEventListener('touchmove',function(e){ var c=g.querySelector('.sg-card'); if(!(c&&c.contains(e.target)&&c.scrollHeight>c.clientHeight+1)) e.preventDefault(); },{passive:false});
     var closed=false;
-    function close(why, fly){
+    function close(why, fly, quiet){
       if(closed) return; closed=true; scrollLock(false); track('welcome '+why);
       setTimeout(function(){ if(!$('r4bird')) H.classList.remove('r4fly-wait'); },300);
       window.r4uGate=fly?'open':'done'; if(fly) setTimeout(function(){ if(!PK.el&&!$('r4bird')) window.r4uGate='done'; },4000);
-      var t=acctBtn()||(force?signBtn():null), land=function(b){ perkShow(b,true); };
+      var t=acctBtn()||(force?signBtn():null), land=quiet?function(){ window.r4uGate='done'; }:function(b){ perkShow(b,true); };
       if(fly&&t&&seoFly(g,t,land)) return;
       g.classList.remove('on'); setTimeout(function(){ if(g.parentNode) g.parentNode.removeChild(g); },250);
       if(fly){ if(t) setTimeout(function(){ land(t); },260); else window.r4uGate='done'; }
     }
-    g.querySelector('.sg-cont').onclick=function(){ close('continue', true); };
-    g.addEventListener('keydown',function(e){ if(e.key==='Escape') close('closed', true); });
-    acctWire(g.querySelector('.sg-card'), function(){ close('see passes'); });
+    if(u){
+      g.querySelector('.sg-cont').onclick=function(){ close('continue', true); };
+      g.addEventListener('keydown',function(e){ if(e.key==='Escape') close('closed', true); });
+      acctWire(g.querySelector('.sg-card'), function(){ close('see passes'); });
+    } else {
+      /* free plan: pick 7 or 30 days (30 picked), Continue opens the payment sheet for it;
+         "Skip for now" just closes — the bird still takes the PASS tag to their account picture */
+      var sel='30d', cont=g.querySelector('.sg-cont'), chips=g.querySelectorAll('.sg-passbox [data-pass]');
+      var pick=function(p){
+        sel=p; chips.forEach(function(c){ var on=c.getAttribute('data-pass')===p; c.classList.toggle('pk-sel',on); c.setAttribute('aria-pressed',on?'true':'false'); });
+        cont.textContent='Continue with '+(p==='30d'?'30':'7')+' days · '+pPrice(p);
+      };
+      chips.forEach(function(c){ c.onclick=function(){ pick(c.getAttribute('data-pass')); track('welcome picked '+c.getAttribute('data-pass')); }; });
+      pick('30d');
+      cont.onclick=function(){ close('continue → pass '+sel); setTimeout(function(){ openPass(sel,'welcome'); },120); };
+      g.querySelector('.sg-later').onclick=function(){ close('skipped', true, true); };
+      g.addEventListener('keydown',function(e){ if(e.key==='Escape') close('skipped', true, true); });
+    }
     requestAnimationFrame(function(){ g.classList.add('on'); try{ g.querySelector('.sg-cont').focus(); }catch(e){} });
     track('welcome shown'+(u?' (pass)':''));
     return true;

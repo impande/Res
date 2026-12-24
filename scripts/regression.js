@@ -326,6 +326,8 @@ check('free with sign-in: interview answers, job alerts and WhatsApp practice ne
   if (iv.indexOf('signIn: true,') === -1 || iv.indexOf('No sign-up') !== -1) return 'interview page runs without sign-in or still says no sign-up';
   if (ja.indexOf("label('Sign in free & get alerts')") === -1 || ja.indexOf('Free forever') !== -1) return 'job alerts page skips sign-in or still says free forever';
   if (st.indexOf("perkShow(b); track('perks opened from sign-in button');") === -1) return 'phones can no longer reopen the free-with-sign-in card';
+  if (st.indexOf("cont.onclick=function(){ close('continue → pass '+sel); setTimeout(function(){ openPass(sel,'welcome'); },120); };") === -1) return 'welcome card Continue no longer opens the payment sheet';
+  if (st.indexOf('<button type="button" class="sg-skip sg-later">Skip for now</button>') === -1) return 'welcome card has no Skip for now';
   return true;
 });
 
