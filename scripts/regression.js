@@ -328,6 +328,9 @@ check('free with sign-in: interview answers, job alerts and WhatsApp practice ne
   if (st.indexOf("perkShow(b); track('perks opened from sign-in button');") === -1) return 'phones can no longer reopen the free-with-sign-in card';
   if (st.indexOf("cont.onclick=function(){ close('continue → pass '+sel); setTimeout(function(){ openPass(sel,'welcome'); },120); };") === -1) return 'welcome card Continue no longer opens the payment sheet';
   if (st.indexOf('<button type="button" class="sg-skip sg-later">Skip for now</button>') === -1) return 'welcome card has no Skip for now';
+  const tj = fs.readFileSync(path.join(ROOT, 'deploy-site', 'tools', 'tools.js'), 'utf8');
+  if (st.indexOf('window._r4uSignInFor=function(key, onNo){') === -1 || h.indexOf("window._r4uSignInFor('alerts'") === -1 || h.indexOf("window._r4uSignInFor('cover'") === -1) return 'builder features sign in without the sign-in dialog';
+  if (tj.indexOf('RT.ask = function (opts) {') === -1 || tj.indexOf('var u = await RT.ask(opts); if (!u) return;') === -1 || ja.indexOf('RT.ask({ tool: \'job alerts\'') === -1) return 'tool pages sign in without the sign-in dialog';
   if (st.indexOf("var WEL={K:'r4u_wel_', N:'r4u_weln_', EVERY:4};") === -1 || st.indexOf('welShow(false, seen);') === -1) return 'welcome card no longer comes back every 4th signed-in visit';
   return true;
 });

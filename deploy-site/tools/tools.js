@@ -228,6 +228,67 @@
     }
     return AUTH ? go(AUTH) : RT.auth().then(go);
   };
+  /* Ask first, in the same dialog the home page shows on load: "Continue with Google" signs in
+     (straight from that tap, so Google opens as a popup), "Not now" closes. Resolves with the user, or null. */
+  var ASK_CSS = '#r4uAsk{position:fixed;inset:0;z-index:100006;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(28,25,23,.5);opacity:0;transition:opacity .2s;overscroll-behavior:contain}'
+    + '#r4uAsk.on{opacity:1}'
+    + '#r4uAsk .sg-card{width:100%;max-width:400px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;box-sizing:border-box;background:#fff;border-radius:22px;padding:26px 22px 18px;text-align:center;box-shadow:0 30px 70px -20px rgba(0,0,0,.45);transform:translateY(10px);transition:transform .25s;font-family:inherit}'
+    + '#r4uAsk.on .sg-card{transform:none}'
+    + '#r4uAsk h2{margin:2px 0 8px;font-size:1.3rem;line-height:1.25;color:#1c1917;letter-spacing:-.01em;text-wrap:balance}'
+    + '#r4uAsk p{margin:0 0 12px;font-size:.92rem;line-height:1.5;color:#57534e}'
+    + '#r4uAsk .sg-go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:50px;border-radius:14px;border:1.5px solid #dadce0;background:#fff;color:#1f1f1f;font:inherit;font-size:1rem;font-weight:700;cursor:pointer}'
+    + '#r4uAsk .sg-go svg{width:20px;height:20px}#r4uAsk .sg-go:hover{background:#f8fafc}#r4uAsk .sg-go:disabled{opacity:.7;cursor:default}'
+    + '#r4uAsk .sg-skip{margin-top:6px;width:100%;height:44px;border:0;background:none;color:#78716c;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}'
+    + '#r4uAsk .sg-err{display:none;margin:8px 0 0;font-size:.82rem;color:#b91c1c}#r4uAsk .sg-err.on{display:block}'
+    + '#r4uAsk .sg-more{margin:14px 0 10px;padding-top:14px;border-top:1px solid #f1ede6}'
+    + '#r4uAsk .sg-free{margin:0 0 8px;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#15803d}'
+    + '#r4uAsk ul{list-style:none;margin:0 auto 10px;padding:0;display:inline-flex;flex-direction:column;gap:5px;text-align:left;font-size:.86rem;color:#44403c}'
+    + '#r4uAsk li{padding-left:1.35em;text-indent:-1.35em}#r4uAsk li::before{content:"\\2713";color:#16a34a;font-weight:800;margin-right:8px;display:inline-block;width:calc(1.35em - 8px);text-indent:0}'
+    + '#r4uAsk p.sg-pass{margin:0;font-size:.8rem;line-height:1.45;color:#78716c}#r4uAsk .sg-pass b{color:#9a3412}#r4uAsk .sg-pass a{font-weight:700;color:#b45309}'
+    + '#r4uAsk .sg-f{font-size:.74rem;color:#a8a29e}'
+    + '#r4uAsk button:focus-visible,#r4uAsk a:focus-visible{outline:2px solid #b45309;outline-offset:2px}'
+    + '@media (prefers-reduced-motion:reduce){#r4uAsk,#r4uAsk .sg-card{transition:none}}';
+  var GSVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+  RT.ask = function (opts) {
+    opts = opts || {};
+    if (RT.user()) return Promise.resolve(RT.user());
+    var old = document.getElementById('r4uAsk'); if (old) old.remove();
+    if (!document.getElementById('r4uAskCss')) { var st = document.createElement('style'); st.id = 'r4uAskCss'; st.textContent = ASK_CSS; document.head.appendChild(st); }
+    RT.auth().catch(function () {});   // ready before the tap, so Google opens as a popup
+    var g = document.createElement('div'); g.id = 'r4uAsk'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); g.setAttribute('aria-labelledby', 'r4uAskT');
+    g.innerHTML = '<div class="sg-card"><h2 id="r4uAskT">' + RT.esc(opts.signInTitle || 'Sign in to continue') + '</h2>'
+      + '<p>' + RT.esc(opts.signInText || 'It\'s free — your Google account keeps your work on every device.') + '</p>'
+      + '<button type="button" class="sg-go">' + GSVG + 'Continue with Google</button>'
+      + '<p class="sg-err" role="alert"></p>'
+      + '<button type="button" class="sg-skip">Not now</button>'
+      + '<div class="sg-more"><div class="sg-free">What you get — free</div>'
+      + '<ul><li>15 days of daily job alerts on WhatsApp</li><li>A free cover letter &amp; LinkedIn rewrite every month</li><li>5 free interview answers for any job</li></ul>'
+      + '<p class="sg-pass">Need more later? <b>Job Hunt Pass</b> from ' + RT.fromPrice() + ' · 7 days. <a href="' + RT.passUrl(opts.tool || 'tool', location.pathname) + '">See passes</a></p></div>'
+      + '<div class="sg-f">Free · we never post anything</div></div>';
+    document.body.appendChild(g);
+    var H = document.documentElement, ov = H.style.overflow; H.style.overflow = 'hidden';
+    var prevFocus = document.activeElement;
+    RT.track((opts.tool || 'tool') + ' → sign-in dialog');
+    return new Promise(function (res) {
+      var done = false;
+      function close(u) {
+        if (done) return; done = true; H.style.overflow = ov; g.classList.remove('on');
+        setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 220);
+        try { if (prevFocus && prevFocus.focus) prevFocus.focus(); } catch (e) {}
+        res(u || null);
+      }
+      var go = g.querySelector('.sg-go'), er = g.querySelector('.sg-err');
+      go.onclick = function () {
+        go.disabled = true; er.classList.remove('on');
+        RT.signIn().then(function (u) {
+          if (u) { RT.track((opts.tool || 'tool') + ' → signed in'); close(u); } else go.disabled = false;
+        }, function (x) { go.disabled = false; er.textContent = (x && x.message) || 'Sign-in failed. Please try again.'; er.classList.add('on'); });
+      };
+      g.querySelector('.sg-skip').onclick = function () { RT.track((opts.tool || 'tool') + ' → not now'); close(null); };
+      g.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(null); });
+      requestAnimationFrame(function () { g.classList.add('on'); try { go.focus(); } catch (e) {} });
+    });
+  };
   RT.region = function () { try { return /Calcutta|Kolkata/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '') ? 'INR' : 'USD'; } catch (e) { return 'INR'; } };
   RT.fromPrice = function () { return RT.region() === 'INR' ? '₹49' : '$6.99'; };
   RT.passUrl = function (from, back) { return '/?pass=' + from + (back ? '&back=' + encodeURIComponent(back) : ''); };
@@ -337,11 +398,8 @@
       var input;
       try { input = opts.collect(); } catch (e) { err.textContent = e.message; err.classList.add('on'); return; }
       if (opts.signIn && !RT.user()) {
-        if (AUTH) {   // SDK ready: sign in right here, on the click
-          var u = null;
-          try { u = await RT.signIn(); } catch (e) { err.textContent = e.message || 'Sign-in failed. Please try again.'; err.classList.add('on'); return; }
-          if (!u) return;
-        } else if (lsGet('_r4uHadAccount') !== '1') { RT.passCard(out, 'sign-in', opts); return; }
+        if (!AUTH && lsGet('_r4uHadAccount') === '1') { try { await RT.auth(); } catch (e) {} }   // signed in before: let the session load
+        if (!RT.user()) { var u = await RT.ask(opts); if (!u) return; }
       }
       btn.disabled = true; out.classList.remove('on');
       var msgs = opts.messages || ['Working on it…'], k = 0, label = status.querySelector('.lbl');

@@ -3088,7 +3088,7 @@ html body #step0 .seo-links a:focus-visible{outline:3px solid rgba(217,119,6,.45
 </style>
 <script src="/r4t.js" defer></script>
 <script src="/r4u-role.js" defer></script>
-<script src="/r4u-steps.js?v=20261224e" defer></script>
+<script src="/r4u-steps.js?v=20261224f" defer></script>
 <script src="/r4u-mail.js" defer></script>
 <script src="/r4u-ats.js" defer></script>
 <script src="/r4u-flow.js" defer></script>
@@ -9330,14 +9330,14 @@ if ('serviceWorker' in navigator) {
       if(!uid()){
         ssSet(CL, String(Date.now())); track('cover letter → sign in');
         clNote('Sign in with Google to write your <b>free cover letter</b> — one a month is included, unlimited with a Job Hunt Pass.');
-        try{ window.signInWithGoogle(); }catch(e){}
+        try{ if(window._r4uSignInFor) window._r4uSignInFor('cover', function(){ try{ sessionStorage.removeItem(CL); }catch(e){} }); else window.signInWithGoogle(); }catch(e){}
         return;
       }
       clBusy=true;
       try{
         var tok=null; try{ tok=await window.R4UIdToken(); }catch(e){}
         var peek=await clPost('free-peek', tok);
-        if(peek && peek.status===401){ ssSet(CL, String(Date.now())); try{ window.signInWithGoogle(); }catch(e){} return; }
+        if(peek && peek.status===401){ ssSet(CL, String(Date.now())); try{ if(window._r4uSignInFor) window._r4uSignInFor('cover', function(){ try{ sessionStorage.removeItem(CL); }catch(e){} }); else window.signInWithGoogle(); }catch(e){} return; }
         if(peek && peek.ok===false){
           track('cover letter → limit');
           clNote('You\'ve used your free cover letter this month. <button type="button" class="r4pn-link" data-cl-pass="1">Get the Job Hunt Pass</button> for unlimited cover letters, PDFs, job alerts and interview prep.');
@@ -17298,7 +17298,7 @@ try{window._r4uQRlib=qrcode;}catch(e){}})();</script>
         if(!alSigned()){
           try{ sessionStorage.setItem('_r4uAlertsAfterSignIn',JSON.stringify({role:role,city:city,t:Date.now()})); }catch(e){}
           try{ if(window.r4t) window.r4t('c','Alerts: sign in'); }catch(e){} closeAlerts();
-          try{ window.signInWithGoogle(); }catch(e){}
+          try{ if(window._r4uSignInFor) window._r4uSignInFor('alerts', function(){ try{ sessionStorage.removeItem('_r4uAlertsAfterSignIn'); }catch(e){} }); else window.signInWithGoogle(); }catch(e){}
           return;
         }
         var msg='Hello Resume4U, job alerts '+role+(city?' in '+city:'');

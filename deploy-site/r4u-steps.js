@@ -2928,18 +2928,18 @@
   }
   window._r4uPreviewSignIn=function(){ var o=$('r4seoGate'); if(o) o.remove(); try{ sessionStorage.removeItem(SEO.S); }catch(e){} seoShow('preview'); };
   window._r4uPreviewNudge=function(){ if(LN.el) lnHide('preview'); lnShow(); };
-  function seoShow(from){
+  function seoShow(from, feat){
     if($('r4seoGate')) return;
     try{ sessionStorage.setItem(SEO.S,'1'); sessionStorage.setItem(LN.S,'1'); }catch(e){}   /* the later nudge isn't needed this visit */
     var up=/upload|import/.test(from);
     var g=document.createElement('div'); g.id='r4seoGate'; g.setAttribute('role','dialog'); g.setAttribute('aria-modal','true'); g.setAttribute('aria-labelledby','r4seoT');
     g.innerHTML='<div class="sg-card">'
       +'<span class="sg-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9a4 4 0 0 1 .5 7.97"/><path d="m9 15 3 3 3-3M12 18v-7"/></svg></span>'
-      +'<h2 id="r4seoT">'+(up?'Sign in to save your resume':'Sign in before you start')+'</h2>'
-      +'<p>'+(up?'We’ll read your resume next. Sign in with Google so it’s saved to your account — edit it, download it or share it again from any device.'
+      +'<h2 id="r4seoT">'+(feat?feat.h:up?'Sign in to save your resume':'Sign in before you start')+'</h2>'
+      +'<p>'+(feat?feat.p:up?'We’ll read your resume next. Sign in with Google so it’s saved to your account — edit it, download it or share it again from any device.'
                :'Your resume is saved to your account from the first line — pick up where you left off on any device.')+'</p>'
       +'<button type="button" class="sg-go"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>'
-      +'<button type="button" class="sg-skip">Continue without signing in</button>'
+      +'<button type="button" class="sg-skip">'+(feat?'Not now':'Continue without signing in')+'</button>'
       +'<div class="sg-more"><div class="sg-free">What you get — free</div>'
       +'<ul><li>15 days of daily job alerts on WhatsApp</li><li>A free cover letter &amp; LinkedIn rewrite every month</li><li>5 free interview answers for any job</li></ul>'
       +'<p class="sg-pass">Need more later? <b>Job Hunt Pass</b> from '+passFrom()+' · 7 days. <button type="button" class="sg-see">See passes</button></p></div>'
@@ -2958,13 +2958,25 @@
         if(fly){ var t=signBtn(); if(t) setTimeout(function(){ perkShow(t); },260); else window.r4uGate='done'; }   /* reduced motion: just show what's free */
     }
     g.querySelector('.sg-go').onclick=function(){ close('google'); try{ signInWithGoogle(); }catch(e){} };
-    function skipped(){ seoSaidNo(); }
-    g.querySelector('.sg-skip').onclick=function(){ skipped(); close('skipped', true); };
+    /* from a feature: "Not now" just closes — it isn't a "no" to the page-load dialog */
+    function skipped(){ if(feat){ try{ if(feat.no) feat.no(); }catch(e){} } else seoSaidNo(); }
+    g.querySelector('.sg-skip').onclick=function(){ skipped(); close('skipped', !feat); };
     g.querySelector('.sg-see').onclick=function(){ close('see passes'); setTimeout(function(){ try{ if(typeof window._r4uChoosePass==='function') window._r4uChoosePass('7d'); openPayModal(null); if(typeof window._r4uChoosePass==='function') window._r4uChoosePass('7d'); }catch(e){} },260); };
-    g.addEventListener('keydown',function(e){ if(e.key==='Escape'){ skipped(); close('skipped', true); } });
+    g.addEventListener('keydown',function(e){ if(e.key==='Escape'){ skipped(); close('skipped', !feat); } });
     requestAnimationFrame(function(){ g.classList.add('on'); try{ g.querySelector('.sg-go').focus(); }catch(e){} });
     track('seo sign-in shown ('+String(from).slice(0,60)+')');
   }
+  /* Features that need an account (job alerts, cover letter) ask with the same dialog, headed for that feature */
+  var FEAT={
+    alerts:{h:'Sign in to get job alerts', p:'Fresh jobs for your role on WhatsApp every morning — the first 15 days are free with your Google account.'},
+    cover:{h:'Sign in to write your cover letter', p:'One cover letter a month is free with your Google account — unlimited with a Job Hunt Pass.'}
+  };
+  window._r4uSignInFor=function(key, onNo){
+    var f=FEAT[key];
+    if(!f||$('r4seoGate')||lnSignedIn()){ try{ signInWithGoogle(); }catch(e){} return; }
+    if(PK.el) try{ perkHide(true); }catch(e){}
+    seoShow('feature: '+key, {h:f.h, p:f.p, no:onNo});
+  };
   /* ── Prompt preview: open UAT with ?prompts=1 to see every way the Job Hunt Pass is introduced,
        in order, with the rule for each, without having to reach each state. Nothing is saved,
        tracked or bought from it. Not available on the live site. ── */
