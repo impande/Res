@@ -356,6 +356,18 @@ check('job alerts card: only offers what the account can get (free days, the pas
   return true;
 });
 
+check('pass holders: tool pages say "Included in your Job Hunt Pass", WhatsApp lines follow the alerts', () => {
+  const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f), 'utf8');
+  const t = rd('tools/tools.js'), iv = rd('interview-prep/index.html'), ja = rd('whatsapp-job-alerts/index.html'), h = rd('index.html'), st = rd('r4u-steps.js'), opt = rd('netlify/functions/wa-optin.js');
+  if (t.indexOf('RT.paintPass = function') === -1 || t.indexOf("n.setAttribute('data-pass-line', '')") === -1) return 'tools.js no longer swaps the free-plan line for pass holders';
+  if (iv.indexOf('<p class="iv-fine" data-pass-line>') === -1 || !/<li data-pass-line><svg[^>]*><path[^>]*\/><\/svg>15 days free with Google sign-in<\/li>/.test(ja)) return 'interview / job alerts free-plan line is not marked data-pass-line';
+  if (opt.indexOf('passUntil: a.pass > Date.now() ? a.pass : 0') === -1) return 'status check no longer returns the pass date';
+  if (h.indexOf('function waLine()') === -1 || h.indexOf('window._r4uAlerts=function(cb)') === -1 || st.indexOf("s.textContent='\\u2713 Job alerts are on'") === -1) return 'download step / welcome card WhatsApp line ignores the alert status';
+  const pages = ['ats-score-checker', 'govt-job-biodata-maker', 'interview-prep', 'linkedin-profile-optimizer', 'resume-in-hindi', 'whatsapp-job-alerts'].filter((d) => rd(d + '/index.html').indexOf('/tools/tools.js?v=6') === -1);
+  if (pages.length) return 'old tools.js cached on: ' + pages.join(', ');
+  return true;
+});
+
 check('courses: free course list for every career, open to everyone, linked from the builder and sitemap', () => {
   const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f), 'utf8');
   const c = rd('courses/index.html'), h = rd('index.html'), sm = rd('sitemap.xml');

@@ -2823,6 +2823,13 @@
   function acctWire(root, done){
     root.querySelectorAll('[data-pass]').forEach(function(b){ b.onclick=function(){ if(done) done(); setTimeout(function(){ openPass(b.getAttribute('data-pass'),'plan'); },120); }; });
     var wa=root.querySelector('.pk-wa'); if(wa) wa.onclick=function(){ try{ window._r4uConnectWa(wa); }catch(e){} };
+    /* alerts already running for this account: say so instead of offering to connect */
+    if(wa&&typeof window._r4uAlerts==='function') window._r4uAlerts(function(st){
+      if(!wa.parentNode) return;
+      if(st&&st.on){ var s=document.createElement('p'); s.className='pk-waon'; s.style.cssText='margin:10px 0 0;text-align:center;font-size:.86rem;font-weight:700;color:#15803d';
+        s.textContent='\u2713 Job alerts are on'+(st.masked?' for '+st.masked:'')+'.'; wa.parentNode.replaceChild(s,wa); }
+      else if(st&&st.known) wa.textContent='Turn on job alerts on WhatsApp';
+    });
   }
   /* PASS tag on the account picture: orange while on the free plan, green with a tick during a pass */
   function acctMark(){
