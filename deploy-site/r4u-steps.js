@@ -419,6 +419,37 @@
     +'html body #pageCountChip{font-size:.76rem!important;font-weight:700!important;padding:6px 11px!important;border-width:1px!important;border-radius:9px!important;box-shadow:none!important;line-height:1.2!important}'
     +'html body #r4uFsCtl{background:#f5f2ed!important;border:1px solid #ece6dc!important;border-radius:10px!important;padding:3px!important;gap:2px!important}'
     +'html body #r4uFsCtl button{min-width:38px!important;height:30px!important;padding:0 10px!important;border-radius:7px!important;font-size:.8rem!important;color:#78716c!important;font-weight:600!important}'
+    /* Next steps — "Use this resume for": same card system; each tool keeps its own colour as a soft tint */
+    +'html body #_r4uNextBar.r4f-open{background:#fff!important;border:1px solid #e7e0d6!important;border-radius:14px!important;box-shadow:0 1px 2px rgba(28,25,23,.05)!important;padding:14px!important}'
+    +'html body #_r4uNextBar .nb-h{margin:0 0 10px!important;gap:8px}html body #_r4uNextBar .nb-ok{display:none!important}'
+    +'html body #_r4uNextBar .nb-t{font-size:.95rem!important;font-weight:750!important;color:#1c1917!important;letter-spacing:-.01em}'
+    +'html body #_r4uNextBar .r4u-tl{border:1px solid #ece6dc!important;border-radius:12px!important;background:#fff!important;box-shadow:none!important;transition:border-color .15s,background .15s}'
+    +'html body #_r4uNextBar .r4u-tl:hover{border-color:#d6c7b3!important;background:#fffcf8!important;transform:none!important}'
+    +'html body #_r4uNextBar .r4u-tl b{font-size:.84rem!important;font-weight:750!important;color:#1c1917!important}html body #_r4uNextBar .r4u-tl small{font-size:.74rem!important;color:#78716c!important;line-height:1.3!important}'
+    +'html body #_r4uNextBar .r4u-ic{box-shadow:none!important;border-radius:10px!important}'
+    +'html body #_r4uNextBar svg[fill="#fff"]{fill:currentColor!important}html body #_r4uNextBar svg[stroke="#fff"]{stroke:currentColor!important}'
+    +'html body #_r4uNextBar .nb-row>a:nth-child(1) .r4u-ic{background:#e8f7ee!important;color:#15803d!important}'
+    +'html body #_r4uNextBar .nb-row>a:nth-child(2) .r4u-ic{background:#e8f1fb!important;color:#0a66c2!important}'
+    +'html body #_r4uNextBar .nb-row>a:nth-child(3) .r4u-ic{background:#fef3e2!important;color:#b45309!important}'
+    +'html body #_r4uNextBar .nb-row>a:nth-child(4) .r4u-ic{background:#fff0e6!important;color:#c2410c!important;font-size:16px!important}'
+    +'html body #_r4uNextBar .nb-pf{margin-top:8px!important;border:1px solid #ece6dc!important;border-radius:12px!important;background:#fff!important;box-shadow:none!important;padding:10px 12px!important;gap:12px!important}'
+    +'html body #_r4uNextBar .nb-pf:hover{border-color:#d6c7b3!important;background:#fffcf8!important}'
+    +'html body #_r4uNextBar .nb-pf-ic{background:#f1edfd!important;color:#6d28d9!important;box-shadow:none!important;width:34px!important;height:34px!important;border-radius:10px!important}'
+    +'html body #_r4uNextBar .nb-pf-tx b{font-size:.88rem!important;font-weight:750!important;color:#1c1917!important}html body #_r4uNextBar .nb-pf-tx small{font-size:.76rem!important;color:#78716c!important}'
+    +'html body #_r4uNextBar .nb-pf-go{color:#a8a29e!important;font-size:1rem!important}'
+    +'html body #step8 #_r4uNextBar.r4f-open{margin-bottom:0!important}'
+    +'@media(max-width:768px){html body #_r4uNextBar .nb-row{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}'
+      +'html body #_r4uNextBar .r4u-tl{display:grid!important;grid-template-columns:34px 1fr;grid-template-rows:auto auto;column-gap:10px;row-gap:1px;align-items:center;justify-items:start;text-align:left!important;padding:10px!important;min-height:58px}'
+      +'html body #_r4uNextBar .r4u-ic{grid-row:1 / span 2;width:34px!important;height:34px!important}html body #_r4uNextBar .r4u-ic svg{width:18px!important;height:18px!important}'
+      +'html body #_r4uNextBar .r4u-tl b,html body #_r4uNextBar .r4u-tl small{text-align:left!important}'
+      +'html body #_r4uNextBar .nb-pf-tx small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}'
+      +'html body #_r4uNextBar .r4u-tl b{align-self:end;white-space:nowrap}html body #_r4uNextBar .r4u-tl small{align-self:start;max-width:none!important;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:100%}}'
+    +'@media(max-width:360px){html body #_r4uNextBar .r4u-tl{grid-template-columns:28px 1fr;column-gap:8px;padding:9px 8px!important}html body #_r4uNextBar .r4u-ic{width:28px!important;height:28px!important;border-radius:8px!important}html body #_r4uNextBar .r4u-ic svg{width:15px!important;height:15px!important}html body #_r4uNextBar .r4u-tl small{-webkit-line-clamp:3}}'
+    /* WhatsApp "Edit & switch versions": the same card and a quiet secondary button */
+    +'html body #step8 #_r4uWaConnectRow{max-width:none!important;margin:10px 0 14px!important;padding:10px 10px 10px 12px!important;gap:12px!important;border-radius:14px!important;background:#fff!important;border:1px solid #e7e0d6!important;box-shadow:0 1px 2px rgba(28,25,23,.05)!important}'
+    +'html body #_r4uWaConnectRow>span:first-child{width:34px!important;height:34px!important;border-radius:10px!important;background:#e8f7ee!important}html body #_r4uWaConnectRow>span:first-child svg{fill:#16a34a!important;width:18px!important;height:18px!important}'
+    +'html body #_r4uWaConnectRow>span:nth-child(2){font-size:.86rem!important;font-weight:700!important;color:#1c1917!important}html body #_r4uWaConnectRow>span:nth-child(2) span{font-weight:500!important;color:#78716c!important}'
+    +'html body #_r4uWaConnectRow button{height:36px;padding:0 14px!important;border-radius:10px!important;border:1px solid #cfe9d8!important;background:#fff!important;color:#15803d!important;font-size:.8rem!important;font-weight:750!important}html body #_r4uWaConnectRow button:hover{background:#f3fbf6!important}'
     +'html body #r4uFsCtl button[style*="card-bg"]{color:#1c1917!important;font-weight:750!important;background:#fff!important;box-shadow:0 1px 2px rgba(28,25,23,.12),0 0 0 1px rgba(28,25,23,.04)!important}'
     +'html[data-r4g="review"] #_r4uWaConnectRow,html[data-r4g="tailor"] #_r4uWaConnectRow,html[data-r4g="download"] #_r4uWaConnectRow{display:none!important}'   /* WhatsApp connect: only on Next steps */   /* the UAT build label is never shown on screen */
     +'html[data-r4g]:not([data-r4g="download"]) #step8 .r4pn-3{display:none!important}'   /* step 4: the pass card only where the PDF is downloaded */
@@ -1904,7 +1935,14 @@
       t.classList.add('r4g-tplres'); g8tplSync();
     } else if(G8.tplMark.parentNode&&G8.tplMark.nextSibling!==t){ G8.tplMark.parentNode.insertBefore(t,G8.tplMark.nextSibling); t.classList.remove('r4g-tplres'); g8tplSync(); }
   }
+  /* WhatsApp "Edit & switch versions" sits right under "Use this resume for" on every screen */
+  function g8waPlace(){
+    var w=$('_r4uWaConnectRow'), n=$('_r4uNextBar'); if(!w||!n||!n.parentNode) return;
+    var at=n; if(n.nextElementSibling&&n.nextElementSibling.id==='r4uAskBar') at=n.nextElementSibling;   /* the AI box keeps its place after the card (hidden on Next steps) */
+    if(at.nextElementSibling!==w) at.parentNode.insertBefore(w,at.nextSibling);
+  }
   function g8tplSync(){
+    try{ g8waPlace(); }catch(e){}
     var bt=$('r4gTplBtn'), t=$('tplSection'); if(!bt) return;
     var on=!!(t&&t.classList.contains('r4g-tplres')); if(bt.hidden===on) bt.hidden=!on;
     if(!on) return;
