@@ -682,6 +682,20 @@ exports.handler = wrap('whatsapp', async (event) => {
       if (!text) { text = 'hi'; low = 'hi'; if (state.mode === 'support') state.mode = 'idle'; }
     }
 
+    // ---- One-time code from the website: "… (code AB12CD)". A signed-in person starting job
+    //      alerts or interview practice from resume4u.help gets one in the prefilled message, so
+    //      sending it links this number to their account quietly; the rest is handled as usual. ----
+    const SITE_CODE_RE = /\s*[(\[]\s*code\s*[:#]?\s*([a-z0-9]{4,8})\s*[)\]]\s*$/i;
+    if (type === 'text' && SITE_CODE_RE.test(text)) {
+      const code = text.match(SITE_CODE_RE)[1].toUpperCase();
+      text = text.replace(SITE_CODE_RE, '').trim() || 'hi'; low = text.toLowerCase();
+      const cu = await redis(['GET', 'walink:' + code]);
+      if (cu) {
+        await redis(['SET', 'wamap:' + from, cu, 'EX', '7776000']);   // phone → account for 90 days, as LINK does
+        await redis(['DEL', 'walink:' + code]); await redis(['DEL', 'walinkp:' + code]);
+      }
+    }
+
     // ---- Document / photo upload: import an existing resume (any time) ----
     if (type === 'document' || type === 'image') {
       const mediaId = (msg.document && msg.document.id) || (msg.image && msg.image.id);
@@ -919,6 +933,15 @@ exports.handler = wrap('whatsapp', async (event) => {
       text = state.ask + ' ' + text.replace(/^\s*(for|as)\s+/i, ''); low = text.toLowerCase();
       await setState(from, { step: 0, mode: 'idle', data: state.data });
     }
+    // ---- Free with Google sign-in: job alerts, interview practice and mock interviews need this
+    //      number linked to a resume4u.help account (the site's message carries a one-time code;
+    //      LINK and the "Connect WhatsApp" button link it too). Not linked → a sign-in link. ----
+    const signInFirst = async (what, path) => {
+      await send(from, '🔐 *' + what + ' come free with a Google sign-in.*\n\nSign in once on Resume For You and this number is linked to your account:\n' + base + path +
+        '\n\nIt takes a few seconds — then WhatsApp opens here with your request ready to send.');
+      return OK;
+    };
+
     // ---- Jobs matched to the resume: "jobs" / "jobs data analyst in pune" ----
     if (cmdOK && /^(jobs?|find jobs?|search jobs?|jobs for me|show jobs|job search)(\s+.*)?$/i.test(low) && !/^jobs?\s*alerts?\b/i.test(low)) {
       const prof = await savedResume();
@@ -934,6 +957,10 @@ exports.handler = wrap('whatsapp', async (event) => {
       const rest = text.replace(/^(job\s*alerts?|daily\s*jobs|alerts?\s*on|subscribe(\s+to)?\s+jobs?)\s*/i, '');
       const search = JOBS.deriveSearch(prof, JOBS.parseJobQuery('jobs ' + rest));
       if (!search.role) { await send(from, 'Which role should I watch for? Reply like: *job alerts data analyst in Pune*'); return OK; }
+      // New alerts need a linked account; people already getting alerts can still change them.
+      if (!(await ENT.phoneUid(from)) && !(await redis(['GET', 'jobalert:' + from]))) {
+        return signInFirst('Daily job alerts', '/whatsapp-job-alerts/?role=' + encodeURIComponent(search.role) + (search.city ? '&city=' + encodeURIComponent(search.city) : ''));
+      }
       // Job Hunt Pass: 15 free days per number, then alerts run while a connected account has a pass.
       const acc = await ENT.alertStart(from);
       if (acc.until <= Date.now()) {
@@ -964,6 +991,7 @@ exports.handler = wrap('whatsapp', async (event) => {
         if (!role) { await send(from, 'Which role should I interview you for? Reply like: *mock interview data analyst*'); return OK; }
         // Job Hunt Pass: one free mock interview a month per number, unlimited with a connected pass.
         const mUid = await ENT.phoneUid(from);
+        if (!mUid) return signInFirst('Mock interviews', '/interview-prep/?wa=mock&role=' + encodeURIComponent(role));
         const mPass = mUid ? await ENT.passUntil({ uid: mUid }) : 0;
         let mFree = null;
         if (!mPass) {
@@ -991,6 +1019,7 @@ exports.handler = wrap('whatsapp', async (event) => {
       const rest = text.replace(/^(interview prep|interview)\s*(for\s+)?/i, '').trim();
       const role = JOBS.titleCase(rest) || JOBS.deriveSearch(prof).role;
       if (!role) { await send(from, 'Which role are you interviewing for? Reply like: *interview data analyst*'); return OK; }
+      if (!(await ENT.phoneUid(from))) return signInFirst('Interview practice questions', '/interview-prep/?wa=interview&role=' + encodeURIComponent(role));
       const summary = haveData(prof) ? (prof._src === 'web' ? summarizeCloud(prof) : summarize(prof)) : '';
       const prev = (await redis(['GET', 'ivq:' + from])) || '';
       const out = await claude(
@@ -1086,7 +1115,7 @@ exports.handler = wrap('whatsapp', async (event) => {
         if (al) await redis(['SADD', 'jobalerts:subs', from]);   // alerts that had ended come back
         await send(from, '✅ WhatsApp connected to your resume4u.help account.' + (pu
           ? '\n\nYour Job Hunt Pass (until ' + ENT.fmtDate(pu) + ') now covers daily job alerts and mock interviews on this number.'
-          : "\n\nThere's no active Job Hunt Pass on that account yet — once you get one, alerts and mock interviews here are included.")
+          : '\n\nYour free account includes 15 days of daily job alerts and a mock interview each month on this number.')
           + (al ? '\n\n🔔 Your ' + al.role + ' job alerts will keep coming every morning.' : '\n\nReply *job alerts <role> in <city>* to get fresh jobs every morning, or *mock interview <role>* to practise.'));
         return { statusCode: 200, body: 'ok' };
       }

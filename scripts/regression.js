@@ -313,6 +313,21 @@ check('pass prompts: one rule for sign-in pop-ups, preview only on test sites', 
   if (h.indexOf('window._r4uPnMake=make;') === -1) return 'prompt preview cannot draw the in-page cards';
   return true;
 });
+check('free with sign-in: interview answers, job alerts and WhatsApp practice need a Google account', () => {
+  const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f), 'utf8');
+  const core = rd('netlify/lib/career-core.js'), opt = rd('netlify/functions/wa-optin.js'), bot = rd('netlify/functions/whatsapp.js');
+  const hand = rd('tools/wa-handoff.js'), st = rd('r4u-steps.js'), h = rd('index.html'), iv = rd('interview-prep/index.html'), ja = rd('whatsapp-job-alerts/index.html');
+  if (core.indexOf("error: 'Sign in with Google to see your 5 free interview answers.' }") === -1) return 'interview answers are given without sign-in';
+  if (opt.indexOf("if (!who && intent !== 'resume') return out(401") === -1) return 'web job-alert / interview form works without sign-in';
+  if (bot.indexOf('const signInFirst = async') === -1 || (bot.split('return signInFirst(').length - 1) < 3) return 'WhatsApp bot gives alerts / interview practice to unlinked numbers';
+  if (bot.indexOf('const SITE_CODE_RE') === -1) return 'bot no longer links numbers from the site code';
+  if (hand.indexOf('function withCode(url)') === -1 || hand.indexOf("action: 'pass-link'") === -1) return 'site no longer adds the one-time link code to WhatsApp messages';
+  if (h.indexOf('url=window.R4UWa.withCode(url);') === -1 || h.indexOf("'_r4uAlertsAfterSignIn'") === -1) return 'builder job alerts card skips sign-in or the link code';
+  if (iv.indexOf('signIn: true,') === -1 || iv.indexOf('No sign-up') !== -1) return 'interview page runs without sign-in or still says no sign-up';
+  if (ja.indexOf("label('Sign in free & get alerts')") === -1 || ja.indexOf('Free forever') !== -1) return 'job alerts page skips sign-in or still says free forever';
+  if (st.indexOf("perkShow(b); track('perks opened from sign-in button');") === -1) return 'phones can no longer reopen the free-with-sign-in card';
+  return true;
+});
 
 // Product rating feature (star prompt after download + submit-rating function)
 present('feature: product rating prompt UI', '_r4uRatingJS');

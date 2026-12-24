@@ -419,7 +419,8 @@ async function gate(tool, body) {
   if (tool !== 'interview' && tool !== 'linkedin') return { ok: true, pass: 0 };
   const who = await ENT.verifyIdToken(body && body.idToken);
   const pass = who ? await ENT.passUntil(who) : 0;
-  if (tool === 'interview') return { ok: true, pass, who };
+  // Interview prep: the 5 free answer outlines come with a Google sign-in (all 12 with a pass).
+  if (tool === 'interview') return who ? { ok: true, pass, who } : { ok: false, status: 401, code: 'sign-in-required', error: 'Sign in with Google to see your 5 free interview answers.' };
   if (!who) return { ok: false, status: 401, code: 'sign-in-required', error: 'Sign in with Google to get your free LinkedIn rewrite.' };
   if (pass) return { ok: true, pass, who };
   const t = await ENT.takeFree('linkedin', who.uid);

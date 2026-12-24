@@ -86,6 +86,10 @@ exports.handler = async (event) => {
   const ALERT_T = process.env.WA_JOB_ALERT_TEMPLATE || '', START_T = process.env.WA_START_TEMPLATE || '';
   if (!ON || (intent === 'alerts' ? !ALERT_T : !START_T)) return out(200, { status: 'unavailable' });
 
+  // Job alerts and interview practice come free with a Google sign-in.
+  const who = b.idToken ? await ENT.verifyIdToken(b.idToken) : null;
+  if (!who && intent !== 'resume') return out(401, { status: 'sign_in', error: intent === 'alerts' ? 'Sign in with Google to start your 15 free days of job alerts.' : 'Sign in with Google to practise interviews on WhatsApp.' });
+
   // Rate limits
   const h = event.headers || {};
   const ip = String(h['x-nf-client-connection-ip'] || h['client-ip'] || (h['x-forwarded-for'] || '').split(',')[0] || 'unknown').replace(/[^0-9a-fA-F:.]/g, '').slice(0, 64);
@@ -99,7 +103,6 @@ exports.handler = async (event) => {
 
   // Signed in on the site: remember this number belongs to the account, so its Job Hunt
   // Pass covers the alerts (alerts only — editing the resume by chat still needs LINK).
-  const who = b.idToken ? await ENT.verifyIdToken(b.idToken) : null;
   if (who) await redis(['SET', 'japass:' + phone, who.uid, 'EX', String(120 * 86400)]);
 
   let res, acc = null;

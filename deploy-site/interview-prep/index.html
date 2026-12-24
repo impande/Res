@@ -31,7 +31,7 @@
 <body>
 <header class="topbar"><div class="topbar-in"><a class="brand" href="/"><span class="logo"><img class="r4u-mk" src="/logo-mark.svg?v=4" alt="" width="40" height="40" style="display:block;width:100%;height:100%;border-radius:inherit"></span><span><b>Resume For You</b><i>Free career tools</i></span></a><a class="tb-btn" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6M9 15h6"/></svg>Build resume</a></div></header>
 
-<header class="thead wrap"><div class="th-row"><span class="th-ic" style="background:linear-gradient(135deg,#f59e0b,#d97706)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5"/><path d="M12 15.5h.01"/></svg></span><div><span class="eyebrow">Free tool · No sign-up</span><h1>Interview Prep From Your Resume</h1></div></div><p class="sub">Paste the job post and upload your resume. Get the 12 questions you're most likely to be asked for that job — with answer outlines built from your real experience.</p><p class="r4g-host"><button type="button" class="r4g-chip" data-r4u-guide="interview-practice"><i><svg viewBox="0 0 10 12" fill="#fff" aria-hidden="true"><path d="M0 0v12l10-6z"/></svg></i>How interview prep works <em>· 1:11</em></button></p><ul class="facts"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>12 tailored questions</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>STAR answer outlines</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Gaps to prepare</li></ul></header>
+<header class="thead wrap"><div class="th-row"><span class="th-ic" style="background:linear-gradient(135deg,#f59e0b,#d97706)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5"/><path d="M12 15.5h.01"/></svg></span><div><span class="eyebrow">Free with Google sign-in</span><h1>Interview Prep From Your Resume</h1></div></div><p class="sub">Paste the job post and upload your resume. Get the 12 questions you're most likely to be asked for that job — with answer outlines built from your real experience.</p><p class="r4g-host"><button type="button" class="r4g-chip" data-r4u-guide="interview-practice"><i><svg viewBox="0 0 10 12" fill="#fff" aria-hidden="true"><path d="M0 0v12l10-6z"/></svg></i>How interview prep works <em>· 1:11</em></button></p><ul class="facts"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>12 tailored questions</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>STAR answer outlines</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Gaps to prepare</li></ul></header>
 
 <main class="wrap">
   <section class="tool" aria-label="Interview prep">
@@ -91,7 +91,10 @@
   out.addEventListener('click', function (e) { var b = e.target.closest('[data-unlock]'); if (b) { e.preventDefault(); unlockNow(b); } });
   RT.wire({
     tool: 'interview',
-    note: 'First 5 answer outlines free · all 12 with the <b>Job Hunt Pass</b>',
+    signIn: true,
+    note: '5 answer outlines free with Google sign-in · all 12 with the <b>Job Hunt Pass</b>',
+    signInTitle: 'Sign in to see your free interview answers',
+    signInText: 'It\'s free — 5 answer outlines for any job come with your Google account.',
     button: document.getElementById('go'), status: document.getElementById('status'),
     error: document.getElementById('err'), results: out,
     messages: ['Reading the job post…', 'Matching it against your resume…', 'Predicting your questions…', 'Writing answer outlines…', 'Almost there…'],
@@ -146,7 +149,42 @@ document.addEventListener('click', function (e) {
     done: 'Reply <b>mock interview</b> to get your first practice question.' });
 });
 </script>
-<script src="/tools/wa-handoff.js?v=5" defer></script>
+<script>
+// From the WhatsApp bot ("… come free with a Google sign-in"): /interview-prep/?wa=mock&role=…
+// Sign in once here, then WhatsApp opens with a one-time code that links the number.
+(function () {
+  var q = null; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+  var kind = q.get('wa'); if (kind !== 'mock' && kind !== 'interview') return;
+  var RT = window.R4UTools; if (!RT) return;
+  var role = String(q.get('role') || '').slice(0, 60);
+  var msg = 'Hello Resume4U, ' + (kind === 'mock' ? 'mock interview' : 'interview') + (role ? ' ' + role : '');
+  var url = 'https://wa.me/919309014196?text=' + encodeURIComponent(msg);
+  var card = document.createElement('section'); card.className = 'card passcard'; card.id = 'waLinkCard';
+  card.innerHTML = '<span class="eyebrow">WhatsApp</span><h2>' + (kind === 'mock' ? 'Practise a mock interview on WhatsApp' : 'Get interview questions on WhatsApp') + '</h2>'
+    + '<p id="waLinkTx">It\'s free with your Google account. Sign in once and your WhatsApp number is linked to it.</p>'
+    + '<button type="button" class="btn gbtn" id="waLinkGo"><span class="g" aria-hidden="true">G</span> <span class="lb">Continue with Google</span></button>';
+  var main = document.querySelector('main.wrap'); if (main) main.insertBefore(card, main.firstChild);
+  var go = card.querySelector('#waLinkGo'), lb = go.querySelector('.lb'), g = go.querySelector('.g'), tx = card.querySelector('#waLinkTx');
+  function paint() {
+    if (!(RT.user && RT.user())) return;
+    g.style.display = 'none'; tx.textContent = 'Signed in. Open WhatsApp and tap Send — your number gets linked to your account.';
+    if (window.R4UWa && window.R4UWa.prepCode && !window.R4UWa.hasCode()) {
+      go.disabled = true; lb.textContent = 'Getting ready\u2026';
+      window.R4UWa.prepCode().then(function () { go.disabled = false; lb.textContent = 'Open WhatsApp'; });
+    } else lb.textContent = 'Open WhatsApp';
+  }
+  RT.auth().then(function () { setTimeout(paint, 0); }).catch(function () {});
+  window.addEventListener('load', function () { setTimeout(paint, 0); });
+  go.addEventListener('click', function () {
+    if (!(RT.user && RT.user())) { RT.signIn().then(function (u) { if (u) { RT.track('interview → WhatsApp signed in'); paint(); } }).catch(function () {}); return; }
+    var u = window.R4UWa && window.R4UWa.withCode ? window.R4UWa.withCode(url) : url;
+    if (window.R4UWa && window.R4UWa.isDesktop()) window.R4UWa.open({ intent: 'interview', url: u, role: role, title: 'Practise interviews on WhatsApp',
+      sub: 'We\u2019ll message you \u2014 answer real questions by text or voice note and get instant feedback.', done: 'Reply <b>mock interview</b> to get your first practice question.' });
+    else window.open(u, '_blank', 'noopener');
+  });
+})();
+</script>
+<script src="/tools/wa-handoff.js?v=6" defer></script>
 <script src="/tools/guides.js?v=5" defer></script>
 </body>
 </html>
