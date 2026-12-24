@@ -215,11 +215,55 @@
     return RT.auth().then(function (a) { return a.currentUser ? a.currentUser.getIdToken() : null; }).catch(function () { return null; });
   };
   window.R4UIdToken = RT.token;   // the WhatsApp job-alert form sends it too
+
+  /* Job Hunt Pass holders: lines marked data-pass-line ("1 free … a month with Google sign-in")
+   * become "Included in your Job Hunt Pass · until <date>". Known from the device record the
+   * builder keeps (r4u_paid "paidAt:until:pass"), then from the account on the server once
+   * the sign-in has loaded (shares the builder's 10-minute status cache). */
+  var DAY = 864e5, PASS = { until: 0 };
+  function devUntil() {
+    var v = lsGet('r4u_paid'); if (!v) return 0;
+    var p = String(v).split(':'), at = parseInt(p[0], 10) || 0, u = parseInt(p[1], 10) || 0;
+    return u || (at ? at + DAY : 0);
+  }
+  RT.passUntil = function () { var u = Math.max(devUntil(), PASS.until); return u > Date.now() ? u : 0; };
+  function fmtDate(ms) { try { return new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
+  RT.paintPass = function () {
+    var u = RT.passUntil(); if (!u) return;
+    var t = 'Included in your Job Hunt Pass \u00b7 until ' + fmtDate(u);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pass-line]'), function (el) {
+      if (el.getAttribute('data-pass-on') === String(u)) return;
+      el.setAttribute('data-pass-on', String(u)); el.style.color = '#15803d'; el.style.fontWeight = '600';
+      var tick = el.querySelector('svg');                 // list items keep their own tick
+      el.textContent = '';
+      if (tick) el.appendChild(tick); else el.appendChild(document.createTextNode('\u2713 '));
+      el.appendChild(document.createTextNode(t));
+    });
+  };
+  RT.checkPass = function () {
+    if (!AUTH && lsGet('_r4uHadAccount') !== '1') return Promise.resolve(null);
+    var who = null;
+    return RT.auth().then(function (a) {
+      who = a.currentUser; if (!who) return null;
+      var c = null; try { c = JSON.parse(sessionStorage.getItem('_r4uAlertSt') || 'null'); } catch (e) {}
+      if (c && c.u === who.uid && Date.now() - c.at < 6e5 && c.st && 'passUntil' in c.st) return c.st;
+      return who.getIdToken().then(function (t) {
+        return fetch('/.netlify/functions/wa-optin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status', idToken: t }) });
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j || j.status !== 'ok') return null;
+        try { sessionStorage.setItem('_r4uAlertSt', JSON.stringify({ u: who.uid, st: j, at: Date.now() })); } catch (e) {}
+        return j;
+      });
+    }).then(function (st) { RT.alertSt = st; if (st && st.passUntil) PASS.until = st.passUntil; RT.paintPass(); return st; })
+      .catch(function () { return null; });
+  };
+  function bootPass() { RT.paintPass(); RT.checkPass(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootPass); else setTimeout(bootPass, 0);
   // Call straight from a click (popups must open on the click). Resolves with the user.
   RT.signIn = function () {
     function go(a) {
       var pr = new window.firebase.auth.GoogleAuthProvider();
-      return a.signInWithPopup(pr).then(function (r) { lsSet('_r4uHadAccount', '1'); return r.user; }, function (e) {
+      return a.signInWithPopup(pr).then(function (r) { lsSet('_r4uHadAccount', '1'); setTimeout(RT.checkPass, 0); return r.user; }, function (e) {
         var c = e && e.code || '';
         if (/popup-blocked|operation-not-supported|web-storage/.test(c)) { lsSet('_r4uAfterSignIn', location.pathname); return a.signInWithRedirect(pr).then(function () { return null; }); }
         if (/popup-closed|cancelled-popup/.test(c)) return null;
@@ -383,7 +427,7 @@
   RT.wire = function (opts) {
     var btn = opts.button, status = opts.status, err = opts.error, out = opts.results;
     RT.opts = opts;
-    if (opts.note) { var n = document.createElement('p'); n.className = 'pass-hint'; n.innerHTML = opts.note; btn.parentNode.insertBefore(n, btn.nextSibling); }
+    if (opts.note) { var n = document.createElement('p'); n.className = 'pass-hint'; n.setAttribute('data-pass-line', ''); n.innerHTML = opts.note; btn.parentNode.insertBefore(n, btn.nextSibling); RT.paintPass(); }
     if (opts.signIn) {
       if (lsGet('_r4uHadAccount') === '1') RT.auth().catch(function () {});        // ready for a popup on click
       out.addEventListener('click', function (e) {

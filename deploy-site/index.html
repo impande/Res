@@ -3088,7 +3088,7 @@ html body #step0 .seo-links a:focus-visible{outline:3px solid rgba(217,119,6,.45
 </style>
 <script src="/r4t.js" defer></script>
 <script src="/r4u-role.js" defer></script>
-<script src="/r4u-steps.js?v=20261224h" defer></script>
+<script src="/r4u-steps.js?v=20261224i" defer></script>
 <script src="/r4u-mail.js" defer></script>
 <script src="/r4u-ats.js" defer></script>
 <script src="/r4u-flow.js" defer></script>
@@ -9212,6 +9212,17 @@ if ('serviceWorker' in navigator) {
     return AL.st;   /* stale is fine while the fresh one loads; null the first time */
   }
   window._r4uAlertState=function(){ return AL.st; };
+  /* cb(status) once this account's alert status is known (or after ~6 s without it) */
+  window._r4uAlerts=function(cb){
+    var n=0; (function wait(){ var s=alertState(); if(s&&!AL.busy) return cb(s.unknown?null:s); if(!uid()||++n>20) return cb(null); setTimeout(wait,300); })();
+  };
+  /* the pass box's WhatsApp line: nothing to do if alerts already run, else connect / turn them on */
+  function waLine(){
+    var s=AL.u===uid()?AL.st:null;
+    if(s&&s.on) return ' <span class="r4pn-ok">Job alerts are on'+(s.masked?' for '+String(s.masked).replace(/[<>&"]/g,''):'')+'.</span>';
+    if(s&&s.known) return ' <button type="button" class="r4pn-link" data-act="wa">Turn on job alerts on WhatsApp</button>';
+    return ' <button type="button" class="r4pn-link" data-act="wa">Connect WhatsApp for job alerts</button>';
+  }
   function make(stage, pct, opts){
     var el=document.createElement('div'); el.className='r4pn r4pn-'+stage; el.setAttribute('data-stage',stage);
     var X='<button type="button" class="r4pn-x" aria-label="Hide this">×</button>';
@@ -9234,7 +9245,7 @@ if ('serviceWorker' in navigator) {
       if(u){
         el.className+=' r4pn-on';
         el.innerHTML='<span class="r4pn-ic" aria-hidden="true">✓</span><p class="r4pn-t"><b>Job Hunt Pass active until '+(window._r4uFmtPassDate?window._r4uFmtPassDate(u):'')+'.</b> Download as many versions as you like.'
-          +(uid()?' <button type="button" class="r4pn-link" data-act="wa">Connect WhatsApp for job alerts</button>':'')+'</p>';
+          +(uid()?waLine():'')+'</p>';
       } else {
         el.innerHTML=X+'<p class="r4pn-h">Your resume is ready to send</p>'
           +'<p class="r4pn-t">Download it as a PDF with a Job Hunt Pass — it also includes daily job alerts, interview prep with model answers, and cover letters.</p>'
@@ -9273,7 +9284,8 @@ if ('serviceWorker' in navigator) {
       }
     }
     if(g===4){ var dl=$('dlActions'); if(dl&&getComputedStyle(dl).display!=='none'&&hasResume()&&(active||!ssGet('_r4uPassNudge3'))) stage='3'; }
-    var key=stage+'|'+g+'|'+(stage==='2'?Math.round(pct/5):'')+'|'+(active?1:0)+'|'+(signed?1:0)+'|'+region();
+    var wa=''; if(stage==='3'&&active&&signed){ var s3=alertState(); wa=s3?(s3.on?'on':(s3.known?'k':'n')):'?'; }
+    var key=stage+'|'+g+'|'+(stage==='2'?Math.round(pct/5):'')+'|'+(active?1:0)+'|'+(signed?1:0)+'|'+region()+'|'+wa;
     if(cur && (!stage || key!==lastKey || !document.body.contains(cur))){ cur.remove(); cur=null; }
     if(stage && !cur){
       var el=make(stage,pct);
@@ -19981,6 +19993,7 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
 .r4pn-3{border-color:#fcd9a0;background:linear-gradient(180deg,#fff7ea,#fffaf3);}
 .r4pn-on{display:flex;align-items:center;gap:10px;padding:10px 14px;border-color:#bbf7d0;background:#f0fdf4;}
 .r4pn-on .r4pn-ic{color:#16a34a;font-weight:900;}
+.r4pn-ok{color:#15803d;font-weight:700;}
 .r4pn-g{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:8px 14px 8px 10px;font:inherit;font-weight:700;font-size:.84rem;color:#1c1917;background:#fff;border:1.5px solid #e7e0d6;border-radius:999px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.05);}
 .r4pn-g:hover{border-color:#d6cbbb;box-shadow:0 4px 12px rgba(124,45,18,.1);}
 .r4pn-g:focus-visible{outline:2px solid #d97706;outline-offset:2px;}
