@@ -363,8 +363,29 @@ check('pass holders: tool pages say "Included in your Job Hunt Pass", WhatsApp l
   if (iv.indexOf('<p class="iv-fine" data-pass-line>') === -1 || !/<li data-pass-line><svg[^>]*><path[^>]*\/><\/svg>15 days free with Google sign-in<\/li>/.test(ja)) return 'interview / job alerts free-plan line is not marked data-pass-line';
   if (opt.indexOf('passUntil: a.pass > Date.now() ? a.pass : 0') === -1) return 'status check no longer returns the pass date';
   if (h.indexOf('function waLine()') === -1 || h.indexOf('window._r4uAlerts=function(cb)') === -1 || st.indexOf("s.textContent='\\u2713 Job alerts are on'") === -1) return 'download step / welcome card WhatsApp line ignores the alert status';
-  const pages = ['ats-score-checker', 'govt-job-biodata-maker', 'interview-prep', 'linkedin-profile-optimizer', 'resume-in-hindi', 'whatsapp-job-alerts'].filter((d) => rd(d + '/index.html').indexOf('/tools/tools.js?v=6') === -1);
+  const pages = ['ats-score-checker', 'govt-job-biodata-maker', 'interview-prep', 'linkedin-profile-optimizer', 'resume-in-hindi', 'whatsapp-job-alerts'].filter((d) => rd(d + '/index.html').indexOf('/tools/tools.js?v=7') === -1);
   if (pages.length) return 'old tools.js cached on: ' + pages.join(', ');
+  return true;
+});
+
+check('pass status lives under the account button; the last 3 days are flagged and renewable', () => {
+  const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f), 'utf8');
+  const t = rd('tools/tools.js'), h = rd('index.html'), st = rd('r4u-steps.js');
+  if (t.indexOf("el.hidden = true;") === -1 || t.indexOf("c.id = 'r4uAcctBtn'") === -1) return 'tool pages: per-page pass line or header account button missing';
+  if (t.indexOf("RT.passUrl('renew', back)") === -1 || st.indexOf('function soonFlag()') === -1 || st.indexOf("var SOONK='_r4uPassSoonDay_';") === -1 || t.indexOf("var SOONK = '_r4uPassSoonDay_';") === -1) return 'ending-soon flag / Renew missing';
+  if (h.indexOf("hasResume()&&!active&&!ssGet('_r4uPassNudge3')") === -1) return 'download step shows a pass box again during a pass';
+  if (h.indexOf('if(paid()&&!soon){ goBack(); return; }') === -1 || h.indexOf("if(!paid() && tries<8 &&") === -1) return '?pass= links block renewing in the last days, or decide before the pass loads';
+  if (h.indexOf("'Adds '+P.days+' days after your current pass") === -1) return 'payment sheet shows the wrong end date when renewing';
+  return true;
+});
+
+check('"See all jobs" works with the WhatsApp template button (/j/{{1}}<code>)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'job-list.js'), 'utf8');
+  const m = src.match(/function tokenOf\(event\) \{[\s\S]*?\n\}/); if (!m) return 'tokenOf missing';
+  const tokenOf = new Function(m[0] + '; return tokenOf;')();
+  for (const p of ['/.netlify/functions/job-list/%7B%7B1%7D%7DEiM8pfh_68T5', '/j/{{1}}EiM8pfh_68T5', '/j/EiM8pfh_68T5']) {
+    const t = tokenOf({ path: p, queryStringParameters: {} }); if (t !== 'EiM8pfh_68T5') return p + ' → ' + t;
+  }
   return true;
 });
 
