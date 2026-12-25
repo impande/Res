@@ -414,7 +414,7 @@ check('Auto-renew: 30-day pass only, Pay once is the default, can be turned off,
   if (h.indexOf('never charge once without asking') === -1) return 'a failed auto-renew must not fall back to a one-time charge';
   if (h.indexOf('window._r4uAutoOff=ask') === -1 || rd('r4u-steps.js').indexOf('r4am-off') === -1) return 'no way to turn auto-renewal off';
   if (rd('refund/index.html').indexOf('To turn off auto-renewal') === -1) return 'refund policy does not explain auto-renewal';
-  if (h.indexOf('Everything unlimited for <span data-pf-days>') === -1) return 'pass sheet benefits heading missing';
+  if (h.indexOf('Everything unlimited for <span data-pf-days>') === -1 || h.indexOf('<span>Career courses</span>') === -1) return 'pass sheet must list every service (incl. courses)';
   return true;
 });
 
