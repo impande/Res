@@ -2853,11 +2853,15 @@
     H.classList.toggle('r4acct-soon',p&&passSoon(passOn()));
   }
   /* the account menu: one line about the pass under "New resume / Save now" */
+  var alLoading=false;
   function menuRow(){
+    /* a pass holder's job-alert status is loaded as soon as we know of the pass, not when the
+       menu first opens, so the menu never shows "Connect WhatsApp" to someone whose alerts run */
+    var u0=acctUid()&&passOn(), st0=u0&&typeof window._r4uAlertState==='function'?window._r4uAlertState():null;
+    if(u0&&!st0&&!alLoading&&typeof window._r4uAlerts==='function'){ alLoading=true; window._r4uAlerts(function(){ alLoading=false; menuRow(); }); }
     var m=$('_authDropdown'); if(!m||!acctUid()) return;
     var acts=m.querySelector('.r4am-acts'); if(!acts) return;
     var u=passOn(), soon=passSoon(u), st=u&&typeof window._r4uAlertState==='function'?window._r4uAlertState():null;
-    if(u&&!st&&typeof window._r4uAlerts==='function') window._r4uAlerts(function(){});   /* loads the alert status for the line below */
     var wa=!u||soon?'':(st&&st.on?'on':(st&&st.known?'k':'n'));
     var want=u?(soon?'soon'+passDays(u):'on'+passDays(u))+wa:'off', row=m.querySelector('.r4am-pass');
     if(row&&row.getAttribute('data-s')===want) return;

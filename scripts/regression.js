@@ -389,6 +389,16 @@ check('"See all jobs" works with the WhatsApp template button (/j/{{1}}<code>)',
   return true;
 });
 
+check('resume-writing loader: the page behind cannot be scrolled while it shows', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  const i = h.indexOf('<script id="_r4uGenLoader">'); if (i === -1) return 'loader script missing';
+  const js = h.slice(i, h.indexOf('</script>', i));
+  if (js.indexOf("addEventListener('touchmove',stop,{passive:false,capture:true})") === -1) return 'touch scrolling not blocked';
+  if (js.indexOf("ov.classList.add('on'); lock(true);") === -1 || js.indexOf("lock(false)") === -1) return 'scroll lock not set / released';
+  if (h.indexOf('html.r4u-genlock,html.r4u-genlock body{overflow:hidden!important') === -1) return 'scroll lock style missing';
+  return true;
+});
+
 check('courses: free course list for every career, open to everyone, linked from the builder and sitemap', () => {
   const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f), 'utf8');
   const c = rd('courses/index.html'), h = rd('index.html'), sm = rd('sitemap.xml');
