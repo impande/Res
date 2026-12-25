@@ -469,6 +469,21 @@ async function send(to, text) {
   }
 }
 
+/* a document already uploaded to WhatsApp (media id) → this number; true when WhatsApp took it */
+async function sendDocument(to, mediaId, filename, caption) {
+  const token = process.env.WHATSAPP_TOKEN, phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  if (!token || !phoneId) { console.log('[whatsapp] NOT SENT — missing WHATSAPP_TOKEN or WHATSAPP_PHONE_NUMBER_ID. Would send document to', to); return false; }
+  try {
+    const resp = await fetch(`${GRAPH}/${phoneId}/messages`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+      body: JSON.stringify({ messaging_product: 'whatsapp', to, type: 'document', document: { id: mediaId, filename, caption } })
+    });
+    if (!resp.ok) { let body = ''; try { body = await resp.text(); } catch (e) {} console.error('[whatsapp] DOCUMENT FAILED', resp.status, body.slice(0, 300)); return false; }
+    return true;
+  } catch (e) { console.error('[whatsapp] DOCUMENT FAILED', e && e.message); return false; }
+}
+
 /* ---- main handler ---- */
 exports.handler = wrap('whatsapp', async (event) => {
   // 1) Webhook verification (Meta calls this once with GET)
@@ -680,6 +695,23 @@ exports.handler = wrap('whatsapp', async (event) => {
     if (type === 'text' && HELLO_RE.test(text)) {
       text = text.replace(HELLO_RE, '').trim(); low = text.toLowerCase();
       if (!text) { text = 'hi'; low = 'hi'; if (state.mode === 'support') state.mode = 'idle'; }
+    }
+
+    // ---- Resume PDF from the website: "Send my resume PDF · code AB12CD". A Job Hunt Pass holder
+    //      tapped "Get it on WhatsApp" on resume4u.help; send-pdf.js made the PDF, uploaded it to
+    //      WhatsApp and stored wapdf:<code> = {uid, m: media id, f: file name} for a day. ----
+    const PDF_CODE_RE = /resume\s*pdf\b[^a-z0-9]*code\s*[:#]?\s*([a-z0-9]{6})\b/i;
+    if (type === 'text' && PDF_CODE_RE.test(text)) {
+      const code = text.match(PDF_CODE_RE)[1].toUpperCase();
+      let rec = null; try { rec = JSON.parse((await redis(['GET', 'wapdf:' + code])) || 'null'); } catch (e) {}
+      if (!rec || !rec.m) {
+        await send(from, "That PDF code has expired (codes last a day). On resume4u.help, tap *Get it on WhatsApp* under Download PDF for a fresh one.");
+        return { statusCode: 200, body: 'ok' };
+      }
+      const ok = await sendDocument(from, rec.m, (rec.f || 'resume') + '.pdf', '📄 Here’s your resume PDF. Forward it to recruiters or save it to Files. Need changes? Edit it on resume4u.help and send it again.');
+      if (!ok) { await send(from, "Sorry — I couldn't send the PDF just now. Please try again in a minute, or use Download PDF on resume4u.help."); return { statusCode: 200, body: 'ok' }; }
+      if (rec.uid) { await redis(['SET', 'wamap:' + from, rec.uid, 'EX', '7776000']); await ENT.rememberPhone(rec.uid, from); }
+      return { statusCode: 200, body: 'ok' };
     }
 
     // ---- One-time code from the website: "… (code AB12CD)". A signed-in person starting job

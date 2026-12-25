@@ -3088,7 +3088,7 @@ html body #step0 .seo-links a:focus-visible{outline:3px solid rgba(217,119,6,.45
 </style>
 <script src="/r4t.js" defer></script>
 <script src="/r4u-role.js" defer></script>
-<script src="/r4u-steps.js?v=20261225c" defer></script>
+<script src="/r4u-steps.js?v=20261225d" defer></script>
 <script src="/r4u-mail.js" defer></script>
 <script src="/r4u-ats.js" defer></script>
 <script src="/r4u-flow.js" defer></script>
@@ -3653,6 +3653,7 @@ html body #step0 .seo-links a:focus-visible{outline:3px solid rgba(217,119,6,.45
         <button class="btn-dl btn-dl-pdf" onclick="downloadPDF()"><span class="dli" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="flex-shrink:0"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg></span><span class="dlt"><b>Download PDF</b><small>Print-ready · ATS</small></span></button>
         <button class="btn-dl btn-dl-cl" onclick="openCoverLetter()"><span class="dli" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="flex-shrink:0"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span><span class="dlt"><b><span class="r4d-l">Cover Letter</span><span class="r4d-s">Cover letter</span></b><small>AI writes it</small></span></button>
         <button class="btn-dl btn-dl-doc" onclick="downloadDoc()"><span class="dli" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="flex-shrink:0"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg></span><span class="dlt"><b><span class="r4d-l">Download DOC</span><span class="r4d-s">Word</span></b><small>Editable Word file</small></span></button>
+        <div class="r4snd" id="r4uSendRow"><span class="r4snd-l">Or get your PDF on</span><button type="button" class="r4snd-b r4snd-wa" data-send="whatsapp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2-.1-.1-.2-.2-.4-.3z"/></svg>WhatsApp</button><button type="button" class="r4snd-b r4snd-em" data-send="email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Email</button></div>
       </div>
     </div>
     <div id="pageCountStrip">
@@ -3964,7 +3965,7 @@ _anchor();})();}setTimeout(function(){URL['revokeObjectURL'](_0x231d60);},0x1d4c
       </button>
     </div>
     <div class="pay-feats">
-      <div class="pay-feat"><span>✓</span> Unlimited PDFs, all templates</div>
+      <div class="pay-feat"><span>✓</span> Unlimited PDFs — download, WhatsApp or email</div>
       <div class="pay-feat"><span>✓</span> Daily job alerts on WhatsApp</div>
       <div class="pay-feat"><span>✓</span> Interview prep &amp; mock interviews</div>
       <div class="pay-feat"><span>✓</span> Cover letters &amp; LinkedIn rewrites</div>
@@ -10400,6 +10401,158 @@ if ('serviceWorker' in navigator) {
       }
     }catch(e){}
   };
+})();
+</script>
+<script id="_r4uSendPdf">
+/* "Or get your PDF on WhatsApp · Email" under Download PDF.
+   Pass holders get the same PDF as Download PDF by email (to their Google address) or on
+   WhatsApp (send-pdf.js uploads it and returns a code; they press Send on the typed message
+   and the bot replies with the PDF). Signed out → Google sign-in first; no pass → the pass
+   sheet first. Either way the send carries on by itself afterwards (also across the
+   sign-in redirect, for 15 minutes).
+   The PDF HTML is exactly the download's: we run downloadPDF() and catch its generate-pdf
+   request here. This wrapper is installed before the text-size wrapper, so it sees the
+   finished (S/M/L baked-in) HTML; the download then ends quietly without saving a file. */
+(function(){
+  var PEND='_r4uSendAfter', MAXWAIT=15*60*1000, cap=null, busy=false, sheet=null, watching=null;
+  function ssGet(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null; } }
+  function ssSet(k,v){ try{ if(v==null) sessionStorage.removeItem(k); else sessionStorage.setItem(k,v); }catch(e){} }
+  function uid(){ try{ return (typeof _fbUser!=='undefined'&&_fbUser&&_fbUser.uid)||''; }catch(e){ return ''; } }
+  function paid(){ try{ return typeof window.hasPaid==='function'&&window.hasPaid(); }catch(e){ return false; } }
+  function track(l){ try{ if(window.r4t) window.r4t('c','Send PDF: '+l); }catch(e){} }
+  function desk(){ try{ return window.matchMedia('(min-width:769px) and (pointer:fine)').matches; }catch(e){ return false; } }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  var WA='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2-.1-.1-.2-.2-.4-.3z"/></svg>';
+
+  /* ── catch the download's PDF request while a send is running ── */
+  var f0=window.fetch;
+  if(typeof f0==='function'){
+    var w=function(input,init){
+      var b=init&&init.body;
+      if(cap&&typeof b==='string'&&b.indexOf('generate-pdf')!==-1){
+        var j=null; try{ j=JSON.parse(b); }catch(e){}
+        if(j&&j.action==='generate-pdf'&&typeof j.html==='string'){
+          var c=cap; cap=null; clearTimeout(c.t); c.got(j);
+          /* the download stops on a failed request without saving a file; it would show the
+             error text in a toast, so that one message is dropped for a few seconds */
+          muteToast();
+          return Promise.resolve(new Response('{"error":"'+MUTE+'"}',{status:500,headers:{'Content-Type':'application/json'}}));
+        }
+      }
+      return f0.apply(this,arguments);
+    };
+    try{ for(var k in f0) w[k]=f0[k]; }catch(e){}
+    window.fetch=w;
+  }
+  var MUTE='r4u-sent-elsewhere', muteUntil=0, muted=false;
+  function muteToast(){
+    muteUntil=Date.now()+8000;
+    if(muted||typeof window.showToast!=='function') return; muted=true;
+    var t0=window.showToast, t=function(m){ if(Date.now()<muteUntil&&String(m||'').indexOf(MUTE)!==-1) return; return t0.apply(this,arguments); };
+    try{ for(var k in t0) t[k]=t0[k]; }catch(e){}
+    window.showToast=t;
+  }
+  function pdfPayload(){
+    return new Promise(function(res,rej){
+      cap={got:res,t:setTimeout(function(){ cap=null; rej(new Error('no pdf request')); },25000)};
+      try{ window.downloadPDF(); }catch(e){ clearTimeout(cap.t); cap=null; rej(e); }
+    });
+  }
+
+  /* ── the small sheet ── */
+  function close(){ if(sheet){ sheet.remove(); sheet=null; } }
+  function show(html){
+    if(!sheet){
+      sheet=document.createElement('div'); sheet.id='r4uSendSheet'; sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
+      sheet.addEventListener('click',function(e){ if(e.target===sheet||(e.target.closest&&e.target.closest('.ss-x,[data-ss="close"]'))) close(); });
+      document.body.appendChild(sheet);
+    }
+    sheet.innerHTML='<div class="ss-card">'+html+'</div>';
+    var g=sheet.querySelector('.ss-go,.ss-x'); if(g) try{ g.focus({preventScroll:true}); }catch(e){}
+  }
+  var X='<button type="button" class="ss-x" aria-label="Close">✕</button>';
+  function showBusy(ch){ show('<div class="ss-spin" aria-hidden="true"></div><h3>'+(ch==='email'?'Emailing your PDF…':'Getting your PDF ready for WhatsApp…')+'</h3><p>This takes a few seconds.</p>'); }
+  function showErr(title, msg, retryCh){
+    show(X+'<div class="ss-ic bad" aria-hidden="true">!</div><h3>'+esc(title)+'</h3><p>'+msg+'</p><div class="ss-acts">'
+      +(retryCh?'<button type="button" class="ss-go" data-ss="retry">Try again</button>':'')
+      +'<button type="button" class="ss-alt" data-ss="dl">Download PDF instead</button></div>');
+    var r=sheet.querySelector('[data-ss="retry"]'); if(r) r.onclick=function(){ go(retryCh); };
+    sheet.querySelector('[data-ss="dl"]').onclick=function(){ close(); try{ window.downloadPDF(); }catch(e){} };
+  }
+
+  /* ── send ── */
+  function go(ch){
+    if(busy) return; busy=true; showBusy(ch); track(ch+' start');
+    var payload;
+    pdfPayload().then(function(j){ payload=j; return Promise.resolve().then(window.R4UIdToken); }).then(function(tok){
+      return fetch('/.netlify/functions/send-pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({channel:ch,idToken:tok,html:payload.html,filename:payload.filename})})
+        .then(function(r){ return r.json().catch(function(){ return {status:'error'}; }); });
+    }).then(function(j){
+      busy=false; j=j||{}; track(ch+' '+(j.status||'error'));
+      if(j.status==='ok'&&ch==='email'){
+        show(X+'<div class="ss-ic ok" aria-hidden="true">✓</div><h3>Sent to '+esc(j.to||'your email')+'</h3><p>Your resume PDF is on its way — it usually arrives within a minute. If you can’t see it, check Spam or Promotions.</p><div class="ss-acts"><button type="button" class="ss-go" data-ss="close">Done</button></div>');
+      } else if(j.status==='ok'&&j.waUrl){
+        if(desk()&&typeof window._r4uShowQR==='function'){
+          close(); window._r4uShowQR(j.waUrl,{title:'Get your PDF on WhatsApp',sub:'Scan with your phone, then tap Send — we’ll reply with your resume PDF.',file:'resume-pdf-whatsapp-qr.png'});
+        } else {
+          show(X+'<div class="ss-ic wa" aria-hidden="true">'+WA+'</div><h3>Your PDF is ready on WhatsApp</h3><p>Tap <b>Open WhatsApp</b>, then press <b>Send</b> on the message — we’ll reply with your resume PDF.</p><div class="ss-acts"><a class="ss-go wa" href="'+esc(j.waUrl)+'" target="_blank" rel="noopener" data-ss="close">'+WA.replace('aria-hidden','width="18" height="18" aria-hidden')+'Open WhatsApp</a><button type="button" class="ss-alt" data-ss="close">Close</button></div>');
+        }
+      } else if(j.status==='no_pass'){
+        show(X+'<div class="ss-ic" aria-hidden="true">🎟️</div><h3>No Job Hunt Pass on this account</h3><p>Sending your PDF by WhatsApp or email comes with the Job Hunt Pass. If you bought one while signed out, Download PDF still works on this device.</p><div class="ss-acts"><button type="button" class="ss-go" data-ss="pass">See passes</button><button type="button" class="ss-alt" data-ss="close">Not now</button></div>');
+        sheet.querySelector('[data-ss="pass"]').onclick=function(){ close(); askPay({ch:ch,at:Date.now()}); watch(); };
+      } else if(j.status==='sign_in'){
+        show(X+'<div class="ss-ic" aria-hidden="true">🔑</div><h3>Please sign in again</h3><p>Your sign-in has expired. Sign in with Google, then tap WhatsApp or Email again.</p><div class="ss-acts"><button type="button" class="ss-go" data-ss="in">Sign in with Google</button></div>');
+        sheet.querySelector('[data-ss="in"]').onclick=function(){ close(); try{ window.signInWithGoogle(); }catch(e){} };
+      } else if(j.status==='not_here'){
+        showErr('Email is switched off here','This test site only emails the owner’s test addresses. On resume4u.help it goes to your inbox.');
+      } else if(j.status==='limit'){
+        showErr('That’s 20 sends today','You can send it again tomorrow. Download PDF works any time.');
+      } else {
+        showErr('Couldn’t send it just now','Please try again in a moment.', ch);
+      }
+    }).catch(function(){ busy=false; showErr('Couldn’t make your PDF','Please try again in a moment.', ch); });
+  }
+
+  /* signed out → sign in; no pass → pass sheet; then carry on by itself. The waiting send is
+     dropped when the pass sheet / checkout has been closed for 20 s without a pass, or after
+     15 minutes. */
+  function pend(){ try{ return JSON.parse(ssGet(PEND)||'null'); }catch(e){ return null; } }
+  function stopWatch(){ ssSet(PEND,null); if(watching){ clearInterval(watching); watching=null; } }
+  function payOpen(){ var ov=document.getElementById('payOverlay'); return !!((ov&&getComputedStyle(ov).display!=='none')||document.querySelector('.razorpay-container,.razorpay-checkout-frame')); }
+  function askPay(p){ p.pay=1; ssSet(PEND,JSON.stringify(p)); try{ openPayModal(null); }catch(e){} }
+  function watch(){
+    if(watching) return;
+    var signedAt=0, closedAt=0;
+    watching=setInterval(function(){
+      var p=pend();
+      if(!p||Date.now()-p.at>MAXWAIT) return stopWatch();
+      if(!uid()) return;
+      if(paid()){ stopWatch(); setTimeout(function(){ go(p.ch); },400); return; }
+      if(!p.pay){
+        /* just signed in: give the account a moment to bring in a pass bought earlier */
+        if(!signedAt) signedAt=Date.now();
+        if(Date.now()-signedAt>3500) askPay(p);
+        return;
+      }
+      if(payOpen()){ closedAt=0; return; }
+      if(!closedAt) closedAt=Date.now();
+      if(Date.now()-closedAt>20000) stopWatch();
+    },500);
+  }
+  function start(ch){
+    if(busy) return;
+    track(ch+' tap'+(uid()?'':' (signed out)')+(paid()?'':' (no pass)'));
+    if(uid()&&paid()) return go(ch);
+    var p={ch:ch,at:Date.now(),pay:0};
+    ssSet(PEND,JSON.stringify(p));
+    if(!uid()){ try{ if(typeof window._r4uSignInFor==='function') window._r4uSignInFor('pdf', stopWatch); else window.signInWithGoogle(); }catch(e){} }
+    else askPay(p);
+    watch();
+  }
+  window._r4uSendPdf=start;
+  document.addEventListener('click',function(e){ var b=e.target&&e.target.closest&&e.target.closest('[data-send]'); if(b&&b.closest('#r4uSendRow')){ e.preventDefault(); start(b.getAttribute('data-send')); } });
+  /* back from a sign-in redirect with a send waiting */
+  try{ var p0=JSON.parse(ssGet(PEND)||'null'); if(p0&&Date.now()-p0.at<MAXWAIT) setTimeout(watch,1500); }catch(e){}
 })();
 </script>
 <script>
@@ -19355,6 +19508,31 @@ html body #dlActions .btn-dl:active .dli{transform:scale(.9);}
 /* tablets: a tidy 2x2 grid instead of 3 + 1 */
 @media (min-width:769px) and (max-width:980px){html body #dlActions:not([style*="none"]){display:grid !important;grid-template-columns:1fr 1fr !important;width:100% !important;flex-direction:initial !important;} html body #dlActions .btn-dl{width:100%;}}
 html body #dlActions .r4d-s{display:none;}
+/* "Or get your PDF on WhatsApp · Email" — a full-width line under the download buttons */
+html body #dlActions:not([style*="none"]){flex-wrap:wrap;}
+html body #dlActions .r4snd{flex-basis:100%;grid-column:1 / -1;order:99;display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:2px;font-size:.8rem;color:#78716c;}
+html body #dlActions .r4snd-l{margin-right:2px;}
+html body #dlActions .r4snd-b{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid #ebe5da;background:#fff;color:#1f2937;font:inherit;font-weight:700;font-size:.8rem;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s;}
+html body #dlActions .r4snd-b svg{width:15px;height:15px;flex-shrink:0;}
+html body #dlActions .r4snd-wa svg{color:#16a34a;} html body #dlActions .r4snd-em svg{color:#c2410c;}
+html body #dlActions .r4snd-b:focus-visible{outline:2px solid #f59e0b;outline-offset:2px;}
+@media (hover:hover){html body #dlActions .r4snd-b:hover{border-color:#f3c98b;box-shadow:0 6px 14px -10px rgba(234,88,12,.6);transform:translateY(-1px);}}
+@media (max-width:768px){html body #dlActions .r4snd{flex-wrap:wrap;justify-content:center;gap:6px 8px;margin-top:2px;} html body #dlActions .r4snd-l{flex-basis:100%;text-align:center;margin:0;font-size:.76rem;} html body #dlActions .r4snd-b{flex:1 1 0;justify-content:center;padding:9px 12px;font-size:.84rem;}}
+#r4uSendSheet{position:fixed;inset:0;z-index:10090;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(41,24,10,.45);}
+#r4uSendSheet .ss-card{position:relative;width:100%;max-width:380px;background:#fffdf9;border-radius:20px;padding:24px 22px 20px;text-align:center;box-shadow:0 30px 70px -20px rgba(41,24,10,.5);}
+#r4uSendSheet .ss-ic{width:52px;height:52px;margin:0 auto 12px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;background:#fff7ed;}
+#r4uSendSheet .ss-ic.wa{background:#dcfce7;color:#16a34a;} #r4uSendSheet .ss-ic.ok{background:#dcfce7;color:#15803d;} #r4uSendSheet .ss-ic.bad{background:#fef2f2;color:#b91c1c;}
+#r4uSendSheet .ss-ic svg{width:26px;height:26px;}
+#r4uSendSheet h3{margin:0;font-size:1.08rem;font-weight:800;color:#1c1917;text-wrap:balance;}
+#r4uSendSheet p{margin:8px 0 0;font-size:.86rem;line-height:1.45;color:#57534e;}
+#r4uSendSheet .ss-acts{display:flex;flex-direction:column;gap:8px;margin-top:18px;}
+#r4uSendSheet .ss-go{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:12px;border:0;background:linear-gradient(135deg,#fcd34d,#f59e0b 45%,#ea580c);color:#1c1917;font:inherit;font-weight:800;font-size:.95rem;text-decoration:none;cursor:pointer;}
+#r4uSendSheet .ss-go.wa{background:#16a34a;color:#fff;}
+#r4uSendSheet .ss-alt{padding:8px;border:0;background:none;color:#78716c;font:inherit;font-size:.84rem;font-weight:600;cursor:pointer;}
+#r4uSendSheet .ss-x{position:absolute;top:10px;right:12px;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:#78716c;font-size:1rem;cursor:pointer;}
+#r4uSendSheet .ss-spin{width:34px;height:34px;margin:4px auto 14px;border-radius:50%;border:3px solid #fde3c2;border-top-color:#ea580c;animation:ssSpin .8s linear infinite;}
+@keyframes ssSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#r4uSendSheet .ss-spin{animation-duration:2.4s;}}
 /* phones — same calm look as desktop: one amber main action, then three plain white buttons */
 @media (max-width:768px){
   html body #dlActions:not([style*="none"]){display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important;width:100% !important;}
