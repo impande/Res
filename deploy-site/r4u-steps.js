@@ -3015,7 +3015,8 @@
   /* Features that need an account (job alerts, cover letter) ask with the same dialog, headed for that feature */
   var FEAT={
     alerts:{h:'Sign in to get job alerts', p:'Fresh jobs for your role on WhatsApp every morning — the first 15 days are free with your Google account.'},
-    cover:{h:'Sign in to write your cover letter', p:'One cover letter a month is free with your Google account — unlimited with a Job Hunt Pass.'}
+    cover:{h:'Sign in to write your cover letter', p:'One cover letter a month is free with your Google account — unlimited with a Job Hunt Pass.'},
+    pdf:{h:'Sign in to get your PDF', p:'We’ll send your resume PDF to your Google email or your WhatsApp. It comes with the Job Hunt Pass.'}
   };
   window._r4uSignInFor=function(key, onNo){
     var f=FEAT[key];

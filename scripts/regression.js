@@ -399,6 +399,23 @@ check('resume-writing loader: the page behind cannot be scrolled while it shows'
   return true;
 });
 
+check('PDF by WhatsApp or email: pass holders only, to their own address, same PDF as the download', () => {
+  const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f), 'utf8');
+  let sp; try { sp = rd('netlify/functions/send-pdf.js'); } catch (e) { return 'send-pdf.js missing'; }
+  if (sp.indexOf('await ENT.verifyIdToken(b.idToken)') === -1 || sp.indexOf('await ENT.passUntil(who)') === -1) return 'send-pdf must check sign-in and the pass';
+  if (sp.indexOf('sendEmail(who.email,') === -1) return 'email must go to the signed-in address only';
+  if (sp.indexOf('MAIL.mayEmail(') === -1) return 'UAT must not email real users';
+  const wa = rd('netlify/functions/whatsapp.js');
+  if (wa.indexOf('PDF_CODE_RE') === -1 || wa.indexOf("type: 'document', document: { id: mediaId") === -1) return 'bot does not reply to the PDF code with the document';
+  const h = rd('index.html');
+  const iS = h.indexOf('<script id="_r4uSendPdf">'), iZ = h.indexOf('Text size → downloaded PDF');
+  if (iS === -1 || h.indexOf('id="r4uSendRow"') === -1) return 'WhatsApp / Email buttons missing';
+  if (iZ !== -1 && iS > iZ) return 'send script must come before the text-size wrapper (or the sent PDF loses S/M/L)';
+  if (h.indexOf('Unlimited PDFs — download, WhatsApp or email') === -1) return 'pass sheet does not mention WhatsApp / email';
+  if (rd('r4u-steps.js').indexOf("pdf:{h:'Sign in to get your PDF'") === -1) return 'sign-in dialog heading for the PDF missing';
+  return true;
+});
+
 check('courses: free course list for every career, open to everyone, linked from the builder and sitemap', () => {
   const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f), 'utf8');
   const c = rd('courses/index.html'), h = rd('index.html'), sm = rd('sitemap.xml');
