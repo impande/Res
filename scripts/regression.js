@@ -53,6 +53,16 @@ function present(label, needle) {
 }
 
 // ── 1. BUILD (non-destructive) ───────────────────────────────────────────────
+check('"See all jobs" works with the WhatsApp template button (/j/{{1}}<code>)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'job-list.js'), 'utf8');
+  const m = src.match(/function tokenOf\(event\) \{[\s\S]*?\n\}/); if (!m) return 'tokenOf missing';
+  const tokenOf = new Function(m[0] + '; return tokenOf;')();
+  for (const p of ['/.netlify/functions/job-list/%7B%7B1%7D%7DEiM8pfh_68T5', '/j/{{1}}EiM8pfh_68T5', '/j/EiM8pfh_68T5']) {
+    const t = tokenOf({ path: p, queryStringParameters: {} }); if (t !== 'EiM8pfh_68T5') return p + ' → ' + t;
+  }
+  return true;
+});
+
 check('build: node build.js succeeds + valid app.js/idd.js + index references both', () => {
   const backup = src;                       // restore source afterwards
   const hadApp = fs.existsSync(APP);

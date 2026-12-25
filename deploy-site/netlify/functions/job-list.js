@@ -23,9 +23,13 @@ const wa = (text) => 'https://wa.me/' + BOT + '?text=' + encodeURIComponent(text
 
 function tokenOf(event) {
   const q = (event && event.queryStringParameters) || {};
-  if (q.t) return String(q.t);
-  const p = String((event && (event.path || event.rawUrl)) || '').split('?')[0];
-  return p.split('/').filter(Boolean).pop() || '';
+  let t = q.t ? String(q.t) : (String((event && (event.path || event.rawUrl)) || '').split('?')[0].split('/').filter(Boolean).pop() || '');
+  try { t = decodeURIComponent(t); } catch (e) {}
+  // The WhatsApp template's button URL was saved as ".../j/{{1}}" + the code, so taps arrive as
+  // /j/{{1}}<code>: drop any {{…}} placeholder text and keep the code itself.
+  t = t.replace(/\{\{[^}]*\}\}/g, '').replace(/[{}]/g, '');
+  const m = t.match(/[A-Za-z0-9_-]{8,40}$/);
+  return m ? m[0] : t;
 }
 
 function page(title, inner) {
