@@ -3088,7 +3088,7 @@ html body #step0 .seo-links a:focus-visible{outline:3px solid rgba(217,119,6,.45
 </style>
 <script src="/r4t.js" defer></script>
 <script src="/r4u-role.js" defer></script>
-<script src="/r4u-steps.js?v=20261224i" defer></script>
+<script src="/r4u-steps.js?v=20261225b" defer></script>
 <script src="/r4u-mail.js" defer></script>
 <script src="/r4u-ats.js" defer></script>
 <script src="/r4u-flow.js" defer></script>
@@ -3910,7 +3910,8 @@ _anchor();})();}setTimeout(function(){URL['revokeObjectURL'](_0x231d60);},0x1d4c
     var P=PASSES[s];
     var big=document.getElementById('payDisplayPrice'); if(big) big.textContent=P[r].d;
     var once=document.getElementById('payOnce');
-    if(once) once.textContent='Unlimited PDF downloads until '+fmtDate(now+P.days*DAY)+' · One-time payment, no auto-renewal';
+    var base=Math.max(now,activeUntil());   /* renewing during a pass: the new days start when it ends */
+    if(once) once.textContent=(base>now?'Adds '+P.days+' days after your current pass · until '+fmtDate(base+P.days*DAY):'Unlimited PDF downloads until '+fmtDate(now+P.days*DAY))+' · One-time payment, no auto-renewal';
     var tip=document.getElementById('tipsPriceNote'); if(tip) tip.textContent='from '+PASSES['7d'][r].d;
   }
   window._r4uRenderPasses=render;
@@ -9283,7 +9284,7 @@ if ('serviceWorker' in navigator) {
         if(g===3&&pct>=50&&!snoozed('2')) stage='2';
       }
     }
-    if(g===4){ var dl=$('dlActions'); if(dl&&getComputedStyle(dl).display!=='none'&&hasResume()&&(active||!ssGet('_r4uPassNudge3'))) stage='3'; }
+    if(g===4){ var dl=$('dlActions'); if(dl&&getComputedStyle(dl).display!=='none'&&hasResume()&&!active&&!ssGet('_r4uPassNudge3')) stage='3'; }   /* during a pass its status lives under the account picture */
     var wa=''; if(stage==='3'&&active&&signed){ var s3=alertState(); wa=s3?(s3.on?'on':(s3.known?'k':'n')):'?'; }
     var key=stage+'|'+g+'|'+(stage==='2'?Math.round(pct/5):'')+'|'+(active?1:0)+'|'+(signed?1:0)+'|'+region()+'|'+wa;
     if(cur && (!stage || key!==lastKey || !document.body.contains(cur))){ cur.remove(); cur=null; }
@@ -9426,8 +9427,13 @@ if ('serviceWorker' in navigator) {
       var tries=0, iv=setInterval(function(){
         if(++tries>40){ clearInterval(iv); return; }
         if(typeof openPayModal!=='function' || !document.getElementById('payModal')) return;
+        /* someone who has signed in or paid on this device: give the account's pass ~3 s to load first */
+        if(!paid() && tries<8 && (uid()||lsGet('_r4uHadAccount')==='1'||lsGet('r4u_paid'))) return;
         clearInterval(iv);
-        if(paid()){ goBack(); return; }
+        /* a running pass goes back — unless it's in its last days (renewing: WhatsApp's reminder, the Renew links) */
+        var pu=(typeof window._r4uPassUntil==='function')?window._r4uPassUntil():0, soon=pu&&pu-Date.now()<4*DAY;
+        if(paid()&&!soon){ goBack(); return; }
+        if(from==='renew'){ var cp=''; try{ cp=String(localStorage.getItem('r4u_paid')||'').split(':')[2]; }catch(e){} from=cp==='30d'?'alerts':'renew'; }
         try{ if(typeof window._r4uChoosePass==='function') window._r4uChoosePass(from==='alerts'||from==='interview'?'30d':'7d'); openPayModal(null); if(typeof window._r4uChoosePass==='function') window._r4uChoosePass(from==='alerts'||from==='interview'?'30d':'7d'); }catch(e){}
       }, 400);
       try{ history.replaceState(null,'',location.pathname+location.hash); }catch(e){}

@@ -354,6 +354,12 @@
     +'#mhdrAvatar{position:relative;overflow:visible!important}#mhdrAvatar img{border-radius:50%}'
     +'html.r4acct-on #mhdrAvatar::after,html.r4acct-on #_authBtn._signed-in::after{content:"PASS";position:absolute!important;inset:-7px -9px auto auto!important;width:auto!important;height:auto!important;margin:0!important;display:block!important;padding:2px 5px!important;border-radius:99px;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;font-size:8.5px;font-weight:800;letter-spacing:.06em;line-height:1.3;box-shadow:0 2px 6px -1px rgba(234,88,12,.55);pointer-events:none;font-family:inherit}'
     +'html.r4acct-pass #mhdrAvatar::after,html.r4acct-pass #_authBtn._signed-in::after{content:"✓ PASS";background:#16a34a;box-shadow:0 2px 6px -1px rgba(22,163,74,.55)}'
+    +'html.r4acct-soon #mhdrAvatar::after,html.r4acct-soon #_authBtn._signed-in::after{content:"⏳ ENDS SOON";white-space:nowrap!important;background:#d97706;box-shadow:0 2px 6px -1px rgba(217,119,6,.55)}'
+    +'#_authDropdown .r4am-pass.soon{background:#fffbeb;border-color:#fcd34d}#_authDropdown .r4am-pass.soon b{color:#b45309}'
+    +'#_authDropdown .r4am-pass .r4am-sub{display:block!important;margin-top:3px;font-size:.76rem;color:#57534e}#_authDropdown .r4am-pass .r4am-sub.ok{color:#15803d;font-weight:700}'
+    +'#_authDropdown .r4am-pass .r4am-wa{display:inline!important;width:auto!important;margin:0!important;padding:0!important;border:0!important;background:none!important;color:#b45309!important;font:inherit!important;font-weight:700!important;text-decoration:underline;cursor:pointer}'
+    +'#r4perk .pk-soon{margin:-2px 0 10px;font-size:.8rem;line-height:1.45;color:#57534e}#r4perk .pk-soon b{color:#b45309}#r4perk.pk-acct.pk-end .pk-h{color:#b45309;text-transform:none;letter-spacing:0;font-size:.98rem;font-weight:800;padding-right:26px}'
+    +'#r4perk .pk-left{display:block;font-size:.74rem;font-weight:600;color:#78716c;margin-top:1px}'
     +'#_authBtn._signed-in{position:relative;overflow:visible}'
     +'html.r4fly-pop #mhdrAvatar::after,html.r4fly-pop #_authBtn._signed-in::after{animation:r4tagPop .6s cubic-bezier(.3,1.7,.5,1) both}'
     +'html.r4fly-wait #mhdrAvatar::after{opacity:0;transform:scale(0)}'
@@ -2739,7 +2745,7 @@
     var e=document.createElement('div'); e.id='r4perk'; e.setAttribute('role','dialog'); e.setAttribute('aria-label',acct?'Your plan':'Free with Google sign-in');
     e.style.left=left+'px'; e.style.top=(r.bottom+12)+'px'; e.style.setProperty('--cx',cx+'px');
     var items=['Your resume saved on every device','15 days of daily job alerts on WhatsApp','A cover letter &amp; LinkedIn rewrite every month','A mock interview every month'];
-    if(acct){ e.className='pk-acct'; e.innerHTML=acctHtml(); }
+    if(acct){ e.className='pk-acct'+(passSoon(passOn())?' pk-end':''); e.innerHTML=acctHtml(); }
     else e.innerHTML='<button type="button" class="pk-x" aria-label="Close">✕</button><div class="pk-h">Free with Google sign-in</div>'
       +'<ul>'+items.map(function(x,i){ return '<li style="--i:'+i+'"><i aria-hidden="true">✓</i><span>'+x+'</span></li>'; }).join('')+'</ul>'
       +'<button type="button" class="pk-go">'+GSVG+'<span>Continue with Google</span></button>';
@@ -2794,6 +2800,12 @@
   function acctUid(){ try{ return (typeof _fbUser!=='undefined'&&_fbUser&&_fbUser.uid)||''; }catch(e){ return ''; } }
   function acctName(){ try{ var n=String((_fbUser&&_fbUser.displayName)||'').trim().split(/\s+/)[0]; return n.replace(/[<>&"]/g,'').slice(0,20); }catch(e){ return ''; } }
   function passOn(){ try{ var u=typeof window._r4uPassUntil==='function'?window._r4uPassUntil():0; return u&&u>Date.now()?u:0; }catch(e){ return 0; } }
+  /* calendar days from today to the pass's last day (0 = ends today) */
+  function passDays(u){ var a=new Date(), b=new Date(u); a.setHours(0,0,0,0); b.setHours(0,0,0,0); return Math.round((b-a)/864e5); }
+  function passSoon(u){ return !!u&&passDays(u)<=3; }
+  function passRel(u){ var d=passDays(u); return d<=0?'ends today':d===1?'ends tomorrow':'ends in '+d+' days'; }
+  function passLeft(u){ var d=passDays(u); return d<=0?'Last day today':d===1?'1 day left':d+' days left'; }
+  window._r4uPassSoon=function(){ var u=passOn(); return passSoon(u)?u:0; };
   function passDate(u){ try{ return window._r4uFmtPassDate?window._r4uFmtPassDate(u):new Date(u).toLocaleDateString('en-IN',{day:'numeric',month:'short'}); }catch(e){ return ''; } }
   function pPrice(p){ try{ var rg=(typeof _getPayRegion==='function'&&_getPayRegion()==='INR')?'INR':'USD', P=window.__r4uPasses; if(P&&P[p]&&P[p][rg]&&P[p][rg].d) return P[p][rg].d; return p==='30d'?(rg==='INR'?'₹149':'$11.99'):(rg==='INR'?'₹49':'$6.99'); }catch(e){ return ''; } }
   function acctBtn(){
@@ -2811,7 +2823,10 @@
   function chipsHtml(){ return '<div class="pk-chips"><button type="button" class="pk-chip" data-pass="7d"><b>7 days</b><span>'+pPrice('7d')+'</span></button><button type="button" class="pk-chip pk-best" data-pass="30d"><b>30 days</b><span>'+pPrice('30d')+'</span><i>Best value</i></button></div>'; }
   function acctHtml(){
     var u=passOn();
-    if(u) return '<button type="button" class="pk-x" aria-label="Close">✕</button><div class="pk-h">Job Hunt Pass · until '+passDate(u)+'</div>'+li(PASSPLAN)
+    if(u&&passSoon(u)) return '<button type="button" class="pk-x" aria-label="Close">✕</button><div class="pk-h">⏳ Your Job Hunt Pass '+passRel(u)+'</div>'
+      +'<p class="pk-soon">It runs until <b>'+passDate(u)+'</b>. Renew now to keep unlimited PDFs, job alerts, interview prep and cover letters — the new days start when this pass ends, so you lose nothing.</p>'
+      +chipsHtml();
+    if(u) return '<button type="button" class="pk-x" aria-label="Close">✕</button><div class="pk-h">Job Hunt Pass · until '+passDate(u)+'<span class="pk-left">'+passLeft(u)+'</span></div>'+li(PASSPLAN)
       +'<button type="button" class="pk-go pk-wa">Connect WhatsApp for job alerts</button>';
     return '<button type="button" class="pk-x" aria-label="Close">✕</button><div class="pk-h">Your free plan</div>'+li(FREEPLAN)
       +'<div class="pk-pass"><p><b>Job Hunt Pass</b> — unlimited PDFs, job alerts, interview prep and cover letters.</p>'+chipsHtml()+'</div>';
@@ -2835,19 +2850,39 @@
   function acctMark(){
     var H=document.documentElement, on=!!acctUid(), p=on&&!!passOn();
     H.classList.toggle('r4acct-on',on); H.classList.toggle('r4acct-pass',p);
+    H.classList.toggle('r4acct-soon',p&&passSoon(passOn()));
   }
   /* the account menu: one line about the pass under "New resume / Save now" */
   function menuRow(){
     var m=$('_authDropdown'); if(!m||!acctUid()) return;
     var acts=m.querySelector('.r4am-acts'); if(!acts) return;
-    var u=passOn(), want=u?'on':'off', row=m.querySelector('.r4am-pass');
+    var u=passOn(), soon=passSoon(u), st=u&&typeof window._r4uAlertState==='function'?window._r4uAlertState():null;
+    if(u&&!st&&typeof window._r4uAlerts==='function') window._r4uAlerts(function(){});   /* loads the alert status for the line below */
+    var wa=!u||soon?'':(st&&st.on?'on':(st&&st.known?'k':'n'));
+    var want=u?(soon?'soon'+passDays(u):'on'+passDays(u))+wa:'off', row=m.querySelector('.r4am-pass');
     if(row&&row.getAttribute('data-s')===want) return;
     if(row) row.remove();
-    row=document.createElement('div'); row.className='r4am-pass'+(u?' on':''); row.setAttribute('data-s',want);
-    row.innerHTML=u?'<span class="pi" aria-hidden="true">✓</span><span><b>Job Hunt Pass</b> active until '+passDate(u)+'</span>'
+    row=document.createElement('div'); row.className='r4am-pass'+(u?(soon?' soon':' on'):''); row.setAttribute('data-s',want);
+    var waHtml=wa==='on'?'<span class="r4am-sub ok">✓ Job alerts are on'+(st.masked?' for '+String(st.masked).replace(/[<>&"]/g,''):'')+'</span>'
+      :'<span class="r4am-sub"><button type="button" class="r4am-wa">'+(wa==='k'?'Turn on job alerts on WhatsApp':'Connect WhatsApp for job alerts')+'</button></span>';
+    row.innerHTML=soon?'<span class="pi" aria-hidden="true">⏳</span><span><b>Job Hunt Pass '+passRel(u)+'</b><span class="r4am-sub">Until '+passDate(u)+' · renewing adds days after it</span></span><button type="button" class="r4am-see">Renew</button>'
+      :u?'<span class="pi" aria-hidden="true">✓</span><span><b>Job Hunt Pass</b> active until '+passDate(u)+' · '+passLeft(u).replace('Last day today','last day today')+waHtml+'</span>'
       :'<span class="pi" aria-hidden="true">🎯</span><span><b>Job Hunt Pass</b> from '+pPrice('7d')+' · 7 days</span><button type="button" class="r4am-see">See passes</button>';
     acts.parentNode.insertBefore(row, acts.nextSibling);
-    var see=row.querySelector('.r4am-see'); if(see) see.onclick=function(ev){ ev.stopPropagation(); try{ m.style.display='none'; }catch(e){} openPass('7d','account menu'); };
+    var see=row.querySelector('.r4am-see'); if(see) see.onclick=function(ev){ ev.stopPropagation(); try{ m.style.display='none'; }catch(e){} openPass(soon?(curPass()||'7d'):'7d', soon?'account menu renew':'account menu'); };
+    var wb=row.querySelector('.r4am-wa'); if(wb) wb.onclick=function(ev){ ev.stopPropagation(); try{ window._r4uConnectWa(wb); }catch(e){} };
+  }
+  /* the pass's last 3 days: once a day, unfold the plan under the account picture with Renew */
+  function curPass(){ try{ var p=String(localStorage.getItem('r4u_paid')||'').split(':')[2]; return p==='30d'||p==='7d'?p:''; }catch(e){ return ''; } }
+  var SOONK='_r4uPassSoonDay_';
+  function soonFlag(){
+    var uid=acctUid(), u=passOn(); if(!uid||!passSoon(u)) return;
+    if(window.r4uGate==='open'||$('r4seoGate')||PK.el||$('r4bird')) return;
+    try{ var o=$('payOverlay'); if(o&&getComputedStyle(o).display!=='none') return; }catch(e){}
+    var today=new Date().toDateString(); try{ if(localStorage.getItem(SOONK+uid)===today) return; }catch(e){ return; }
+    var b=acctBtn(); if(!b) return;
+    try{ localStorage.setItem(SOONK+uid,today); }catch(e){}
+    perkShow(b,true); track('pass ending soon shown ('+passRel(u)+')');
   }
   var WEL={K:'r4u_wel_', N:'r4u_weln_', EVERY:4};   /* shown at sign-in, then again on every 4th signed-in page load (free plan only) */
   function welShow(force, again){
@@ -2910,7 +2945,7 @@
       try{ if(localStorage.getItem(WEL.K+uid)) localStorage.setItem(WEL.N+uid,String((+localStorage.getItem(WEL.N+uid)||0)+1)); }catch(e){}
     }
     window.addEventListener('pageshow',function(e){ if(e.persisted){ counted=null; t0=0; } });
-    setInterval(function(){ try{ acctMark(); menuRow(); }catch(e){} },1500);
+    setInterval(function(){ try{ acctMark(); menuRow(); soonFlag(); }catch(e){} },1500);
     document.addEventListener('click',function(){ setTimeout(function(){ try{ menuRow(); }catch(e){} },60); },true);
     (function tick(){
       setTimeout(tick,1200);

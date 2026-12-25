@@ -228,18 +228,75 @@
   }
   RT.passUntil = function () { var u = Math.max(devUntil(), PASS.until); return u > Date.now() ? u : 0; };
   function fmtDate(ms) { try { return new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
+  /* calendar days to the pass's last day (0 = today); the last 3 days count as ending soon */
+  function passDays(u) { var a = new Date(), b = new Date(u); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0); return Math.round((b - a) / DAY); }
+  function passRel(u) { var d = passDays(u); return d <= 0 ? 'ends today' : d === 1 ? 'ends tomorrow' : 'ends in ' + d + ' days'; }
+  function passLeft(u) { var d = passDays(u); return d <= 0 ? 'Last day today' : d === 1 ? '1 day left' : d + ' days left'; }
+  RT.passSoon = function () { var u = RT.passUntil(); return !!u && passDays(u) <= 3; };
+  // Pass holders: the page's own "1 free … a month" line goes away; the pass shows under the
+  // account button in the header instead (one place, not on every page).
   RT.paintPass = function () {
     var u = RT.passUntil(); if (!u) return;
-    var t = 'Included in your Job Hunt Pass \u00b7 until ' + fmtDate(u);
-    Array.prototype.forEach.call(document.querySelectorAll('[data-pass-line]'), function (el) {
-      if (el.getAttribute('data-pass-on') === String(u)) return;
-      el.setAttribute('data-pass-on', String(u)); el.style.color = '#15803d'; el.style.fontWeight = '600';
-      var tick = el.querySelector('svg');                 // list items keep their own tick
-      el.textContent = '';
-      if (tick) el.appendChild(tick); else el.appendChild(document.createTextNode('\u2713 '));
-      el.appendChild(document.createTextNode(t));
-    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pass-line]'), function (el) { el.hidden = true; el.style.display = 'none'; });
+    acctChip();
   };
+  var ACSS = '.tb-acct{position:relative;flex:0 0 auto;width:36px;height:36px;margin-left:2px;border-radius:50%;border:2px solid #fde68a;background:linear-gradient(135deg,#f59e0b,#b45309);color:#fff;font:800 .8rem/1 inherit;display:grid;place-items:center;cursor:pointer;padding:0;overflow:visible}'
+    + '.tb-acct img{width:100%;height:100%;border-radius:50%;object-fit:cover}'
+    + '.tb-acct::after{position:absolute;top:-8px;right:-10px;padding:2px 5px;border-radius:99px;font-size:.52rem;font-weight:800;letter-spacing:.04em;color:#fff;white-space:nowrap;line-height:1.2}'
+    + '.tb-acct.pass::after{content:"\u2713 PASS";background:#16a34a}.tb-acct.soon::after{content:"\u23f3 ENDS SOON";background:#d97706}'
+    + '.tb-acct:focus-visible{outline:2px solid #b45309;outline-offset:2px}'
+    + '#r4uAcct{position:fixed;z-index:60;width:min(300px,calc(100vw - 24px));background:#fff;border:1px solid #eadfcd;border-radius:16px;box-shadow:0 18px 40px -18px rgba(68,40,10,.45);padding:14px 14px 12px;font-size:.84rem;line-height:1.45;color:#44403c}'
+    + '#r4uAcct .ah{font-weight:800;font-size:.95rem;color:#15803d;padding-right:24px}#r4uAcct.soon .ah{color:#b45309}#r4uAcct .al{display:block;font-size:.76rem;font-weight:600;color:#78716c;margin-top:1px}'
+    + '#r4uAcct p{margin:8px 0 0}#r4uAcct ul{margin:8px 0 0;padding:0;list-style:none}#r4uAcct li{margin:3px 0}#r4uAcct li::before{content:"\u2713 ";color:#16a34a;font-weight:800}'
+    + '#r4uAcct .ax{position:absolute;top:6px;right:6px;width:30px;height:30px;border:0;background:none;color:#a8a29e;font-size:15px;cursor:pointer;border-radius:8px}'
+    + '#r4uAcct .ab{display:flex;justify-content:center;margin-top:10px;padding:10px;border-radius:11px;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;font-weight:800;text-decoration:none}'
+    + '#r4uAcct .aw{display:block;margin-top:8px;font-weight:700;color:#b45309}#r4uAcct .aw.ok{color:#15803d}';
+  var SOONK = '_r4uPassSoonDay_';
+  function acctChip() {
+    var user = RT.user(); if (!user) return;
+    var bar = document.querySelector('.topbar-in'); if (!bar) return;
+    var u = RT.passUntil(), soon = RT.passSoon();
+    var c = document.getElementById('r4uAcctBtn');
+    if (!c) {
+      if (!document.getElementById('r4uAcctCss')) { var st = document.createElement('style'); st.id = 'r4uAcctCss'; st.textContent = ACSS; document.head.appendChild(st); }
+      c = document.createElement('button'); c.type = 'button'; c.id = 'r4uAcctBtn'; c.className = 'tb-acct';
+      var nm = String(user.displayName || user.email || '').trim();
+      var ini = nm.split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase() || 'Me';
+      if (user.photoURL) { var im = document.createElement('img'); im.alt = ''; im.src = user.photoURL; c.appendChild(im); } else c.textContent = ini;
+      c.onclick = function () { if (document.getElementById('r4uAcct')) acctHide(); else acctShow(); };
+      bar.appendChild(c);
+    }
+    c.classList.toggle('pass', !!u && !soon); c.classList.toggle('soon', soon);
+    c.setAttribute('aria-label', u ? 'Your Job Hunt Pass ' + (soon ? passRel(u) : 'is active') : 'Your account');
+    // the last 3 days: once a day (shared with the builder) the plan opens by itself
+    if (soon) { var k = SOONK + user.uid, today = new Date().toDateString(); if (lsGet(k) !== today) { lsSet(k, today); setTimeout(function () { acctShow(); RT.track('pass ending soon shown (' + passRel(u) + ')'); }, 600); } }
+  }
+  function acctHide() { var e = document.getElementById('r4uAcct'); if (e) e.remove(); document.removeEventListener('pointerdown', acctOff, true); }
+  function acctOff(ev) { var e = document.getElementById('r4uAcct'), c = document.getElementById('r4uAcctBtn'); if (e && !e.contains(ev.target) && !(c && c.contains(ev.target))) acctHide(); }
+  function acctShow() {
+    acctHide();
+    var c = document.getElementById('r4uAcctBtn'); if (!c) return;
+    var u = RT.passUntil(), soon = RT.passSoon(), st = RT.alertSt, html;
+    var back = location.pathname;
+    if (u && soon) html = '<div class="ah">\u23f3 Your Job Hunt Pass ' + passRel(u) + '</div>'
+      + '<p>It runs until <b>' + fmtDate(u) + '</b>. Renew now to keep unlimited PDFs, job alerts, interview prep and cover letters \u2014 the new days start when this pass ends, so you lose nothing.</p>'
+      + '<a class="ab" href="' + RT.passUrl('renew', back) + '">Renew the pass \u00b7 from ' + RT.fromPrice() + '</a>';
+    else if (u) html = '<div class="ah">\u2713 Job Hunt Pass \u00b7 until ' + fmtDate(u) + '<span class="al">' + passLeft(u) + '</span></div>'
+      + '<ul><li>Unlimited PDF downloads</li><li>Daily job alerts on WhatsApp</li><li>Interview prep &amp; mock interviews</li><li>Cover letters &amp; LinkedIn rewrites</li></ul>'
+      + (st && st.on ? '<span class="aw ok">\u2713 Job alerts are on' + (st.masked ? ' for ' + RT.esc(st.masked) : '') + '</span>' : '<a class="aw" href="/whatsapp-job-alerts/">Get daily job alerts on WhatsApp \u2192</a>');
+    else html = '<div class="ah" style="color:#44403c">Your free plan</div>'
+      + '<ul><li>A cover letter &amp; LinkedIn rewrite every month</li><li>A mock interview every month</li><li>15 days of daily job alerts</li></ul>'
+      + '<a class="ab" href="' + RT.passUrl('account', back) + '">Job Hunt Pass \u00b7 from ' + RT.fromPrice() + '</a>';
+    var e = document.createElement('div'); e.id = 'r4uAcct'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', 'Your plan');
+    if (soon) e.className = 'soon';
+    e.innerHTML = '<button type="button" class="ax" aria-label="Close">\u2715</button>' + html;
+    var r = c.getBoundingClientRect(), W = Math.min(300, innerWidth - 24);
+    e.style.top = (r.bottom + 10) + 'px'; e.style.left = Math.max(12, Math.min(r.right - W + 6, innerWidth - W - 12)) + 'px';
+    document.body.appendChild(e);
+    e.querySelector('.ax').onclick = acctHide;
+    var ab = e.querySelector('.ab'); if (ab) ab.addEventListener('click', function () { RT.track(soon ? 'account → renew' : 'account → see passes'); });
+    setTimeout(function () { document.addEventListener('pointerdown', acctOff, true); }, 50);
+  }
   RT.checkPass = function () {
     if (!AUTH && lsGet('_r4uHadAccount') !== '1') return Promise.resolve(null);
     var who = null;
@@ -254,7 +311,7 @@
         try { sessionStorage.setItem('_r4uAlertSt', JSON.stringify({ u: who.uid, st: j, at: Date.now() })); } catch (e) {}
         return j;
       });
-    }).then(function (st) { RT.alertSt = st; if (st && st.passUntil) PASS.until = st.passUntil; RT.paintPass(); return st; })
+    }).then(function (st) { RT.alertSt = st; if (st && st.passUntil) PASS.until = st.passUntil; RT.paintPass(); acctChip(); return st; })
       .catch(function () { return null; });
   };
   function bootPass() { RT.paintPass(); RT.checkPass(); }
