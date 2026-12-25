@@ -3088,7 +3088,7 @@ html body #step0 .seo-links a:focus-visible{outline:3px solid rgba(217,119,6,.45
 </style>
 <script src="/r4t.js" defer></script>
 <script src="/r4u-role.js" defer></script>
-<script src="/r4u-steps.js?v=20261225d" defer></script>
+<script src="/r4u-steps.js?v=20261225e" defer></script>
 <script src="/r4u-mail.js" defer></script>
 <script src="/r4u-ats.js" defer></script>
 <script src="/r4u-flow.js" defer></script>
@@ -3912,13 +3912,49 @@ _anchor();})();}setTimeout(function(){URL['revokeObjectURL'](_0x231d60);},0x1d4c
     var big=document.getElementById('payDisplayPrice'); if(big) big.textContent=P[r].d;
     var once=document.getElementById('payOnce');
     var base=Math.max(now,activeUntil());   /* renewing during a pass: the new days start when it ends */
-    if(once) once.textContent=(base>now?'Adds '+P.days+' days after your current pass · until '+fmtDate(base+P.days*DAY):'Unlimited PDF downloads until '+fmtDate(now+P.days*DAY))+' · One-time payment, no auto-renewal';
+    if(once) once.textContent=(base>now?'Adds '+P.days+' days after your current pass · until '+fmtDate(base+P.days*DAY):'Everything unlimited until '+fmtDate(now+P.days*DAY))+' · One-time payment, no auto-renewal';
+    var auto=window._r4uAutoRenew(), rw=document.getElementById('payRenew');
+    if(rw){
+      rw.hidden=!renewOK();
+      var opts=rw.querySelectorAll('.pr-opt');
+      for(var j=0;j<opts.length;j++){ var on=(opts[j].getAttribute('data-renew')==='1')===auto; opts[j].setAttribute('aria-checked',on?'true':'false'); opts[j].setAttribute('tabindex',on?'0':'-1'); }
+      var ap=rw.querySelector('[data-pr-price]'); if(ap) ap.textContent=PASSES['30d'].INR.d+' every 30 days';
+    }
+    if(once&&auto) once.textContent=(base>now?'Adds 30 days after your current pass':'Everything unlimited until '+fmtDate(now+P.days*DAY))+' · then '+P[r].d+' every 30 days until you turn it off';
+    var fd=document.querySelector('#payFeats [data-pf-days]'); if(fd) fd.textContent=P.name;
     var tip=document.getElementById('tipsPriceNote'); if(tip) tip.textContent='from '+PASSES['7d'][r].d;
   }
+  /* Pay once (the default) or auto-renew: offered on the 30-day pass, in India (UPI AutoPay /
+     Indian cards). Not offered while auto-renewal is already on for the account. */
+  var RENEW_KEY='r4uRenew';
+  function renewOK(){ var a=null; try{ a=typeof window._r4uAutoState==='function'?window._r4uAutoState():null; }catch(e){} return sel()==='30d'&&region()==='INR'&&!(a&&a.on); }
+  function renewPick(){ try{ return sessionStorage.getItem(RENEW_KEY)==='1'; }catch(e){ return false; } }
+  window._r4uAutoRenew=function(){ return renewOK()&&renewPick(); };
+  window._r4uSetRenew=function(v, note){
+    try{ if(v) sessionStorage.setItem(RENEW_KEY,'1'); else sessionStorage.removeItem(RENEW_KEY); }catch(e){}
+    var nt=document.getElementById('payRenewNote'); if(nt){ nt.textContent=note||''; nt.hidden=!note; }
+    try{ render(); }catch(e){}
+  };
+  function pickRenew(v, focus){
+    window._r4uSetRenew(v);
+    try{ if(typeof window._r4uPrepareOrder==='function') window._r4uPrepareOrder(); }catch(e){}
+    try{ if(window.r4t) window.r4t('c','Pass: '+(v?'auto-renew':'pay once')+' chosen'); }catch(e){}
+    if(focus){ var b=document.querySelector('#payRenew .pr-opt[data-renew="'+(v?1:0)+'"]'); if(b) b.focus(); }
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest&&e.target.closest('#payRenew .pr-opt');
+    if(b) pickRenew(b.getAttribute('data-renew')==='1');
+  });
+  document.addEventListener('keydown',function(e){
+    var b=e.target&&e.target.closest&&e.target.closest('#payRenew .pr-opt'); if(!b) return;
+    if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key)<0) return;
+    e.preventDefault(); pickRenew(b.getAttribute('data-renew')!=='1', true);
+  });
   window._r4uRenderPasses=render;
   window._r4uChoosePass=function(p){ setSel(p); try{ render(); }catch(e){} };
   window._r4uPassSel=sel;
   function choose(p, focus){
+    var nt=document.getElementById('payRenewNote'); if(nt) nt.hidden=true;
     setSel(p); render();
     try{ if(typeof window._r4uPrepareOrder==='function') window._r4uPrepareOrder(); }catch(e){}
     if(focus){ var b=document.querySelector('#payPlans .pay-plan[data-pass="'+p+'"]'); if(b) b.focus(); }
@@ -3949,7 +3985,7 @@ _anchor();})();}setTimeout(function(){URL['revokeObjectURL'](_0x231d60);},0x1d4c
     <div class="pay-hdr">
       <div class="pay-badge">🎯 Job Hunt Pass</div>
       <span id="payDisplayPrice">…</span>
-      <div class="pay-once" id="payOnce">One-time payment · Unlimited PDF downloads · No auto-renewal</div>
+      <div class="pay-once" id="payOnce">One-time payment · Everything unlimited · No auto-renewal</div>
     </div>
     <div class="pay-plans" id="payPlans" role="radiogroup" aria-label="Choose your pass">
       <button type="button" class="pay-plan" role="radio" aria-checked="true" data-pass="7d">
@@ -3964,11 +4000,20 @@ _anchor();})();}setTimeout(function(){URL['revokeObjectURL'](_0x231d60);},0x1d4c
         <span class="pp-per" data-pp-per></span>
       </button>
     </div>
-    <div class="pay-feats">
-      <div class="pay-feat"><span>✓</span> Unlimited PDFs — download, WhatsApp or email</div>
-      <div class="pay-feat"><span>✓</span> Daily job alerts on WhatsApp</div>
-      <div class="pay-feat"><span>✓</span> Interview prep &amp; mock interviews</div>
-      <div class="pay-feat"><span>✓</span> Cover letters &amp; LinkedIn rewrites</div>
+    <div class="pay-renew" id="payRenew" role="radiogroup" aria-label="How do you want to pay?" hidden>
+      <button type="button" class="pr-opt" role="radio" aria-checked="true" data-renew="0"><b>Pay once</b><span>No auto-renewal</span></button>
+      <button type="button" class="pr-opt" role="radio" aria-checked="false" tabindex="-1" data-renew="1"><b>Auto-renew</b><span data-pr-price>₹149 every 30 days</span></button>
+    </div>
+    <p class="pay-renew-note" id="payRenewNote" role="status" hidden></p>
+    <div class="pay-feats" id="payFeats">
+      <div class="pay-feats-h">Everything unlimited for <span data-pf-days>7 days</span></div>
+      <div class="pay-feat"><span>✓</span><p><b>PDF resumes</b> — download, WhatsApp or email</p></div>
+      <div class="pay-feat"><span>✓</span><p><b>Job alerts</b> — daily on WhatsApp, for your role</p></div>
+      <div class="pay-feat"><span>✓</span><p><b>Mock interviews</b> — on the site or WhatsApp</p></div>
+      <div class="pay-feat"><span>✓</span><p><b>Interview answers</b> — model answers for your role</p></div>
+      <div class="pay-feat"><span>✓</span><p><b>Cover letters</b> — one for every job</p></div>
+      <div class="pay-feat"><span>✓</span><p><b>LinkedIn rewrites</b> — headline &amp; profile</p></div>
+      <div class="pay-feats-free">Always free: resume builder, AI writing, ATS check, templates, Word</div>
     </div>
     <div class="pay-cta">
       <button id="payNowBtn" onclick="startRazorpayPayment()">
@@ -8946,6 +8991,24 @@ if ('serviceWorker' in navigator) {
     });
   }
 
+  /* Auto-renew (30-day pass): a Razorpay subscription instead of an order. Resolves
+     {sub:id} or {err:'already'|'unavailable'|...}. Never falls back to a one-time charge. */
+  function _auto(){ try{ return typeof window._r4uAutoRenew==='function' && !!window._r4uAutoRenew(); }catch(e){ return false; } }
+  function _createSubOnce(timeoutMs){
+    return new Promise(function(resolve){
+      var done=false, fin=function(o){ if(done) return; done=true; clearTimeout(to); resolve(o); };
+      var to=setTimeout(function(){ fin({err:'timeout'}); }, timeoutMs);
+      Promise.resolve().then(window.R4UIdToken).then(function(t){
+        if(!t) return {err:'sign-in'};
+        return fetch(GEN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'sub-create',idToken:t})})
+          .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return (r.ok&&j&&j.id)?{sub:j.id}:{err:(j&&j.error)||('http '+r.status)}; }); });
+      }).then(fin, function(){ fin({err:'network'}); });
+    });
+  }
+  function _createSub(){
+    return _createSubOnce(12000).then(function(o){ return (o.sub||o.err==='already'||o.err==='unavailable'||o.err==='sign-in')?o:_createSubOnce(12000); });
+  }
+
   /* Wrap the (real, post-checkout.js) Razorpay constructor once so it injects the
      pre-fetched order_id into whatever options the app builds. checkout.js defines
      window.Razorpay, so we only wrap after it exists. */
@@ -8956,6 +9019,14 @@ if ('serviceWorker' in navigator) {
       try{
         if(options && !options.order_id && window.__r4uOrderId){ options.order_id = window.__r4uOrderId; }
         try{ var _pa=_amtNow(); if(options && _pa && _pa.label) options.description = 'Job Hunt Pass · ' + _pa.label.replace(' pass',''); }catch(e){}
+        /* auto-renew: open the checkout on the subscription (no order, no amount: the plan sets it) */
+        var _sid = options && window.__r4uSubId;
+        if(_sid){
+          window.__r4uSubId = null;   /* one checkout per subscription */
+          options.subscription_id = _sid;
+          delete options.order_id; delete options.amount; delete options.currency;
+          options.description = 'Job Hunt Pass · 30 days, renews every 30 days';
+        }
         /* Harden the success handler so a paid user ALWAYS gets their download:
            - mark the session active so the stale-tab auto-reload can't fire between
              payment success and the download (root cause of "page reloaded instead of
@@ -8976,6 +9047,17 @@ if ('serviceWorker' in navigator) {
           };
           hardened.__r4uHardened = true;
           options.handler = hardened;
+        }
+        if(_sid && options && typeof options.handler === 'function'){
+          var _h = options.handler;
+          var autoDone = function(resp){
+            try{ if(typeof window._r4uAutoSet === 'function') window._r4uAutoSet({ on:true, next: Date.now()+30*86400000, status:'active' }); }catch(e){}
+            try{ if(typeof window._r4uSetRenew === 'function') window._r4uSetRenew(false); }catch(e){}
+            try{ if(window.r4t) window.r4t('c','Pass: auto-renew started'); }catch(e){}
+            return _h.apply(this, arguments);
+          };
+          autoDone.__r4uHardened = true;
+          options.handler = autoDone;
         }
         /* anonymous tracking: closed checkout without paying */
         if(options){ options.modal=options.modal||{}; var _od=options.modal.ondismiss; options.modal.ondismiss=function(){ try{ if(window.r4t) window.r4t('pay_cancel'); }catch(e){} if(typeof _od==='function') return _od.apply(this,arguments); }; }
@@ -9014,13 +9096,17 @@ if ('serviceWorker' in navigator) {
     var a=_amtNow(); if(!a) return;
     try{ if(!(window._fbUser && window._fbUser.uid)) return; }catch(e){ return; }   /* passes need an account: no order while signed out */
     try{ _ensureRzp(function(){}); }catch(e){}
-    var key=a.amount+'|'+a.currency+'|'+(a.pass||'');
+    var au=_auto(), key=a.amount+'|'+a.currency+'|'+(a.pass||'')+(au?'|auto':'');
     if(_pre && _pre.key===key && Date.now()-_pre.t<10*60*1000) return;
-    _pre={key:key,t:Date.now(),p:_createOrder(a.amount,a.currency,a.pass)};
+    _pre={key:key,t:Date.now(),p:au?_createSub():_createOrder(a.amount,a.currency,a.pass)};
   }
   window._r4uPrepareOrder=_prepare;   /* the pass picker calls this when the choice changes */
   function _takeOrder(a){
-    var key=a.amount+'|'+a.currency+'|'+(a.pass||''), pre=_pre; _pre=null;
+    var au=_auto(), key=a.amount+'|'+a.currency+'|'+(a.pass||'')+(au?'|auto':''), pre=_pre; _pre=null;
+    if(au){
+      if(pre && pre.key===key && Date.now()-pre.t<10*60*1000) return pre.p.then(function(o){ return (o&&o.sub)?o:_createSub(); });
+      return _createSub();
+    }
     if(pre && pre.key===key && Date.now()-pre.t<10*60*1000) return pre.p.then(function(id){ return id || _createOrder(a.amount,a.currency,a.pass); });
     return _createOrder(a.amount,a.currency,a.pass);
   }
@@ -9048,7 +9134,22 @@ if ('serviceWorker' in navigator) {
     if(btn){ btn.disabled = true; btn.classList.add('r4u-busy'); btn.innerHTML = '<span class="r4u-spin" aria-hidden="true"></span>Opening secure payment…'; }
     try{ _ensureRzp(function(){}); }catch(e){}
 
-    _takeOrder(amt).then(function(orderId){
+    var au = _auto();
+    _takeOrder(amt).then(function(res){
+      var orderId = res;
+      if(au){
+        if(!res || !res.sub){
+          /* auto-renew couldn't start: say so and go back to "Pay once" — never charge once without asking */
+          if(btn){ btn.disabled = false; btn.classList.remove('r4u-busy'); }
+          var already = res && res.err === 'already';
+          if(already) try{ if(typeof window._r4uAutoSet==='function') window._r4uAutoSet({ on:true, next:0, status:'active' }); }catch(e){}
+          try{ window._r4uSetRenew(false, already ? 'Auto-renewal is already on for your account.' : 'Auto-renewal couldn’t start just now. You can pay once instead, or try again in a moment.'); }catch(e){}
+          try{ if(typeof window._r4uPassSignState==='function') window._r4uPassSignState(); }catch(e){}
+          try{ if(window.r4t) window.r4t('c','Pass: auto-renew failed ('+String((res&&res.err)||'none')+')'); }catch(e){}
+          return;
+        }
+        window.__r4uSubId = res.sub; orderId = null;
+      } else { window.__r4uSubId = null; }
       window.__r4uOrderId = orderId || null;   /* null → keyless checkout (card still works) */
       _ensureRzp(function(){
         try{ _wrapRazorpay(); }catch(e){}
@@ -9062,6 +9163,86 @@ if ('serviceWorker' in navigator) {
       });
     });
   };
+})();
+</script>
+<script>
+/* ── Auto-renewal status for the signed-in account, and turning it off ──
+   window._r4uAutoState()  → {on, next, status} once known (cached for this tab, 30 min)
+   window._r4uAutoOff()    → "Turn off auto-renewal?" dialog; cancels the subscription now,
+                             the days already paid for stay. Loaded only for pass holders. */
+(function(){
+  var GEN='/.netlify/functions/generate', K='_r4uAuto', TTL=30*60*1000;
+  var st=null, loading=false, tried='', failed='';
+  function uid(){ try{ return (typeof _fbUser!=='undefined'&&_fbUser&&_fbUser.uid)||''; }catch(e){ return ''; } }
+  function passUntil(){ try{ return typeof window._r4uPassUntil==='function'?window._r4uPassUntil():0; }catch(e){ return 0; } }
+  function fmt(ms){ try{ return window._r4uFmtPassDate?window._r4uFmtPassDate(ms):new Date(ms).toDateString(); }catch(e){ return ''; } }
+  function call(action){
+    return Promise.resolve().then(window.R4UIdToken).then(function(t){
+      if(!t) return {__s:401};
+      return fetch(GEN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:action,idToken:t})})
+        .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ j=j||{}; j.__s=r.status; return j; }); });
+    });
+  }
+  window._r4uAutoState=function(){
+    var u=uid(); if(!u) return null;
+    if(st&&st.u===u) return st;
+    try{ var o=JSON.parse(sessionStorage.getItem(K)||'null'); if(o&&o.u===u&&Date.now()-o.t<TTL){ st=o; return st; } }catch(e){}
+    return null;
+  };
+  window._r4uAutoSet=function(o){
+    var u=uid(); if(!u) return;
+    st={u:u,t:Date.now(),on:!!o.on,next:o.next||0,status:o.status||''};
+    try{ sessionStorage.setItem(K,JSON.stringify(st)); }catch(e){}
+    try{ if(typeof window._r4uRenderPasses==='function') window._r4uRenderPasses(); }catch(e){}
+  };
+  function load(force){
+    var u=uid(); if(!u||loading) return;
+    if(!force&&(window._r4uAutoState()||tried===u||!passUntil())) return;
+    loading=true; tried=u;
+    call('sub-status').then(function(j){ loading=false; if(j.__s===200) window._r4uAutoSet(j); else failed=u; }, function(){ loading=false; failed=u; });
+  }
+  window._r4uAutoLoad=load;
+  /* known yet? ("ending soon" waits for this, so it never nags someone whose pass renews) */
+  window._r4uAutoChecked=function(){ var u=uid(); return !!window._r4uAutoState()||(!!u&&failed===u); };
+  setInterval(function(){ try{ load(false); }catch(e){} },700);
+
+  /* the dialog */
+  function close(){ var d=document.getElementById('r4uAutoOff'); if(d) d.remove(); document.removeEventListener('keydown',esc,true); }
+  function esc(e){ if(e.key==='Escape'){ e.stopPropagation(); close(); } }
+  function show(h,p,go,alt){
+    close();
+    var d=document.createElement('div'); d.id='r4uAutoOff'; d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true'); d.setAttribute('aria-labelledby','r4uAutoOffH');
+    d.innerHTML='<div class="ao-card"><h2 id="r4uAutoOffH"></h2><p></p>'+(go?'<button type="button" class="ao-go"></button>':'')+(alt?'<button type="button" class="ao-alt"></button>':'')+'</div>';
+    d.querySelector('h2').textContent=h; d.querySelector('p').innerHTML=p;
+    if(go){ var g=d.querySelector('.ao-go'); g.textContent=go.t; g.onclick=go.f; }
+    if(alt){ var a=d.querySelector('.ao-alt'); a.textContent=alt.t; a.onclick=alt.f; }
+    d.addEventListener('click',function(e){ if(e.target===d) close(); });
+    document.body.appendChild(d); document.addEventListener('keydown',esc,true);
+    try{ (d.querySelector('.ao-go')||d.querySelector('.ao-alt')).focus(); }catch(e){}
+    return d;
+  }
+  function untilLine(u){ return u?'Your Job Hunt Pass stays active until <b>'+fmt(u)+'</b>.':'Your Job Hunt Pass stays active until its end date.'; }
+  function off(){
+    var d=document.getElementById('r4uAutoOff'), g=d&&d.querySelector('.ao-go'), a=d&&d.querySelector('.ao-alt');
+    if(g){ g.disabled=true; g.textContent='Turning off…'; } if(a) a.disabled=true;
+    call('sub-cancel').then(function(j){
+      if(j.__s===200){
+        window._r4uAutoSet({on:false,status:'cancelled'});
+        try{ if(window.r4t) window.r4t('c','Pass: auto-renew turned off'); }catch(e){}
+        show('Auto-renewal is off', untilLine(j.until||passUntil())+' Nothing more will be charged.', {t:'Done',f:close});
+      } else if(j.__s===401){
+        show('Please sign in again','Your sign-in has expired. Sign in with Google, then turn off auto-renewal from your account menu.', {t:'Sign in with Google',f:function(){ close(); try{ window.signInWithGoogle(); }catch(e){} }}, {t:'Close',f:close});
+      } else {
+        show('Couldn’t turn it off just now','Please try again in a moment. You can also cancel it in your UPI app (AutoPay) or from Razorpay’s email.', {t:'Try again',f:ask}, {t:'Close',f:close});
+      }
+    }, function(){
+      show('Couldn’t turn it off just now','Please check your connection and try again.', {t:'Try again',f:ask}, {t:'Close',f:close});
+    });
+  }
+  function ask(){
+    show('Turn off auto-renewal?', untilLine(passUntil())+' You won’t be charged again, and you can buy a pass any time.', {t:'Turn off auto-renewal',f:off}, {t:'Keep it on',f:close});
+  }
+  window._r4uAutoOff=ask;
 })();
 </script>
 <script>
@@ -20136,6 +20317,20 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
 .pay-once{color:#78716c !important;}
 .pay-feat{background:#fffaf3 !important;border-color:#f5ead9 !important;color:#44403c !important;}
 .pay-feat span{color:#16a34a !important;}
+/* the pass's benefits: one checklist, all unlimited for the pass's days */
+.pay-feats{display:block !important;margin:14px 24px 2px;padding:12px 14px 10px !important;background:#fffaf3;border:1px solid #f5ead9;border-radius:14px;}
+.pay-feats-h{font-size:.72rem;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#9a3412;margin:0 0 4px;}
+.pay-feats .pay-feat{display:flex;align-items:flex-start !important;gap:8px;background:none !important;border:0 !important;border-radius:0;padding:4px 0 !important;font-size:.84rem;line-height:1.35;}
+.pay-feats .pay-feat span{font-weight:800;line-height:1.35;flex-shrink:0;}
+.pay-feats .pay-feat p{margin:0;color:#57534e;}
+.pay-feats .pay-feat b{color:#1c1917;font-weight:700;}
+.pay-feats-free{margin-top:8px;padding-top:8px;border-top:1px dashed #eadfcd;font-size:.72rem;line-height:1.4;color:#78716c;}
+/* phones: the sheet scrolls inside itself when it is taller than the screen; Pay stays in view */
+@media(max-width:768px){
+  #payModal{max-height:calc(100dvh - 6px);overflow-y:auto !important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+  #payModal .pay-cta{position:sticky;bottom:0;z-index:2;background:#fff;padding-top:10px;box-shadow:0 -10px 16px -12px rgba(68,64,60,.22);}
+}
+@media(max-width:520px){ .pay-feats{margin:10px 16px 2px;padding:9px 12px 7px !important;} .pay-feats-h{font-size:.68rem;margin-bottom:2px;} .pay-feats .pay-feat{font-size:.78rem;padding:2px 0 !important;} .pay-feats-free{margin-top:6px;padding-top:6px;font-size:.7rem;} }
 .pay-cancel{color:#78716c !important;} .pay-cancel:hover{color:#b45309 !important;}
 /* pass choice (7 / 30 days) */
 .pay-plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px 24px 2px;}
@@ -20149,6 +20344,28 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
 .pay-plan .pp-tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#16a34a;color:#fff;font-size:.6rem;font-weight:800;letter-spacing:.6px;text-transform:uppercase;padding:2px 8px;border-radius:99px;}
 @media(max-width:520px){ .pay-plans{padding:14px 16px 0;gap:8px;} .pay-plan{padding:12px 8px 10px;} }
 @media (prefers-reduced-motion:reduce){ .pay-plan{transition:none;} }
+/* Pay once / Auto-renew (30-day pass, India) */
+.pay-renew{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:12px 24px 0;padding:4px;background:#f5f0e8;border-radius:12px;}
+.pay-renew[hidden]{display:none;}
+.pay-renew .pr-opt{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 6px;border:0;border-radius:9px;background:transparent;font-family:inherit;color:#57534e;cursor:pointer;transition:background .15s,box-shadow .15s;}
+.pay-renew .pr-opt b{font-size:.86rem;font-weight:750;color:#44403c;}
+.pay-renew .pr-opt span{font-size:.7rem;color:#78716c;}
+.pay-renew .pr-opt[aria-checked="true"]{background:#fff;box-shadow:0 1px 3px rgba(68,64,60,.14),0 0 0 1.5px #f59e0b;}
+.pay-renew .pr-opt[aria-checked="true"] b{color:#1c1917;}
+.pay-renew .pr-opt:focus-visible{outline:2px solid #d97706;outline-offset:2px;}
+.pay-renew-note{margin:8px 24px 0;font-size:.76rem;line-height:1.4;color:#9a3412;text-align:center;}
+.pay-renew-note[hidden]{display:none;}
+@media(max-width:520px){ .pay-renew{margin:10px 16px 0;} .pay-renew-note{margin:8px 16px 0;} }
+@media (prefers-reduced-motion:reduce){ .pay-renew .pr-opt{transition:none;} }
+/* Turn off auto-renewal dialog */
+#r4uAutoOff{position:fixed;inset:0;z-index:100060;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(28,25,23,.5);}
+#r4uAutoOff .ao-card{position:relative;width:100%;max-width:380px;background:#fffdf9;border-radius:20px;padding:26px 22px 18px;text-align:center;box-shadow:0 24px 60px rgba(28,25,23,.28);font-family:inherit;color:#1c1917;}
+#r4uAutoOff h2{margin:0 0 8px;font-size:1.12rem;font-weight:800;line-height:1.3;text-wrap:balance;}
+#r4uAutoOff p{margin:0 0 18px;font-size:.9rem;line-height:1.5;color:#57534e;}
+#r4uAutoOff .ao-go{display:block;width:100%;padding:13px 16px;border:0;border-radius:12px;background:#1c1917;color:#fff;font:inherit;font-weight:750;font-size:.95rem;cursor:pointer;}
+#r4uAutoOff .ao-go[disabled]{opacity:.6;cursor:default;}
+#r4uAutoOff .ao-alt{display:block;width:100%;margin-top:6px;padding:10px;border:0;background:none;color:#57534e;font:inherit;font-size:.9rem;font-weight:650;cursor:pointer;}
+#r4uAutoOff .ao-go:focus-visible,#r4uAutoOff .ao-alt:focus-visible{outline:2px solid #d97706;outline-offset:2px;}
 /* signed out: the sheet asks for Google sign-in before payment */
 .pay-sign-note{display:none;margin:0 0 10px;font-size:.76rem;line-height:1.45;color:#78716c;text-align:center;text-wrap:balance;}
 #payModal.pp-signin .pay-sign-note{display:block;}

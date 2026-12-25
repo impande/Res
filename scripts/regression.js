@@ -399,6 +399,25 @@ check('resume-writing loader: the page behind cannot be scrolled while it shows'
   return true;
 });
 
+check('Auto-renew: 30-day pass only, Pay once is the default, can be turned off, renewals add days once', () => {
+  const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f), 'utf8');
+  let ar; try { ar = rd('netlify/lib/autorenew.js'); } catch (e) { return 'autorenew.js missing'; }
+  if (ar.indexOf('ENT.verifyIdToken(idToken)') === -1) return 'subscription actions must check sign-in';
+  if (!/period: 'daily', interval: 30/.test(ar)) return 'plan must renew every 30 days';
+  if (ar.indexOf('cancel_at_cycle_end: 0') === -1) return 'turning off must stop charges at once';
+  if (rd('netlify/functions/generate.js').indexOf("'sub-cancel'") === -1) return 'generate.js lacks sub-create/status/cancel';
+  const wh = rd('netlify/functions/razorpay-webhook.js');
+  if (wh.indexOf("'subscription.charged'") === -1 || wh.indexOf('subscription-payment-later') === -1) return 'webhook must add days on subscription.charged and never record a subscription payment by e-mail alone';
+  const h = rd('index.html');
+  if (!/data-renew="0"><b>Pay once<\/b>/.test(h) || !/aria-checked="true" data-renew="0"/.test(h)) return 'Pay once must be the default choice';
+  if (h.indexOf('options.subscription_id = _sid') === -1) return 'checkout does not open on the subscription';
+  if (h.indexOf('never charge once without asking') === -1) return 'a failed auto-renew must not fall back to a one-time charge';
+  if (h.indexOf('window._r4uAutoOff=ask') === -1 || rd('r4u-steps.js').indexOf('r4am-off') === -1) return 'no way to turn auto-renewal off';
+  if (rd('refund/index.html').indexOf('To turn off auto-renewal') === -1) return 'refund policy does not explain auto-renewal';
+  if (h.indexOf('Everything unlimited for <span data-pf-days>') === -1) return 'pass sheet benefits heading missing';
+  return true;
+});
+
 check('PDF by WhatsApp or email: pass holders only, to their own address, same PDF as the download', () => {
   const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f), 'utf8');
   let sp; try { sp = rd('netlify/functions/send-pdf.js'); } catch (e) { return 'send-pdf.js missing'; }
@@ -411,7 +430,7 @@ check('PDF by WhatsApp or email: pass holders only, to their own address, same P
   const iS = h.indexOf('<script id="_r4uSendPdf">'), iZ = h.indexOf('Text size → downloaded PDF');
   if (iS === -1 || h.indexOf('id="r4uSendRow"') === -1) return 'WhatsApp / Email buttons missing';
   if (iZ !== -1 && iS > iZ) return 'send script must come before the text-size wrapper (or the sent PDF loses S/M/L)';
-  if (h.indexOf('Unlimited PDFs — download, WhatsApp or email') === -1) return 'pass sheet does not mention WhatsApp / email';
+  if (h.indexOf('<b>PDF resumes</b> — download, WhatsApp or email') === -1) return 'pass sheet does not mention WhatsApp / email';
   if (rd('r4u-steps.js').indexOf("pdf:{h:'Sign in to get your PDF'") === -1) return 'sign-in dialog heading for the PDF missing';
   return true;
 });

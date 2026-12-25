@@ -96,6 +96,12 @@ exports.handler = wrap('generate', async function(event) {
       return { statusCode: 200, headers: CORS, body: JSON.stringify({ ok: t.ok, used: t.used, limit: t.limit }) };
     }
 
+    // ── Auto-renewal (30-day pass, Razorpay Subscriptions): start, status, turn off ──
+    if (body.action === 'sub-create' || body.action === 'sub-status' || body.action === 'sub-cancel') {
+      const r = await require('../lib/autorenew.js').handle(body.action, body.idToken);
+      return { statusCode: r.code, headers: { ...CORS, 'Content-Type': 'application/json' }, body: JSON.stringify(r.body) };
+    }
+
     if (body.action === 'check-paid') {
       const RURL = process.env.UPSTASH_REDIS_REST_URL;
       const RTOK = process.env.UPSTASH_REDIS_REST_TOKEN;
