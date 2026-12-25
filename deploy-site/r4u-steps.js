@@ -360,6 +360,8 @@
     +'#_authDropdown .r4am-pass .r4am-wa{display:inline!important;width:auto!important;margin:0!important;padding:0!important;border:0!important;background:none!important;color:#b45309!important;font:inherit!important;font-weight:700!important;text-decoration:underline;cursor:pointer}'
     +'#r4perk .pk-soon{margin:-2px 0 10px;font-size:.8rem;line-height:1.45;color:#57534e}#r4perk .pk-soon b{color:#b45309}#r4perk.pk-acct.pk-end .pk-h{color:#b45309;text-transform:none;letter-spacing:0;font-size:.98rem;font-weight:800;padding-right:26px}'
     +'#r4perk .pk-left{display:block;font-size:.74rem;font-weight:600;color:#78716c;margin-top:1px}'
+    +'#_authDropdown .r4am-pass .r4am-off,#r4perk .pk-off{display:inline;padding:0;border:0;background:none;font:inherit;font-weight:700;color:#b45309;text-decoration:underline;text-underline-offset:2px;cursor:pointer}'
+    +'#r4perk .pk-auto{margin:8px 0 0;font-size:.8rem;line-height:1.45;color:#57534e}'
     +'#_authBtn._signed-in{position:relative;overflow:visible}'
     +'html.r4fly-pop #mhdrAvatar::after,html.r4fly-pop #_authBtn._signed-in::after{animation:r4tagPop .6s cubic-bezier(.3,1.7,.5,1) both}'
     +'html.r4fly-wait #mhdrAvatar::after{opacity:0;transform:scale(0)}'
@@ -2802,7 +2804,9 @@
   function passOn(){ try{ var u=typeof window._r4uPassUntil==='function'?window._r4uPassUntil():0; return u&&u>Date.now()?u:0; }catch(e){ return 0; } }
   /* calendar days from today to the pass's last day (0 = ends today) */
   function passDays(u){ var a=new Date(), b=new Date(u); a.setHours(0,0,0,0); b.setHours(0,0,0,0); return Math.round((b-a)/864e5); }
-  function passSoon(u){ return !!u&&passDays(u)<=3; }
+  /* auto-renewal on: the pass renews by itself, so no "ending soon" nudges */
+  function autoSt(){ try{ var a=typeof window._r4uAutoState==='function'?window._r4uAutoState():null; return a&&a.on?a:null; }catch(e){ return null; } }
+  function passSoon(u){ return !!u&&passDays(u)<=3&&!autoSt(); }
   function passRel(u){ var d=passDays(u); return d<=0?'ends today':d===1?'ends tomorrow':'ends in '+d+' days'; }
   function passLeft(u){ var d=passDays(u); return d<=0?'Last day today':d===1?'1 day left':d+' days left'; }
   window._r4uPassSoon=function(){ var u=passOn(); return passSoon(u)?u:0; };
@@ -2818,7 +2822,7 @@
     return null;
   }
   var FREEPLAN=['Your resumes saved to your account','15 days of daily job alerts on WhatsApp','A cover letter &amp; LinkedIn rewrite every month','A mock interview every month'];
-  var PASSPLAN=['Unlimited PDF downloads','Daily job alerts on WhatsApp','Interview prep with model answers','Cover letters &amp; LinkedIn rewrites'];
+  var PASSPLAN=['Unlimited PDFs — download, WhatsApp or email','Daily job alerts on WhatsApp','Unlimited mock interviews &amp; model answers','Unlimited cover letters &amp; LinkedIn rewrites'];
   function li(list, plain){ return '<ul>'+list.map(function(x,i){ return plain?'<li>'+x+'</li>':'<li style="--i:'+i+'"><i aria-hidden="true">✓</i><span>'+x+'</span></li>'; }).join('')+'</ul>'; }
   function chipsHtml(){ return '<div class="pk-chips"><button type="button" class="pk-chip" data-pass="7d"><b>7 days</b><span>'+pPrice('7d')+'</span></button><button type="button" class="pk-chip pk-best" data-pass="30d"><b>30 days</b><span>'+pPrice('30d')+'</span><i>Best value</i></button></div>'; }
   function acctHtml(){
@@ -2826,7 +2830,9 @@
     if(u&&passSoon(u)) return '<button type="button" class="pk-x" aria-label="Close">✕</button><div class="pk-h">⏳ Your Job Hunt Pass '+passRel(u)+'</div>'
       +'<p class="pk-soon">It runs until <b>'+passDate(u)+'</b>. Renew now to keep unlimited PDFs, job alerts, interview prep and cover letters — the new days start when this pass ends, so you lose nothing.</p>'
       +chipsHtml();
+    var au=u?autoSt():null;
     if(u) return '<button type="button" class="pk-x" aria-label="Close">✕</button><div class="pk-h">Job Hunt Pass · until '+passDate(u)+'<span class="pk-left">'+passLeft(u)+'</span></div>'+li(PASSPLAN)
+      +(au?'<p class="pk-auto">🔁 Renews automatically'+(au.next?' on '+passDate(au.next):'')+' · <button type="button" class="pk-off">Turn off</button></p>':'')
       +'<button type="button" class="pk-go pk-wa">Connect WhatsApp for job alerts</button>';
     return '<button type="button" class="pk-x" aria-label="Close">✕</button><div class="pk-h">Your free plan</div>'+li(FREEPLAN)
       +'<div class="pk-pass"><p><b>Job Hunt Pass</b> — unlimited PDFs, job alerts, interview prep and cover letters.</p>'+chipsHtml()+'</div>';
@@ -2838,6 +2844,7 @@
   function acctWire(root, done){
     root.querySelectorAll('[data-pass]').forEach(function(b){ b.onclick=function(){ if(done) done(); setTimeout(function(){ openPass(b.getAttribute('data-pass'),'plan'); },120); }; });
     var wa=root.querySelector('.pk-wa'); if(wa) wa.onclick=function(){ try{ window._r4uConnectWa(wa); }catch(e){} };
+    var po=root.querySelector('.pk-off'); if(po) po.onclick=function(){ if(done) done(); try{ window._r4uAutoOff(); }catch(e){} };
     /* alerts already running for this account: say so instead of offering to connect */
     if(wa&&typeof window._r4uAlerts==='function') window._r4uAlerts(function(st){
       if(!wa.parentNode) return;
@@ -2863,24 +2870,28 @@
     var acts=m.querySelector('.r4am-acts'); if(!acts) return;
     var u=passOn(), soon=passSoon(u), st=u&&typeof window._r4uAlertState==='function'?window._r4uAlertState():null;
     var wa=!u||soon?'':(st&&st.on?'on':(st&&st.known?'k':'n'));
-    var want=u?(soon?'soon'+passDays(u):'on'+passDays(u))+wa:'off', row=m.querySelector('.r4am-pass');
+    var au=u?autoSt():null;
+    var want=u?(soon?'soon'+passDays(u):'on'+passDays(u))+wa+(au?'a'+(au.next||0):''):'off', row=m.querySelector('.r4am-pass');
     if(row&&row.getAttribute('data-s')===want) return;
     if(row) row.remove();
     row=document.createElement('div'); row.className='r4am-pass'+(u?(soon?' soon':' on'):''); row.setAttribute('data-s',want);
     var waHtml=wa==='on'?'<span class="r4am-sub ok">✓ Job alerts are on'+(st.masked?' for '+String(st.masked).replace(/[<>&"]/g,''):'')+'</span>'
       :'<span class="r4am-sub"><button type="button" class="r4am-wa">'+(wa==='k'?'Turn on job alerts on WhatsApp':'Connect WhatsApp for job alerts')+'</button></span>';
     row.innerHTML=soon?'<span class="pi" aria-hidden="true">⏳</span><span><b>Job Hunt Pass '+passRel(u)+'</b><span class="r4am-sub">Until '+passDate(u)+' · renewing adds days after it</span></span><button type="button" class="r4am-see">Renew</button>'
-      :u?'<span class="pi" aria-hidden="true">✓</span><span><b>Job Hunt Pass</b> active until '+passDate(u)+' · '+passLeft(u).replace('Last day today','last day today')+waHtml+'</span>'
+      :u?'<span class="pi" aria-hidden="true">✓</span><span><b>Job Hunt Pass</b> active until '+passDate(u)+' · '+passLeft(u).replace('Last day today','last day today')
+        +(au?'<span class="r4am-sub r4am-auto">🔁 Renews automatically'+(au.next?' on '+passDate(au.next):'')+' · <button type="button" class="r4am-off">Turn off</button></span>':'')+waHtml+'</span>'
       :'<span class="pi" aria-hidden="true">🎯</span><span><b>Job Hunt Pass</b> from '+pPrice('7d')+' · 7 days</span><button type="button" class="r4am-see">See passes</button>';
     acts.parentNode.insertBefore(row, acts.nextSibling);
     var see=row.querySelector('.r4am-see'); if(see) see.onclick=function(ev){ ev.stopPropagation(); try{ m.style.display='none'; }catch(e){} openPass(soon?(curPass()||'7d'):'7d', soon?'account menu renew':'account menu'); };
     var wb=row.querySelector('.r4am-wa'); if(wb) wb.onclick=function(ev){ ev.stopPropagation(); try{ window._r4uConnectWa(wb); }catch(e){} };
+    var ob=row.querySelector('.r4am-off'); if(ob) ob.onclick=function(ev){ ev.stopPropagation(); try{ m.style.display='none'; }catch(e){} try{ window._r4uAutoOff(); }catch(e){} track('account menu turn off auto-renew'); };
   }
   /* the pass's last 3 days: once a day, unfold the plan under the account picture with Renew */
   function curPass(){ try{ var p=String(localStorage.getItem('r4u_paid')||'').split(':')[2]; return p==='30d'||p==='7d'?p:''; }catch(e){ return ''; } }
   var SOONK='_r4uPassSoonDay_';
   function soonFlag(){
     var uid=acctUid(), u=passOn(); if(!uid||!passSoon(u)) return;
+    if(typeof window._r4uAutoChecked==='function'&&!window._r4uAutoChecked()) return;   /* wait: it may renew by itself */
     if(window.r4uGate==='open'||$('r4seoGate')||PK.el||$('r4bird')) return;
     try{ var o=$('payOverlay'); if(o&&getComputedStyle(o).display!=='none') return; }catch(e){}
     var today=new Date().toDateString(); try{ if(localStorage.getItem(SOONK+uid)===today) return; }catch(e){ return; }

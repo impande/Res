@@ -16,6 +16,9 @@
  *   1. Razorpay Dashboard → Settings → Webhooks → Add:
  *        URL:    https://resume4u.help/.netlify/functions/razorpay-webhook
  *        Events: payment.captured   (order.paid optional)
+ *                For auto-renewal also: subscription.charged, subscription.activated,
+ *                subscription.pending, subscription.halted, subscription.cancelled,
+ *                subscription.completed
  *        Secret: <choose a strong secret>
  *   2. Netlify env var RAZORPAY_WEBHOOK_SECRET = <same secret>.
  *
@@ -78,8 +81,15 @@ exports.handler = async function (event) {
   try { body = JSON.parse(raw); } catch (e) { return { statusCode: 400, body: 'Bad JSON' }; }
 
   const evt = body && body.event;
-  // Only act on a real capture. (order.paid carries the same payment entity.)
-  if (evt !== 'payment.captured' && evt !== 'order.paid') {
+  const AR = require('../lib/autorenew.js');
+  // Auto-renewal: keep the account's subscription record in step (activated, charged,
+  // pending, halted, cancelled, completed). A charge also adds the pass days below.
+  const sub = body.payload && body.payload.subscription && body.payload.subscription.entity;
+  if (evt && evt.indexOf('subscription.') === 0) {
+    try { if (sub) await AR.recordEvent(sub); } catch (e) { console.error('[razorpay-webhook] sub record', e && e.message); }
+    if (evt !== 'subscription.charged') return { statusCode: 200, body: JSON.stringify({ ok: true, sub: evt }) };
+  } else if (evt !== 'payment.captured' && evt !== 'order.paid') {
+    // Only act on a real capture. (order.paid carries the same payment entity.)
     return { statusCode: 200, body: JSON.stringify({ ok: true, ignored: evt || 'unknown' }) };
   }
 
@@ -87,7 +97,17 @@ exports.handler = async function (event) {
     const pay = body.payload && body.payload.payment && body.payload.payment.entity;
     if (!pay) return { statusCode: 200, body: JSON.stringify({ ok: true, note: 'no-payment-entity' }) };
 
-    const notes = pay.notes || {};
+    let notes = pay.notes || {};
+    // A subscription payment (first charge or renewal) carries the account on the
+    // subscription, not on the payment: take it from there.
+    if (!notes.uid && sub && sub.notes && sub.notes.uid) notes = sub.notes;
+    if (!notes.uid && pay.invoice_id) {
+      const n = await AR.notesForInvoice(pay.invoice_id).catch(() => null);
+      if (n && n.uid) notes = n;
+      // Never record a subscription payment by e-mail alone: the same payment arrives again as
+      // subscription.charged with the account, and the first record wins (payment id below).
+      else return { statusCode: 200, body: JSON.stringify({ ok: true, note: 'subscription-payment-later' }) };
+    }
     const uid = notes.uid ? String(notes.uid).slice(0, 128) : '';
     const email = normEmail(notes.email || pay.email);
     const nowMs = Date.now();
