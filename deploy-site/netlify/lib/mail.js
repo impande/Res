@@ -212,7 +212,7 @@ function build(type, rec) {
       cta: 'Open my resume', href: link('comeback'),
     };
   } else if (type === 'news') {
-    const star = (n) => '<td align="center" style="padding:0 3px"><a href="' + SITE + '/?rate=1&amp;stars=' + n + '&amp;src=email&amp;utm_source=email&amp;utm_medium=email&amp;utm_campaign=news_rate" title="' + n + ' star' + (n > 1 ? 's' : '') + '" style="display:inline-block;font:400 34px/1 Arial,Helvetica,sans-serif;color:#f59e0b;text-decoration:none">&#9733;</a></td>';
+    const star = (n) => '<td align="center" style="padding:0 3px"><a href="' + SITE + '/rate/?stars=' + n + '&amp;src=email&amp;utm_source=email&amp;utm_medium=email&amp;utm_campaign=news_rate" title="' + n + ' star' + (n > 1 ? 's' : '') + '" style="display:inline-block;font:400 34px/1 Arial,Helvetica,sans-serif;color:#f59e0b;text-decoration:none">&#9733;</a></td>';
     const li = (b, t) => '<li style="margin:0 0 10px"><b style="color:#1c1917">' + b + '</b> \u2014 ' + t + '</li>';
     o = {
       subject: fn ? fn + ', here\u2019s what\u2019s new at Resume4U' : 'What\u2019s new at Resume4U',
