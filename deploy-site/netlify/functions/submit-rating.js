@@ -29,6 +29,9 @@ exports.handler = async function (event) {
     const where = clean(body.where, 40);
     // where the rating came from, for the owner's dashboard: the page (path only) and how the sheet opened
     const page  = clean(body.page, 90).replace(/[?#].*$/, '') || '/';
+    // what they used (the rate page's chips): only known names, at most 10
+    const TAGS  = ['Resume builder', 'AI writing', 'Templates', 'ATS score', 'PDF download', 'Job alerts', 'Mock interview', 'Cover letter', 'LinkedIn', 'Courses'];
+    const tags  = (Array.isArray(body.tags) ? body.tags : []).map(t => clean(t, 30)).filter(t => TAGS.includes(t)).slice(0, 10);
     const via   = ['auto', 'footer', 'sidebar', 'link', 'whatsapp', 'email'].includes(body.via) ? body.via : 'other';
 
     // Store the rating. status 'public' for 4–5★ (eligible to display as a review);
@@ -42,6 +45,7 @@ exports.handler = async function (event) {
         where:  { stringValue: where },
         page:   { stringValue: page },
         via:    { stringValue: via },
+        tags:   { stringValue: tags.join(', ') },
         status: { stringValue: stars >= 4 ? 'public' : 'private' },
         ts:     { timestampValue: new Date().toISOString() },
       },
@@ -78,7 +82,7 @@ exports.handler = async function (event) {
 
     // Copy for the owner's Tracking dashboard (support desk): counts by day, page and source, and the
     // latest ratings with their comment. No email or account id is copied — only "signed in or not".
-    await toDashboard(event, { s: stars, p: page, v: via, si: uid ? 1 : 0, txt: text });
+    await toDashboard(event, { s: stars, p: page, v: via, si: uid ? 1 : 0, txt: (tags.length ? '[' + tags.join(', ') + '] ' : '') + text });
 
     return { statusCode: 200, headers: { ...CORS, 'Content-Type': 'application/json' }, body: JSON.stringify({ ok: true }) };
   } catch (err) {

@@ -399,6 +399,21 @@ check('resume-writing loader: the page behind cannot be scrolled while it shows'
   return true;
 });
 
+check('Rate page: /rate/ is a full page, Rate us links go there, old /?rate=1 links redirect', () => {
+  const fs = require('fs'), path = require('path'), D = path.join(__dirname, '..', 'deploy-site');
+  const r = fs.readFileSync(path.join(D, 'rate', 'index.html'), 'utf8');
+  const need = ['How was <span>Resume For You?</span>', 'class="rt-star"', 'id="rtTags"', 'Send my rating', '/.netlify/functions/submit-rating',
+    "where: 'rate-page'", 'Share with a friend on WhatsApp', '_r4uRated', 'footer class="r4f"', 'href="/rate/"', '/rate/rt.css'];
+  const miss = need.filter(n => r.indexOf(n) === -1); if (miss.length) return 'rate page missing: ' + miss.join(' | ');
+  if (!fs.existsSync(path.join(D, 'rate', 'rt.css'))) return 'rate/rt.css missing';
+  const sr = fs.readFileSync(path.join(D, 'netlify', 'functions', 'submit-rating.js'), 'utf8');
+  if (sr.indexOf("tags:   { stringValue: tags.join(', ') }") === -1) return 'submit-rating does not save the chosen services';
+  if (src.indexOf('href="/?rate=1"') !== -1 || src.indexOf("_r4uShowRating(true,'sidebar')") !== -1) return 'home page still opens the old pop-up from Rate us';
+  if (src.indexOf("location.replace('/rate/'") === -1) return 'old /?rate=1 links are not sent to /rate/';
+  const mail = fs.readFileSync(path.join(D, 'netlify', 'lib', 'mail.js'), 'utf8');
+  if (mail.indexOf("'/rate/?stars='") === -1) return 'e-mail stars do not link to /rate/';
+  return true;
+});
 check('Auto-renew: 30-day pass only, Pay once is the default, can be turned off, renewals add days once', () => {
   const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f), 'utf8');
   let ar; try { ar = rd('netlify/lib/autorenew.js'); } catch (e) { return 'autorenew.js missing'; }
