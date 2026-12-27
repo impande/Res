@@ -405,6 +405,21 @@ check('resume-writing loader: the page behind cannot be scrolled while it shows'
   return true;
 });
 
+check('Courses: Google sign-in to open or search courses; progress saved per account (course-progress)', () => {
+  const fs = require('fs'), path = require('path'), D = path.join(__dirname, '..', 'deploy-site');
+  const h = fs.readFileSync(path.join(D, 'courses', 'index.html'), 'utf8');
+  const need = ['<script src="/tools/tools.js', "ask('Sign in to start this course'", "ask('Sign in to find courses'", '/.netlify/functions/course-progress', "mark(id, 'started')", "mark(id, 'done')",
+    'data-mk', 'data-un', 'data-mine', "id === 'mine'", 'Free with Google sign-in</li>', 'Your progress is saved</li>', 'Why do I need to sign in?', '/courses/cs.css?v=2', 'e.preventDefault();'];
+  const miss = need.filter(n => h.indexOf(n) === -1); if (miss.length) return 'courses page missing: ' + miss.join(' | ');
+  if (/No sign-up needed/.test(h)) return 'courses page still says "No sign-up needed"';
+  if ((h.match(/Why do I need to sign in\?/g) || []).length !== 2) return 'sign-in FAQ must be in the page and the FAQ data';
+  const css = fs.readFileSync(path.join(D, 'courses', 'cs.css'), 'utf8');
+  if (['.cs-pg{', '.cs-mine{', '.cs-toast{', '.cs-it.done'].some(n => css.indexOf(n) === -1)) return 'cs.css: progress styles missing';
+  const f = fs.readFileSync(path.join(D, 'netlify', 'functions', 'course-progress.js'), 'utf8');
+  if (["ENT.verifyIdToken(body.idToken)", "'r4u:courses:'", "'HSET'", "'HGETALL'", "'HDEL'", 'const MAX = 150'].some(n => f.indexOf(n) === -1)) return 'course-progress.js incomplete';
+  return true;
+});
+
 check('ATS: the score is free; the full report, guided fixes and missing keywords need the Job Hunt Pass', () => {
   const fs = require('fs'), path = require('path'), D = path.join(__dirname, '..', 'deploy-site');
   const a = fs.readFileSync(path.join(D, 'r4u-ats.js'), 'utf8');
@@ -486,12 +501,12 @@ check('PDF by WhatsApp or email: pass holders only, to their own address, same P
   return true;
 });
 
-check('courses: free course list for every career, open to everyone, linked from the builder and sitemap', () => {
+check('courses: free course list for every career (listed for everyone; opening needs sign-in), linked from the builder and sitemap', () => {
   const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f), 'utf8');
   const c = rd('courses/index.html'), h = rd('index.html'), sm = rd('sitemap.xml');
   const n = (c.match(/class="cs-card"/g) || []).length, secs = (c.match(/class="cs-sec"/g) || []).length;
   if (n < 35 || secs < 12) return 'courses page lost courses or careers (' + n + ' / ' + secs + ')';
-  if (/R4UTools|RT\.ask|signInWith/.test(c)) return 'courses page should not need sign-in';
+  if (!/RT\.ask\(/.test(c)) return 'courses page: opening a course must ask for Google sign-in';
   if ((c.match(/class="cs-card" href="https:\/\//g) || []).length !== n || (c.match(/target="_blank" rel="noopener" data-course=/g) || []).length !== n) return 'every course must open its provider site in a new tab';
   if (h.indexOf('<a href="/courses/">Free Courses</a>') === -1 || h.indexOf('<a href="/courses/"><span class="r4u-ic"') === -1) return 'builder no longer links the courses page';
   if (sm.indexOf('<loc>https://resume4u.help/courses/</loc>') === -1) return 'courses page missing from the sitemap';
