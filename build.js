@@ -123,4 +123,32 @@ try {
 }
 
 fs.writeFileSync('deploy-site/index.html', html);
+
+// ── Rating page: /rate/ is the home page with the rating hero swapped in ─────────────
+// (same header, sign-in, tools, sections and footer). The parts live in site-src/rate-hero.html.
+// No try/catch: if the swap points are gone the build fails, instead of shipping a broken page.
+{
+  const part = fs.readFileSync('site-src/rate-hero.html', 'utf8');
+  const cut = (a, b) => { const i = part.indexOf(a), j = b ? part.indexOf(b) : part.length; if (i < 0 || j < 0) throw new Error('rate-hero.html: missing ' + a); return part.slice(i + a.length, j).trim(); };
+  const css = cut('<!--CSS-->', '<!--HERO-->'), hero = cut('<!--HERO-->', '<!--JS-->'), js = cut('<!--JS-->');
+  let r = html;
+  const h0 = r.indexOf('<div id="r4uHero">'), h1 = r.indexOf('<div id="_r4uToolsRow">');
+  if (h0 < 0 || h1 < h0) throw new Error('rate page: home hero / tools row not found');
+  r = r.slice(0, h0) + hero + r.slice(h1);
+  const n0 = r.indexOf('<p class="hero-note">', r.indexOf('<div id="_r4uToolsRow">'));
+  if (n0 < 0) throw new Error('rate page: hero note not found');
+  r = r.slice(0, n0) + js + '\n    ' + r.slice(n0);
+  const hEnd = r.indexOf('</head>'); let head = r.slice(0, hEnd); const rest = r.slice(hEnd);   // head tags only
+  const set = (re, to, what) => { if (!re.test(head)) throw new Error('rate page: ' + what + ' not found'); head = head.replace(re, to); };
+  set(/<title>[^<]*<\/title>/, '<title>Rate Resume For You · How was your experience?</title>', 'title');
+  set(/<meta name="description" content="[^"]*">/, '<meta name="description" content="How was Resume For You? Rate the free AI resume builder in 10 seconds — your rating helps us improve it for every job seeker.">', 'description');
+  set(/<link rel="canonical" href="[^"]*">/, '<link rel="canonical" href="https://resume4u.help/rate/">', 'canonical');
+  set(/<meta name="robots" content="[^"]*">/, '<meta name="robots" content="noindex, follow">', 'robots');
+  head = head.replace(/<meta property="og:url" content="[^"]*">/, '<meta property="og:url" content="https://resume4u.help/rate/">');
+  head = head.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/g, '');
+  r = head + css + '\n' + rest;
+  fs.mkdirSync('deploy-site/rate', { recursive: true });
+  fs.writeFileSync('deploy-site/rate/index.html', r);
+  console.log('✅ Rating page → rate/index.html (' + (r.length / 1024).toFixed(0) + 'KB)');
+}
 console.log('✅ Build complete');

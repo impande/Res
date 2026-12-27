@@ -59,6 +59,8 @@ check('build: node build.js succeeds + valid app.js/idd.js + index references bo
   const prevApp = hadApp ? fs.readFileSync(APP) : null;
   const hadIdd = fs.existsSync(IDD);
   const prevIdd = hadIdd ? fs.readFileSync(IDD) : null;
+  const RATE = path.join(ROOT, 'deploy-site', 'rate', 'index.html');
+  const prevRate = fs.existsSync(RATE) ? fs.readFileSync(RATE) : null;
   try {
     cp.execSync('node build.js', { cwd: ROOT, stdio: 'pipe' });
     if (!fs.existsSync(APP)) return 'build did not produce deploy-site/app.js';
@@ -71,12 +73,16 @@ check('build: node build.js succeeds + valid app.js/idd.js + index references bo
     if (!/app\.js\?v=/.test(built)) return 'built index.html does not reference app.js';
     if (!/idd\.js\?v=/.test(built)) return 'built index.html does not reference idd.js';
     if (built.indexOf('idd.js?v=') > built.indexOf('app.js?v=')) return 'idd.js must be loaded before app.js (defer order)';
+    const rate = fs.readFileSync(RATE, 'utf8');
+    if (rate.indexOf('id="r4rMain"') === -1 || rate.indexOf('<div id="_r4uToolsRow">') === -1 || rate.indexOf('Generate Your First Resume') !== -1) return 'build did not make the rating page from the home page';
+    if (rate.indexOf('<meta name="robots" content="noindex, follow">') === -1 || rate.indexOf('application/ld+json">') !== -1) return 'rating page: robots / JSON-LD not set for a non-indexed copy';
     return true;
   } finally {
     // Always restore the working tree to the committed source.
     fs.writeFileSync(SRC, backup);
     if (hadApp) fs.writeFileSync(APP, prevApp); else { try { fs.unlinkSync(APP); } catch (e) {} }
     if (hadIdd) fs.writeFileSync(IDD, prevIdd); else { try { fs.unlinkSync(IDD); } catch (e) {} }
+    if (prevRate) fs.writeFileSync(RATE, prevRate);
   }
 });
 
@@ -399,13 +405,18 @@ check('resume-writing loader: the page behind cannot be scrolled while it shows'
   return true;
 });
 
-check('Rate page: /rate/ is a full page, Rate us links go there, old /?rate=1 links redirect', () => {
-  const fs = require('fs'), path = require('path'), D = path.join(__dirname, '..', 'deploy-site');
-  const r = fs.readFileSync(path.join(D, 'rate', 'index.html'), 'utf8');
-  const need = ['How was <span>Resume For You?</span>', 'class="rt-star"', 'id="rtTags"', 'Send my rating', '/.netlify/functions/submit-rating',
-    "where: 'rate-page'", 'Share with a friend on WhatsApp', '_r4uRated', 'footer class="r4f"', 'href="/rate/"', '/rate/rt.css'];
-  const miss = need.filter(n => r.indexOf(n) === -1); if (miss.length) return 'rate page missing: ' + miss.join(' | ');
-  if (!fs.existsSync(path.join(D, 'rate', 'rt.css'))) return 'rate/rt.css missing';
+check('Rate page: /rate/ is the home page with a rating hero; Rate us links go there; old /?rate=1 links redirect', () => {
+  const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), D = path.join(R, 'deploy-site');
+  const part = fs.readFileSync(path.join(R, 'site-src', 'rate-hero.html'), 'utf8');
+  const need = ['<!--CSS-->', '<!--HERO-->', '<!--JS-->', 'How was your experience with <em>Resume&nbsp;For&nbsp;You?</em>', 'id="r4rMain"', 'class="r4r-star"', 'Send my rating',
+    '/.netlify/functions/submit-rating', "where: 'rate-page'", 'Share with a friend on WhatsApp', '_r4uRated', 'href="/t/"', 'r4u-cta r4u-cta-upload', 'r4u-cta r4u-cta-whatsapp'];
+  const miss = need.filter(n => part.indexOf(n) === -1); if (miss.length) return 'rate-hero.html missing: ' + miss.join(' | ');
+  const b = fs.readFileSync(path.join(R, 'build.js'), 'utf8');
+  if (b.indexOf("fs.writeFileSync('deploy-site/rate/index.html', r)") === -1) return 'build.js does not write the rating page';
+  if (src.indexOf("if(/^\\/rate\\//.test(location.pathname)) return;   /* the rating page") === -1) return 'quick reload not skipped on the rating page';
+  if (src.indexOf("/^\\/rate\\//.test(location.pathname); }   /* never by itself on the rating page") === -1) return 'video pop-up not skipped on the rating page';
+  const steps = fs.readFileSync(path.join(D, 'r4u-steps.js'), 'utf8');
+  if (steps.indexOf("if(/^\\/rate\\//.test(path)) return '';") === -1) return 'sign-in pop-up not skipped on the rating page';
   const sr = fs.readFileSync(path.join(D, 'netlify', 'functions', 'submit-rating.js'), 'utf8');
   if (sr.indexOf("tags:   { stringValue: tags.join(', ') }") === -1) return 'submit-rating does not save the chosen services';
   if (src.indexOf('href="/?rate=1"') !== -1 || src.indexOf("_r4uShowRating(true,'sidebar')") !== -1) return 'home page still opens the old pop-up from Rate us';
@@ -414,6 +425,7 @@ check('Rate page: /rate/ is a full page, Rate us links go there, old /?rate=1 li
   if (mail.indexOf("'/rate/?stars='") === -1) return 'e-mail stars do not link to /rate/';
   return true;
 });
+
 check('Auto-renew: 30-day pass only, Pay once is the default, can be turned off, renewals add days once', () => {
   const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f), 'utf8');
   let ar; try { ar = rd('netlify/lib/autorenew.js'); } catch (e) { return 'autorenew.js missing'; }

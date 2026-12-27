@@ -9,6 +9,7 @@
 (function(){
   /* every page: remember the scroll position for the next same-tab reload */
   try{ window.addEventListener('pagehide',function(){ try{ sessionStorage.setItem('_r4uScrollY',String(Math.round(window.scrollY||0))); }catch(e){} }); }catch(e){}
+  if(/^\/rate\//.test(location.pathname)) return;   /* the rating page (a copy of this page): stays on its hero */
   try{
     var o=JSON.parse(sessionStorage.getItem('_r4uLastStep')||'null');
     var fresh=o&&o.s>=1&&o.s<=8&&(Date.now()-o.t)<6*3600*1000;
@@ -3088,7 +3089,7 @@ html body #step0 .seo-links a:focus-visible{outline:3px solid rgba(217,119,6,.45
 </style>
 <script src="/r4t.js" defer></script>
 <script src="/r4u-role.js" defer></script>
-<script src="/r4u-steps.js?v=20261225e" defer></script>
+<script src="/r4u-steps.js?v=20261226a" defer></script>
 <script src="/r4u-mail.js" defer></script>
 <script src="/r4u-ats.js" defer></script>
 <script src="/r4u-flow.js" defer></script>
@@ -16917,6 +16918,7 @@ try{window._r4uQRlib=qrcode;}catch(e){}})();</script>
     }catch(e){ return 1; }
   }
   function maybeShowOnVisit(){
+    if(/^\/rate\//.test(location.pathname)) return;   /* already on the rating page */
     var v=bumpVisit();
     if(rated()||cooldownActive()) return;
     if(v>=2){ setTimeout(function(){ if(!rated()&&!cooldownActive()) window._r4uShowRating(false,'auto'); }, 10000); }
@@ -18282,7 +18284,7 @@ try{window._r4uQRlib=qrcode;}catch(e){}})();</script>
   window._r4uTutorial={ show:function(){ show(false); vid.currentTime=0; enlarge(); }, close:close };
   /* First-time visitors only: it pops up by itself once per browser, ever ("Watch how it works" replays it). */
   var FKEY='_r4uTutAutoOnce';
-  function shownBefore(){ return ls(FKEY)==='1' || !!ls(KEY); }
+  function shownBefore(){ return ls(FKEY)==='1' || !!ls(KEY) || /^\/rate\//.test(location.pathname); }   /* never by itself on the rating page */
   /* Something else is on screen (sign-in pop-up, upload window, payment, preview, tips, nudge...):
      the video waits until it has closed, so it never opens underneath a pop-up. */
   function vis(el){ if(!el) return false; var c=getComputedStyle(el); return c.display!=='none'&&c.visibility!=='hidden'&&+c.opacity>0.05&&el.getClientRects().length>0; }

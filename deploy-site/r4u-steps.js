@@ -2629,6 +2629,7 @@
   function seoFrom(){
     try{
       var path=location.pathname||'/';
+      if(/^\/rate\//.test(path)) return '';                                  /* the rating page: no sign-in pop-up */
       if(path!=='/'&&path!=='/index.html') return path;                       /* keyword URL serving the builder */
       var nav=''; try{ var ne=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0]; nav=ne&&ne.name||''; }catch(e){}
       if(/[?&]rate=1/.test(location.search+' '+nav)) return '';                 /* came to rate (WhatsApp /rate page or a "Rate us" link): no sign-in pop-up */
