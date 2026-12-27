@@ -64,7 +64,7 @@ async function verifyIdToken(idToken) {
     });
     const j = await r.json().catch(() => ({}));
     const u = j && j.users && j.users[0];
-    return u && u.localId ? { uid: u.localId, email: (u.email || '').toLowerCase() } : null;
+    return u && u.localId ? { uid: u.localId, email: (u.email || '').toLowerCase(), name: String(u.displayName || '').slice(0, 120) } : null;
   } catch (e) { console.error('[entitle] verify failed', e && e.message); return null; }
 }
 

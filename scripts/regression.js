@@ -409,14 +409,18 @@ check('Courses: Google sign-in to open or search courses; progress saved per acc
   const fs = require('fs'), path = require('path'), D = path.join(__dirname, '..', 'deploy-site');
   const h = fs.readFileSync(path.join(D, 'courses', 'index.html'), 'utf8');
   const need = ['<script src="/tools/tools.js', "ask('Sign in to start this course'", "ask('Sign in to find courses'", '/.netlify/functions/course-progress', "mark(id, 'started')", "mark(id, 'done')",
-    'data-mk', 'data-un', 'data-mine', "id === 'mine'", 'Free with Google sign-in</li>', 'Your progress is saved</li>', 'Why do I need to sign in?', '/courses/cs.css?v=2', 'e.preventDefault();'];
+    'data-mk', 'data-un', 'data-mine', "id === 'mine'", 'Free with Google sign-in</li>', 'Your progress is saved</li>', 'Why do I need to sign in?', '/courses/cs.css?v=3', 'e.preventDefault();',
+    'function certAsk(id)', "action: 'cert'", 'Check certificate', 'I finished — no certificate', '✓ Verified certificate',
+    'data-cat="video"', 'data-f="video"', 'https://www.youtube.com/iframe_api', "host: 'https://www.youtube-nocookie.com'", "action: 'watch'", 'PL.secs[v] = (PL.secs[v] || 0) + dt * rate', 'every lesson watched here', 'can’t play here right now'];
+  if ((h.match(/class="cs-card cs-vid"[^>]*data-list="PL[A-Za-z0-9_-]{16,40}"/g) || []).length !== 7) return 'courses page: the 7 Watch here courses need a playlist each';
   const miss = need.filter(n => h.indexOf(n) === -1); if (miss.length) return 'courses page missing: ' + miss.join(' | ');
   if (/No sign-up needed/.test(h)) return 'courses page still says "No sign-up needed"';
   if ((h.match(/Why do I need to sign in\?/g) || []).length !== 2) return 'sign-in FAQ must be in the page and the FAQ data';
   const css = fs.readFileSync(path.join(D, 'courses', 'cs.css'), 'utf8');
   if (['.cs-pg{', '.cs-mine{', '.cs-toast{', '.cs-it.done'].some(n => css.indexOf(n) === -1)) return 'cs.css: progress styles missing';
   const f = fs.readFileSync(path.join(D, 'netlify', 'functions', 'course-progress.js'), 'utf8');
-  if (["ENT.verifyIdToken(body.idToken)", "'r4u:courses:'", "'HSET'", "'HGETALL'", "'HDEL'", 'const MAX = 150'].some(n => f.indexOf(n) === -1)) return 'course-progress.js incomplete';
+  if (["ENT.verifyIdToken(body.idToken)", "'r4u:courses:'", "'r4u:watch:'", "'HSET'", "'HGETALL'", "'HDEL'", 'const MAX = 150', 'function checkCert', "u.protocol !== 'https:'", '!hostOk(u.hostname)', '!hostOk(fin.hostname)', 'ac.abort()'].some(n => f.indexOf(n) === -1)) return 'course-progress.js incomplete';
+  if (fs.readFileSync(path.join(D, 'netlify', 'lib', 'entitle.js'), 'utf8').indexOf('name: String(u.displayName') === -1) return 'entitle.verifyIdToken must return the account name';
   return true;
 });
 
@@ -507,7 +511,8 @@ check('courses: free course list for every career (listed for everyone; opening 
   const n = (c.match(/class="cs-card"/g) || []).length, secs = (c.match(/class="cs-sec"/g) || []).length;
   if (n < 35 || secs < 12) return 'courses page lost courses or careers (' + n + ' / ' + secs + ')';
   if (!/RT\.ask\(/.test(c)) return 'courses page: opening a course must ask for Google sign-in';
-  if ((c.match(/class="cs-card" href="https:\/\//g) || []).length !== n || (c.match(/target="_blank" rel="noopener" data-course=/g) || []).length !== n) return 'every course must open its provider site in a new tab';
+  const nv = (c.match(/class="cs-card cs-vid" href="https:\/\/www\.youtube\.com\/playlist\?list=/g) || []).length;   /* Watch here courses play on the page; the link is the no-script fallback */
+  if ((c.match(/class="cs-card" href="https:\/\//g) || []).length !== n || (c.match(/target="_blank" rel="noopener" data-course=/g) || []).length !== n + nv) return 'every course must open its provider site in a new tab';
   if (h.indexOf('<a href="/courses/">Free Courses</a>') === -1 || h.indexOf('<a href="/courses/"><span class="r4u-ic"') === -1) return 'builder no longer links the courses page';
   if (sm.indexOf('<loc>https://resume4u.help/courses/</loc>') === -1) return 'courses page missing from the sitemap';
   if (rd('interview-prep/iv.js').indexOf("href=\"/courses/?role=") === -1) return 'mock interview score no longer suggests courses';
