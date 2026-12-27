@@ -14,7 +14,9 @@ exports.handler = wrap('career-tools-background', async (event) => {
   if (!core.JOB_RE.test(jobId)) return { statusCode: 400, body: JSON.stringify({ error: 'bad job id' }) };
 
   // Same resume already scored → same score, instantly (and not counted against limits).
-  if (body.tool === 'ats_check') {
+  if (body.tool === 'ats_check') {   // pass check first, then the cache
+    const g0 = await core.gate('ats_check', body);
+    if (!g0.ok) { const err = { status: 'error', code: g0.code, error: g0.error }; await core.setJob(jobId, err); return { statusCode: g0.status, headers: { 'content-type': 'application/json' }, body: JSON.stringify(err) }; }
     const hit = await core.cachedAts(body.input || {});
     if (hit) { await core.setJob(jobId, { status: 'done', result: hit }); return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ status: 'done', result: hit }) }; }
   }
