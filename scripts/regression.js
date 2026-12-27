@@ -511,6 +511,7 @@ check('courses: free course list for every career (listed for everyone; opening 
   const n = (c.match(/class="cs-card"/g) || []).length, secs = (c.match(/class="cs-sec"/g) || []).length;
   if (n < 35 || secs < 12) return 'courses page lost courses or careers (' + n + ' / ' + secs + ')';
   if (!/RT\.ask\(/.test(c)) return 'courses page: opening a course must ask for Google sign-in';
+  if (/coursera\.org\/search|edx\.org\/search/.test(c) || c.indexOf('https://swayam.gov.in/search_courses?searchText=') === -1) return 'courses page: role search and cards must point to free libraries (SWAYAM, Alison, YouTube), not Coursera/edX searches that lead with paid courses';
   const nv = (c.match(/class="cs-card cs-vid" href="https:\/\/www\.youtube\.com\/playlist\?list=/g) || []).length;   /* Watch here courses play on the page; the link is the no-script fallback */
   if ((c.match(/class="cs-card" href="https:\/\//g) || []).length !== n || (c.match(/target="_blank" rel="noopener" data-course=/g) || []).length !== n + nv) return 'every course must open its provider site in a new tab';
   if (h.indexOf('<a href="/courses/">Free Courses</a>') === -1 || h.indexOf('<a href="/courses/"><span class="r4u-ic"') === -1) return 'builder no longer links the courses page';
