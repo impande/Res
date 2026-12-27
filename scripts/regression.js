@@ -405,6 +405,30 @@ check('resume-writing loader: the page behind cannot be scrolled while it shows'
   return true;
 });
 
+check('ATS: the score is free; the full report, guided fixes and missing keywords need the Job Hunt Pass', () => {
+  const fs = require('fs'), path = require('path'), D = path.join(__dirname, '..', 'deploy-site');
+  const a = fs.readFileSync(path.join(D, 'r4u-ats.js'), 'utf8');
+  const need = ['function hasPass()', 'function needPass(kind, then)', "function report(tab){ needPass('report'", "function guide(){ needPass('guide', guide0); }", 'function report0(tab)', 'function guide0()',
+    "needPass('guide', function(){ if(MODE&&MODE.onFix){ MODE.onFix('guide'); return; } close(); guide0(); }); }", "needPass('guide', function(){ if(MODE&&MODE.onFix) MODE.onFix('guide'); }); }",
+    'id=\'r4atsLock\'', 'Get the Job Hunt Pass · from ', 'Your ATS score stays free.', 'hasPass:hasPass, needPass:needPass'];
+  let miss = need.filter(n => a.indexOf(n) === -1); if (miss.length) return 'r4u-ats.js missing: ' + miss.join(' | ');
+  if ((a.match(/MODE\.onFix\('guide'\)/g) || []).length !== 3) return 'every "Fix them" button must go through needPass';
+  const c = fs.readFileSync(path.join(D, 'ats-score-checker', 'index.html'), 'utf8');
+  miss = ["if (role && !A.hasPass())", 'Unlock missing keywords', "A.needPass('keywords'", 'r4atsAfterPass', 'come with the Job Hunt Pass'].filter(n => c.indexOf(n) === -1);
+  if (miss.length) return 'checker page missing: ' + miss.join(' | ');
+  if (/checking your ATS score and getting the fixes is free/.test(c)) return 'checker page still says the fixes are free';
+  const core = fs.readFileSync(path.join(D, 'netlify', 'lib', 'career-core.js'), 'utf8');
+  if (core.indexOf("if (tool === 'ats_check') {") === -1 || core.indexOf("code: 'no-pass', error: 'Missing keywords come with the Job Hunt Pass.'") === -1) return 'server gate for ats_check missing';
+  for (const f of ['career-tools.js', 'career-tools-background.js']) {
+    const s = fs.readFileSync(path.join(D, 'netlify', 'functions', f), 'utf8');
+    const gi = s.indexOf("core.gate('ats_check', body)") > -1 ? s.indexOf("core.gate('ats_check', body)") : s.indexOf('core.gate(tool, body)'), ci = s.indexOf('cachedAts');
+    if (gi === -1 || ci === -1 || gi > ci) return f + ': the pass check must come before the cache';
+  }
+  const h = fs.readFileSync(path.join(D, 'index.html'), 'utf8');
+  if (h.indexOf('<b>ATS report &amp; fixes</b>') === -1) return 'pass benefits: ATS report & fixes line missing';
+  return true;
+});
+
 check('Rate page: /rate/ is the home page with a rating hero; Rate us links go there; old /?rate=1 links redirect', () => {
   const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), D = path.join(R, 'deploy-site');
   const part = fs.readFileSync(path.join(R, 'site-src', 'rate-hero.html'), 'utf8');

@@ -24,13 +24,15 @@ exports.handler = wrap('career-tools', async (event) => {
     const u = await core.unlock(String(body.jobId || ''), body.idToken);
     return { statusCode: u.status, headers: H, body: JSON.stringify(u.body) };
   }
-  if (body.tool === 'ats_check') {
+  const tool = String(body.tool || '');
+  if (tool === 'ats_check') {   // pass check first, then the cache (same resume → same answer, not counted)
+    const g0 = await core.gate(tool, body);
+    if (!g0.ok) return { statusCode: g0.status, headers: H, body: JSON.stringify({ status: 'error', code: g0.code, error: g0.error }) };
     const hit = await core.cachedAts(body.input || {});
     if (hit) return { statusCode: 200, headers: H, body: JSON.stringify({ status: 'done', result: hit }) };
   }
   const rl = await core.rateLimit(event, { mult: body.input && body.input.source === 'builder' ? 3 : 1 });
   if (!rl.ok) return { statusCode: 429, headers: H, body: JSON.stringify({ status: 'error', error: rl.message }) };
-  const tool = String(body.tool || '');
   const g = await core.gate(tool, body);
   if (!g.ok) return { statusCode: g.status, headers: H, body: JSON.stringify({ status: 'error', code: g.code, error: g.error }) };
   const out = await core.runTool(tool, body.input || {}, 'fast');

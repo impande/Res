@@ -111,7 +111,7 @@
      "name": "Is this ATS checker really free?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Yes — checking your ATS score and getting the fixes is free with no sign-up. Building and refining your resume in our builder is free too; you only buy a pass (from ₹49 / $6.99) if you want to download the final PDF from the builder."
+      "text": "Yes — your ATS score, the 5-area breakdown and the top fixes are free with no sign-up. The full detailed report, the guided fix-them-one-by-one mode and missing keywords for your target role come with the Job Hunt Pass (from ₹49 / $6.99), which also unlocks PDF downloads, job alerts and interview prep."
      }
     },
     {
@@ -162,7 +162,7 @@
 </main>
 
 <article class="prose">
-  <div class="answer"><b>Short answer:</b> upload your resume above and you get an <b>ATS score, a 5-area breakdown and ranked fixes</b> — weak bullets, formatting issues and missing keywords — in seconds. Then import it into the free builder to apply the fixes and download an ATS-ready PDF. No sign-up.</div>
+  <div class="answer"><b>Short answer:</b> upload your resume above and you get an <b>ATS score, a 5-area breakdown and ranked fixes</b> — weak bullets, formatting issues and missing keywords — in seconds. The score is free with no sign-up; the full report, guided fixes and missing keywords come with the Job Hunt Pass.</div>
 
   <h2>What an ATS score actually measures</h2>
   <p>Most companies run resumes through an <b>applicant tracking system (ATS)</b> before a human ever sees them. The ATS parses your resume, checks it against the job's requirements, and ranks it. An <b>ATS score</b> estimates how well your resume survives that process — based on keyword match, formatting the parser can read, standard section structure, and whether your content reads as relevant and achievement-focused.</p>
@@ -212,7 +212,7 @@
   <div class="faq-item"><h3>What is a good ATS score?</h3><p>90+ is excellent and 80–89 is strong. 65–79 is good with a few fixes to make, 50–64 is fair, and below 50 needs work before you apply. Aim for 90+.</p></div>
   <div class="faq-item"><h3>How do I improve my ATS score?</h3><p>Match keywords from the job description, use a clean single-column layout with standard headings (Experience, Education, Skills), replace vague duties with quantified achievements, keep it to 1–2 pages, and export as a text-based PDF. The checker flags exactly which of these to fix first.</p></div>
   <div class="faq-item"><h3>Why does my resume get a low ATS score?</h3><p>Common causes: missing keywords, graphics or complex columns the parser can't read, non-standard section headings, vague bullets without results, and excessive length. Long resumes and roles without achievement bullets also lose points.</p></div>
-  <div class="faq-item"><h3>Is this ATS checker really free?</h3><p>Yes — checking your ATS score and getting the fixes is free with no sign-up. Building and refining your resume in our builder is free too; you only buy a pass (from ₹49 / $6.99) if you want to download the final PDF from the builder.</p></div>
+  <div class="faq-item"><h3>Is this ATS checker really free?</h3><p>Yes — your ATS score, the 5-area breakdown and the top fixes are free with no sign-up. The full detailed report, the guided fix-them-one-by-one mode and missing keywords for your target role come with the Job Hunt Pass (from ₹49 / $6.99), which also unlocks PDF downloads, job alerts and interview prep.</p></div>
   <div class="faq-item"><h3>Is my resume stored?</h3><p>Your PDF is read and scored in your browser — the score itself never leaves your device. Only if you add a target role is the resume text sent to find missing keywords, and that result expires after a short time.</p></div>
   <div class="faq-item"><h3>My PDF won&#x27;t read — what now?</h3><p>Scanned (image-only) PDFs have no selectable text. Paste your resume text instead and you'll get the same score.</p></div>
 </section>
@@ -225,7 +225,7 @@
 <footer class="r4f"><nav class="r4f-more" aria-label="More from Resume For You"><a href="/how-it-works/">Video guides</a></nav><nav class="r4f-links" aria-label="Footer"><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/refund/">Refunds</a><a href="https://wa.me/919309014196?text=Hello%20Resume4U" target="_blank" rel="noopener">Contact</a></nav><a class="r4f-rate" href="/rate/"><i>Enjoying it?</i> <b>Rate us</b> <span aria-hidden="true">★★★★★</span></a><a class="r4f-cp" href="/" aria-label="Resume For You home"><img src="/logo-mark.svg?v=4" alt="" width="30" height="30"><span class="r4f-bt"><b>Resume For <em>You</em></b><span>© 2026 · resume4u.help</span></span></a></footer><script data-keep-inline>(function(f){try{for(var e=f.parentElement;e;e=e.parentElement){var c=getComputedStyle(e).backgroundColor.match(/[\d.]+/g);if(c&&(c.length<4||+c[3]>.5)){if(+c[0]*.299+ +c[1]*.587+ +c[2]*.114<110)f.classList.add("r4f-dk");return;}}}catch(x){}})(document.currentScript.previousElementSibling)</script>
 
 <script src="/tools/tools.js?v=7"></script>
-<script src="/r4u-ats.js?v=63035275"></script>
+<script src="/r4u-ats.js?v=20261227a"></script>
 <script>
 /* The same ATS score as the builder: one rules-based calculator (r4u-ats.js), same resume = same score.
    Saved resume → scored exactly as the builder scores it. PDF / pasted text → read in this browser and scored
@@ -257,6 +257,10 @@
     } catch (e) { location.href = '/?upload=1'; }
   }
   var cur = null;
+  (function () {      /* back from buying the Job Hunt Pass for the full report */
+    var f = null; try { f = sessionStorage.getItem('r4atsAfterPass'); sessionStorage.removeItem('r4atsAfterPass'); } catch (e) {}
+    if (f) err.innerHTML = '<span style="color:#15803d;font-weight:700">✓ Your Job Hunt Pass is active.</span> Check your resume again to see the full report, guided fixes and missing keywords.';
+  })();
   function summary(r, kw) {
     out.innerHTML = '<div id="atsSum"></div>' + '<div class="card" id="kwCard"' + (kw === false ? ' hidden' : '') + ' style="margin-top:14px"><h2>Missing keywords</h2><div id="kwBody" class="muted">Finding keywords for your target role…</div></div>';
     A.summary(document.getElementById('atsSum'), r);
@@ -277,7 +281,13 @@
     }
     try { if (window.r4t) window.r4t('ats_check', isSaved ? 'saved' : 'upload'); } catch (e) {}
     var r = A.check(cur); summary(r, role ? null : false);
-    if (role) {
+    if (role && !A.hasPass()) {        /* missing keywords (AI) come with the Job Hunt Pass */
+      var kb = document.getElementById('kwBody');
+      if (kb) {
+        kb.innerHTML = '<p class="muted" style="margin-bottom:10px">See the keywords recruiters expect for <b>' + esc(role) + '</b> that your resume doesn’t have yet — included with the Job Hunt Pass.</p><button type="button" class="btn" id="kwLock">🔒 Unlock missing keywords</button>';
+        document.getElementById('kwLock').onclick = function () { A.needPass('keywords', function () { btn.click(); }); };
+      }
+    } else if (role) {
       RT.run('ats_check', { resumeText: inp.resumeText.slice(0, 24000), pageCount: inp.pageCount || 0, targetRole: role }).then(function (res) {
         var k = (res && res.missing_keywords) || [], b = document.getElementById('kwBody'); if (!b) return;
         b.innerHTML = k.length ? '<p class="muted" style="margin-bottom:10px">Common for ' + esc(role) + ' roles but not in your resume — add the ones you genuinely have.</p><div class="chips">' + k.map(function (x) { return '<span class="chip miss">' + esc(x) + '</span>'; }).join('') + '</div>' : 'Your resume already covers the usual keywords for ' + esc(role) + '.';

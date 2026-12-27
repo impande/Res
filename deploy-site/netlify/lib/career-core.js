@@ -416,6 +416,12 @@ function finalizeAts(j, i) {
  * Everything else is unchanged. */
 const ENT = require('./entitle.js');
 async function gate(tool, body) {
+  if (tool === 'ats_check') {   // missing keywords for a target role: Job Hunt Pass only (the score itself runs in the browser, free)
+    const w = await ENT.verifyIdToken(body && body.idToken);
+    if (!w) return { ok: false, status: 401, code: 'sign-in-required', error: 'Sign in and get the Job Hunt Pass to see your missing keywords.' };
+    const p = await ENT.passUntil(w);
+    return p ? { ok: true, pass: p, who: w } : { ok: false, status: 402, code: 'no-pass', error: 'Missing keywords come with the Job Hunt Pass.' };
+  }
   if (tool !== 'interview' && tool !== 'linkedin') return { ok: true, pass: 0 };
   const who = await ENT.verifyIdToken(body && body.idToken);
   const pass = who ? await ENT.passUntil(who) : 0;
