@@ -520,6 +520,25 @@ check('courses: free course list for every career (listed for everyone; opening 
   return true;
 });
 
+check('payments: the pass is saved to the account right after checkout (claim-pass), not only by the webhook', () => {
+  const c = fs.readFileSync(path.join(ROOT, 'deploy-site', 'netlify', 'lib', 'claim.js'), 'utf8');
+  const need = ['ENT.verifyIdToken(b.idToken)', "createHmac('sha256', secret)", "oid ? oid + '|' + pid : pid + '|' + sid", "'/payments/'", "pay.status !== 'captured'", 'pay.order_id !== oid', "String(notes.uid) !== who.uid", "'r4u:passpay:' + pid, '1', 'NX'", 'passes.passForPayment(pay.amount, pay.currency)', "'r4u:pass:' + id"];
+  const miss = need.filter(n => c.indexOf(n) === -1); if (miss.length) return 'claim.js missing: ' + miss.join(' | ');
+  const g = fs.readFileSync(path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'generate.js'), 'utf8');
+  if (g.indexOf("body.action === 'claim-pass'") === -1) return 'generate.js must route claim-pass';
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  if (["action:'claim-pass'", 'try{ _claimPass(resp); }catch(e){}', "var CLAIM_KEY='r4uClaim'", 'if(busy[c.p]) return;'].some(n => h.indexOf(n) === -1)) return 'index.html must send the payment to claim-pass after checkout';
+  const w = fs.readFileSync(path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'razorpay-webhook.js'), 'utf8');
+  if (w.indexOf("'r4u:passpay:' + payId, '1', 'NX'") === -1) return 'webhook and claim-pass must share the r4u:passpay dedupe key';
+  return true;
+});
+
+check('skills step: added skills are compact pills; suggestions hide what is already added', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  const need = ['.sug-chip.selected{display:none;}', '.suggestions-wrap:not(:has(.sug-chip:not(.selected))){display:none!important;}', ".sug-chip:not(.selected)::before{content:'+';", '.skill-tag{gap:2px;padding:3px 4px 3px 12px;min-height:32px;', 'placeholder="Type a skill, e.g. Excel"'];
+  const miss = need.filter(n => h.indexOf(n) === -1); return miss.length ? 'skills step styles missing: ' + miss.join(' | ') : true;
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';

@@ -96,6 +96,13 @@ exports.handler = wrap('generate', async function(event) {
       return { statusCode: 200, headers: CORS, body: JSON.stringify({ ok: t.ok, used: t.used, limit: t.limit }) };
     }
 
+    // ── Right after checkout: confirm the payment with Razorpay and save the pass now,
+    //    so it never depends on the webhook arriving (lib/claim.js has the checks) ──
+    if (body.action === 'claim-pass') {
+      const r = await require('../lib/claim.js').claim(body);
+      return { statusCode: r.code, headers: { ...CORS, 'Content-Type': 'application/json' }, body: JSON.stringify(r.body) };
+    }
+
     // ── Auto-renewal (30-day pass, Razorpay Subscriptions): start, status, turn off ──
     if (body.action === 'sub-create' || body.action === 'sub-status' || body.action === 'sub-cancel') {
       const r = await require('../lib/autorenew.js').handle(body.action, body.idToken);
