@@ -539,6 +539,12 @@ check('skills step: added skills are compact pills; suggestions hide what is alr
   const miss = need.filter(n => h.indexOf(n) === -1); return miss.length ? 'skills step styles missing: ' + miss.join(' | ') : true;
 });
 
+check('account menu: lists every saved resume, not just the latest 10', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  if (h.indexOf("['limit'](0xa)") !== -1) return 'the saved-resume list is capped at 10 again';
+  return (h.match(/\['limit'\]\(0xc8\)/g) || []).length === 2 ? true : 'both saved-resume list loads should ask for up to 200';
+});
+
 check('sign-in pop-up: waits for a slow sign-in on a device that was signed in, and closes once signed in', () => {
   const st = fs.readFileSync(path.join(ROOT, 'deploy-site', 'r4u-steps.js'), 'utf8'), h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
   if (h.indexOf('window.__r4uAuthKnown=true;') === -1) return 'index.html must mark when the sign-in state has loaded';
