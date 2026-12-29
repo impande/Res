@@ -539,6 +539,13 @@ check('skills step: added skills are compact pills; suggestions hide what is alr
   const miss = need.filter(n => h.indexOf(n) === -1); return miss.length ? 'skills step styles missing: ' + miss.join(' | ') : true;
 });
 
+check('sign-in pop-up: waits for a slow sign-in on a device that was signed in, and closes once signed in', () => {
+  const st = fs.readFileSync(path.join(ROOT, 'deploy-site', 'r4u-steps.js'), 'utf8'), h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  if (h.indexOf('window.__r4uAuthKnown=true;') === -1) return 'index.html must mark when the sign-in state has loaded';
+  const need = ['function authPending()', 'if(authPending()) return false;', 'if(authPending()){', "close('closed: signed in meanwhile')"];
+  const miss = need.filter(n => st.indexOf(n) === -1); return miss.length ? 'r4u-steps.js missing: ' + miss.join(' | ') : true;
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';

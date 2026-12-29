@@ -2545,7 +2545,11 @@
     try{ if(typeof _fbAuth!=='undefined'&&_fbAuth&&_fbAuth.currentUser) return true; }catch(e){}
     var b=$('_authBtn'); return !!(b&&b.textContent&&!/sign\s*in/i.test(b.textContent)&&!/signing/i.test(b.textContent));
   }
+  /* Signed in on this device before, and the sign-in hasn't finished loading yet (slow phone or network):
+     don't ask them to sign in while we don't know — they most likely are. */
+  function authPending(){ var had=false; try{ had=localStorage.getItem('_r4uHadAccount')==='1'; }catch(e){} return had&&!window.__r4uAuthKnown&&!lnSignedIn(); }
   function lnCan(){
+    if(authPending()) return false;
     try{ if(+(localStorage.getItem(LN.K)||0)>Date.now()) return false; if(sessionStorage.getItem(LN.S)) return false; }catch(e){}
     var sk=seoSkips(); if(sk.n>=SEO.MAX||sk.until>Date.now()) return false;   /* one shared rule for sign-in pop-ups */
     return typeof signInWithGoogle==='function'&&!lnSignedIn();
@@ -2661,6 +2665,10 @@
     (function wait(){
       if(lnSignedIn()){ window.r4uGate='done'; return; }
       if(Date.now()-t0<2600){ setTimeout(wait,300); return; }                 /* give the sign-in state time to load */
+      if(authPending()){                                                       /* signed in here before: wait for the sign-in to load (up to 15 s), never guess */
+        if(Date.now()-t0<15000){ setTimeout(wait,400); return; }
+        window.r4uGate='done'; return;
+      }
       if(/^landing/.test(from)){
         if(window.__r4uIntroGo&&!window.__r4uIntroDone){ setTimeout(wait,300); return; }   /* after the intro */
         if(!introAt) introAt=Date.now(); if(Date.now()-introAt<900){ setTimeout(wait,300); return; }
@@ -3016,6 +3024,8 @@
         if(fly){ var t=signBtn(); if(t) setTimeout(function(){ perkShow(t); },260); else window.r4uGate='done'; }   /* reduced motion: just show what's free */
     }
     g.querySelector('.sg-go').onclick=function(){ close('google'); try{ signInWithGoogle(); }catch(e){} };
+    /* signed in meanwhile (the sign-in finished loading, or in another tab): the card goes away by itself */
+    var sw=setInterval(function(){ if(closed){ clearInterval(sw); return; } if(lnSignedIn()){ clearInterval(sw); close('closed: signed in meanwhile'); } },500);
     /* from a feature: "Not now" just closes — it isn't a "no" to the page-load dialog */
     function skipped(){ if(feat){ try{ if(feat.no) feat.no(); }catch(e){} } else seoSaidNo(); }
     g.querySelector('.sg-skip').onclick=function(){ skipped(); close('skipped', !feat); };
