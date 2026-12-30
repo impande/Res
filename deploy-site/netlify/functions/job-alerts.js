@@ -219,7 +219,11 @@ exports.handler = async (event) => {
       body: JSON.stringify({
         source: res.source,
         host: res.host || null,
+        jsearch_key_set: !!process.env.JSEARCH_API_KEY,
+        jsearch_last_call: JOBS.jsearchStatus(),
         jooble_key_set: !!process.env.JOOBLE_API_KEY,
+        filtered_out_by_source_checks: res.filtered || null,
+        claude_check: res.checked || null,
         template_set: process.env.WA_JOB_ALERT_TEMPLATE || null,
         listings: res.jobs.length,
         message: '☀️ Good morning! ' + JOBS.formatJobs(search, res)
@@ -312,7 +316,7 @@ exports.handler = async (event) => {
       const endDate = new Date(until).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
       // the full list behind the "See all jobs" button (and linked from the morning message)
       const tok = await pageToken(from);
-      const keep = (j) => ({ title: j.title, company: j.company || '', location: j.location || '', url: j.url, ageH: j.ageH == null ? null : j.ageH, matched: (j.matched || []).slice(0, 6) });
+      const keep = (j) => ({ title: j.title, company: j.company || '', location: j.location || '', url: j.url, ageH: j.ageH == null ? null : j.ageH, matched: (j.matched || []).slice(0, 6), why: j.why || '', via: j.via || '', direct: !!j.direct });
       await redis(['SET', 'jl:' + tok, JSON.stringify({ name: first === 'there' ? '' : first, role: search.role, city: search.city || '', at: Date.now(), p: from, until, jobs: fresh.slice(0, 10).map(keep), links: (res.links || []).slice(0, 4) }), 'EX', String(60 * 60 * 24 * 8)]);
       const pageUrl = SITE + '/j/' + tok;
       let ok = false;

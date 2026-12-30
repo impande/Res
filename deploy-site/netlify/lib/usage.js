@@ -51,7 +51,8 @@ const SERVICES = [
   [/(^|\.)firestore\.googleapis\.com$/, 'Firestore'],
   [/(^|\.)identitytoolkit\.googleapis\.com$/, 'Firebase sign-in'],
   [/(^|\.)api\.adzuna\.com$/, 'Adzuna jobs'],
-  [/jooble\.org$/, 'Jooble jobs']
+  [/jooble\.org$/, 'Jooble jobs'],
+  [/(^|\.)(api\.openwebninja\.com|jsearch\.p\.rapidapi\.com)$/, 'JSearch jobs']
 ];
 function serviceOf(u) {
   const h = u.hostname.toLowerCase();

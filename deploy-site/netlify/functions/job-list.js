@@ -52,7 +52,7 @@ function page(title, inner) {
     + '.w{max-width:640px;margin:0 auto;padding:20px 16px 48px}.top{display:flex;align-items:center;gap:10px;margin-bottom:18px;text-decoration:none;color:var(--ink);font-weight:800}'
     + '.top img{width:32px;height:32px;border-radius:8px}h1{font-size:24px;line-height:1.25;margin:0 0 4px;text-wrap:balance}.sub{color:var(--mute);margin:0 0 18px;font-size:14px}'
     + '.job{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}.job h2{font-size:17px;margin:0 0 2px}'
-    + '.meta{color:var(--mute);font-size:14px}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.chip{background:var(--chip);color:var(--chipInk);border-radius:999px;padding:2px 10px;font-size:13px}'
+    + '.meta{color:var(--mute);font-size:14px}.why{margin:8px 0 0;font-size:15px;line-height:1.45}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.chip{background:var(--chip);color:var(--chipInk);border-radius:999px;padding:2px 10px;font-size:13px}'
     + '.row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:12px;flex-wrap:wrap}'
     + '.btn{display:inline-block;background:var(--acc);color:var(--accInk);text-decoration:none;font-weight:700;padding:10px 18px;border-radius:10px}.btn:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}'
     + '.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc)}.more a{color:var(--acc)}.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:20px}'
@@ -68,6 +68,8 @@ function render(d) {
     + '<p class="sub">' + (d.name ? 'For ' + esc(d.name) + ' · ' : '') + (when ? 'Your job alert for ' + esc(when) : 'Your daily job alert') + '</p>';
   jobs.forEach((j) => {
     h += '<article class="job"><h2>' + esc(j.title) + '</h2><div class="meta">' + esc([j.company, j.location].filter(Boolean).join(' · ')) + (j.ageH != null ? ' · ' + esc(age(j.ageH)) : '') + '</div>'
+      + (j.why ? '<p class="why">' + esc(j.why) + '</p>' : '')
+      + (j.direct ? '<div class="meta">Apply on the company’s own site</div>' : j.via ? '<div class="meta">Via ' + esc(j.via) + '</div>' : '')
       + (j.matched && j.matched.length ? '<div class="chips">' + j.matched.slice(0, 6).map((m) => '<span class="chip">✓ ' + esc(m) + '</span>').join('') + '</div>' : '')
       + (safeUrl(j.url) !== '#' ? '<div class="row"><a class="btn" href="' + esc(safeUrl(j.url)) + '" target="_blank" rel="noopener nofollow">Apply</a></div>' : '') + '</article>';
   });

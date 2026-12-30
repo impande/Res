@@ -997,7 +997,7 @@ exports.handler = wrap('whatsapp', async (event) => {
       const prof = await savedResume();
       const search = JOBS.deriveSearch(prof, JOBS.parseJobQuery(text));
       if (!search.role) { await send(from, "Tell me the role to search — e.g. *jobs data analyst in Pune*.\n\n(Or build your resume first and I'll match jobs to it automatically.)"); return OK; }
-      const res = await JOBS.fetchJobs(search);
+      const res = await JOBS.fetchJobs(search, { aiMs: 8000 });
       await send(from, JOBS.formatJobs(search, res));
       return OK;
     }
@@ -1021,7 +1021,7 @@ exports.handler = wrap('whatsapp', async (event) => {
       const accLine = acc.pass && acc.pass >= acc.freeUntil ? 'Included in your Job Hunt Pass until ' + ENT.fmtDate(acc.pass) + '.' : 'Free for 15 days — until ' + ENT.fmtDate(acc.until) + '.';
       await redis(['SET', 'jobalert:' + from, JSON.stringify({ role: search.role, city: search.city, skills: search.skills, name: (prof && (prof.name || prof.firstName)) || '', since: Date.now() }), 'EX', String(60 * 60 * 24 * 120)]);
       await redis(['SADD', 'jobalerts:subs', from]);
-      const res = await JOBS.fetchJobs(search);
+      const res = await JOBS.fetchJobs(search, { aiMs: 8000 });
       if (res.jobs.length) { await redis(['SADD', 'jobseen:' + from].concat(res.jobs.slice(0, 5).map((j) => j.id))); await redis(['EXPIRE', 'jobseen:' + from, '1209600']); }
       await send(from, '🔔 *Job alerts ON* for ' + search.role + (search.city ? ' in ' + search.city : '') + ". I'll send fresh matches every morning. " + accLine + "\n\nHere's today's list:\n\n" +
         JOBS.formatJobs(search, res, { footer: false }) + '\n\nReply *stop alerts* anytime · *job alerts <role> in <city>* to change it.');
