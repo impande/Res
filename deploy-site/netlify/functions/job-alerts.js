@@ -128,6 +128,13 @@ exports.handler = async (event) => {
     }
     return { statusCode: 200, headers: { 'content-type': 'text/plain; charset=utf-8' }, body: JSON.stringify({ voice_answers: status, whisper_models: models }, null, 2) };
   }
+  // The 10:30 morning report: ?key=<token>&report=1 shows today's (changes nothing);
+  // &send=1 also adds the missed-alert pass days and emails it to ALERT_REPORT_TO; &day=YYYY-MM-DD for another day
+  if (!scheduled && q.report) {
+    const out = await require('../lib/alertreport.js').run(require('../lib/mail.js').hostOf(event),
+      { apply: q.send === '1', manual: true, day: /^\d{4}-\d{2}-\d{2}$/.test(q.day || '') ? q.day : '' });
+    return { statusCode: 200, headers: { 'content-type': 'application/json; charset=utf-8' }, body: JSON.stringify(out, null, 2) };
+  }
   // Why did (or didn't) an alert arrive? ?key=<token>&status=1[&to=<phone>]
   // Shows the last run's report and WhatsApp's delivery receipts per subscriber.
   if (!scheduled && q.status) {
@@ -250,8 +257,15 @@ exports.handler = async (event) => {
   };
 
   const memo = {};
+  let at = -1;
   for (const from of subs) {
-    if (Date.now() - t0 > BUDGET) { report.stopped_early = true; break; } // scheduled fns have a short time limit (background: 15 min)
+    at++;
+    if (Date.now() - t0 > BUDGET) {   // scheduled fns have a short time limit (background: 15 min)
+      report.stopped_early = true;
+      // logged as not reached, so the 10:30 report shows them (and pass holders get their day back)
+      if (scheduled && !only) subs.slice(at).forEach((p) => mark(p, 'error: not reached — the run ran out of time'));
+      break;
+    }
     try {
       const raw = await redis(['GET', 'jobalert:' + from]);
       if (!raw) { await redis(['SREM', 'jobalerts:subs', from]); mark(from, only ? 'not subscribed — send "job alerts" to the bot on WhatsApp first (number must start with the country code, e.g. 91)' : 'removed: alert expired'); continue; }
@@ -354,7 +368,15 @@ exports.handler = async (event) => {
         await redis(['EXPIRE', 'jobseen:' + from, '1209600']);
         if (wa.lastId) await redis(['SET', 'jamsg:' + wa.lastId, JSON.stringify({ p: from, tok, ids }), 'EX', String(2 * 86400)]);
       }
-      if (!ok) report.errors++;
+      if (!ok) {
+        report.errors++;
+        // WhatsApp refused it outright: email today's list now (receipt failures are emailed by whatsapp.js)
+        if (fresh.length) {
+          const r = await require('../lib/jobmail.js').emailList(from, tok, scheduled ? 'resume4u.help' : require('../lib/mail.js').hostOf(event)).catch(() => ({ ok: false, why: 'error' }));
+          if (r.ok) dq.add('alerts', from, 'emailed', "today's jobs emailed to the linked account instead");
+          else if (r.why !== 'already-emailed-today') dq.add('alerts', from, 'not_emailed', 'could not email instead: ' + (r.why || '?'));
+        }
+      }
     } catch (e) { report.errors++; mark(from, 'error: ' + (e && e.message)); console.error('[job-alerts] subscriber failed', e && e.message); }
   }
   console.log('[job-alerts] run', JSON.stringify(report));

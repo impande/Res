@@ -261,6 +261,20 @@ function build(type, rec) {
         + P('Your role and city are saved \u2014 get a Job Hunt Pass (from \u20b949) and they start again the next morning.'),
       cta: 'Restart my job alerts', href: SITE + '/?pass=alerts&utm_source=email&utm_medium=email&utm_campaign=alertsoff',
     };
+  } else if (type === 'alertcredit') {
+    /* this morning's alert reached them neither on WhatsApp nor by email: a day was added to the pass */
+    const WA2 = 'https://wa.me/919309014196?text=' + encodeURIComponent('Hi');
+    const till = new Date(rec.until || Date.now()).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
+    o = {
+      subject: 'We added a day to your Job Hunt Pass',
+      pre: 'This morning\u2019s job alert didn\u2019t reach you, so your pass now runs till ' + till + '.',
+      title: 'We added a day to your Job Hunt Pass',
+      body: P(hi) + P('This morning\u2019s ' + esc(rec.role || 'job') + ' alert didn\u2019t reach you \u2014 WhatsApp didn\u2019t deliver it, and we couldn\u2019t email it either.')
+        + P('That\u2019s not what you paid for, so we\u2019ve added <b>1 extra day</b> to your Job Hunt Pass. It now runs till <b>' + esc(till) + '</b>.')
+        + '<div style="margin:16px 0 0;padding:12px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:14px;color:#14532d">'
+        + '<b>Help tomorrow\u2019s alert get through:</b> send us a quick <a href="' + WA2 + '" style="color:#15803d">\u201cHi\u201d on WhatsApp</a>. WhatsApp holds back messages from businesses you haven\u2019t chatted with recently.</div>',
+      cta: 'Say Hi on WhatsApp', href: WA2,
+    };
   } else return null;
   o.unsub = unsub;
   const text = (o.title + '\n\n' + o.body + '\n\n' + o.cta + ': ' + o.href + (o.after ? '\n\n' + o.after : '')

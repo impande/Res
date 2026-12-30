@@ -30,14 +30,19 @@ async function failed(msgId, host, code) {
   await mail.redis(['INCR', 'jobalerts:failed:' + istDay()]);
   await mail.redis(['EXPIRE', 'jobalerts:failed:' + istDay(), String(8 * 86400)]);
   await mail.redis(['SET', 'jafail:' + m.p, JSON.stringify({ t: Date.now(), code: code || null }), 'EX', String(30 * 86400)]);
-  const rec = await emailFor(m.p);
-  if (!rec) return { ok: false, why: 'no-linked-email', restored: (m.ids || []).length };
-  const once = await mail.redis(['SET', 'jamail:' + m.p + ':' + istDay(), '1', 'NX', 'EX', String(2 * 86400)]);
+  return Object.assign({ restored: (m.ids || []).length }, await emailList(m.p, m.tok, host));
+}
+
+/* email the job list saved under jl:<tok> to the account linked to this number (once a day).
+ * Also used straight away when WhatsApp refuses an alert at send time. */
+async function emailList(phone, tok, host) {
+  const rec = await emailFor(phone);
+  if (!rec) return { ok: false, why: 'no-linked-email' };
+  const once = await mail.redis(['SET', 'jamail:' + phone + ':' + istDay(), '1', 'NX', 'EX', String(2 * 86400)]);
   if (once !== 'OK' && process.env.UPSTASH_REDIS_REST_URL) return { ok: false, why: 'already-emailed-today' };
-  let list = null; try { list = JSON.parse((await mail.redis(['GET', 'jl:' + m.tok])) || 'null'); } catch (e) {}
-  if (!list || !(list.jobs || []).length) return { ok: false, why: 'no-jobs-to-email', restored: (m.ids || []).length };
-  const r = await mail.send('jobs', Object.assign({}, rec, { role: list.role, city: list.city, jobs: list.jobs, page: SITE + '/j/' + m.tok, seen: istDay() }), host);
-  return Object.assign({ restored: (m.ids || []).length }, r);
+  let list = null; try { list = JSON.parse((await mail.redis(['GET', 'jl:' + tok])) || 'null'); } catch (e) {}
+  if (!list || !(list.jobs || []).length) return { ok: false, why: 'no-jobs-to-email' };
+  return mail.send('jobs', Object.assign({}, rec, { role: list.role, city: list.city, jobs: list.jobs, page: SITE + '/j/' + tok, seen: istDay() }), host);
 }
 
 /* the alerts stopped (free days used / pass ended) and WhatsApp can't be used to say so */
@@ -47,4 +52,4 @@ async function stopped(phone, role, pass, host) {
   return mail.send('alertsoff', Object.assign({}, rec, { role, pass: pass ? 1 : 0, seen: 'off-' + istDay() }), host);
 }
 
-module.exports = { failed, stopped, istDay };
+module.exports = { failed, stopped, emailList, istDay };
