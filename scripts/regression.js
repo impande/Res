@@ -624,6 +624,13 @@ check('sign-in: an abandoned Google sign-in ends cleanly (Back, reload, pop-up l
   return h.indexOf('<script id="_r4uSignAbort">') > h.lastIndexOf('window.signInWithGoogle=function') ? true : 'the abort script must come after every sign-in definition';
 });
 
+check('account menu: Your tools tiles are tappable and ATS score check reads Free', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  if (h.indexOf('#_authDropdown a[href]:not([href^="mailto:"]):not([href^="tel:"]):not([x-apple-data-detectors]){pointer-events:auto!important') === -1) return 'menu links are blocked by the #_authDropdown a{pointer-events:none} rule again';
+  if (h.indexOf("['With a pass','need']") !== -1) return 'ATS score check says "With a pass" again — the score is free';
+  return h.indexOf("['ATS score check','/ats-score-checker/', P?['Free · full report','ok']:['Free','ok']]") !== -1 ? true : 'ATS tile should read Free';
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';
