@@ -238,7 +238,8 @@ function build(type, rec) {
     const jobs = (rec.jobs || []).slice(0, 10), WA = 'https://wa.me/919309014196?text=' + encodeURIComponent('Hi');
     const row = (j) => '<tr><td style="padding:10px 0;border-top:1px solid #f0e9df">'
       + '<a href="' + esc(j.url) + '" style="font:700 15px/1.4 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#9a3412;text-decoration:none">' + esc(j.title) + '</a>'
-      + '<div style="font-size:13px;color:#78716c">' + esc([j.company, j.location].filter(Boolean).join(' \u00b7 ')) + '</div></td></tr>';
+      + '<div style="font-size:13px;color:#78716c">' + esc([j.company, j.location].filter(Boolean).join(' \u00b7 ')) + '</div>'
+      + (j.why ? '<div style="font-size:13px;color:#44403c;margin-top:2px">' + esc(j.why) + '</div>' : '') + '</td></tr>';
     o = {
       subject: (jobs.length ? jobs.length + ' new ' : 'New ') + (rec.role ? rec.role + ' ' : '') + (jobs.length === 1 ? 'job' : 'jobs') + (rec.city ? ' in ' + rec.city : '') + ' for you today',
       pre: 'Your daily job alert \u2014 WhatsApp didn\u2019t deliver it today, so here it is by email.',
