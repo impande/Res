@@ -11,7 +11,8 @@
  *   <P>:dl:day:<day>    hash  "<svc>|<status>" → count                 the summary, per day
  *
  * Services (svc) and their id:
- *   alerts  WhatsApp number   the 9 AM job alert: sent, delivered, read, failed, emailed, no_new, paused …
+ *   alerts  WhatsApp number   the 9 AM job alert: sent, delivered, read, failed, emailed, no_new, paused,
+ *                             credited (a pass day added because nothing reached them, lib/alertreport.js) …
  *   wa      WhatsApp number   other WhatsApp messages (bot replies): only failures are logged per person
  *   email   email address     emails we send (welcome, reminders, receipts, job lists by email …)
  *   pdf     account uid       "send my PDF" by email / WhatsApp
@@ -26,7 +27,7 @@ const PROD = new Set(['resume4u.help', 'www.resume4u.help']);
 const KIND = {
   read: 'ok', delivered: 'ok', sent: 'ok', emailed: 'ok', paid: 'ok', renewed: 'ok', done: 'ok', started: 'ok',
   failed: 'fail', error: 'fail', not_emailed: 'fail', declined: 'fail', renew_failed: 'fail', bounced: 'fail',
-  no_new: 'info', no_listings: 'info', paused: 'info', skipped: 'info', ended: 'info', cancelled: 'info', limit: 'info'
+  no_new: 'info', no_listings: 'info', credited: 'info', paused: 'info', skipped: 'info', ended: 'info', cancelled: 'info', limit: 'info'
 };
 const SVCS = ['alerts', 'wa', 'email', 'pdf', 'pay', 'tool'];
 
