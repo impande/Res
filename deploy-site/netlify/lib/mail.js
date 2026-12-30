@@ -232,6 +232,34 @@ function build(type, rec) {
         + '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>' + [1, 2, 3, 4, 5].map(star).join('') + '</tr></table>'
         + '<p style="margin:6px 0 0;font-size:12px;color:#a8a29e">1 = poor \u00b7 5 = great</p></td></tr></table>',
     };
+  } else if (type === 'jobs') {
+    /* the morning job alert, by email, when WhatsApp didn't deliver it */
+    const role = esc(rec.role || 'your role'), city = rec.city ? ' in ' + esc(rec.city) : '';
+    const jobs = (rec.jobs || []).slice(0, 10), WA = 'https://wa.me/919309014196?text=' + encodeURIComponent('Hi');
+    const row = (j) => '<tr><td style="padding:10px 0;border-top:1px solid #f0e9df">'
+      + '<a href="' + esc(j.url) + '" style="font:700 15px/1.4 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#9a3412;text-decoration:none">' + esc(j.title) + '</a>'
+      + '<div style="font-size:13px;color:#78716c">' + esc([j.company, j.location].filter(Boolean).join(' \u00b7 ')) + '</div></td></tr>';
+    o = {
+      subject: (jobs.length ? jobs.length + ' new ' : 'New ') + (rec.role ? rec.role + ' ' : '') + (jobs.length === 1 ? 'job' : 'jobs') + (rec.city ? ' in ' + rec.city : '') + ' for you today',
+      pre: 'Your daily job alert \u2014 WhatsApp didn\u2019t deliver it today, so here it is by email.',
+      title: 'Today\u2019s ' + role + ' jobs' + city,
+      body: P(hi) + P('WhatsApp held back this morning\u2019s job alert, so here it is by email.')
+        + (jobs.length ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 8px">' + jobs.map(row).join('') + '</table>' : '')
+        + '<div style="margin:16px 0 0;padding:12px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:14px;color:#14532d">'
+        + '<b>Get them on WhatsApp again:</b> send us a quick <a href="' + WA + '" style="color:#15803d">\u201cHi\u201d on WhatsApp</a>. WhatsApp holds back alerts from businesses you haven\u2019t chatted with \u2014 one message fixes it.</div>',
+      cta: 'See all of today\u2019s jobs', href: rec.page || link('jobs'),
+    };
+  } else if (type === 'alertsoff') {
+    /* the daily job alerts stopped (free days used, or the pass ended) */
+    const role = esc(rec.role || 'job');
+    o = {
+      subject: 'Your daily ' + (rec.role || 'job') + ' alerts have stopped',
+      pre: rec.pass ? 'Your Job Hunt Pass ended. Renew it to get them again.' : 'Your free days are used. A Job Hunt Pass brings them back.',
+      title: 'Your daily ' + role + ' alerts have stopped',
+      body: P(hi) + P(rec.pass ? 'Your Job Hunt Pass has ended, so the morning WhatsApp job alerts stopped.' : 'Your 15 free days of daily job alerts are used, so the morning WhatsApp messages stopped.')
+        + P('Your role and city are saved \u2014 get a Job Hunt Pass (from \u20b949) and they start again the next morning.'),
+      cta: 'Restart my job alerts', href: SITE + '/?pass=alerts&utm_source=email&utm_medium=email&utm_campaign=alertsoff',
+    };
   } else return null;
   o.unsub = unsub;
   const text = (o.title + '\n\n' + o.body + '\n\n' + o.cta + ': ' + o.href + (o.after ? '\n\n' + o.after : '')

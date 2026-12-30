@@ -96,6 +96,20 @@ exports.handler = wrap('generate', async function(event) {
       return { statusCode: 200, headers: CORS, body: JSON.stringify({ ok: t.ok, used: t.used, limit: t.limit }) };
     }
 
+    // ── The account menu's "Your tools": what this account has left (read-only, nothing counted) ──
+    if (body.action === 'perks') {
+      const ENT = require('../lib/entitle.js');
+      const who = await ENT.verifyIdToken(body.idToken);
+      if (!who) return { statusCode: 401, headers: CORS, body: JSON.stringify({ error: 'sign-in-required' }) };
+      const [pass, al, cl, li, iv] = await Promise.all([ENT.passUntil(who), ENT.accountAlerts(who.uid),
+        ENT.peekFree('cover_letter', who.uid), ENT.peekFree('linkedin', who.uid), ENT.peekFree('mock_web', who.uid)]);
+      const until = Math.max(pass || 0, 0);
+      return { statusCode: 200, headers: { ...CORS, 'Content-Type': 'application/json' }, body: JSON.stringify({
+        pass: until > Date.now() ? until : 0,
+        alerts: { known: !!al.known, on: !!al.on, freeLeft: !!al.freeLeft, until: al.on ? Math.max(al.freeUntil || 0, al.pass || 0) : 0, masked: al.masked || '' },
+        free: { cover_letter: cl.left, linkedin: li.left, mock: iv.left } }) };
+    }
+
     // ── Right after checkout: confirm the payment with Razorpay and save the pass now,
     //    so it never depends on the webhook arriving (lib/claim.js has the checks) ──
     if (body.action === 'claim-pass') {

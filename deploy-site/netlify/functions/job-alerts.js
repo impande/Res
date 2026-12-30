@@ -46,8 +46,9 @@ async function wa(payload) {
     method: 'POST', headers: { Authorization: 'Bearer ' + token, 'content-type': 'application/json' },
     body: JSON.stringify(Object.assign({ messaging_product: 'whatsapp' }, payload))
   });
-  wa.lastErr = '';
+  wa.lastErr = ''; wa.lastId = '';
   if (!r.ok) { wa.lastErr = r.status + ' ' + (await r.text().catch(() => '')).slice(0, 300); console.error('[job-alerts] send failed', wa.lastErr); }
+  else { const j = await r.json().catch(() => ({})); wa.lastId = (j && j.messages && j.messages[0] && j.messages[0].id) || ''; }
   return r.ok;
 }
 const sendText = (to, body) => wa({ to, type: 'text', text: { body } });
@@ -79,10 +80,32 @@ const sendTemplate = (to, name, lang, params) => wa({
   template: { name, language: { code: lang }, components: [{ type: 'body', parameters: params.map((t) => ({ type: 'text', text: String(t).slice(0, 60) })) }] }
 });
 
+/* the scheduled run hands the work to job-alerts-background (Netlify gives scheduled functions
+   ~30 s, background ones 15 min), signed with a per-day key so nobody else can start it */
+const crypto = require('crypto');
+const istDay = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+const bgKey = (day) => crypto.createHmac('sha256', process.env.UPSTASH_REDIS_REST_TOKEN || process.env.WHATSAPP_TOKEN || 'r4u-dev').update('job-alerts-bg|' + day).digest('hex').slice(0, 32);
+const bgOk = (k) => typeof k === 'string' && k.length === 32 && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(bgKey(istDay())));
+async function handOff() {
+  const base = (process.env.URL || SITE).replace(/\/$/, '');
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(base + '/.netlify/functions/job-alerts-background', { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ bg: bgKey(istDay()) }) });
+    clearTimeout(t);
+    return r.status === 202 || r.ok;
+  } catch (e) { console.error('[job-alerts] hand-off failed', e && e.message); return false; }
+}
+
 exports.handler = async (event) => {
   const q = (event && event.queryStringParameters) || {};
   let body = {}; try { body = JSON.parse((event && event.body) || '{}'); } catch (e) {}
-  const scheduled = !!body.next_run;
+  const bg = !!(event && event.__bg) && bgOk(body.bg);
+  if (body.next_run && !bg && process.env.JOB_ALERTS_INLINE !== '1') {
+    if (await handOff()) { console.log('[job-alerts] handed to job-alerts-background'); return { statusCode: 200, body: JSON.stringify({ handed_off: true }) }; }
+    // the background function didn't answer: run here, within the short limit
+  }
+  const scheduled = !!body.next_run || bg;
+  const BUDGET = bg ? 13 * 60e3 : 24000;
   if (!scheduled) {
     // same key and messages as the email admin links (support desk token; stray spaces ignored)
     const why = require('../lib/mail.js').adminWhy(q.key || q.token, event);
@@ -120,10 +143,12 @@ exports.handler = async (event) => {
         alert_ends: await (async () => { const t = Number(await redis(['TTL', 'jobalert:' + p])); return t > 0 ? new Date(Date.now() + t * 1000).toISOString().slice(0, 10) : null; })(),
         last_message_from_user: lastSeen ? new Date(lastSeen).toISOString() : null,
         inside_24h_window: Date.now() - lastSeen < 23.5 * 3600 * 1000,
+        whatsapp_last_blocked: await (async () => { try { const f = JSON.parse((await redis(['GET', 'jafail:' + p])) || 'null'); return f ? new Date(f.t).toISOString() + (f.code ? ' (error ' + f.code + ')' : '') : null; } catch (e) { return null; } })(),
         delivery_receipts: rec
       };
     }
-    return { statusCode: 200, headers: { 'content-type': 'text/plain; charset=utf-8' }, body: JSON.stringify({ last_run: last ? JSON.parse(last) : null, template: process.env.WA_JOB_ALERT_TEMPLATE || null, subscribers: subs }, null, 2) };
+    const failedToday = Number(await redis(['GET', 'jobalerts:failed:' + istDay()])) || 0;
+    return { statusCode: 200, headers: { 'content-type': 'text/plain; charset=utf-8' }, body: JSON.stringify({ last_run: last ? JSON.parse(last) : null, not_delivered_today: failedToday + ' (accepted by WhatsApp, then not delivered — jobs put back and emailed where an account is linked)', template: process.env.WA_JOB_ALERT_TEMPLATE || null, subscribers: subs }, null, 2) };
   }
   // Which WhatsApp account holds the bot's number, and which templates each account has
   // (read-only): ?key=<token>&templates=1[&waba=<id>]
@@ -210,12 +235,12 @@ exports.handler = async (event) => {
   const subs = only ? [only] : ((await redis(['SMEMBERS', 'jobalerts:subs'])) || []);
   const TEMPLATE = process.env.WA_JOB_ALERT_TEMPLATE || '', TLANG = process.env.WA_JOB_ALERT_TEMPLATE_LANG || 'en';
   const LIST = process.env.WA_JOB_LIST_TEMPLATE === undefined ? 'job_alert_list' : process.env.WA_JOB_LIST_TEMPLATE, LLANG = process.env.WA_JOB_LIST_TEMPLATE_LANG || 'en';
-  const report = { at: new Date().toISOString(), manual: !scheduled, subscribers: subs.length, sent: 0, list_template: 0, template: 0, skipped_window: 0, no_new: 0, no_listings: 0, errors: 0, stopped_early: false, each: {} };
+  const report = { at: new Date().toISOString(), manual: !scheduled, background: bg, subscribers: subs.length, sent: 0, list_template: 0, template: 0, skipped_window: 0, no_new: 0, no_listings: 0, errors: 0, stopped_early: false, each: {} };
   const mark = (p, what) => { report.each['…' + String(p).slice(-4)] = what; };
 
   const memo = {};
   for (const from of subs) {
-    if (Date.now() - t0 > 24000) { report.stopped_early = true; break; } // scheduled fns have a short time limit
+    if (Date.now() - t0 > BUDGET) { report.stopped_early = true; break; } // scheduled fns have a short time limit (background: 15 min)
     try {
       const raw = await redis(['GET', 'jobalert:' + from]);
       if (!raw) { await redis(['SREM', 'jobalerts:subs', from]); mark(from, only ? 'not subscribed — send "job alerts" to the bot on WhatsApp first (number must start with the country code, e.g. 91)' : 'removed: alert expired'); continue; }
@@ -227,6 +252,13 @@ exports.handler = async (event) => {
       if (acc.until <= Date.now()) {
         // stays on the list (alert settings kept for 120 days) so a pass bought later restarts it
         const lastSeen = Number(await redis(['GET', 'lastseen:' + from])) || 0;
+        if (!(await redis(['GET', 'jaend:' + from])) && !(Date.now() - lastSeen < 23.5 * 3600 * 1000) && scheduled) {
+          // outside WhatsApp's 24h window a free-form "your alerts ended" can't be sent: email the linked account
+          await redis(['SET', 'jaend:' + from, '1', 'EX', String(30 * 86400)]);
+          const r = await require('../lib/jobmail.js').stopped(from, pref.role, acc.pass, 'resume4u.help').catch(() => ({ ok: false }));
+          mark(from, 'paused: ' + (acc.pass ? 'pass ended' : 'free days used') + (r.ok ? ' — emailed' : ' — not told (' + (r.why || 'email failed') + ')'));
+          continue;
+        }
         if (Date.now() - lastSeen < 23.5 * 3600 * 1000 && !(await redis(['GET', 'jaend:' + from]))) {
           await redis(['SET', 'jaend:' + from, '1', 'EX', String(30 * 86400)]);
           await sendText(from, '🔕 Your ' + (acc.pass ? 'Job Hunt Pass has' : 'free daily job alerts have') + ' ended, so the morning ' + pref.role + ' jobs stop here.\n\nKeep them coming with a Job Hunt Pass (from ₹49): ' + SITE + '/?pass=alerts\n\nAlready have a pass? On resume4u.help open the pass card and tap *Connect WhatsApp*, then send the code here.');
@@ -249,7 +281,12 @@ exports.handler = async (event) => {
       if (res.source !== 'links') {
         const seen = new Set((await redis(['SMEMBERS', 'jobseen:' + from])) || []);
         fresh = fresh.filter((j) => !seen.has(j.id));
-        if (!fresh.length) { report.no_new++; mark(from, 'no new jobs (all already sent)'); continue; }
+        if (!fresh.length) {
+          const wk = mk + '|7d';
+          if (!memo[wk]) memo[wk] = await JOBS.fetchJobs(search, { maxDays: 7 });
+          if (memo[wk].source !== 'links') fresh = memo[wk].jobs.filter((j) => !seen.has(j.id));
+        }
+        if (!fresh.length) { report.no_new++; mark(from, 'no new jobs (all already sent, looked back 7 days)'); continue; }
       }
       const last = Number(await redis(['GET', 'lastseen:' + from])) || 0;
       // &template=1 on a manual run: send the paid template even inside the 24h window, to see it
@@ -257,6 +294,10 @@ exports.handler = async (event) => {
       // no real listings today: don't pay for a template that promises "fresh jobs" and only has search links
       // (manual &template=1 still sends it, to test)
       if (!inWindow && !fresh.length && !(!scheduled && q.template === '1')) { report.no_listings++; mark(from, 'no listings found today — paid template not sent'); continue; }
+      if (scheduled) {
+        const once = await redis(['SET', 'jasent:' + from + ':' + istDay(), '1', 'NX', 'EX', String(2 * 86400)]);
+        if (once !== 'OK' && process.env.UPSTASH_REDIS_REST_URL) { mark(from, 'already sent today'); continue; }
+      }
       const first = String(pref.name || '').trim().split(/\s+/)[0] || 'there';
       // when this alert ends: the free days or the connected pass (the reminder starts 2 days before)
       const until = acc.until;
@@ -295,8 +336,10 @@ exports.handler = async (event) => {
         if (!ok && !TEMPLATE) mark(from, why);
       }
       if (ok && fresh.length) {
-        await redis(['SADD', 'jobseen:' + from].concat(fresh.slice(0, 5).map((j) => j.id)));
+        const ids = fresh.slice(0, 5).map((j) => j.id);
+        await redis(['SADD', 'jobseen:' + from].concat(ids));
         await redis(['EXPIRE', 'jobseen:' + from, '1209600']);
+        if (wa.lastId) await redis(['SET', 'jamsg:' + wa.lastId, JSON.stringify({ p: from, tok, ids }), 'EX', String(2 * 86400)]);
       }
       if (!ok) report.errors++;
     } catch (e) { report.errors++; mark(from, 'error: ' + (e && e.message)); console.error('[job-alerts] subscriber failed', e && e.message); }

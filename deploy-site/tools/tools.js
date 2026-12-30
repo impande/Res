@@ -250,7 +250,13 @@
     + '#r4uAcct p{margin:8px 0 0}#r4uAcct ul{margin:8px 0 0;padding:0;list-style:none}#r4uAcct li{margin:3px 0}#r4uAcct li::before{content:"\u2713 ";color:#16a34a;font-weight:800}'
     + '#r4uAcct .ax{position:absolute;top:6px;right:6px;width:30px;height:30px;border:0;background:none;color:#a8a29e;font-size:15px;cursor:pointer;border-radius:8px}'
     + '#r4uAcct .ab{display:flex;justify-content:center;margin-top:10px;padding:10px;border-radius:11px;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;font-weight:800;text-decoration:none}'
-    + '#r4uAcct .aw{display:block;margin-top:8px;font-weight:700;color:#b45309}#r4uAcct .aw.ok{color:#15803d}';
+    + '#r4uAcct .aw{display:block;margin-top:8px;font-weight:700;color:#b45309}#r4uAcct .aw.ok{color:#15803d}'
+    + '#r4uAcct .tg-h{margin:12px 0 6px;font-size:.66rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#8a8178}'
+    + '#r4uAcct .tg{display:grid;grid-template-columns:1fr 1fr;gap:6px}'
+    + '#r4uAcct .tg a{display:flex;flex-direction:column;gap:1px;min-height:44px;padding:7px 9px;border-radius:10px;border:1px solid #efe8de;text-decoration:none;color:#292524;line-height:1.25}'
+    + '#r4uAcct .tg a:hover{background:#fffaf2;border-color:#f1d9b5}#r4uAcct .tg a.cur{border-color:#fbbf24;background:#fffbeb}'
+    + '#r4uAcct .tg b{font-size:.76rem;font-weight:700}#r4uAcct .tg i{font-style:normal;font-size:.66rem;font-weight:600;color:#8a8178}'
+    + '#r4uAcct .tg a.ok i{color:#15803d}#r4uAcct .tg a.go i{color:#b45309}#r4uAcct .tg a.need i{color:#a8a29e}';
   var SOONK = '_r4uPassSoonDay_';
   function acctChip() {
     var user = RT.user(); if (!user) return;
@@ -289,13 +295,33 @@
       + '<a class="ab" href="' + RT.passUrl('account', back) + '">Job Hunt Pass \u00b7 from ' + RT.fromPrice() + '</a>';
     var e = document.createElement('div'); e.id = 'r4uAcct'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', 'Your plan');
     if (soon) e.className = 'soon';
-    e.innerHTML = '<button type="button" class="ax" aria-label="Close">\u2715</button>' + html;
+    e.innerHTML = '<button type="button" class="ax" aria-label="Close">\u2715</button>' + html + '<div class="tg-h">Your tools</div><div class="tg"></div>';
+    toolGrid(e.querySelector('.tg'));
     var r = c.getBoundingClientRect(), W = Math.min(300, innerWidth - 24);
     e.style.top = (r.bottom + 10) + 'px'; e.style.left = Math.max(12, Math.min(r.right - W + 6, innerWidth - W - 12)) + 'px';
     document.body.appendChild(e);
     e.querySelector('.ax').onclick = acctHide;
     var ab = e.querySelector('.ab'); if (ab) ab.addEventListener('click', function () { RT.track(soon ? 'account → renew' : 'account → see passes'); });
     setTimeout(function () { document.addEventListener('pointerdown', acctOff, true); }, 50);
+  }
+  /* every benefit of the sign-in / pass, one tap away, with what this account has left (same as the builder's menu) */
+  var PERKS = { t: 0, d: null, u: '' };
+  function toolGrid(box) {
+    function day(ms) { try { return new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } }
+    function paint(d) {
+      var P = !!(d && d.pass > Date.now()), a = (d && d.alerts) || {}, f = (d && d.free) || {};
+      function m(n) { return !d ? ['', ''] : P ? ['Unlimited', 'ok'] : (n > 0 ? ['1 free this month', 'go'] : ['Used this month', 'need']); }
+      var rows = [
+        ['Job alerts', '/whatsapp-job-alerts/', !d ? ['', ''] : a.on ? ['On' + (a.until ? ' \u00b7 till ' + day(a.until) : ''), 'ok'] : a.freeLeft ? ['15 days free', 'go'] : P ? ['Included \u00b7 turn on', 'go'] : ['Needs a pass', 'need']],
+        ['Mock interview', '/interview-prep/', m(f.mock)], ['Cover letter', '/?open=cover', m(f.cover_letter)], ['LinkedIn rewrite', '/linkedin-profile-optimizer/', m(f.linkedin)],
+        ['ATS score check', '/ats-score-checker/', !d ? ['', ''] : P ? ['Included', 'ok'] : ['With a pass', 'need']], ['Free courses', '/courses/', ['Free', 'ok']]];
+      box.innerHTML = rows.map(function (r) { return '<a class="' + r[2][1] + (location.pathname === r[1] ? ' cur' : '') + '" href="' + r[1] + '"><b>' + RT.esc(r[0]) + '</b><i>' + (RT.esc(r[2][0]) || '&nbsp;') + '</i></a>'; }).join('');
+    }
+    var user = RT.user && RT.user(); paint(user && PERKS.u === user.uid ? PERKS.d : null);
+    if (!user || (PERKS.u === user.uid && Date.now() - PERKS.t < 60000)) return;
+    user.getIdToken().then(function (t) { return fetch('/.netlify/functions/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'perks', idToken: t }) }); })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) { PERKS = { t: Date.now(), d: d, u: user.uid }; if (box.isConnected) paint(d); }).catch(function () {});
   }
   RT.checkPass = function () {
     if (!AUTH && lsGet('_r4uHadAccount') !== '1') return Promise.resolve(null);
