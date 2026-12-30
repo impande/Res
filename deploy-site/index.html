@@ -11248,13 +11248,24 @@ if ('serviceWorker' in navigator) {
 #_authDropdown.r4am .drop-signout{margin:0!important;padding:13px 18px!important;justify-content:flex-start!important;border:0!important;border-top:1px solid #f0ebe4!important;border-radius:0!important;background:#fff!important;color:#78716c!important;font-weight:600!important;font-size:.85rem!important}
 #_authDropdown.r4am .drop-signout:hover{color:#dc2626!important;background:#fef6f6!important}
 #_authDropdown.r4am button:focus-visible,#_authDropdown.r4am .drop-ver-item:focus-visible{outline:2px solid #b45309;outline-offset:2px}
+/* v5: the whole menu scrolls as one (no list squeezed into a small box between the pass and the tools),
+   the 3 latest resumes show with "Show all" below, and Sign out stays pinned at the bottom */
+#_authDropdown.r4am{overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+#_authDropdown.r4am #_versionListItems{flex:0 0 auto!important;max-height:none!important;min-height:0!important;overflow:visible!important}
+#_authDropdown.r4am .drop-signout{position:sticky!important;bottom:0!important;top:auto!important;z-index:3;flex:none;box-shadow:0 -6px 12px -8px rgba(28,25,23,.18)}
+#_authDropdown.r4am .r4am-tools{padding:0 12px 12px!important}
+#_authDropdown.r4am .r4am-tools .r4am-th{padding:12px 6px 7px!important}
+#_authDropdown.r4am .r4am-tg{gap:6px!important}
+#_authDropdown.r4am .r4am-t{min-height:0!important;padding:8px 10px!important;gap:1px!important;border-radius:10px!important}
+#_authDropdown.r4am .r4am-t b{font-size:.8rem!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#_authDropdown.r4am .r4am-t i{font-size:.7rem!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <script id="_r4uAcctV4Js">
 (function(){
   var DOC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
   var TICK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-  var SHOW=5;
+  var SHOW=3;
   function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
   function toMs(v){ try{ if(!v) return 0; if(typeof v.toMillis==='function') return v.toMillis(); if(typeof v.toDate==='function') return v.toDate().getTime(); if(v.seconds) return v.seconds*1000; if(typeof v==='number') return v<1e12?v*1000:v; var d=Date.parse(v); return isNaN(d)?0:d; }catch(e){ return 0; } }
   function when(ms){

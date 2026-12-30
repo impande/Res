@@ -2889,7 +2889,7 @@
     row.innerHTML=soon?'<span class="pi" aria-hidden="true">⏳</span><span><b>Job Hunt Pass '+passRel(u)+'</b><span class="r4am-sub">Until '+passDate(u)+' · renewing adds days after it</span></span><button type="button" class="r4am-see">Renew</button>'
       :u?'<span class="pi" aria-hidden="true">✓</span><span><b>Job Hunt Pass</b> active until '+passDate(u)+' · '+passLeft(u).replace('Last day today','last day today')
         +(au?'<span class="r4am-sub r4am-auto">🔁 Renews automatically'+(au.next?' on '+passDate(au.next):'')+' · <button type="button" class="r4am-off">Turn off</button></span>':'')+waHtml+'</span>'
-      :'<span class="pi" aria-hidden="true">🎯</span><span><b>Job Hunt Pass</b> from '+pPrice('7d')+' · 7 days</span><button type="button" class="r4am-see">See passes</button>';
+      :'<span class="pi" aria-hidden="true">🎯</span><span><b>Job Hunt Pass</b><span class="r4am-sub">From '+pPrice('7d')+' for 7 days</span></span><button type="button" class="r4am-see">See passes</button>';
     acts.parentNode.insertBefore(row, acts.nextSibling);
     var see=row.querySelector('.r4am-see'); if(see) see.onclick=function(ev){ ev.stopPropagation(); try{ m.style.display='none'; }catch(e){} openPass(soon?(curPass()||'7d'):'7d', soon?'account menu renew':'account menu'); };
     var wb=row.querySelector('.r4am-wa'); if(wb) wb.onclick=function(ev){ ev.stopPropagation(); try{ window._r4uConnectWa(wb); }catch(e){} };
