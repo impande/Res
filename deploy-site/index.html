@@ -21379,6 +21379,33 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
    the first letter ("●xperience"). Give the dot its room back. */
 .resume-a4-page .r4-rf[class*="tpl-aria-"] .r-sec-t{padding-left:15px!important;}
 </style>
+<style id="_r4uSignOutX">
+#_signOutModal>div{position:relative}
+#_signOutModal>div>div:first-child{padding-right:34px}
+#_signOutModal .so-x{position:absolute;top:8px;right:8px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:none;background:none;border-radius:10px;color:#78716c;font-size:1.05rem;line-height:1;cursor:pointer;font-family:inherit}
+#_signOutModal .so-x:hover{background:#f5f5f4;color:#292524}
+#_signOutModal .so-x:focus-visible{outline:2px solid #d97706;outline-offset:1px}
+@media (pointer:coarse){#_signOutModal .so-x{width:44px;height:44px;top:4px;right:4px}}
+</style>
+<script id="_r4uSignOutXJS">
+/* "Save before signing out?": a ✕ to back out and stay signed in (also Escape, or a tap outside the card) */
+(function(){
+  function wire(m){
+    if(!m||m.__x) return; m.__x=1;
+    var card=m.firstElementChild; if(!card) return;
+    var x=document.createElement('button'); x.type='button'; x.className='so-x'; x.setAttribute('aria-label','Close — stay signed in'); x.textContent='✕';
+    function close(){ document.removeEventListener('keydown',key,true); if(m.parentNode) m.parentNode.removeChild(m); }
+    function key(e){ if(e.key==='Escape'&&m.isConnected){ e.stopPropagation(); close(); } }
+    x.addEventListener('click',close);
+    m.addEventListener('click',function(e){ if(e.target===m) close(); });
+    document.addEventListener('keydown',key,true);
+    m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true');
+    card.appendChild(x);
+  }
+  new MutationObserver(function(){ var m=document.getElementById('_signOutModal'); if(m) wire(m); })
+    .observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
 <script id="_r4uOneTap">
 /* Google One Tap: a signed-out visitor who is already signed in to Google in this browser gets
    Google's own "Continue as …" box and signs in with one tap, without leaving the page.
