@@ -197,7 +197,8 @@ async function jsearchCall(params) {
     try {
       const r = await fetch(base + '?' + new URLSearchParams(params).toString(), { headers, signal: ctl.signal });
       await rpipe([['INCR', 'jsq:' + IST()], ['EXPIRE', 'jsq:' + IST(), String(3 * 86400)]]);   // every answered call is billed
-      if (r.status === 404 && urls.length > 1) continue;          // try the other path
+      // the other path, if this one doesn't exist or doesn't take these settings (country, date_posted…)
+      if ((r.status === 404 || r.status === 400 || r.status === 422) && base !== urls[urls.length - 1]) { console.error('[jobs] jsearch', r.status, 'on', base.split('/').pop()); continue; }
       if (!r.ok) { console.error('[jobs] jsearch', r.status); jsearchCall.last = 'HTTP ' + r.status; return null; }
       const j = await r.json();
       const d = j && j.data;
