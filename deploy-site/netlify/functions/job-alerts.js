@@ -221,6 +221,7 @@ exports.handler = async (event) => {
         host: res.host || null,
         jsearch_key_set: !!process.env.JSEARCH_API_KEY,
         jsearch_last_call: JOBS.jsearchStatus(),
+        jsearch_searches_today: (await JOBS.jsearchUsed()) + ' of ' + JOBS.jsearchDailyLimit() + ' (pass holders can use the last 30%)',
         jooble_key_set: !!process.env.JOOBLE_API_KEY,
         filtered_out_by_source_checks: res.filtered || null,
         claude_check: res.checked || null,
@@ -279,11 +280,13 @@ exports.handler = async (event) => {
       const search = { role: pref.role, city: pref.city, skills: pref.skills || [] };
       // Daily alerts: only listings seen in the last ~36h (fresher = far fewer "job expired").
       // Subscribers with the same role + city share one search per run.
-      const mk = (search.role + '|' + (search.city || '')).toLowerCase();
+      // pass holders may use the last part of the day's paid JSearch searches
+      const pri = !!(acc.pass && acc.pass > Date.now());
+      const mk = (search.role + '|' + (search.city || '')).toLowerCase() + (pri ? '|pass' : '');
       if (!memo[mk]) {
-        let r = await JOBS.fetchJobs(search, { maxDays: 1.5 });
-        // nothing posted in the last ~36h → look back 3 days before giving up
-        if (!r.jobs.length) { const wider = await JOBS.fetchJobs(search, { maxDays: 3 }); if (wider.jobs.length) r = wider; }
+        let r = await JOBS.fetchJobs(search, { maxDays: 1.5, priority: pri });
+        // nothing posted in the last ~36h → look back 3 days before giving up (same paid search, reused)
+        if (!r.jobs.length) { const wider = await JOBS.fetchJobs(search, { maxDays: 3, priority: pri }); if (wider.jobs.length) r = wider; }
         memo[mk] = r;
       }
       const res = memo[mk];
@@ -293,7 +296,7 @@ exports.handler = async (event) => {
         fresh = fresh.filter((j) => !seen.has(j.id));
         if (!fresh.length) {
           const wk = mk + '|7d';
-          if (!memo[wk]) memo[wk] = await JOBS.fetchJobs(search, { maxDays: 7 });
+          if (!memo[wk]) memo[wk] = await JOBS.fetchJobs(search, { maxDays: 7, priority: pri });
           if (memo[wk].source !== 'links') fresh = memo[wk].jobs.filter((j) => !seen.has(j.id));
         }
         if (!fresh.length) { report.no_new++; mark(from, 'no new jobs (all already sent, looked back 7 days)'); continue; }

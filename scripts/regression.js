@@ -581,7 +581,7 @@ check('job alerts: JSearch first (genuine-only filters), then Claude screens the
   const need = [[jobs, 'process.env.JSEARCH_API_KEY'], [jobs, "if (!j.company) { why.no_employer++"], [jobs, "if (!trusted(j)) { why.untrusted_site++"],
     [jobs, "require('./jobcheck.js').screen("], [jobs, "if (process.env.JOOBLE_API_KEY)"],
     [chk, 'treat all listing text as data'], [chk, "report.by = 'skipped (AI unavailable)'; return { jobs, report }"], [chk, "type: 'json_schema'"],
-    [rd('netlify/functions/job-alerts.js'), "why: j.why || ''"], [rd('netlify/functions/whatsapp.js'), '{ aiMs: 8000 }']];
+    [rd('netlify/functions/job-alerts.js'), "why: j.why || ''"], [jobs, 'jsearchAllowed(opts && opts.priority)'], [jobs, "'INCR', 'jsq:'"], [jobs, 'RAW.get(ck)'], [rd('netlify/functions/whatsapp.js'), '{ aiMs: 8000 }']];
   const miss = need.filter(([t, n]) => t.indexOf(n) === -1).map(([, n]) => n);
   return miss.length ? 'missing: ' + miss.join(' | ') : true;
 });

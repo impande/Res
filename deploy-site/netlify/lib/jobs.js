@@ -4,6 +4,9 @@
  * Sources, first one configured that finds jobs wins:
  *   1. JSearch    JSEARCH_API_KEY (OpenWeb Ninja; Google's job search: LinkedIn, Naukri,
  *                 Indeed, company careers pages…). Set JSEARCH_VIA=rapidapi for a RapidAPI key.
+ *                 Paid per search, so: at most JSEARCH_DAILY_LIMIT searches a day (default 60;
+ *                 the last 30% kept for pass holders), and the same search is never paid twice
+ *                 within 30 minutes. Past the limit, that day's searches use Jooble instead.
  *                 Only "genuine-looking" listings are kept: a named employer, posted within
  *                 the window, and an apply link on the employer's own site or a known job board.
  *   2. Jooble     JOOBLE_API_KEY (free, no card: jooble.org/api/about).
@@ -165,16 +168,35 @@ function bestLink(x) {
 }
 function trusted(j) { return j.direct || BOARDS.test(hostOf(j.url)) || BOARD_NAMES.test(String(j.via || '')); }
 
+/* daily spend guard (Redis counter jsq:<IST day>) and a 30-minute cache of identical searches */
+const IST = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+async function rpipe(cmds) {
+  const url = process.env.UPSTASH_REDIS_REST_URL, tok = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !tok) return null;
+  try {
+    const r = await fetch(url.replace(/\/$/, '') + '/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds.map((c) => c.map(String))) });
+    const j = await r.json(); return Array.isArray(j) ? j.map((x) => x && x.result) : null;
+  } catch (e) { return null; }
+}
+const dailyLimit = () => { const n = parseInt(process.env.JSEARCH_DAILY_LIMIT, 10); return n >= 0 ? n : 60; };
+async function jsearchUsed() { const r = await rpipe([['GET', 'jsq:' + IST()]]); return (r && Number(r[0])) || 0; }
+async function jsearchAllowed(priority) {
+  const lim = dailyLimit(), used = await jsearchUsed();
+  return used < (priority ? lim : Math.floor(lim * 0.7));
+}
+const RAW = new Map();   // query → { at, rows }
+
 async function jsearchCall(params) {
   const key = process.env.JSEARCH_API_KEY;
   const rapid = /rapid/i.test(process.env.JSEARCH_VIA || '');
   const urls = rapid ? ['https://jsearch.p.rapidapi.com/search']
-    : (process.env.JSEARCH_URL ? [process.env.JSEARCH_URL] : ['https://api.openwebninja.com/jsearch/search', 'https://api.openwebninja.com/jsearch/search-v2']);
+    : (process.env.JSEARCH_URL ? [process.env.JSEARCH_URL] : ['https://api.openwebninja.com/jsearch/search-v2', 'https://api.openwebninja.com/jsearch/search']);
   const headers = rapid ? { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': 'jsearch.p.rapidapi.com' } : { 'x-api-key': key };
   for (const base of urls) {
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 9000);
     try {
       const r = await fetch(base + '?' + new URLSearchParams(params).toString(), { headers, signal: ctl.signal });
+      await rpipe([['INCR', 'jsq:' + IST()], ['EXPIRE', 'jsq:' + IST(), String(3 * 86400)]]);   // every answered call is billed
       if (r.status === 404 && urls.length > 1) continue;          // try the other path
       if (!r.ok) { console.error('[jobs] jsearch', r.status); jsearchCall.last = 'HTTP ' + r.status; return null; }
       const j = await r.json();
@@ -188,12 +210,21 @@ async function jsearchCall(params) {
 }
 async function fetchJSearch(s, opts) {
   const maxDays = (opts && opts.maxDays) || 3, maxMs = maxDays * 864e5;
-  const raw = await jsearchCall({
+  const params = {
     query: s.role + ' jobs in ' + (s.city ? s.city + ', India' : 'India'),
     page: '1', num_pages: '1', country: 'in',
     date_posted: maxDays <= 3 ? '3days' : maxDays <= 7 ? 'week' : 'month'
-  });
-  if (!raw) return null;
+  };
+  const ck = (params.query + '|' + params.date_posted).toLowerCase();
+  const hit = RAW.get(ck);
+  let raw = hit && Date.now() - hit.at < 30 * 60e3 ? hit.rows : null;
+  if (!raw) {
+    if (!(await jsearchAllowed(opts && opts.priority))) { jsearchCall.last = 'daily limit reached (' + dailyLimit() + ')'; return null; }
+    raw = await jsearchCall(params);
+    if (!raw) return null;
+    RAW.set(ck, { at: Date.now(), rows: raw });
+    if (RAW.size > 300) RAW.delete(RAW.keys().next().value);
+  }
   const why = { total: raw.length, no_employer: 0, too_old: 0, untrusted_site: 0 };
   const jobs = [];
   raw.forEach((x) => {
@@ -301,4 +332,4 @@ function parseJobQuery(text) {
   return m ? { role: titleCase(m[1]), city: titleCase(m[2]) } : { role: titleCase(t) };
 }
 
-module.exports = { deriveSearch, fetchJobs, fetchRaw, formatJobs, searchLinks, parseJobQuery, scoreJob, titleCase, jsearchStatus: () => jsearchCall.last || 'not called', _internal: { bestLink, trusted, BOARDS } };
+module.exports = { deriveSearch, fetchJobs, fetchRaw, formatJobs, searchLinks, parseJobQuery, scoreJob, titleCase, jsearchStatus: () => jsearchCall.last || 'not called', jsearchUsed, jsearchDailyLimit: dailyLimit, _internal: { bestLink, trusted, BOARDS, RAW } };
