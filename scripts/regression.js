@@ -616,6 +616,14 @@ check('sign-in pop-up: waits for a slow sign-in on a device that was signed in, 
   const miss = need.filter(n => st.indexOf(n) === -1); return miss.length ? 'r4u-steps.js missing: ' + miss.join(' | ') : true;
 });
 
+check('sign-in: an abandoned Google sign-in ends cleanly (Back, reload, pop-up left open or blocked)', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  const need = ['<script id="_r4uSignAbort">', "window.addEventListener('pageshow'", 'window.__r4uSignAbort=abort;', "if(nav!=='navigate'||!(age>=0&&age<600000))", "window.__r4uSignAbort(c||'popup failed')"];
+  const miss = need.filter(n => h.indexOf(n) === -1); if (miss.length) return 'index.html missing: ' + miss.join(' | ');
+  if (h.indexOf("_0x534fe0[_0xbc339f(0x133)]") !== -1) return 'the old hidden redirect-to-pop-up layer is back (it left the loader spinning when the pop-up was blocked)';
+  return h.indexOf('<script id="_r4uSignAbort">') > h.lastIndexOf('window.signInWithGoogle=function') ? true : 'the abort script must come after every sign-in definition';
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';
