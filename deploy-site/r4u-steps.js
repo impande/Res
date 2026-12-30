@@ -2549,7 +2549,7 @@
      don't ask them to sign in while we don't know — they most likely are. */
   function authPending(){ var had=false; try{ had=localStorage.getItem('_r4uHadAccount')==='1'; }catch(e){} return had&&!window.__r4uAuthKnown&&!lnSignedIn(); }
   function lnCan(){
-    if(authPending()) return false;
+    if(authPending()||oneTapOpen()) return false;
     try{ if(+(localStorage.getItem(LN.K)||0)>Date.now()) return false; if(sessionStorage.getItem(LN.S)) return false; }catch(e){}
     var sk=seoSkips(); if(sk.n>=SEO.MAX||sk.until>Date.now()) return false;   /* one shared rule for sign-in pop-ups */
     return typeof signInWithGoogle==='function'&&!lnSignedIn();
@@ -2616,6 +2616,9 @@
        to sign in first, so their resume is saved from the start. They can continue without it. ── */
   var SEO={S:'r4u_seoSignIn',K:'r4u_seoSkip',WAIT:7*864e5,MAX:2};   /* K: {n: times skipped, until: no dialog before this time} */
   function seoSaidNo(){ if(window.__r4uPreview) return; var sk=seoSkips(); try{ localStorage.setItem(SEO.K,JSON.stringify({n:sk.n+1,until:Date.now()+SEO.WAIT})); }catch(e){} }
+  /* Google One Tap closed by the person: the same "no" as this dialog's, and no dialog this visit */
+  window._r4uSignInSaidNo=function(){ seoSaidNo(); try{ sessionStorage.setItem(SEO.S,'1'); sessionStorage.setItem(LN.S,'1'); }catch(e){} };
+  function oneTapOpen(){ return window.__r4uOneTap==='open'; }
   function seoSkips(){ try{ var v=JSON.parse(localStorage.getItem(SEO.K)||'{}'); return {n:+v.n||0,until:+v.until||0}; }catch(e){ return {n:0,until:0}; } }
   /* Keep the page behind a pop-up still (iPhone Safari ignores overflow:hidden on the body, so the
      body is pinned in place and put back where it was when the pop-up closes). */
@@ -2665,6 +2668,8 @@
     (function wait(){
       if(lnSignedIn()){ window.r4uGate='done'; return; }
       if(Date.now()-t0<2600){ setTimeout(wait,300); return; }                 /* give the sign-in state time to load */
+      if(oneTapOpen()){ setTimeout(wait,400); return; }                           /* Google's "Continue as …" box is up: it goes first */
+      try{ if(sessionStorage.getItem(SEO.S)){ window.r4uGate='done'; return; } }catch(e){}   /* … and they closed it */
       if(authPending()){                                                       /* signed in here before: wait for the sign-in to load (up to 15 s), never guess */
         if(Date.now()-t0<15000){ setTimeout(wait,400); return; }
         window.r4uGate='done'; return;
@@ -2996,6 +3001,7 @@
   window._r4uPreviewNudge=function(){ if(LN.el) lnHide('preview'); lnShow(); };
   function seoShow(from, feat){
     if($('r4seoGate')) return;
+    try{ if(typeof window._r4uOneTapCancel==='function') window._r4uOneTapCancel(); }catch(e){}
     try{ sessionStorage.setItem(SEO.S,'1'); sessionStorage.setItem(LN.S,'1'); }catch(e){}   /* the later nudge isn't needed this visit */
     var up=/upload|import/.test(from);
     var g=document.createElement('div'); g.id='r4seoGate'; g.setAttribute('role','dialog'); g.setAttribute('aria-modal','true'); g.setAttribute('aria-labelledby','r4seoT');

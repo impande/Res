@@ -21379,6 +21379,92 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
    the first letter ("●xperience"). Give the dot its room back. */
 .resume-a4-page .r4-rf[class*="tpl-aria-"] .r-sec-t{padding-left:15px!important;}
 </style>
+<script id="_r4uOneTap">
+/* Google One Tap: a signed-out visitor who is already signed in to Google in this browser gets
+   Google's own "Continue as …" box and signs in with one tap, without leaving the page.
+   The site's "Sign in" dialog waits while it's open; closing it counts as "not now" for both. */
+(function(){
+  var CLIENT_ID='888944549224-loshgcslbujntull0vuo11ihfut61bml.apps.googleusercontent.com';
+  var NO='r4u_oneTapNo', WAIT=7*864e5;
+  function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){ return null; } }
+  function auth(){ try{ return window._fbAuth||(typeof _fbAuth!=='undefined'?_fbAuth:null); }catch(e){ return null; } }
+  function signedIn(){ var a=auth(); return !!(window._fbUser||(a&&a.currentUser)); }
+  function eligible(){
+    if(/^\/(rate|r|p|t)\//.test(location.pathname)) return false;                         /* rating page, shared resumes */
+    if(/[?&](pass|prompts|unlock|rate)=/.test(location.search)) return false;
+    if(+(ls(NO)||0)>Date.now()) return false;                                            /* closed it lately */
+    try{ var sk=JSON.parse(ls('r4u_seoSkip')||'{}'); if((+sk.n||0)>=2) return false; }catch(e){}   /* said no to sign-in twice */
+    if(ls('_pendingSignIn')) return false;                                               /* coming back from Google */
+    return !signedIn();
+  }
+  if(!eligible()) return;
+  window.__r4uOneTap='open';                         /* the site's sign-in dialog waits while this is 'open' */
+  var t0=Date.now(), ended=false;
+  function end(state){ if(ended) return; ended=true; window.__r4uOneTap=state; }
+  function cancel(){ try{ if(window.google&&google.accounts&&google.accounts.id) google.accounts.id.cancel(); }catch(e){} }
+  window._r4uOneTapCancel=function(){ cancel(); end('cancelled'); };
+  function saveDraft(){ try{ if(typeof collectData==='function'){ var d=collectData(); if(d.firstName||d.lastName||d.jobTitle||d.email||(d.experience&&d.experience.length)){ if(typeof currentTemplate!=='undefined') d.template=currentTemplate; localStorage.setItem('_preSignInDraft',JSON.stringify(d)); } } }catch(e){} }
+  function failed(){
+    try{ if(typeof _resetSignIn==='function') _resetSignIn(); else if(typeof _hideCloudLoader==='function') _hideCloudLoader(); }catch(e){}
+    try{ if(typeof showToast==='function') showToast('Couldn’t sign you in with Google. Tap Sign in to try again.'); }catch(e){}
+  }
+  function onCredential(resp){
+    end('signing in');
+    if(!resp||!resp.credential){ failed(); return; }
+    saveDraft();
+    try{ _signInInProgress=true; }catch(e){}
+    try{ if(typeof _showCloudLoader==='function') _showCloudLoader('Signing you in…'); }catch(e){}
+    function go(){
+      var a=auth(); if(!a){ if(Date.now()-t1<15000){ setTimeout(go,150); return; } failed(); return; }
+      a.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(resp.credential)).then(function(){
+        ls('_r4uHadAccount','1'); window.__r4uOneTapDone=Date.now();
+      }).catch(function(e){ try{ console.warn('[one tap]',e&&e.code,e&&e.message); }catch(x){} failed(); });
+    }
+    var t1=Date.now();
+    if(typeof window._r4uLoadFB==='function') window._r4uLoadFB(); go();
+  }
+  function onMoment(n){
+    try{
+      if(n.isSkippedMoment&&n.isSkippedMoment()){
+        var r=n.getSkippedReason&&n.getSkippedReason();
+        if(r==='user_cancel'||r==='tap_outside'){                       /* they closed it: rest One Tap and the site's sign-in pop-ups */
+          ls(NO,String(Date.now()+WAIT));
+          try{ if(typeof window._r4uSignInSaidNo==='function') window._r4uSignInSaidNo(); }catch(e){}
+          end('closed');
+        } else end('skipped');                                           /* not shown (no Google account here, or the browser said no) */
+      } else if(n.isDismissedMoment&&n.isDismissedMoment()){
+        if(n.getDismissedReason&&n.getDismissedReason()!=='credential_returned') end('dismissed');
+      }
+    }catch(e){}
+  }
+  function start(){
+    if(ended) return;
+    if(signedIn()||!eligible()){ end('not needed'); return; }
+    /* signed in on this device before: wait until the sign-in has loaded and says signed out */
+    if(ls('_r4uHadAccount')==='1'&&!window.__r4uAuthKnown){ if(Date.now()-t0<15000){ setTimeout(start,400); return; } end('not needed'); return; }
+    if(window.__r4uIntroGo&&!window.__r4uIntroDone){ setTimeout(start,300); return; }   /* after the logo intro */
+    var sc=document.createElement('script'); sc.src='https://accounts.google.com/gsi/client'; sc.async=true; sc.defer=true;
+    sc.onerror=function(){ end('failed'); };
+    sc.onload=function(){
+      try{
+        if(ended) return;
+        if(signedIn()){ end('not needed'); return; }
+        google.accounts.id.initialize({ client_id:CLIENT_ID, callback:onCredential, auto_select:false,
+          cancel_on_tap_outside:false, context:'signin', itp_support:true, use_fedcm_for_prompt:true });
+        google.accounts.id.prompt(onMoment);
+      }catch(e){ end('failed'); }
+    };
+    document.head.appendChild(sc);
+  }
+  setTimeout(start,1200);
+  /* stops if they sign in another way; never holds the site's dialog back for more than 25 s */
+  var iv=setInterval(function(){
+    if(ended){ clearInterval(iv); return; }
+    if(signedIn()){ cancel(); end('signed in'); clearInterval(iv); return; }
+    if(Date.now()-t0>25000){ end('timed out'); clearInterval(iv); }
+  },500);
+})();
+</script>
 <script id="_r4uSignAbort">
 /* An abandoned Google sign-in ends cleanly: loader gone, "Sign in" back, the next tap works.
    Covers: Back from Google's page (the browser restores this page as it was, loader included),
