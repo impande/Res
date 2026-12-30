@@ -565,6 +565,33 @@ check('every promised tool is one tap away: account menus list them with what is
   return true;
 });
 
+check('pass holders see a clean preview: no watermark, copy block or tab-switch blur (others keep them)', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8'), fl = fs.readFileSync(path.join(ROOT, 'deploy-site', 'r4u-flow.js'), 'utf8');
+  const need = ["if(paid()){ removeWM(el); el.classList.remove('r4u-capblur'); return; }", '(!owner && !paid() && hasVisibleOutput())', "if(!owner&&!paid()){", 'if(owner||paid()) return;', "t.closest('#resumeOutput,#previewModalBody')) e.stopImmediatePropagation();"];
+  const miss = need.filter((n) => h.indexOf(n) === -1);
+  if (miss.length) return 'index.html screenshot guard: missing ' + miss.join(' | ');
+  if (fl.indexOf("o.wm===false||(typeof window._r4uPassUntil==='function'&&window._r4uPassUntil()>0)") === -1) return 'r4u-flow.js preview still watermarks pass holders';
+  if (h.indexOf('/r4u-flow.js?v=') === -1) return 'r4u-flow.js is not versioned (old copy may stay cached)';
+  return true;
+});
+
+check('support desk "Users & deliveries": every service logs what it delivered; the desk reads it behind the key', () => {
+  const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f), 'utf8');
+  const need = [['netlify/functions/job-alerts.js', "dq.add('alerts', p, st"], ['netlify/functions/job-alerts.js', 'await dq.flush()'],
+    ['netlify/functions/whatsapp.js', 'DL.log(host, "alerts", s.recipient_id, s.status'], ['netlify/functions/whatsapp.js', '"emailed"'],
+    ['netlify/lib/mail.js', "require('./dlog.js').log(host, 'email'"], ['netlify/functions/send-pdf.js', "DL.log(host, 'pdf', who.uid"],
+    ['netlify/functions/razorpay-webhook.js', "evt === 'payment.failed'"], ['netlify/functions/razorpay-webhook.js', "'renewed' : 'paid'"], ['netlify/lib/claim.js', "'pay', who.uid, 'paid'"],
+    ['netlify/functions/career-tools.js', "'tool', g.who.uid"], ['netlify/functions/career-tools-background.js', "'tool', g.who.uid"], ['netlify/functions/interview-chat.js', "'tool', who.uid, 'started'"],
+    ['netlify/functions/generate.js', "'cover letter · free one'"], ['netlify/functions/whatsapp.js', "'mock interview (WhatsApp)"],
+    ['netlify/functions/support-admin.js', "action === 'people'"], ['support.html', 'id="tabPpl"'], ['support.html', "api('people',{days:ppDays},'POST')"]];
+  const miss = need.filter(([f, n]) => rd(f).indexOf(n) === -1).map(([f, n]) => f + ': ' + n);
+  if (miss.length) return 'missing: ' + miss.join(' | ');
+  const sa = rd('netlify/functions/support-admin.js');
+  if (sa.indexOf("action === 'people'") < sa.indexOf("token !== ADMIN")) return 'the people report must come after the desk key check';
+  if (rd('netlify/lib/dlog.js').indexOf("'tr' : 'tru'") === -1) return 'the delivery log must keep live and test data apart';
+  return true;
+});
+
 check('account menu: lists every saved resume, not just the latest 10', () => {
   const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
   if (h.indexOf("['limit'](0xa)") !== -1) return 'the saved-resume list is capped at 10 again';

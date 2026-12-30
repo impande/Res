@@ -34,6 +34,7 @@ exports.handler = wrap('career-tools-background', async (event) => {
   try {
     const out = await core.runTool(tool, body.input || {}, 'full');
     if (!out.ok) await core.ungate(g);
+    if (g.who) await require('../lib/dlog.js').log(require('../lib/mail.js').hostOf(event), 'tool', g.who.uid, out.ok ? 'done' : 'failed', ({ ats_check: 'ATS score check', linkedin: 'LinkedIn rewrite', interview: 'interview answers' }[tool] || tool) + (g.free ? ' · free one' : g.pass ? ' · pass' : '') + (out.ok ? '' : ' · ' + String(out.error || '').slice(0, 80)));
     const result = out.ok ? await core.shape(tool, jobId, out.result, g) : null;
     await core.setJob(jobId, out.ok ? { status: 'done', result } : { status: 'error', error: out.error });
     // If this platform ran us synchronously (no background support), the page can
@@ -41,6 +42,7 @@ exports.handler = wrap('career-tools-background', async (event) => {
     return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify(out.ok ? { status: 'done', result } : { status: 'error', error: out.error }) };
   } catch (e) {
     await core.ungate(g);
+    if (g.who) await require('../lib/dlog.js').log(require('../lib/mail.js').hostOf(event), 'tool', g.who.uid, 'failed', (tool) + ' · ' + String(e && e.message || 'error').slice(0, 80));
     console.error('[career-bg] failed', e && e.message);
     await core.setJob(jobId, { status: 'error', error: 'Something went wrong. Please try again.' });
     return { statusCode: 500, body: '' };

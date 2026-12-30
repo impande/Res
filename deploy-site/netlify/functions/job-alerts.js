@@ -236,7 +236,13 @@ exports.handler = async (event) => {
   const TEMPLATE = process.env.WA_JOB_ALERT_TEMPLATE || '', TLANG = process.env.WA_JOB_ALERT_TEMPLATE_LANG || 'en';
   const LIST = process.env.WA_JOB_LIST_TEMPLATE === undefined ? 'job_alert_list' : process.env.WA_JOB_LIST_TEMPLATE, LLANG = process.env.WA_JOB_LIST_TEMPLATE_LANG || 'en';
   const report = { at: new Date().toISOString(), manual: !scheduled, background: bg, subscribers: subs.length, sent: 0, list_template: 0, template: 0, skipped_window: 0, no_new: 0, no_listings: 0, errors: 0, stopped_early: false, each: {} };
-  const mark = (p, what) => { report.each['…' + String(p).slice(-4)] = what; };
+  // every subscriber's result also goes into the delivery log (support desk → Users & deliveries)
+  const DL = require('../lib/dlog.js');
+  const dq = DL.batch(scheduled ? 'resume4u.help' : require('../lib/mail.js').hostOf(event));
+  const mark = (p, what) => {
+    report.each['…' + String(p).slice(-4)] = what;
+    const st = DL.alertStatus(what); if (st) dq.add('alerts', p, st, (scheduled ? '' : 'manual run · ') + what);
+  };
 
   const memo = {};
   for (const from of subs) {
@@ -345,6 +351,7 @@ exports.handler = async (event) => {
     } catch (e) { report.errors++; mark(from, 'error: ' + (e && e.message)); console.error('[job-alerts] subscriber failed', e && e.message); }
   }
   console.log('[job-alerts] run', JSON.stringify(report));
+  try { await dq.flush(); } catch (e) { console.error('[job-alerts] delivery log', e && e.message); }
   await redis(['SET', 'jobalerts:lastrun', JSON.stringify(report), 'EX', '604800']);
   return { statusCode: 200, headers: { 'content-type': 'application/json; charset=utf-8' }, body: JSON.stringify(report) };
 };
