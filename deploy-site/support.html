@@ -91,7 +91,28 @@
   .pp-tbl td{vertical-align:middle!important;}
   .pp-who b{display:block;font-weight:700;} .pp-who span{display:block;color:var(--muted);font-size:.7rem;}
   .pp-chip{display:inline-block;font-size:.64rem;font-weight:800;padding:2px 7px;border-radius:999px;background:#f1f5f9;color:#334155;margin:1px 2px 1px 0;white-space:nowrap;}
-  .pp-chip.pass{background:#fef3c7;color:#92400e;} .pp-chip.al{background:#dcfce7;color:#166534;} .pp-chip.off{background:#f1f5f9;color:#64748b;}
+  .pp-chip.pass{background:#fef3c7;color:#92400e;} .pp-chip.al{background:#dcfce7;color:#166534;} .pp-chip.off{background:#f1f5f9;color:#64748b;} .pp-chip.stop{background:#ffedd5;color:#9a3412;}
+  .pp-key{font-size:.7rem;color:var(--muted);line-height:2;margin:-2px 0 8px;}
+  #ppF{max-width:100%;overflow-x:auto;scrollbar-width:none;} #ppF button{white-space:nowrap;}
+  .pp-tbl .c-sum{display:none;}
+  @media(max-width:640px){
+    .pp-bar input{max-width:none;min-width:0;width:100%;flex:1 0 100%;}
+    #ppTbl,#ppTbl tbody{display:block;width:100%;}
+    #ppTbl tr.h{display:none;}
+    #ppTbl tr.pr{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:12px 2px;border-top:1px solid #f0f2f4;}
+    #ppTbl tr.pr:first-of-type{border-top:0;}
+    #ppTbl tr.pr td{display:block;border:0;padding:0;white-space:normal!important;min-width:0!important;width:auto;}
+    #ppTbl .c-who{grid-column:1;grid-row:1;} #ppTbl .c-last{grid-column:2;grid-row:1;text-align:right;color:var(--muted);font-weight:600;font-size:.7rem;}
+    #ppTbl .c-svc{grid-column:1/3;} #ppTbl .c-pass{grid-column:1/3;font-size:.74rem;}
+    #ppTbl .c-pass .pg{display:inline;margin-left:4px;}
+    #ppTbl .c-pass:before{content:'Pass: ';color:var(--muted);font-weight:600;}
+    #ppTbl .c-al{grid-column:1;display:flex!important;align-items:center;gap:6px;font-size:.7rem;color:var(--muted);font-weight:600;}
+    #ppTbl .c-al:before{content:'Alerts';white-space:nowrap;}
+    #ppTbl .c-al.none{display:none!important;}
+    #ppTbl .c-ok,#ppTbl .c-bad{display:none!important;}
+    #ppTbl .c-sum{display:block!important;grid-column:2;text-align:right;font-size:.72rem;white-space:nowrap!important;}
+    .pp-key{line-height:2.1;}
+  }
   .pp-strip{display:flex;gap:2px;} .pp-strip i{width:9px;height:14px;border-radius:2px;background:transparent;box-shadow:inset 0 0 0 1px #e2e8f0;}
   .pp-ok{color:#15803d;font-weight:800;} .pp-bad{color:#b91c1c;font-weight:800;}
   .pp-more{border:1px solid var(--border);background:var(--card);border-radius:10px;font:inherit;font-weight:700;font-size:.78rem;padding:8px 14px;cursor:pointer;margin-top:10px;}
@@ -298,8 +319,9 @@
   <div class="card"><h3>People <i id="ppCount"></i><button class="pp-tgl" id="ppCsv">Download CSV</button></h3>
     <div class="pp-bar" style="margin-bottom:10px">
       <input id="ppQ" type="search" placeholder="Search name, email or number" aria-label="Search people">
-      <div class="seg" id="ppF"><button data-f="all" aria-pressed="true">All</button><button data-f="pass">With a pass</button><button data-f="alerts">Alerts on</button><button data-f="fail">Had a failure</button><button data-f="noacc">No account</button></div>
+      <div class="seg" id="ppF"><button data-f="all" aria-pressed="true">All</button><button data-f="pass">With a pass</button><button data-f="nopass">No pass</button><button data-f="alerts">Alerts on</button><button data-f="aloff">Alerts stopped</button><button data-f="fail">Had a failure</button><button data-f="noacc">No account</button></div>
     </div>
+    <p class="pp-key"><span class="pp-chip pass">Pass</span> pass running now · <span class="pp-chip al">Alerts · free</span> <span class="pp-chip al">Alerts · pass</span> alerts going out · <span class="pp-chip stop">Alerts stopped</span> signed up, but free days used or pass ended · <span class="pp-chip off">Left alerts</span> no longer signed up</p>
     <div class="tblw"><table class="tl cols pp-tbl" id="ppTbl"></table></div>
     <div id="ppMoreW"></div>
   </div>
@@ -537,7 +559,11 @@ function ppDate(ms){ if(!ms) return '—'; try{ return new Date(ms).toLocaleDate
 function ppDay(d){ try{ return new Date(d+'T00:00:00+05:30').toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'}); }catch(e){ return d; } }
 function ppTime(t){ try{ return new Date(t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}); }catch(e){ return ''; } }
 function ppOutcome(o){ return o==='read'||o==='delivered'?PPA[0]:o==='emailed'?PPA[1]:o==='failed'?PPA[2]:o==='sent'?PPA[3]:o?PPA[4]:null; }
-function ppName(p){ return p.name||(p.email?p.email.split('@')[0]:'')||(p.phones[0]?'WhatsApp +'+p.phones[0]:'Unknown'); }
+function ppName(p){ return p.name||(p.email?p.email.split('@')[0]:'')||(p.phones[0]?'+'+p.phones[0]:'Unknown'); }
+function ppSub(p){ var a=[], nm=ppName(p); if(p.email) a.push(p.email);
+  var ph=p.phones.filter(function(x){ return '+'+x!==nm; }); if(ph.length) a.push('+'+ph.join(', +'));
+  if(!p.uid) a.push('WhatsApp only · no account'); return a.join(' · '); }
+function ppAl(p){ var A=p.alerts; if(!A) return ''; if(A.on) return A.onPass?'pass':'free'; return A.subscribed?'stopped':'left'; }
 function ppFails(p){ var n=0; for(var k in (p.counts||{})) n+=p.counts[k].fail||0; return n; }
 function ppOks(p){ var n=0; for(var k in (p.counts||{})) n+=p.counts[k].ok||0; return n; }
 function loadPeople(){
@@ -599,7 +625,9 @@ function ppChart(days){
 }
 function ppMatch(p){
   if(ppFilter==='pass'&&!(p.pass&&p.pass.active)) return false;
+  if(ppFilter==='nopass'&&p.pass&&p.pass.active) return false;
   if(ppFilter==='alerts'&&!(p.alerts&&p.alerts.on)) return false;
+  if(ppFilter==='aloff'&&ppAl(p)!=='stopped'&&ppAl(p)!=='left') return false;
   if(ppFilter==='fail'&&!ppFails(p)) return false;
   if(ppFilter==='noacc'&&p.uid) return false;
   if(ppQ){ var h=(ppName(p)+' '+(p.email||'')+' '+p.phones.join(' ')).toLowerCase(); if(h.indexOf(ppQ)===-1) return false; }
@@ -610,21 +638,23 @@ function ppStrip(p,n){ var dl=ppData.dayList.slice(-n), d=(p.days&&p.days.alerts
 function ppList(){
   var all=ppData.people.filter(ppMatch);
   document.getElementById('ppCount').textContent=all.length+' of '+ppData.people.length;
-  var rows=['<tr class="h"><td>Person</td><td>Services</td><td>Pass</td><td>Job alerts · last 14 days</td><td class="n">Worked</td><td class="n">Failed</td><td class="n">Last active</td></tr>'];
+  var rows=['<tr class="h"><td>Person</td><td>Services</td><td>Pass</td><td>Job alerts · last 14 days</td><td class="n">Worked</td><td class="n">Failed</td><td class="c-sum"></td><td class="n">Last active</td></tr>'];
   all.slice(0,ppShow).forEach(function(p){
     var i=ppData.people.indexOf(p), ch=[];
     if(p.pass&&p.pass.active) ch.push('<span class="pp-chip pass">Pass</span>');
-    if(p.alerts) ch.push('<span class="pp-chip '+(p.alerts.on?'al':'off')+'">Alerts'+(p.alerts.on?'':' off')+'</span>');
+    var al=ppAl(p); if(al) ch.push({free:'<span class="pp-chip al">Alerts · free</span>',pass:'<span class="pp-chip al">Alerts · pass</span>',stopped:'<span class="pp-chip stop">Alerts stopped</span>',left:'<span class="pp-chip off">Left alerts</span>'}[al]);
     ['tool','pdf','email','pay'].forEach(function(k){ if(p.log[k]) ch.push('<span class="pp-chip">'+({tool:'Tools',pdf:'PDF',email:'Email',pay:'Payment'})[k]+'</span>'); });
-    if(!p.uid) ch.push('<span class="pp-chip off">No account</span>');
     var f=ppFails(p);
-    rows.push('<tr class="pr" tabindex="0" data-i="'+i+'"><td class="pp-who"><b>'+esc(ppName(p))+'</b><span>'+esc(p.email||'')+(p.email&&p.phones.length?' · ':'')+(p.phones.length?'+'+esc(p.phones.join(', +')):'')+'</span></td>'+
-      '<td>'+(ch.join('')||'<span class="muted">—</span>')+'</td>'+
-      '<td>'+(p.pass&&p.pass.active?esc(p.pass.type==='7d'?'7-day':p.pass.type==='30d'?'30-day':p.pass.type||'Pass')+'<span class="pg">till '+ppDate(p.pass.until)+'</span>':p.pass?'<span class="muted">ended '+ppDate(p.pass.until)+'</span>':'<span class="muted">—</span>')+'</td>'+
-      '<td>'+(p.alerts||(p.days&&p.days.alerts)?ppStrip(p,14):'<span class="muted">—</span>')+'</td>'+
-      '<td class="n pp-ok">'+ppOks(p)+'</td><td class="n'+(f?' pp-bad':'')+'">'+f+'</td><td class="n">'+(p.lastActivity?ago(p.lastActivity):'—')+'</td></tr>');
+    var hasAl=!!(p.alerts||(p.days&&p.days.alerts)), sub=ppSub(p);
+    rows.push('<tr class="pr" tabindex="0" data-i="'+i+'"><td class="pp-who c-who"><b>'+esc(ppName(p))+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</td>'+
+      '<td class="c-svc">'+(ch.join('')||'<span class="muted">—</span>')+'</td>'+
+      '<td class="c-pass">'+(p.pass&&p.pass.active?esc(p.pass.type==='7d'?'7-day':p.pass.type==='30d'?'30-day':p.pass.type||'Pass')+'<span class="pg">till '+ppDate(p.pass.until)+'</span>':p.pass?'<span class="muted">ended '+ppDate(p.pass.until)+'</span>':'<span class="muted">none</span>')+'</td>'+
+      '<td class="c-al'+(hasAl?'':' none')+'">'+(hasAl?ppStrip(p,14):'<span class="muted">—</span>')+'</td>'+
+      '<td class="n pp-ok c-ok">'+ppOks(p)+'</td><td class="n c-bad'+(f?' pp-bad':'')+'">'+f+'</td>'+
+      '<td class="c-sum"><span class="pp-ok">'+ppOks(p)+' worked</span>'+(f?' · <span class="pp-bad">'+f+' failed</span>':'')+'</td>'+
+      '<td class="n c-last">'+(p.lastActivity?ago(p.lastActivity):'—')+'</td></tr>');
   });
-  if(!all.length) rows.push('<tr><td colspan="7" class="muted">No one matches.</td></tr>');
+  if(!all.length) rows.push('<tr><td colspan="8" class="muted">No one matches.</td></tr>');
   var t=document.getElementById('ppTbl'); t.innerHTML=rows.join('');
   Array.prototype.forEach.call(t.querySelectorAll('tr.pr'),function(r){ var go=function(){ ppOpen(ppData.people[+r.getAttribute('data-i')]); };
     r.addEventListener('click',go); r.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }); });
