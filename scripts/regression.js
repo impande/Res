@@ -631,6 +631,14 @@ check('account menu: Your tools tiles are tappable and ATS score check reads Fre
   return h.indexOf("['ATS score check','/ats-score-checker/', P?['Free · full report','ok']:['Free','ok']]") !== -1 ? true : 'ATS tile should read Free';
 });
 
+check('sign-in: Google One Tap goes first and the site\'s sign-in pop-ups wait for it', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8'), st = fs.readFileSync(path.join(ROOT, 'deploy-site', 'r4u-steps.js'), 'utf8');
+  const need = ['<script id="_r4uOneTap">', "CLIENT_ID='888944549224-loshgcslbujntull0vuo11ihfut61bml.apps.googleusercontent.com'", 'https://accounts.google.com/gsi/client', 'signInWithCredential(firebase.auth.GoogleAuthProvider.credential(resp.credential))', "r==='user_cancel'||r==='tap_outside'"];
+  const miss = need.filter(n => h.indexOf(n) === -1); if (miss.length) return 'index.html missing: ' + miss.join(' | ');
+  const need2 = ['function oneTapOpen()', 'if(oneTapOpen()){ setTimeout(wait,400); return; }', 'authPending()||oneTapOpen()', 'window._r4uSignInSaidNo=function()', "window._r4uOneTapCancel==='function') window._r4uOneTapCancel();"];
+  const miss2 = need2.filter(n => st.indexOf(n) === -1); return miss2.length ? 'r4u-steps.js missing: ' + miss2.join(' | ') : true;
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';
