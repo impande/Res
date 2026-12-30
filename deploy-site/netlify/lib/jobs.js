@@ -228,7 +228,7 @@ async function fetchJSearch(s, opts) {
     RAW.set(ck, { at: Date.now(), rows: raw });
     if (RAW.size > 300) RAW.delete(RAW.keys().next().value);
   }
-  const why = { total: raw.length, no_employer: 0, too_old: 0, untrusted_site: 0 };
+  const why = { total: raw.length, no_employer: 0, too_old: 0, untrusted_site: 0, untrusted_sites_seen: [] };
   const jobs = [];
   raw.forEach((x) => {
     const link = bestLink(x);
@@ -243,7 +243,7 @@ async function fetchJSearch(s, opts) {
     };
     if (!j.company) { why.no_employer++; return; }
     if (ts && Date.now() - ts > maxMs) { why.too_old++; return; }
-    if (!trusted(j)) { why.untrusted_site++; return; }
+    if (!trusted(j)) { why.untrusted_site++; const n = (j.via || hostOf(j.url) || '?').slice(0, 40); if (why.untrusted_sites_seen.indexOf(n) < 0 && why.untrusted_sites_seen.length < 8) why.untrusted_sites_seen.push(n); return; }
     jobs.push(j);
   });
   // check the links that go to employer sites still open (never the big boards' pages)
