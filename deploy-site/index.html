@@ -9685,6 +9685,24 @@ if ('serviceWorker' in navigator) {
       try{ history.replaceState(null,'',location.pathname+location.hash); }catch(e){}
     }
   }catch(e){}
+  /* ── 6. /?open=cover — straight to the cover letter writer (the cover letter page and the account
+         menu link here): the Generate step, with the cover letter box open ── */
+  try{
+    var qo=new URLSearchParams(location.search).get('open');
+    if(qo==='cover'){
+      track('open cover letter link');
+      try{ history.replaceState(null,'',location.pathname+location.hash); }catch(e){}
+      var ot=0, oiv=setInterval(function(){
+        if(++ot>50){ clearInterval(oiv); return; }
+        if(document.readyState!=='complete'||typeof goToStep!=='function'||typeof openCoverLetter!=='function'||!document.getElementById('clSection')) return;
+        if(ot<4) return;   /* the app resets to the landing page on load: go after it */
+        clearInterval(oiv);
+        try{ if(window.__r4uIntroGo&&!window.__r4uIntroDone) window.__r4uIntroDone=true; }catch(e){}
+        try{ goToStep(8); }catch(e){}
+        setTimeout(function(){ try{ openCoverLetter(); }catch(e){} }, 450);
+      }, 300);
+    }
+  }catch(e){}
   function goBack(){
     var b=ssGet('_r4uPassBack'); if(!b) return;
     ssDel('_r4uPassBack');
@@ -11302,6 +11320,7 @@ if ('serviceWorker' in navigator) {
       if(L0&&!L0.querySelector('.drop-ver-item')){ var cache=null; try{ cache=(typeof _resumeVersions!=='undefined'&&_resumeVersions)||window._resumeVersions; }catch(e){ cache=window._resumeVersions; }
         if(cache&&cache.length&&typeof window._renderVersionList==='function'){ try{ window._renderVersionList(L0,cache,(window._fbUser||{}).uid); }catch(e){} } }
       list(dd);
+      try{ if(typeof window._r4uToolsMenu==='function') window._r4uToolsMenu(dd); }catch(e){}
       var L=dd.querySelector('#_versionListItems');
       if(L&&!L.__r4mo){ L.__r4mo=1; try{ new MutationObserver(function(){ list(dd); }).observe(L,{childList:true}); }catch(e){} }
     }catch(e){}
@@ -11315,6 +11334,64 @@ if ('serviceWorker' in navigator) {
     return false;
   }
   if(!hook()){ var n=0, iv=setInterval(function(){ if(hook()||++n>25) clearInterval(iv); },200); }
+})();
+</script>
+<style id="r4amToolsCss">
+#_authDropdown.r4am .r4am-tools{padding:2px 10px 10px;border-top:1px solid #f0ebe4}
+#_authDropdown.r4am .r4am-tools .r4am-th{display:flex;align-items:center;justify-content:space-between;padding:12px 8px 7px;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:#8a8178;font-weight:700}
+#_authDropdown.r4am .r4am-tg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#_authDropdown.r4am .r4am-t{display:flex;flex-direction:column;gap:2px;min-height:48px;padding:8px 10px;border-radius:11px;border:1px solid #efe8de;background:#fff;text-decoration:none;color:#292524;line-height:1.25;transition:background .15s,border-color .15s}
+#_authDropdown.r4am .r4am-t:hover{background:#fffaf2;border-color:#f1d9b5}
+#_authDropdown.r4am .r4am-t:focus-visible{outline:2px solid #d97706;outline-offset:1px}
+#_authDropdown.r4am .r4am-t b{font-size:.78rem;font-weight:700}
+#_authDropdown.r4am .r4am-t i{font-style:normal;font-size:.68rem;font-weight:600;color:#8a8178}
+#_authDropdown.r4am .r4am-t.ok i{color:#15803d}
+#_authDropdown.r4am .r4am-t.go i{color:#b45309}
+#_authDropdown.r4am .r4am-t.need i{color:#a8a29e}
+#_authDropdown.r4am .r4am-t.wait i{color:transparent;background:#f3eee7;border-radius:4px;width:60%}
+</style>
+<script>
+/* Account menu → "Your tools": everything the sign-in and the Job Hunt Pass give, each with what
+   this account has left, so people can find what they're entitled to from anywhere on the site. */
+(function(){
+  var GEN='/.netlify/functions/generate', C={t:0,d:null,uid:''};
+  function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function day(ms){ try{ return new Date(ms).toLocaleDateString('en-IN',{day:'numeric',month:'short'}); }catch(e){ return ''; } }
+  function rows(d){
+    var P=!!(d&&d.pass>Date.now()), a=(d&&d.alerts)||{}, f=(d&&d.free)||{}, NO=d&&d.failed?['','']:['','wait'];
+    if(!d||d.failed) d=null;
+    function m(n){ return P?['Unlimited','ok']:(n>0?['1 free this month','go']:['Used this month','need']); }
+    return [
+      ['Job alerts','/whatsapp-job-alerts/', !d?NO:a.on?['On'+(a.until?' · till '+day(a.until):''),'ok']:a.freeLeft?['15 days free','go']:P?['Included · turn on','go']:['Needs a pass','need']],
+      ['Mock interview','/interview-prep/', !d?NO:m(f.mock)],
+      ['Cover letter','/?open=cover', !d?NO:m(f.cover_letter)],
+      ['LinkedIn rewrite','/linkedin-profile-optimizer/', !d?NO:m(f.linkedin)],
+      ['ATS score check','/ats-score-checker/', !d?NO:P?['Included','ok']:['With a pass','need']],
+      ['Free courses','/courses/', ['Free','ok']]
+    ];
+  }
+  function paint(box,d){
+    box.querySelector('.r4am-tg').innerHTML=rows(d).map(function(r){
+      return '<a class="r4am-t '+r[2][1]+'" href="'+r[1]+'" data-r4t="menu tool: '+esc(r[0])+'"><b>'+esc(r[0])+'</b><i>'+(esc(r[2][0])||'&nbsp;')+'</i></a>';
+    }).join('');
+  }
+  window._r4uToolsMenu=function(dd){
+    var uid=(window._fbUser&&window._fbUser.uid)||''; if(!uid) return;
+    var box=dd.querySelector('.r4am-tools');
+    if(!box){
+      box=document.createElement('div'); box.className='r4am-tools';
+      box.innerHTML='<div class="r4am-th"><span>Your tools</span></div><div class="r4am-tg"></div>';
+      var so=dd.querySelector('.drop-signout'); if(so&&so.parentNode) so.parentNode.insertBefore(box,so); else dd.appendChild(box);
+    }
+    var fresh=C.d&&C.uid===uid&&Date.now()-C.t<60000;
+    paint(box,C.uid===uid?C.d:null); if(fresh) return;
+    var tok=(typeof window.R4UIdToken==='function')?window.R4UIdToken():Promise.resolve('');
+    Promise.resolve(tok).then(function(t){ if(!t) throw 0;
+      return fetch(GEN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'perks',idToken:t})}); })
+      .then(function(r){ if(!r.ok) throw 0; return r.json(); })
+      .then(function(d){ C={t:Date.now(),d:d,uid:uid}; if(box.isConnected) paint(box,d); })
+      .catch(function(){ if(box.isConnected&&!C.d) paint(box,{pass:0,alerts:{},free:{},failed:1}); });
+  };
 })();
 </script>
 <style id="_r4uPfStep2Redesign">
@@ -17751,7 +17828,7 @@ try{window._r4uQRlib=qrcode;}catch(e){}})();</script>
           var nm=''; try{ var dd=JSON.parse(localStorage.getItem('_r4uResumeData')||'null')||{}; nm=dd.firstName||dd.name||''; }catch(e){}
           window.R4UWa.open({intent:'alerts',url:url,role:role,city:city,name:nm,title:'Send job alerts to your WhatsApp',
             sub:role+(city?' jobs in '+city:' jobs')+', every morning at 9 AM. Free for 15 days \u00b7 stop anytime.',
-            done:'Open the message and reply <b>JOBS</b> to see today\u2019s matches. Fresh ones arrive every morning at 9 AM.'});
+            done:'<b>Reply JOBS to that message now</b> \u2014 WhatsApp only delivers our 9 AM alerts to people who have replied once. You\u2019ll see today\u2019s matches straight away.'});
         } else waOpen(url);
       });
       o.querySelector('#_r4uAlCity').addEventListener('keydown',function(e){ if(e.key==='Enter') o.querySelector('.al-go').click(); });

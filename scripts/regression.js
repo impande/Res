@@ -369,7 +369,7 @@ check('pass holders: tool pages say "Included in your Job Hunt Pass", WhatsApp l
   if (iv.indexOf('<p class="iv-fine" data-pass-line>') === -1 || !/<li data-pass-line><svg[^>]*><path[^>]*\/><\/svg>15 days free with Google sign-in<\/li>/.test(ja)) return 'interview / job alerts free-plan line is not marked data-pass-line';
   if (opt.indexOf('passUntil: a.pass > Date.now() ? a.pass : 0') === -1) return 'status check no longer returns the pass date';
   if (h.indexOf('function waLine()') === -1 || h.indexOf('window._r4uAlerts=function(cb)') === -1 || st.indexOf("s.textContent='\\u2713 Job alerts are on'") === -1) return 'download step / welcome card WhatsApp line ignores the alert status';
-  const pages = ['ats-score-checker', 'govt-job-biodata-maker', 'interview-prep', 'linkedin-profile-optimizer', 'resume-in-hindi', 'whatsapp-job-alerts'].filter((d) => rd(d + '/index.html').indexOf('/tools/tools.js?v=7') === -1);
+  const pages = ['ats-score-checker', 'govt-job-biodata-maker', 'interview-prep', 'linkedin-profile-optimizer', 'resume-in-hindi', 'whatsapp-job-alerts'].filter((d) => { const m = /\/tools\/tools\.js\?v=(\d+)/.exec(rd(d + '/index.html')); return !m || +m[1] < 8; });
   if (pages.length) return 'old tools.js cached on: ' + pages.join(', ');
   return true;
 });
@@ -537,6 +537,32 @@ check('skills step: added skills are compact pills; suggestions hide what is alr
   const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
   const need = ['.sug-chip.selected{display:none;}', '.suggestions-wrap:not(:has(.sug-chip:not(.selected))){display:none!important;}', ".sug-chip:not(.selected)::before{content:'+';", '.skill-tag{gap:2px;padding:3px 4px 3px 12px;min-height:32px;', 'placeholder="Type a skill, e.g. Excel"'];
   const miss = need.filter(n => h.indexOf(n) === -1); return miss.length ? 'skills step styles missing: ' + miss.join(' | ') : true;
+});
+
+check('job alerts: a blocked WhatsApp alert is put back and emailed; one run a day in the background; 7-day lookback', () => {
+  const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f), 'utf8');
+  const ja = rd('netlify/functions/job-alerts.js'), bg = rd('netlify/functions/job-alerts-background.js'), jm = rd('netlify/lib/jobmail.js'), wa = rd('netlify/functions/whatsapp.js'), ml = rd('netlify/lib/mail.js');
+  const need = [[ja, "'jamsg:' + wa.lastId"], [ja, "'jasent:' + from + ':' + istDay()"], [ja, 'maxDays: 7'], [ja, 'handOff()'], [ja, 'bgOk(body.bg)'], [ja, "require('../lib/jobmail.js').stopped("],
+    [bg, '__bg: true'], [jm, "['SREM', 'jobseen:' + m.p]"], [jm, "mail.send('jobs'"], [wa, 'require("../lib/jobmail.js").failed('], [ml, "type === 'jobs'"], [ml, "type === 'alertsoff'"]];
+  const miss = need.filter(([f, n]) => f.indexOf(n) === -1).map(([, n]) => n);
+  if (miss.length) return 'missing: ' + miss.join(' | ');
+  if (/queryStringParameters:\s*\{\s*\}/.test(bg) === false) return 'the background function must not pass query links through';
+  return true;
+});
+
+check('every promised tool is one tap away: account menus list them with what is left; cover letter has a direct link', () => {
+  const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f), 'utf8');
+  const h = rd('index.html'), t = rd('tools/tools.js'), g = rd('netlify/functions/generate.js'), cl = rd('cover-letter-generator/index.html'), iv = rd('interview-prep/index.html');
+  if (g.indexOf("body.action === 'perks'") === -1) return 'generate.js: no perks action';
+  for (const href of ['/whatsapp-job-alerts/', '/interview-prep/', '/?open=cover', '/linkedin-profile-optimizer/', '/ats-score-checker/', '/courses/']) {
+    if (h.indexOf("'" + href + "'") === -1) return 'builder account menu is missing ' + href;
+    if (t.indexOf("'" + href + "'") === -1) return 'tool-page account popover is missing ' + href;
+  }
+  if (h.indexOf("window._r4uToolsMenu(dd)") === -1) return 'the builder menu does not add the tools section';
+  if (h.indexOf("qo==='cover'") === -1) return 'index.html no longer handles /?open=cover';
+  if ((cl.match(/href="\/\?open=cover"/g) || []).length !== 2) return 'cover letter page buttons must go to /?open=cover';
+  if (iv.indexOf('class="iv-wa"') === -1 || iv.indexOf('.iv-acts a[href*="wa.me/"]') === -1) return 'interview page: the Practise on WhatsApp button is gone';
+  return true;
 });
 
 check('account menu: lists every saved resume, not just the latest 10', () => {

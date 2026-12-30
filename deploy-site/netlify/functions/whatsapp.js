@@ -646,6 +646,11 @@ exports.handler = wrap('whatsapp', async (event) => {
       await redis(["LPUSH", "wastatus:" + s.recipient_id, JSON.stringify(rec)]);
       await redis(["LTRIM", "wastatus:" + s.recipient_id, "0", "14"]);
       await redis(["EXPIRE", "wastatus:" + s.recipient_id, "604800"]);
+      // a morning job alert that WhatsApp didn't deliver: put its jobs back and email them instead
+      if (s.status === "failed" && s.id) {
+        try { const r = await require("../lib/jobmail.js").failed(s.id, require("../lib/mail.js").hostOf(event), e && e.code); if (r.why !== "not-a-job-alert") console.log("[whatsapp] job alert not delivered → " + JSON.stringify(r)); }
+        catch (x) { console.error("[whatsapp] job alert fallback", x && x.message); }
+      }
     }
   } catch (e) { return { statusCode: 200, body: 'ok' }; } // always 200 so Meta doesn't retry-storm
   if (!msg) return { statusCode: 200, body: 'ok' };
