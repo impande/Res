@@ -646,9 +646,21 @@ exports.handler = wrap('whatsapp', async (event) => {
       await redis(["LPUSH", "wastatus:" + s.recipient_id, JSON.stringify(rec)]);
       await redis(["LTRIM", "wastatus:" + s.recipient_id, "0", "14"]);
       await redis(["EXPIRE", "wastatus:" + s.recipient_id, "604800"]);
+      // delivery log (support desk → Users & deliveries): job alerts per person, other messages counted
+      const host = require("../lib/mail.js").hostOf(event), DL = require("../lib/dlog.js");
+      let isAlert = false;
+      try { isAlert = !!(s.id && await redis(["GET", "jamsg:" + s.id])); } catch (x) {}
+      const why = e ? [e.code, e.title, rec.err.details].filter(Boolean).join(" · ") : "";
+      if (isAlert && s.status !== "sent") await DL.log(host, "alerts", s.recipient_id, s.status, why || ("WhatsApp: " + s.status), rec.t);
+      else if (!isAlert) await DL.log(host, "wa", s.recipient_id, s.status, why, rec.t);
       // a morning job alert that WhatsApp didn't deliver: put its jobs back and email them instead
       if (s.status === "failed" && s.id) {
-        try { const r = await require("../lib/jobmail.js").failed(s.id, require("../lib/mail.js").hostOf(event), e && e.code); if (r.why !== "not-a-job-alert") console.log("[whatsapp] job alert not delivered → " + JSON.stringify(r)); }
+        try {
+          const r = await require("../lib/jobmail.js").failed(s.id, host, e && e.code);
+          if (r.why !== "not-a-job-alert") console.log("[whatsapp] job alert not delivered → " + JSON.stringify(r));
+          if (isAlert && r.ok) await DL.log(host, "alerts", s.recipient_id, "emailed", "today's jobs emailed to the linked account instead");
+          else if (isAlert && r.why !== "already-emailed-today") await DL.log(host, "alerts", s.recipient_id, "not_emailed", "could not email instead: " + (r.why || "?"));
+        }
         catch (x) { console.error("[whatsapp] job alert fallback", x && x.message); }
       }
     }
@@ -1045,7 +1057,9 @@ exports.handler = wrap('whatsapp', async (event) => {
           'You are a senior interviewer hiring for a "' + role + '" role. Ask question 1 of ' + MOCK_N + ' of a realistic mock interview: ' +
           'a common opener tailored to this candidate (e.g. walk me through your experience as it relates to this role). Max 30 words, no preamble.' +
           (summary ? '\nCandidate background:\n' + summary.slice(0, 1500) : ''), 200, MOCK_Q_SCHEMA);
-        if (!q || !q.question) { if (mFree && mFree.ok) await ENT.refundFree('mock', from); await send(from, "Sorry, I couldn't start the interview just now. Please try again."); return OK; }
+        const mHost = require('../lib/mail.js').hostOf(event), DLm = require('../lib/dlog.js');
+        if (!q || !q.question) { if (mFree && mFree.ok) await ENT.refundFree('mock', from); await DLm.log(mHost, 'tool', mUid, 'failed', 'mock interview (WhatsApp) · could not start'); await send(from, "Sorry, I couldn't start the interview just now. Please try again."); return OK; }
+        await DLm.log(mHost, 'tool', mUid, 'started', 'mock interview (WhatsApp) · ' + role.slice(0, 60) + (mPass ? ' · pass' : ' · free one'));
         const m = { role, summary: summary.slice(0, 1500), cur: q.question.trim(), asked: [q.question.trim()], scores: [], tips: [], at: Date.now() };
         await setMock(from, m);
         await send(from, '🎤 *Mock interview — ' + role + '*\n\n' + MOCK_N + ' questions, one at a time. Answer each in 2–5 sentences, the way you\'d say it in the room' + (VOICE_ON() ? ' — type it or send a 🎙️ voice note' : '') + '. I\'ll score it and show you a stronger version.\n\n*Q1/' + MOCK_N + ':* ' + m.cur + '\n\n' + (VOICE_ON() ? 'Type or 🎙️ voice-note your answer' : 'Type your answer') + ' · *skip* · *stop*');

@@ -85,11 +85,20 @@ exports.handler = async function (event) {
   // Auto-renewal: keep the account's subscription record in step (activated, charged,
   // pending, halted, cancelled, completed). A charge also adds the pass days below.
   const sub = body.payload && body.payload.subscription && body.payload.subscription.entity;
+  const DL = require('../lib/dlog.js'), dlHost = require('../lib/mail.js').hostOf(event);
   if (evt && evt.indexOf('subscription.') === 0) {
     try { if (sub) await AR.recordEvent(sub); } catch (e) { console.error('[razorpay-webhook] sub record', e && e.message); }
+    const subUid = sub && sub.notes && sub.notes.uid ? String(sub.notes.uid).slice(0, 128) : '';
+    const SUBST = { 'subscription.activated': ['started', 'auto-renew turned on'], 'subscription.pending': ['renew_failed', 'renewal payment failed — Razorpay will retry'],
+      'subscription.halted': ['renew_failed', 'renewal stopped after failed retries'], 'subscription.cancelled': ['cancelled', 'auto-renew turned off'], 'subscription.completed': ['ended', 'auto-renew finished'] };
+    if (subUid && SUBST[evt]) await DL.log(dlHost, 'pay', subUid, SUBST[evt][0], SUBST[evt][1]);
     if (evt !== 'subscription.charged') return { statusCode: 200, body: JSON.stringify({ ok: true, sub: evt }) };
   } else if (evt !== 'payment.captured' && evt !== 'order.paid') {
     // Only act on a real capture. (order.paid carries the same payment entity.)
+    if (evt === 'payment.failed') {
+      const pe = body.payload && body.payload.payment && body.payload.payment.entity, pn = (pe && pe.notes) || {};
+      if (pn.uid) await DL.log(dlHost, 'pay', String(pn.uid).slice(0, 128), 'failed', [pe.error_description, pe.error_reason, pe.method].filter(Boolean).join(' · ') || 'payment failed');
+    }
     return { statusCode: 200, body: JSON.stringify({ ok: true, ignored: evt || 'unknown' }) };
   }
 
@@ -147,6 +156,7 @@ exports.handler = async function (event) {
     const ttl = String(Math.ceil((until - nowMs) / 1000) + 3600);
     const val = JSON.stringify({ u: until, p: pass, t: nowMs });
     await Promise.all(ids.map(id => redisCmd(['SET', 'r4u:pass:' + id, val, 'EX', ttl])));
+    if (uid) await DL.log(dlHost, 'pay', uid, evt === 'subscription.charged' ? 'renewed' : 'paid', pass + ' pass · ' + (pay.currency || '') + ' ' + ((+pay.amount || 0) / 100));
     return { statusCode: 200, body: JSON.stringify({ ok: true, pass, recorded: { uid: !!uid, email: !!email } }) };
   } catch (e) {
     console.error('[razorpay-webhook]', e && e.message);

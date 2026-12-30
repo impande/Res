@@ -112,9 +112,11 @@ exports.handler = async function (event) {
   const name = safeName(b.filename);
   if (channel === 'email' && !MAIL.mayEmail(who.email, MAIL.hostOf(event))) return out(200, { status: 'not_here' });
   const pdf = await makePdf(b.html);
-  if (!pdf.buf) return out(pdf.why === 'unavailable' ? 503 : 500, { status: pdf.why });
+  const DL = require('../lib/dlog.js'), host = MAIL.hostOf(event);
+  if (!pdf.buf) { await DL.log(host, 'pdf', who.uid, 'failed', channel + ' · PDF could not be made (' + pdf.why + ')'); return out(pdf.why === 'unavailable' ? 503 : 500, { status: pdf.why }); }
 
   const res = channel === 'email' ? await sendEmail(who.email, pdf.buf, name, MAIL.hostOf(event)) : await stageWhatsApp(who.uid, pdf.buf, name);
   const code = res.status === 'ok' || res.status === 'not_here' ? 200 : res.status === 'unavailable' ? 503 : 500;
+  await DL.log(host, 'pdf', who.uid, res.status === 'ok' ? 'sent' : res.status === 'not_here' ? 'skipped' : 'failed', (channel === 'email' ? 'by email' : 'by WhatsApp (code given)') + (res.status === 'ok' ? '' : ' · ' + res.status));
   return out(code, res);
 };

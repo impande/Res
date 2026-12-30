@@ -273,6 +273,14 @@ function build(type, rec) {
 /* ── send one email ── */
 const istDay = () => new Date(Date.now() + 5.5 * H).toISOString().slice(0, 10);
 async function send(type, rec, host) {
+  const r = await sendNow(type, rec, host);
+  // delivery log (support desk → Users & deliveries); a UAT/test address is never logged as live
+  if (rec && rec.e && r.why !== 'not-allowed-here') {
+    try { await require('./dlog.js').log(host, 'email', normEmail(rec.e), r.ok ? 'sent' : (r.why === 'unsubscribed' || r.why === 'daily-cap' || r.why === 'dry' ? 'skipped' : 'failed'), type + (r.ok ? '' : ' · ' + r.why)); } catch (e) {}
+  }
+  return r;
+}
+async function sendNow(type, rec, host) {
   if (!rec || !rec.e) return { ok: false, why: 'no-address' };
   if (!mayEmail(rec.e, host)) return { ok: false, why: 'not-allowed-here' };
   if (await isUnsub(rec.e)) return { ok: false, why: 'unsubscribed' };

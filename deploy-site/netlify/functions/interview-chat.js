@@ -111,11 +111,12 @@ exports.handler = wrap('interview-chat', async (event) => {
     const s = { uid: who.uid, role, level: clip(b.level, 40), jobPost: clip(b.jobPost, 5000), resume: clip(b.resumeText, 9000),
       q: 1, asks: 0, turns: 0, done: false, log: [], scores: [], t: Date.now() };
     const j = await ask(s, 'START. Greet them in one short sentence by the role (no name), say there will be ' + QUESTIONS + ' questions and they can ask you anything at any time, then ask question 1. Put the greeting in coach and the question in next_question.');
-    if (!j || !clip(j.next_question, 600)) { if (free) await ENT.refundFree('mock_web', who.uid); return out(502, { error: 'The interviewer is busy right now. Please try again in a moment.' }); }
+    if (!j || !clip(j.next_question, 600)) { if (free) await ENT.refundFree('mock_web', who.uid); await require('../lib/dlog.js').log(require('../lib/mail.js').hostOf(event), 'tool', who.uid, 'failed', 'mock interview (site) · interviewer did not answer'); return out(502, { error: 'The interviewer is busy right now. Please try again in a moment.' }); }
     const q = clip(j.next_question, 600);
     s.log.push({ r: 'ai', t: q }); s.cur = q;
     const sid = crypto.randomBytes(16).toString('hex');
     await save(sid, s);
+    await require('../lib/dlog.js').log(require('../lib/mail.js').hostOf(event), 'tool', who.uid, 'started', 'mock interview (site) · ' + role.slice(0, 60) + (pass ? ' · pass' : ' · free one'));
     return out(200, { sid, of: QUESTIONS, q: 1, pass: !!pass, reply: { say: clip(j.coach, 400), question: q } });
   }
 

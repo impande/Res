@@ -99,7 +99,7 @@
   function paper(box,tpl,o){
     o=o||{};
     var w=Math.max(120,box.clientWidth||320), z=w/794;
-    box.innerHTML='<div class="r4f-a4" style="zoom:'+z+'"><div class="resume-a4-page">'+html(tpl)+'</div>'+(o.wm===false?'':'<div class="r4f-wm"></div>')+'</div>';
+    box.innerHTML='<div class="r4f-a4" style="zoom:'+z+'"><div class="resume-a4-page">'+html(tpl)+'</div>'+(o.wm===false||(typeof window._r4uPassUntil==='function'&&window._r4uPassUntil()>0)?'':'<div class="r4f-wm"></div>')+'</div>';
     if(o.crop!==false) crop(box,z,o.min);
   }
   /* cut the A4 sheet just below the last line, so short resumes don't show a big empty page */

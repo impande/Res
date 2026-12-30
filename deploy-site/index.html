@@ -3107,7 +3107,7 @@ html body #step0 .seo-links a:focus-visible{outline:3px solid rgba(217,119,6,.45
 <script src="/r4u-steps.js?v=20261229a" defer></script>
 <script src="/r4u-mail.js" defer></script>
 <script src="/r4u-ats.js" defer></script>
-<script src="/r4u-flow.js" defer></script>
+<script src="/r4u-flow.js?v=20261230a" defer></script>
 <style id="r4uTapFeel">/* taps: no grey system box; every control dims briefly while pressed instead */html{-webkit-tap-highlight-color:transparent}@media (hover:none){button:not(:disabled):active,[role=button]:active,a[href]:active,summary:active,label[for]:active,[onclick]:active{opacity:.78;transition:opacity 0s}[onclick][id$=Overlay]:active,[onclick][class*=overlay]:active,[onclick][id$=Backdrop]:active,[onclick][class*=backdrop]:active{opacity:1}}@media (hover:none) and (max-width:768px){#mhdrSaveBtn,.mob-prog-top>button{position:relative}#mhdrSaveBtn::after,.mob-prog-top>button::after{content:'';position:absolute;inset:-7px -3px}html body .rte-btn{min-height:34px;min-width:34px}html body #r4uFsCtl button{min-height:32px;min-width:40px}html body .r4r-chg{min-height:32px;padding-top:6px;padding-bottom:6px}html body .r4rc-chip,html body .r4rc-go{min-height:36px}html body #clToneChips .chip{min-height:36px}html body .upload-tab{min-height:38px}html body .mf-links a{display:inline-block;padding:8px 4px}}</style>
 </head>
 <body>
@@ -9635,7 +9635,7 @@ if ('serviceWorker' in navigator) {
         var before=(($('clText')||{}).textContent||'').trim();
         inner.apply(self,args);
         var txt=await clWait(before);
-        if(txt && !(peek&&peek.pass)){ clPost('free-take', tok); track('cover letter → free one used'); }
+        if(txt){ clPost('free-take', tok); if(!(peek&&peek.pass)) track('cover letter → free one used'); }   /* a pass holder's isn't counted, only logged */
       } finally { clBusy=false; }
     };
     g.__r4uCL=true; g.__r4uGate=true;   /* __r4uCL: the writer block sees itself installed and stops */
@@ -14371,6 +14371,10 @@ window.__novaPortfolioHTML=function(d,sections){
     h2=Math.imul(h2^(h2>>>16),2246822507); h2^=Math.imul(h1^(h1>>>13),3266489909);
     return 4294967296*(2097151&h2)+(h1>>>0); }
   var owner=false;
+  /* A pass holder can already download a clean PDF, so the screenshot deterrent (watermark,
+     copy blocking, blur, PrintScreen flash) is off for them, as it is for the owner. */
+  function paid(){ try{ return typeof window._r4uPassUntil==='function' && window._r4uPassUntil()>0; }catch(e){ return false; } }
+  var free=false;
   /* Traceable, tiled watermark: brand line + the signed-in viewer's email, so any
      screenshot that leaks is clearly marked AND identifiable to the account that
      took it. Denser + more visible than before (a faint mark deters no one). Owner
@@ -14397,7 +14401,7 @@ window.__novaPortfolioHTML=function(d,sections){
     el.classList.toggle('r4u-capguard', !owner);
     if(!el.__capBound){ el.__capBound=true;
       ['contextmenu','dragstart','copy','cut','selectstart'].forEach(function(ev){
-        el.addEventListener(ev,function(e){ if(!owner){
+        el.addEventListener(ev,function(e){ if(!owner&&!paid()){
             /* inside the editable resume text the user is editing their own words: let them place the cursor,
                select and long-press (copy/cut stay blocked, as before) */
             if(ev==='selectstart'||ev==='contextmenu'){ try{ var t=e.target&&(e.target.nodeType===1?e.target:e.target.parentElement); if(t&&t.closest&&t.closest('[contenteditable="true"]')) return; }catch(_){} }
@@ -14412,10 +14416,11 @@ window.__novaPortfolioHTML=function(d,sections){
   function note(on){ var el=document.getElementById('r4uCapBlurNote');
     if(on){ if(!el){ el=document.createElement('div'); el.id='r4uCapBlurNote'; el.className='r4u-capblur-note'; el.textContent='Preview hidden — return to this tab to view.'; document.body.appendChild(el);} el.style.display='flex'; }
     else if(el){ el.style.display='none'; } }
-  function tick(){ try{ targets().forEach(function(el){
-      ensureWM(el);                                       /* watermark for everyone */
+  function tick(){ try{ free=owner||paid(); targets().forEach(function(el){
+      if(paid()){ removeWM(el); el.classList.remove('r4u-capblur'); return; }   /* pass holders: clean preview */
+      ensureWM(el);                                       /* watermark for everyone else */
       el.classList.toggle('r4u-capblur', !owner && blurred);  /* blur: non-owner only */
-    }); note(!owner && blurred); }catch(e){} }
+    }); note(!free && blurred); }catch(e){} }
   function hasVisibleOutput(){ try{
       var ro=document.getElementById('resumeOutput'); if(ro && ro.offsetParent!==null && ro.querySelector('.resume-a4-page')) return true;
       var mb=document.getElementById('previewModalBody'); if(mb && mb.offsetParent!==null && mb.querySelector('.resume-a4-page,.r-head,.opwork-card')) return true;
@@ -14424,7 +14429,7 @@ window.__novaPortfolioHTML=function(d,sections){
     }catch(e){ return false; } }
   /* Only engage the focus-loss blur when protected output is actually on screen —
      never dim the landing page or the plain form steps. */
-  function setBlur(on){ blurred = on ? (!owner && hasVisibleOutput()) : false; tick(); }
+  function setBlur(on){ blurred = on ? (!owner && !paid() && hasVisibleOutput()) : false; tick(); }
   /* Blur the output when the window/tab loses focus. Skip when focus moved INTO our
      own preview iframe (a legit click), so the portfolio preview isn't blurred while
      the user interacts with it. */
@@ -14432,7 +14437,7 @@ window.__novaPortfolioHTML=function(d,sections){
   window.addEventListener('focus',function(){ setBlur(false); });
   document.addEventListener('visibilitychange',function(){ setBlur(document.hidden); });
   function flash(){ var o=document.getElementById('r4uCapFlash'); if(!o){ o=document.createElement('div'); o.id='r4uCapFlash'; o.textContent='Screenshots are disabled on the preview. Download your resume to keep a copy.'; document.body.appendChild(o); } o.style.display='flex'; setTimeout(function(){ o.style.display='none'; },1100); }
-  document.addEventListener('keyup',function(e){ if(owner) return; if(e.key==='PrintScreen'||e.code==='PrintScreen'){ try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(' '); }catch(_){} flash(); } });
+  document.addEventListener('keyup',function(e){ if(owner||paid()) return; if(e.key==='PrintScreen'||e.code==='PrintScreen'){ try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(' '); }catch(_){} flash(); } });
   function check(){
     var em='';
     try{
@@ -14454,7 +14459,11 @@ window.__novaPortfolioHTML=function(d,sections){
   function hookAuth(){ try{ if(window._fbAuth && _fbAuth.onAuthStateChanged && !_fbAuth.__capHook){ _fbAuth.__capHook=true; _fbAuth.onAuthStateChanged(function(){ check(); setTimeout(tick,60); }); return true; } }catch(e){} return false; }
   var n=0, iv=setInterval(function(){ hookAuth(); check(); tick(); if(++n>16) clearInterval(iv); },350);
   setInterval(function(){ check(); tick(); }, 1500);   /* re-assert + re-check owner after re-renders / auth settle */
-  window.__r4uCap={check:check, isOwner:function(){return owner;}, hash:h53};
+  /* app.js also blocks copy/cut on the resume for everyone; a pass holder may copy their own resume,
+     so stop the event before it reaches those blockers (runs first: capture phase on window). */
+  ['copy','cut'].forEach(function(ev){ window.addEventListener(ev,function(e){ try{ if(!paid()) return;
+    var t=e.target&&(e.target.nodeType===1?e.target:e.target.parentElement); if(t&&t.closest&&t.closest('#resumeOutput,#previewModalBody')) e.stopImmediatePropagation(); }catch(_){} },true); });
+  window.__r4uCap={check:check, isOwner:function(){return owner;}, isFree:function(){return owner||paid();}, hash:h53};
 })();
 </script>
 <script id="_r4uStepTapJS">

@@ -37,6 +37,7 @@ exports.handler = wrap('career-tools', async (event) => {
   if (!g.ok) return { statusCode: g.status, headers: H, body: JSON.stringify({ status: 'error', code: g.code, error: g.error }) };
   const out = await core.runTool(tool, body.input || {}, 'fast');
   if (!out.ok) await core.ungate(g);
+  if (g.who) await require('../lib/dlog.js').log(require('../lib/mail.js').hostOf(event), 'tool', g.who.uid, out.ok ? 'done' : 'failed', ({ ats_check: 'ATS score check', linkedin: 'LinkedIn rewrite', interview: 'interview answers' }[tool] || tool) + (g.free ? ' · free one' : g.pass ? ' · pass' : '') + (out.ok ? '' : ' · ' + String(out.error || '').slice(0, 80)));
   const jobId = core.JOB_RE.test(String(body.jobId || '')) ? String(body.jobId) : '';
   const result = out.ok ? await core.shape(tool, jobId, out.result, g) : null;
   return {

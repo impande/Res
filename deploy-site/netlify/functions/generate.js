@@ -87,12 +87,16 @@ exports.handler = wrap('generate', async function(event) {
       if (kind !== 'cover_letter') return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'unknown' }) };
       const who = await ENT.verifyIdToken(body.idToken);
       if (!who) return { statusCode: 401, headers: CORS, body: JSON.stringify({ error: 'sign-in-required' }) };
-      if (await ENT.passUntil(who)) return { statusCode: 200, headers: CORS, body: JSON.stringify({ ok: true, pass: true }) };
+      if (await ENT.passUntil(who)) {
+        if (body.action === 'free-take') await require('../lib/dlog.js').log(require('../lib/mail.js').hostOf(event), 'tool', who.uid, 'done', 'cover letter · pass');
+        return { statusCode: 200, headers: CORS, body: JSON.stringify({ ok: true, pass: true }) };
+      }
       if (body.action === 'free-peek') {
         const p = await ENT.peekFree(kind, who.uid);
         return { statusCode: 200, headers: CORS, body: JSON.stringify({ ok: p.left > 0, left: p.left, limit: p.limit }) };
       }
       const t = await ENT.takeFree(kind, who.uid);
+      await require('../lib/dlog.js').log(require('../lib/mail.js').hostOf(event), 'tool', who.uid, t.ok ? 'done' : 'limit', t.ok ? 'cover letter · free one' : 'cover letter · free one already used');
       return { statusCode: 200, headers: CORS, body: JSON.stringify({ ok: t.ok, used: t.used, limit: t.limit }) };
     }
 
@@ -113,7 +117,7 @@ exports.handler = wrap('generate', async function(event) {
     // ── Right after checkout: confirm the payment with Razorpay and save the pass now,
     //    so it never depends on the webhook arriving (lib/claim.js has the checks) ──
     if (body.action === 'claim-pass') {
-      const r = await require('../lib/claim.js').claim(body);
+      const r = await require('../lib/claim.js').claim(body, require('../lib/mail.js').hostOf(event));
       return { statusCode: r.code, headers: { ...CORS, 'Content-Type': 'application/json' }, body: JSON.stringify(r.body) };
     }
 

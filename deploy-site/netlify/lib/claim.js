@@ -34,7 +34,7 @@ async function rzpGet(path) {
 function same(a, b) { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); }
 const normEmail = (e) => String(e || '').trim().toLowerCase().slice(0, 200);
 
-async function claim(b) {
+async function claim(b, host) {
   b = b || {};
   const secret = process.env.RAZORPAY_KEY_SECRET;
   if (!secret) return out(501, { status: 'error', code: 'not-configured' });
@@ -84,6 +84,7 @@ async function claim(b) {
   const ttl = String(Math.ceil((until - now) / 1000) + 3600);
   const w = await Promise.all(ids.map(id => ENT.redis(['SET', 'r4u:pass:' + id, val, 'EX', ttl])));
   if (w[0] !== 'OK') { await ENT.redis(['DEL', 'r4u:passpay:' + pid]); return out(503, { status: 'retry', code: 'store-unavailable' }); }
+  try { await require('./dlog.js').log(host, 'pay', who.uid, 'paid', (sid ? 'auto-renew started · ' : '') + pass + ' pass · ' + (pay.currency || '') + ' ' + ((+pay.amount || 0) / 100)); } catch (e) {}
   return out(200, { status: 'ok', pass, until });
 }
 
