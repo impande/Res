@@ -639,6 +639,12 @@ check('sign-in: Google One Tap goes first and the site\'s sign-in pop-ups wait f
   const miss2 = need2.filter(n => st.indexOf(n) === -1); return miss2.length ? 'r4u-steps.js missing: ' + miss2.join(' | ') : true;
 });
 
+check('sign-out dialog: "Save before signing out?" has a close button (and Escape / tap outside)', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  const need = ['<style id="_r4uSignOutX">', '<script id="_r4uSignOutXJS">', "x.className='so-x'", "getElementById('_signOutModal')", "e.key==='Escape'"];
+  const miss = need.filter(n => h.indexOf(n) === -1); return miss.length ? 'index.html missing: ' + miss.join(' | ') : true;
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';
