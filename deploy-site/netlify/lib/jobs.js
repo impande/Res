@@ -210,7 +210,9 @@ async function jsearchCall(params) {
   return null;
 }
 async function fetchJSearch(s, opts) {
-  const maxDays = (opts && opts.maxDays) || 3, maxMs = maxDays * 864e5;
+  // Google's job listings stay open longer than Jooble's (whose older ones were often already
+  // closed), so a JSearch job up to 3 days old still counts as fresh for the daily alert.
+  const maxDays = Math.max((opts && opts.maxDays) || 3, 3), maxMs = maxDays * 864e5;
   const params = {
     query: s.role + ' jobs in ' + (s.city ? s.city + ', India' : 'India'),
     page: '1', num_pages: '1', country: 'in',
