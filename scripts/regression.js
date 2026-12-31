@@ -645,6 +645,16 @@ check('sign-out dialog: "Save before signing out?" has a close button (and Escap
   const miss = need.filter(n => h.indexOf(n) === -1); return miss.length ? 'index.html missing: ' + miss.join(' | ') : true;
 });
 
+check('page count: "Resume length" counts real PDF pages (no 85% page allowance)', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  const need = ["/* ── Page count = the downloaded PDF's real page count", 'window._r4uPaginate = function(pg)', 'window._measurePages = function(pg){ try{ return pdfLayout(pg, paginate).pages;', "var WHOLE = 'li,.r-award,.r-edu,.r-ka-item', KEEP = '.r-sec-t,.r-exp-top,.r-co';", 'var PAGE = 297 * 96 / 25.4;'];
+  const miss = need.filter(n => h.indexOf(n) === -1); if (miss.length) return 'index.html missing: ' + miss.join(' | ');
+  if (h.indexOf('return twoCol ? 0.83 : 0.85;') !== -1) return 'the old 83% / 85% page allowance is back';
+  const i = h.indexOf("/* ── Page count = the downloaded PDF's real page count"), open = h.lastIndexOf('<script', i);
+  if (h.slice(open, open + 8) !== '<script>') return 'the page-count script must stay a plain <script> (so it runs after, and replaces, the app\'s _measurePages)';
+  return true;
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';

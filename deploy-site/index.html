@@ -10616,55 +10616,119 @@ if ('serviceWorker' in navigator) {
 })();
 </script>
 <script>
-/* ── Preview pagination calibrated to the actual PDF (WYSIWYG page breaks) ──────
-   The on-screen preview computes page count + draws the dashed page-break line
-   using an A4 content height of 297mm ≈ 1123px. But the downloaded PDF is rendered
-   by PDFShift, whose engine packs ~12% LESS content per page than any browser, so
-   the PDF broke one block earlier than the preview showed (e.g. after Senior
-   Manager instead of after Quality Manager). We can't change PDFShift's packing,
-   so instead we make the preview HONEST: shrink the effective page height it uses
-   by PACK so its count + break line land where the PDF actually breaks.
-
-   PACK is the calibration knob (the fraction of an A4 page PDFShift actually
-   fits). It's PER-LAYOUT because the packing gap differs by column density:
-   two-column templates (corporate/modern/executive — a `.r-2col` sidebar) pack
-   differently from single-column ones. We detect the layout from the DOM at
-   measure time and apply the matching factor. Defaults: two-column 0.83 (derived
-   from a real corporate download), single-column 0.85 (its own confirmation
-   download can tune it). Override at runtime via window.__r4uPagePack2col /
-   window.__r4uPagePack1col, or window.__r4uPagePack to force both.
-
-   We faithfully re-implement the two app functions (_measurePages drives the
-   page-count chip; _injectPreviewPageBreaks draws the modal's dashed line),
-   changing ONLY the page-height constant. They're global function declarations, so
-   reassigning window.<name> overrides the calls the app makes. ── */
+/* ── Page count = the downloaded PDF's real page count ─────────────────────────
+   The "Resume length" chip, the ATS length check and the Preview's dashed page lines
+   all come from _measurePages / _injectPreviewPageBreaks below.
+   The old version counted a page as 85% (one column) / 83% (two columns) of A4. That was
+   tuned when the PDF fitted less on a page than the screen (font boosting, before fonts
+   were embedded). Both causes are fixed, so it called a resume that fills 85–100% of a
+   page "2 pages" while the PDF came out on 1 (and 3 where the PDF has 2).
+   Now we lay the resume out the way the PDF is made (794px wide, the S/L text size baked
+   into font sizes rather than zoom, no trailing padding) and paginate it with Chrome's
+   own print rules, the engine PDFShift uses: A4, the page's padding repeated on every
+   page, lines never cut, bullets / awards / education kept whole, headings kept with
+   what follows, at least two lines of a paragraph on each side of a break, and a box's
+   bottom padding kept with its last line. Checked against real Chrome PDFs of the exact
+   download HTML: one and two columns, S / M / L, 1 to 4 pages.
+   A plain <script> on purpose: it must run after the app's own _measurePages, which it replaces. ── */
 (function(){
-  function _clamp(v){ return (v > 0 && v <= 1.2) ? v : null; }
-  /* twoCol: boolean — is the resume a two-column layout (has a `.r-aside` sidebar)? */
-  function PACK(twoCol){
-    var forced = _clamp(parseFloat(window.__r4uPagePack));                       /* force both layouts */
-    if(forced) return forced;
-    var perLayout = _clamp(parseFloat(window[twoCol ? '__r4uPagePack2col' : '__r4uPagePack1col']));
-    if(perLayout) return perLayout;
-    return twoCol ? 0.83 : 0.85;                                                 /* calibrated defaults */
+  var PAGE = 297 * 96 / 25.4;   /* A4 height in CSS px */
+  var WHOLE = 'li,.r-award,.r-edu,.r-ka-item', KEEP = '.r-sec-t,.r-exp-top,.r-co';
+
+  /* Paginate a laid-out .resume-a4-page. Returns {pages, breaks:[{y, el}]} (y from its top). */
+  function paginate(root){
+    var base = root.getBoundingClientRect().top, cs = getComputedStyle(root);
+    var PT = parseFloat(cs.paddingTop) || 0, PB = parseFloat(cs.paddingBottom) || 0, ROOM = PAGE - PT - PB;
+    var atoms = [];
+    function add(t, b, o){ if(b - t > 0.5) atoms.push({t: t - base, b: b - base, k: !!o.k, p: o.p || null, el: o.el}); }
+    Array.prototype.forEach.call(root.querySelectorAll(WHOLE), function(el){
+      if(el.parentElement && el.parentElement.closest(WHOLE)) return;
+      var r = el.getBoundingClientRect(); add(r.top, r.bottom, {el: el});
+    });
+    Array.prototype.forEach.call(root.querySelectorAll(KEEP), function(el){
+      if(el.closest(WHOLE)) return; var r = el.getBoundingClientRect(); add(r.top, r.bottom, {k: 1, el: el});
+    });
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n, rg = document.createRange(), seen = [];
+    while((n = w.nextNode())){
+      if(!n.nodeValue.trim()) continue;
+      var pe = n.parentElement; if(!pe || pe.closest(WHOLE) || pe.closest(KEEP)) continue;
+      var blk = pe; while(blk && blk !== root && /^(inline|inline-block|contents)$/.test(getComputedStyle(blk).display)) blk = blk.parentElement;
+      rg.selectNodeContents(n); var rs = rg.getClientRects();
+      for(var i = 0; i < rs.length; i++){
+        var dup = false;
+        for(var s = 0; s < seen.length; s++){ if(seen[s].p === blk && Math.abs(seen[s].t - rs[i].top) < 2){ dup = true; seen[s].a.b = Math.max(seen[s].a.b, rs[i].bottom - base); break; } }
+        if(dup) continue;
+        var before = atoms.length; add(rs[i].top, rs[i].bottom, {p: blk, el: pe});
+        if(atoms.length > before) seen.push({p: blk, t: rs[i].top, a: atoms[atoms.length - 1]});
+      }
+    }
+    Array.prototype.forEach.call(root.querySelectorAll('img,svg,canvas'), function(el){
+      if(el.closest(WHOLE) || el.closest(KEEP)) return; var r = el.getBoundingClientRect(); if(r.height > 8) add(r.top, r.bottom, {el: el});
+    });
+    /* a box's bottom padding + border can't be cut off at a page end: it goes with its last line */
+    Array.prototype.forEach.call(root.querySelectorAll('*'), function(E){
+      var c = getComputedStyle(E); if(/^(inline|contents|none)$/.test(c.display)) return;
+      if((parseFloat(c.paddingBottom) || 0) + (parseFloat(c.borderBottomWidth) || 0) < 0.5) return;
+      var last = null;
+      for(var i = 0; i < atoms.length; i++){ var a = atoms[i]; if(a.el && E.contains(a.el) && (!last || a.b > last.b)) last = a; }
+      if(last){ var eb = E.getBoundingClientRect().bottom - base; if(eb > last.b) last.b = eb; }
+    });
+    atoms.sort(function(a, b){ return a.t - b.t || a.b - b.b; });
+    var pages = 1, end = PAGE - PB, breaks = [];
+    for(var i = 0; i < atoms.length; i++){
+      var a = atoms[i], t = a.t, b = a.b, j = i, first = a;
+      while(atoms[j] && atoms[j].k && atoms[j + 1]){ j++; b = Math.max(b, atoms[j].b); }   /* a heading goes with the next block */
+      if(b <= end + 0.5) continue;
+      if(a.p){                                                                             /* two lines each side of a break */
+        var L = atoms.filter(function(x){ return x.p === a.p; }), idx = L.indexOf(a);
+        if(idx === 1){ t = L[0].t; first = L[0]; }
+        else if(idx > 1 && L.length - idx < 2 && L.length >= 4){ t = L[L.length - 2].t; first = L[L.length - 2]; }
+      }
+      if(b - t > ROOM || t <= end - ROOM + 0.5){                                           /* taller than a page: it splits */
+        while(b > end + 0.5){ breaks.push({y: end, el: a.el, cut: true}); end += ROOM; pages++; }
+        continue;
+      }
+      breaks.push({y: t, el: first.el}); pages++; end = t + ROOM;
+      while(b > end + 0.5){ breaks.push({y: end, el: a.el, cut: true}); end += ROOM; pages++; }
+    }
+    return {pages: pages, breaks: breaks};
   }
-  function PAGE_H(twoCol){ return Math.round(297 * 3.7795 * PACK(twoCol)); }     /* calibrated A4 content height (px) */
-  function isTwoCol(el){ try{ return !!(el && el.querySelector('.r-2col, .r-aside')); }catch(e){ return false; } }
 
-  window._measurePages = function(pg){
+  /* An off-screen copy of the page laid out like the PDF the download makes. */
+  function pdfLayout(pg, fn){
+    var wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;top:0;left:-99999px;width:794px;overflow:visible;visibility:hidden;pointer-events:none;z-index:-1;font-size:0.9rem;';
+    var clone = pg.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.style.cssText = 'width:794px!important;max-width:none!important;min-height:0!important;box-sizing:border-box!important;transform:none!important;zoom:1!important;margin:0!important;';
+    wrap.appendChild(clone); document.body.appendChild(wrap);
     try{
-      var wrap = document.createElement('div');
-      wrap.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:794px;overflow:visible;visibility:hidden;pointer-events:none;z-index:-1;font-size:0.9rem;';
-      var clone = pg.cloneNode(true);
-      clone.style.cssText = 'width:794px!important;max-width:none!important;min-height:0!important;box-sizing:border-box!important;';
-      wrap.appendChild(clone); document.body.appendChild(wrap);
+      /* the PDF has no CSS zoom: S / L are baked into font sizes and px line heights */
+      Array.prototype.forEach.call(clone.querySelectorAll('[style*="zoom"]'), function(e){ e.style.removeProperty('zoom'); });
+      var scale = parseFloat(window.__r4uFontScale) || 1;
+      if(Math.abs(scale - 1) > 0.001){
+        void clone.offsetHeight;
+        var els = clone.querySelectorAll('*'), m = [];
+        Array.prototype.forEach.call(els, function(el){
+          var c = getComputedStyle(el), lh = c.lineHeight;
+          m.push({el: el, fs: parseFloat(c.fontSize), lh: (lh && lh.slice(-2) === 'px') ? parseFloat(lh) : 0});
+        });
+        m.forEach(function(o){
+          if(o.fs > 0) o.el.style.setProperty('font-size', (o.fs * scale).toFixed(2) + 'px', 'important');
+          if(o.lh > 0) o.el.style.setProperty('line-height', (o.lh * scale).toFixed(2) + 'px', 'important');
+        });
+      }
+      /* the PDF drops the trailing padding under the content */
+      Array.prototype.forEach.call(clone.querySelectorAll('[class*="tpl-"],.r-main-col'), function(e){ e.style.setProperty('padding-bottom', '0', 'important'); });
       void clone.offsetHeight;
-      var pages = Math.max(1, Math.ceil((clone.scrollHeight - 50) / PAGE_H(isTwoCol(clone))));
-      document.body.removeChild(wrap);
-      return pages;
-    }catch(e){ return 1; }
-  };
+      return fn(clone);
+    } finally { if(wrap.parentNode) wrap.parentNode.removeChild(wrap); }
+  }
 
+  window._r4uPaginate = function(pg){ try{ return pdfLayout(pg, paginate); }catch(e){ return {pages: 1, breaks: []}; } };
+  window._measurePages = function(pg){ try{ return pdfLayout(pg, paginate).pages; }catch(e){ return 1; } };
+
+  /* Preview modal: the dashed line sits above the first line of each new PDF page. */
   window._injectPreviewPageBreaks = function(){
     try{
       var body = document.getElementById('previewModalBody'); if(!body) return;
@@ -10672,9 +10736,16 @@ if ('serviceWorker' in navigator) {
       var content = body.querySelector('.resume-a4-page');
       if(!container || !content) return;
       container.querySelectorAll('.pg-break,.pg-pagemark').forEach(function(m){ m.remove(); });
-      var pageH = PAGE_H(isTwoCol(content));
-      var contentH = content.scrollHeight;
-      var count = Math.max(1, Math.ceil((contentH - 50) / pageH));
+      var src = content.querySelectorAll('*'), res = null, mapped = [];
+      pdfLayout(content, function(clone){
+        res = paginate(clone);
+        var all = clone.querySelectorAll('*'), cTop = clone.getBoundingClientRect().top;
+        res.breaks.forEach(function(br){
+          var idx = Array.prototype.indexOf.call(all, br.el), er = br.el && br.el.getBoundingClientRect();
+          mapped.push({idx: idx, off: er ? br.y - (er.top - cTop) : 0, h: er ? er.height : 0, y: br.y, H: clone.scrollHeight});
+        });
+      });
+      var count = res ? res.pages : 1;
       if(typeof _updatePageChip === 'function') _updatePageChip(count);
       if(count <= 1) return;
       var cRect = content.getBoundingClientRect(), boxRect = container.getBoundingClientRect();
@@ -10683,19 +10754,14 @@ if ('serviceWorker' in navigator) {
       var pm = document.createElement('div'); pm.className = 'pg-pagemark';
       pm.setAttribute('data-pglabel', 'Page 1 / ' + count);
       pm.style.top = Math.round(topOffset) + 'px'; container.appendChild(pm);
-      for(var k = 1; k < count; k++){
-        var boundary = k * pageH, brk = boundary;
-        if(boundary >= contentH) break;
-        Array.prototype.forEach.call(content.querySelectorAll('p,li,h1,h2,h3,h4,h5,h6,td,th,span,a,b,strong,em'), function(el){
-          var r = el.getBoundingClientRect(), h = r.height / scale;
-          if(h < 2 || h > 80) return;
-          var top = (r.top - cRect.top) / scale, bot = top + h;
-          if(top < boundary && bot > boundary && bot > brk) brk = bot;   /* keep a straddling line on the current page */
-        });
+      mapped.forEach(function(m, k){
+        var y = m.y * (content.scrollHeight / (m.H || 1));                 /* fallback: same share of the page */
+        var el = m.idx >= 0 ? src[m.idx] : null;
+        if(el){ var r = el.getBoundingClientRect(); y = (r.top - cRect.top) / scale + (m.h > 0 ? m.off * (r.height / scale) / m.h : 0); }
         var d = document.createElement('div'); d.className = 'pg-break';
-        d.setAttribute('data-pglabel', 'Page ' + (k + 1) + ' / ' + count);
-        d.style.top = Math.round(topOffset + brk) + 'px'; container.appendChild(d);
-      }
+        d.setAttribute('data-pglabel', 'Page ' + (k + 2) + ' / ' + count);
+        d.style.top = Math.round(topOffset + y) + 'px'; container.appendChild(d);
+      });
     }catch(e){}
   };
 })();
