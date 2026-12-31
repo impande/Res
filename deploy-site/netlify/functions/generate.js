@@ -69,7 +69,7 @@ exports.handler = wrap('generate', async function(event) {
       return {
         statusCode: 200,
         headers: { ...CORS, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: orderData.id, amount: orderData.amount, currency: orderData.currency, pass }),
+        body: JSON.stringify({ id: orderData.id, amount: orderData.amount, currency: orderData.currency, pass, key: keyId }),   // key: the page opens checkout with the same key (test keys on UAT)
       };
     }
 

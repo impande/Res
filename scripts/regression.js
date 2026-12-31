@@ -666,6 +666,20 @@ check('review bar: Resume length + Text size are one bar, soft length badge with
   return true;
 });
 
+check('payments: checkout uses the key the server used (Razorpay Test Mode works on UAT)', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  const g = fs.readFileSync(path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'generate.js'), 'utf8');
+  const a = fs.readFileSync(path.join(ROOT, 'deploy-site', 'netlify', 'lib', 'autorenew.js'), 'utf8');
+  const miss = [];
+  if (h.indexOf('<script data-keep-inline>/* Razorpay key from the server.') === -1) miss.push('page key hook');
+  if (h.indexOf("/^rzp_(test|live)_[A-Za-z0-9]+$/.test(j.key)") === -1) miss.push('page key check');
+  if (h.indexOf("catch(e){ try{ window.Razorpay=R; }catch(x){} }") === -1) miss.push('declared-function fallback');
+  if (g.indexOf('currency: orderData.currency, pass, key: keyId })') === -1) miss.push('create-order returns key');
+  if (a.indexOf("currency: CUR, key: process.env.RAZORPAY_KEY_ID") === -1) miss.push('sub-create returns key');
+  if (a.indexOf("/^rzp_test_/.test(process.env.RAZORPAY_KEY_ID || '') ? ':test' : ''") === -1) miss.push('test/live plans kept apart');
+  return miss.length ? 'missing: ' + miss.join(' | ') : true;
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';
