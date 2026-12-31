@@ -680,6 +680,16 @@ check('payments: checkout uses the key the server used (Razorpay Test Mode works
   return miss.length ? 'missing: ' + miss.join(' | ') : true;
 });
 
+check('pass sheet: two columns on desktop (price + Pay left, benefits right), phone unchanged', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  const miss = [];
+  if (h.indexOf('/* Desktop: the pass sheet is two columns.') === -1) miss.push('desktop block');
+  if (h.indexOf('grid-template-areas:". feats" "hdr feats" "plans feats" "renew feats" "note feats" "cta feats" ". feats"') === -1) miss.push('grid areas');
+  if (h.indexOf('html body #payModal{max-width:860px;') === -1) miss.push('860 width');
+  if (h.indexOf('@media (min-width:900px){\n  html body #payModal{') === -1) miss.push('desktop-only media query');
+  return miss.length ? 'missing: ' + miss.join(' | ') : true;
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';
