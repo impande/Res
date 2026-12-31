@@ -3113,7 +3113,7 @@ html body #step0 .seo-links a:focus-visible{outline:3px solid rgba(217,119,6,.45
 </style>
 <script src="/r4t.js" defer></script>
 <script src="/r4u-role.js" defer></script>
-<script src="/r4u-steps.js?v=20261229a" defer></script>
+<script src="/r4u-steps.js?v=20261231a" defer></script>
 <script src="/r4u-mail.js" defer></script>
 <script src="/r4u-ats.js" defer></script>
 <script src="/r4u-flow.js?v=20261230a" defer></script>
@@ -10724,6 +10724,32 @@ if ('serviceWorker' in navigator) {
       return fn(clone);
     } finally { if(wrap.parentNode) wrap.parentNode.removeChild(wrap); }
   }
+
+  /* The Resume length badge: "1 page" with a tick, or "N pages | See why ⌄" (the number stays
+     first: the ATS check reads it). The S / M / L buttons say which one is pressed. */
+  (function(){
+    var orig = window._updatePageChip; if(typeof orig !== 'function' || orig.__r4uPc) return;
+    var wrapped = function(n){
+      var r = orig.apply(this, arguments);
+      try{
+        var c = document.getElementById('pageCountChip'); if(!c) return r;
+        n = parseInt(n, 10) || 1;
+        var html = n <= 1 ? '<span class="pc-n">1 page</span>' : '<span class="pc-n">' + n + ' pages</span><span class="pc-w">See why</span>';
+        if(c.innerHTML !== html) c.innerHTML = html;
+        c.classList.toggle('pc-ok', n <= 1); c.classList.toggle('pc-over', n > 1);
+        if(n > 1){ c.setAttribute('role', 'button'); c.tabIndex = 0; c.setAttribute('aria-label', n + ' pages. See why and how to fit one page');
+          var pan = document.getElementById('pageAdvisorPanel'); c.setAttribute('aria-expanded', pan && pan.style.display && pan.style.display !== 'none' ? 'true' : 'false'); }
+        else { c.removeAttribute('role'); c.removeAttribute('tabindex'); c.removeAttribute('aria-expanded'); c.setAttribute('aria-label', 'Fits on 1 page'); }
+      }catch(e){}
+      return r;
+    };
+    wrapped.__r4uPc = true; window._updatePageChip = wrapped;
+    document.addEventListener('click', function(e){ var c = e.target && e.target.closest && e.target.closest('#pageCountChip.pc-over'); if(c) setTimeout(function(){ var pan = document.getElementById('pageAdvisorPanel'); c.setAttribute('aria-expanded', pan && pan.style.display && pan.style.display !== 'none' ? 'true' : 'false'); }, 0); });
+    document.addEventListener('keydown', function(e){ var c = e.target && e.target.id === 'pageCountChip' && e.target.classList.contains('pc-over') ? e.target : null; if(c && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); c.click(); } });
+    function pressed(){ var g = document.getElementById('r4uFsCtl'); if(!g) return; Array.prototype.forEach.call(g.children, function(b){ b.setAttribute('aria-pressed', Math.abs(parseFloat(b.getAttribute('data-scale')) - (window.__r4uFontScale || 1)) < 0.001 ? 'true' : 'false'); }); }
+    document.addEventListener('click', function(e){ if(e.target && e.target.closest && e.target.closest('#r4uFsCtl')) setTimeout(pressed, 0); });
+    var t = 0, iv = setInterval(function(){ pressed(); if(document.getElementById('r4uFsCtl') || ++t > 30) clearInterval(iv); }, 400);
+  })();
 
   window._r4uPaginate = function(pg){ try{ return pdfLayout(pg, paginate); }catch(e){ return {pages: 1, breaks: []}; } };
   window._measurePages = function(pg){ try{ return pdfLayout(pg, paginate).pages; }catch(e){ return 1; } };

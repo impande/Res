@@ -428,6 +428,28 @@
     +'html body #pageCountChip{font-size:.76rem!important;font-weight:700!important;padding:6px 11px!important;border-width:1px!important;border-radius:9px!important;box-shadow:none!important;line-height:1.2!important}'
     +'html body #r4uFsCtl{background:#f5f2ed!important;border:1px solid #ece6dc!important;border-radius:10px!important;padding:3px!important;gap:2px!important}'
     +'html body #r4uFsCtl button{min-width:38px!important;height:30px!important;padding:0 10px!important;border-radius:7px!important;font-size:.8rem!important;color:#78716c!important;font-weight:600!important}'
+    /* Resume length badge: a soft status pill (green = fits 1 page, amber = more, with a "See why" action) */
+    +'html body #pageCountChip{display:inline-flex!important;align-items:center;gap:6px;height:30px;padding:0 11px!important;border:1px solid transparent!important;border-radius:999px!important;font-size:.78rem!important;font-weight:700!important;letter-spacing:-.005em;white-space:nowrap;transition:background .15s,border-color .15s}'
+    +'html body #pageCountChip.pc-ok{background:#ecfdf3!important;border-color:#c7ead5!important;color:#15803d!important;cursor:default!important}'
+    +'html body #pageCountChip.pc-ok::before{content:"";width:14px;height:14px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M5 12.5l4.5 4.5L19 7.5%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M5 12.5l4.5 4.5L19 7.5%27/%3E%3C/svg%3E") center/contain no-repeat}'
+    +'html body #pageCountChip.pc-over{background:#fff7ed!important;border-color:#fcd9b6!important;color:#c2410c!important;cursor:pointer!important;padding-right:9px!important}'
+    +'html body #pageCountChip.pc-over:hover{background:#ffedd5!important;border-color:#f9b98a!important}html body #pageCountChip.pc-over:focus-visible{outline:2px solid #c2410c;outline-offset:2px}'
+    +'html body #pageCountChip .pc-w{display:inline-flex;align-items:center;gap:3px;padding-left:8px;margin-left:2px;border-left:1px solid #f6c9a0;font-weight:650;color:#9a3412}'
+    +'html body #pageCountChip .pc-w::after{content:"";width:12px;height:12px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .2s}'
+    +'html body #pageCountChip[aria-expanded="true"] .pc-w::after{transform:rotate(180deg)}'
+    /* Text size: calmer segmented control, the chosen size lifts out in white */
+    +'html body #r4uFsCtl{height:34px;box-sizing:border-box;align-items:center}html body #r4uFsCtl button{height:26px!important;min-width:36px!important;border-radius:7px!important;transition:background .15s,color .15s,box-shadow .15s!important}'
+    +'html body #r4uFsCtl button[aria-pressed="true"]{background:#fff!important;color:#1c1917!important;font-weight:750!important;box-shadow:0 1px 2px rgba(28,25,23,.12),0 0 0 1px rgba(28,25,23,.04)!important}'
+    +'html body #r4uFsCtl button[aria-pressed="false"]:hover{color:#292524!important;background:rgba(255,255,255,.55)!important}'
+    /* Desktop: one full-width settings bar, Resume length | Text size, lined up with the Ask bar and the resume */
+    +'@media(min-width:769px){'
+      +'html body #s8Main #pageCountStrip,html body #s8Main #r4uFsRow{display:inline-flex!important;align-items:center!important;justify-content:space-between!important;width:50%!important;height:56px;min-height:56px;margin:4px 0 14px!important;padding:0 12px 0 16px!important;vertical-align:top;box-sizing:border-box!important;background:#fff!important;border:1px solid #e7e0d6!important;box-shadow:0 1px 2px rgba(28,25,23,.05)!important}'
+      +'html body #s8Main #pageCountStrip{border-radius:14px 0 0 14px!important;border-right:0!important}'
+      +'html body #s8Main #r4uFsRow{border-radius:0 14px 14px 0!important;border-left:1px solid #efe9e0!important;padding-left:18px!important}'
+      +'html body #s8Main #pageCountStrip:has(+#r4uFsRow[style*="display: none"]),html body #s8Main #pageCountStrip:last-child{width:auto!important;border-radius:14px!important;border-right:1px solid #e7e0d6!important}'
+    +'}'
+    /* Phone: the same two rows as one card */
+    +'@media(max-width:768px){html body #step8 #pageCountStrip{border-radius:14px 14px 0 0!important;min-height:54px}html body #step8 #r4uFsRow{border-radius:0 0 14px 14px!important;min-height:54px}}'
     /* Next steps — "Use this resume for": same card system; each tool keeps its own colour as a soft tint */
     +'html body #_r4uNextBar.r4f-open{background:#fff!important;border:1px solid #e7e0d6!important;border-radius:14px!important;box-shadow:0 1px 2px rgba(28,25,23,.05)!important;padding:14px!important}'
     +'html body #_r4uNextBar .nb-h{margin:0 0 10px!important;gap:8px}html body #_r4uNextBar .nb-ok{display:none!important}'

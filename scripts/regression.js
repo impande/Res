@@ -655,6 +655,17 @@ check('page count: "Resume length" counts real PDF pages (no 85% page allowance)
   return true;
 });
 
+check('review bar: Resume length + Text size are one bar, soft length badge with "See why"', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  const st = fs.readFileSync(path.join(ROOT, 'deploy-site', 'r4u-steps.js'), 'utf8');
+  const needH = ["'<span class=\"pc-n\">' + n + ' pages</span><span class=\"pc-w\">See why</span>'", "c.classList.toggle('pc-over', n > 1)", "b.setAttribute('aria-pressed'"];
+  const needS = ['html body #pageCountChip.pc-ok{', 'html body #pageCountChip.pc-over{', 'html body #s8Main #pageCountStrip{border-radius:14px 0 0 14px!important', 'html body #s8Main #r4uFsRow{border-radius:0 14px 14px 0!important'];
+  const m1 = needH.filter(n => h.indexOf(n) === -1), m2 = needS.filter(n => st.indexOf(n) === -1);
+  if (m1.length || m2.length) return 'missing: ' + m1.concat(m2).join(' | ');
+  const v = (h.match(/src="\/r4u-steps\.js\?v=(\d+)/) || [])[1]; if (!v || v < '20261231') return 'bump the r4u-steps.js version so browsers load the new styles';
+  return true;
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';
