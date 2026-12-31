@@ -65,7 +65,9 @@ async function save(uid, rec) {
 async function planId() {
   if (process.env.RAZORPAY_PLAN_30D_INR) return process.env.RAZORPAY_PLAN_30D_INR;
   const price = passes.priceFor(AUTO_PASS, CUR);
-  const k = 'r4u:rzplan:' + AUTO_PASS + ':' + CUR + ':' + price.amount;
+  /* test-mode and live keys have separate plans: remember them apart */
+  const mode = /^rzp_test_/.test(process.env.RAZORPAY_KEY_ID || '') ? ':test' : '';
+  const k = 'r4u:rzplan:' + AUTO_PASS + ':' + CUR + ':' + price.amount + mode;
   const have = await ENT.redis(['GET', k]);
   if (have) return have;
   const r = await rzp('POST', '/plans', {
@@ -121,7 +123,7 @@ async function create(who) {
   }
   await save(who.uid, { id: r.j.id, s: String(r.j.status || 'created'), t: Date.now() });
   const price = passes.priceFor(AUTO_PASS, CUR);
-  return { code: 200, body: { id: r.j.id, pass: AUTO_PASS, amount: price.amount, currency: CUR } };
+  return { code: 200, body: { id: r.j.id, pass: AUTO_PASS, amount: price.amount, currency: CUR, key: process.env.RAZORPAY_KEY_ID || 'rzp_live_Sy3fGr4R5rMKtx' } };
 }
 
 /* sub-status: is auto-renewal on for this account, and when is the next charge */
