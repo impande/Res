@@ -20671,6 +20671,29 @@ html body #dlActions .btn-dl-pdf.r4u-dl-flash{animation:r4DlPulse .9s ease-out 2
 .pay-renew-note[hidden]{display:none;}
 @media(max-width:520px){ .pay-renew{margin:10px 16px 0;} .pay-renew-note{margin:8px 16px 0;} }
 @media (prefers-reduced-motion:reduce){ .pay-renew .pr-opt{transition:none;} }
+/* Desktop: the pass sheet is two columns. Left: price, pass choice and Pay. Right: everything the pass gives.
+   Wider and shorter, so it fits a laptop screen without its top being cut off. */
+@media (min-width:900px){
+  html body #payModal{max-width:860px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);
+    grid-template-areas:". feats" "hdr feats" "plans feats" "renew feats" "note feats" "cta feats" ". feats";grid-template-rows:1fr auto auto auto auto auto 1fr;
+    max-height:calc(100vh - 32px);overflow-y:auto;}
+  html body #payModal .pay-hdr{grid-area:hdr;border-bottom:0 !important;padding:28px 30px 4px;background:none !important;}
+  html body #payModal::before{content:"";grid-column:1;grid-row:1/-1;background:radial-gradient(120% 60% at 50% 0%,#fff3e0 0%,#fff 70%);pointer-events:none;}
+  html body #payModal #payDisplayPrice{font-size:3.6rem;margin-bottom:8px;}
+  html body #payModal .pay-once{font-size:.8rem;line-height:1.5;}
+  html body #payModal .pay-plans{grid-area:plans;padding:22px 30px 2px;}
+  html body #payModal .pay-renew{grid-area:renew;margin:12px 30px 0;}
+  html body #payModal .pay-renew-note{grid-area:note;margin:8px 30px 0;}
+  html body #payModal .pay-cta{grid-area:cta;padding:22px 30px 20px;}
+  html body #payModal > *{position:relative;}
+  html body #payModal .pay-feats{grid-area:feats;margin:0;border:0;border-left:1px solid #f5ead9;border-radius:0;
+    padding:34px 34px 28px !important;display:flex !important;flex-direction:column;justify-content:center;background:#fffaf3;}
+  html body #payModal .pay-feats-h{font-size:.74rem;margin-bottom:8px;}
+  html body #payModal .pay-feats .pay-feat{font-size:.9rem;line-height:1.4;padding:6px 0 !important;gap:10px;}
+  html body #payModal .pay-feats-h2{margin-top:14px !important;padding-top:14px;}
+  html body #payModal .pay-also{gap:6px 14px;}
+  html body #payModal .pay-also span{font-size:.84rem;}
+}
 /* Turn off auto-renewal dialog */
 #r4uAutoOff{position:fixed;inset:0;z-index:100060;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(28,25,23,.5);}
 #r4uAutoOff .ao-card{position:relative;width:100%;max-width:380px;background:#fffdf9;border-radius:20px;padding:26px 22px 18px;text-align:center;box-shadow:0 24px 60px rgba(28,25,23,.28);font-family:inherit;color:#1c1917;}
