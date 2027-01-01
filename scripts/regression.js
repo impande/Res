@@ -747,15 +747,14 @@ check('pass sheet: ✕ close button in the top-right corner', () => {
   if (miss.length) throw new Error('missing: ' + miss.join(', '));
 });
 
-check('job alerts: "Keep them coming 👍" button (keep template + in-chat button + bot reply)', () => {
+check('job alerts: Utility template first (no 131049 cap), list template fallback, 24h window', () => {
   const ja = fs.readFileSync(path.join(ROOT, 'deploy-site/netlify/functions/job-alerts.js'), 'utf8');
   const bot = fs.readFileSync(path.join(ROOT, 'deploy-site/netlify/functions/whatsapp.js'), 'utf8');
   const miss = [];
-  if (ja.indexOf("'job_alert_update'") === -1 || ja.indexOf("sub_type: 'quick_reply', index: '1', parameters: [{ type: 'payload', payload: 'KEEP_ALERTS' }]") === -1) miss.push('keep template');
-  if (ja.indexOf("reply: { id: 'KEEP_ALERTS', title: 'Keep them coming 👍' }") === -1) miss.push('in-chat button');
+  if (ja.indexOf("process.env.WA_JOB_UTIL_TEMPLATE === undefined ? 'job_alert_update'") === -1 || ja.indexOf('ok = await sendListTemplate(from, UTIL, ULANG, lbody, tok);') === -1) miss.push('utility template');
+  if (ja.indexOf("'jautiloff:' + UTIL") === -1 || ja.indexOf('if (!ok && LIST) {') === -1) miss.push('fallback while unapproved');
   if (ja.indexOf('const WINDOW_MS = 24 * 3600 * 1000 - 10 * 60 * 1000;') === -1 || /23\.5 \* 3600/.test(ja)) miss.push('24h window');
-  if (ja.indexOf("'jakeepoff:' + KEEP") === -1) miss.push('fallback while unapproved');
-  if (bot.indexOf("msg.button.payload === 'KEEP_ALERTS'") === -1 || bot.indexOf("button_reply.id === 'KEEP_ALERTS'") === -1) miss.push('bot tap');
+  if (/KEEP_ALERTS|Keep them coming 👍/.test(ja + bot)) miss.push('button removed');
   if (miss.length) throw new Error('missing: ' + miss.join(', '));
 });
 
