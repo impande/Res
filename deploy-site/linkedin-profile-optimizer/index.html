@@ -28,7 +28,7 @@
 ]}]}
 </script>
 <style>#resume.rs-li:empty{min-height:181px}@media (min-width:600px){#resume.rs-li:empty{min-height:141px}}</style>
-<link rel="stylesheet" href="/linkedin-profile-optimizer/li.css?v=1">
+<link rel="stylesheet" href="/linkedin-profile-optimizer/li.css?v=2">
 <script src="/r4t.js" defer></script>
 </head>
 <body>
@@ -72,7 +72,7 @@
 <main class="wrap" id="tool">
   <section class="tool li-tool" aria-labelledby="liTool">
     <h2 id="liTool">Rewrite my LinkedIn</h2>
-    <div class="field"><label><span class="li-n">1</span>Your resume or LinkedIn profile PDF</label><div id="resume" class="rs-li"></div></div>
+    <div class="field"><label><span class="li-n">1</span>Your resume or LinkedIn profile PDF</label><div class="li-link" id="liLink"><label for="liUrl" class="li-link-l">Have your LinkedIn link? Paste it and we'll show you how to get your profile PDF</label><div class="li-link-in"><span class="li-in" aria-hidden="true">in</span><input type="text" id="liUrl" inputmode="url" autocomplete="url" spellcheck="false" autocapitalize="off" placeholder="linkedin.com/in/your-name"></div><p class="li-link-msg" id="liLinkMsg" role="status"></p><div class="li-steps" id="liSteps" hidden></div></div><div id="resume" class="rs-li"></div></div>
     <div class="field"><label for="role"><span class="li-n">2</span>Role you want to be found for <span class="li-opt">optional</span></label><input type="text" id="role" placeholder="e.g. Data Analyst, Product Manager — Fintech" autocomplete="organization-title"></div>
     <details class="li-more"><summary>More options</summary>
       <div class="field"><label for="tone">Tone</label><select id="tone"><option value="">Professional</option><option>Warm and approachable</option><option>Bold and confident</option><option>Concise and technical</option></select></div>
@@ -204,5 +204,80 @@
   });
 })();
 </script>
+<script>
+/* LinkedIn link → profile PDF. LinkedIn doesn't let other sites read profiles, but its own
+   "Save to PDF" has everything the rewrite needs. Paste the link: we open the profile, say
+   where Save to PDF is, and point at the upload box when they come back. The link is kept
+   on this device and on the builder resume (if it has none). */
+(function () {
+  var inp = document.getElementById('liUrl'), msg = document.getElementById('liLinkMsg'), box = document.getElementById('liSteps');
+  if (!inp || !box) return;
+  var RT = window.R4UTools || {}, track = function (e) { try { RT.track && RT.track(e); } catch (x) {} };
+  var phone = false; try { phone = matchMedia('(pointer:coarse)').matches && matchMedia('(max-width:820px)').matches; } catch (e) {}
+  function esc(v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function norm(v) {
+    v = String(v || '').trim();
+    var m = /^(?:https?:\/\/)?(?:[a-z]{2,3}\.|www\.|m\.)?linkedin\.com\/in\/([^\/?#\s]{2,100})/i.exec(v);
+    if (m) return 'https://www.linkedin.com/in/' + m[1] + '/';
+    if (/^(?:https?:\/\/)?lnkd\.in\/[A-Za-z0-9_-]{3,40}$/i.test(v)) return 'https://' + v.replace(/^https?:\/\//i, '');
+    return '';
+  }
+  function save(url) {
+    try { localStorage.setItem('r4u_liUrl', url); } catch (e) {}
+    try {   /* the builder resume: fill its LinkedIn field if it is empty */
+      var d = JSON.parse(localStorage.getItem('_r4uResumeData') || 'null');
+      if (d && typeof d === 'object' && !String(d.linkedin || '').trim()) { d.linkedin = url; localStorage.setItem('_r4uResumeData', JSON.stringify(d)); }
+    } catch (e) {}
+  }
+  var OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
+  var shown = '';
+  function howto(on) { var h = document.querySelector('#resume .howto'); if (h) h.hidden = !on; }
+  function paint(url) {
+    if (url === shown) return; shown = url;
+    if (!url) { box.hidden = true; box.innerHTML = ''; howto(true); return; }
+    var open = '<a class="li-open" href="' + esc(url) + '" target="_blank" rel="noopener">' + OPEN + 'Open my profile</a>';
+    box.innerHTML = phone
+      ? '<p class="li-steps-h">LinkedIn\u2019s phone app can\u2019t save a profile as PDF</p>'
+        + '<ol><li><b>On a computer:</b> open your profile, click <b>Resources</b> under your name, then <b>Save to PDF</b>. Upload that file here.</li>'
+        + '<li><b>On this phone:</b> upload your resume PDF below instead \u2014 it works just as well.</li></ol>' + open
+      : '<p class="li-steps-h">Get your profile as a PDF \u2014 about 20 seconds</p>'
+        + '<ol><li>' + open + '</li>'
+        + '<li>Under your name, click <b>Resources</b>, then <b>Save to PDF</b>.</li>'
+        + '<li class="li-s3">Come back here and drag the PDF into the box below, or click the box to choose it.</li></ol>';
+    box.hidden = false; howto(false);
+    var a = box.querySelector('.li-open');
+    if (a) a.addEventListener('click', function () { track('linkedin → open my profile'); waiting = true; });
+  }
+  var waiting = false;
+  function back() {   /* returned from LinkedIn: point at the upload box */
+    if (!waiting || document.visibilityState === 'hidden') return; waiting = false;
+    var drop = document.querySelector('#resume .drop'); if (!drop) return;
+    drop.classList.add('li-ready'); var s3 = box.querySelector('.li-s3'); if (s3) s3.classList.add('on');
+    try { drop.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+    setTimeout(function () { drop.classList.remove('li-ready'); }, 6000);
+  }
+  document.addEventListener('visibilitychange', back); window.addEventListener('focus', back);
+  var cleanNow = false;
+  function check(fromUser) {
+    var v = inp.value.trim(), url = norm(v);
+    inp.classList.toggle('bad', !!v && !url);
+    if (!v) { msg.textContent = ''; paint(''); return; }
+    if (!url) { msg.textContent = 'That isn\u2019t a profile link. It looks like linkedin.com/in/your-name \u2014 on LinkedIn, open your profile and copy the link from the address bar.'; paint(''); return; }
+    msg.textContent = ''; paint(url);
+    if (fromUser) { save(url); track('linkedin → link pasted'); }
+    if (cleanNow && v !== url) inp.value = url;   /* show the clean profile link, not the share-link clutter */
+  }
+  inp.addEventListener('input', function () { check(true); });
+  inp.addEventListener('paste', function () { setTimeout(function () { cleanNow = true; check(true); cleanNow = false; }, 0); });
+  inp.addEventListener('blur', function () { cleanNow = true; check(false); cleanNow = false; });
+  /* once a PDF is read, the steps have done their job */
+  var dm = document.querySelector('#resume .dmsg');
+  if (dm && 'MutationObserver' in window) new MutationObserver(function () { if (dm.querySelector('.ok')) { box.hidden = true; waiting = false; } }).observe(dm, { childList: true, subtree: true });
+  /* prefill from this device or the builder resume (steps appear when they touch the box) */
+  var pre = ''; try { pre = localStorage.getItem('r4u_liUrl') || ''; if (!pre) { var d = JSON.parse(localStorage.getItem('_r4uResumeData') || 'null'); pre = d && d.linkedin ? String(d.linkedin) : ''; } } catch (e) {}
+  if (norm(pre)) { inp.value = norm(pre); inp.addEventListener('focus', function () { check(false); }, { once: true }); }
+})();
+</script>
+
 </body>
 </html>
