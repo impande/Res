@@ -70,11 +70,22 @@ exports.handler = async (event) => {
   try { body = JSON.parse(event.body || '{}'); } catch (e) { return { statusCode: 400, headers, body: JSON.stringify({ error: 'bad_json' }) }; }
 
   const action = body.action || 'create';
-  const KNOWN = ['create', 'pass-link', 'sync', 'versions', 'pending-get', 'pending-clear'];
+  const KNOWN = ['create', 'pass-link', 'sync', 'versions', 'pending-get', 'pending-clear', 'status'];
   if (KNOWN.indexOf(action) < 0) return { statusCode: 400, headers, body: JSON.stringify({ error: 'bad_action' }) };
 
   const uid = await verifyIdToken(body.idToken);
   if (!uid) return { statusCode: 401, headers, body: JSON.stringify({ error: 'not_signed_in' }) };
+
+  // status = is a WhatsApp number already linked to THIS account (so the builder's
+  // "Edit & switch versions on WhatsApp" card says Connected instead of Connect)?
+  // r4u:uphone:<uid> is the number the bot last linked; wamap:<phone> must still
+  // point back at this account for chat editing to work. Only the last 4 digits go out.
+  if (action === 'status') {
+    const phone = await redisGet('r4u:uphone:' + String(uid).slice(0, 128));
+    const back = phone ? await redisGet('wamap:' + phone) : null;
+    const linked = !!(phone && back === uid);
+    return { statusCode: 200, headers, body: JSON.stringify({ ok: true, linked, masked: linked ? '••••' + String(phone).slice(-4) : '' }) };
+  }
 
   // Pending WhatsApp edit awaiting apply-on-next-web-visit. The bot writes
   // wapending:<uid> when a linked user finishes editing by chat; the signed-in

@@ -15913,9 +15913,39 @@ window.__novaPortfolioHTML=function(d,sections){
       '<span style="width:26px;height:26px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#25d366,#1aa851);"><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="'+WA_PATH+'"/></svg></span>'+
       '<span style="flex:1;min-width:0;font-size:.8rem;font-weight:600;color:var(--text,#1a1a1a);line-height:1.25;">Edit &amp; switch versions <span style="color:var(--muted,#6b7280);font-weight:500;">on WhatsApp</span></span>'+
       '<button type="button" style="flex-shrink:0;border:1px solid rgba(26,168,81,.55);background:#fff;cursor:pointer;font-family:inherit;font-weight:700;font-size:.76rem;color:#128c7e;padding:6px 13px;border-radius:9px;white-space:nowrap;">Connect</button>';
-    row.querySelector('button').addEventListener('click',function(){ connect(this); });
+    row.querySelector('button').addEventListener('click',function(){ if(row.__waOn) openChat(); else connect(this); });
     var anchor=document.getElementById('tplSection');
     if(anchor && anchor.parentNode===step8) step8.insertBefore(row, anchor); else step8.insertBefore(row, step8.children[2]||null);
+    linkedState(row);
+  }
+  /* Already linked? Ask the server once per visit (per account) and, if so, say
+     "Connected · ••••1234" with an "Open chat" button instead of "Connect". */
+  var _waSt={};
+  function openChat(){
+    mirrorVersions(true);
+    var url='https://wa.me/'+WA_BOT+'?text='+encodeURIComponent('my resumes');
+    var a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener'; a.style.display='none';
+    document.body.appendChild(a); a.click(); setTimeout(function(){ if(a.parentNode) a.parentNode.removeChild(a); },0);
+  }
+  function showLinked(row,st){
+    if(!row||!row.parentNode||!st||!st.linked) return;
+    row.__waOn=1; row.setAttribute('data-wa','on');
+    var t=row.children[1], b=row.querySelector('button');
+    if(t) t.innerHTML='Edit &amp; switch versions <span>on WhatsApp</span><em style="display:block;font-style:normal;font-size:.76rem;font-weight:650;color:#15803d;margin-top:2px;">\u2713 Connected'+(st.masked?' \u00b7 '+String(st.masked).replace(/[<>&"]/g,''):'')+'</em>';
+    if(b){ b.textContent='Open chat'; b.setAttribute('aria-label','Open your resumes in WhatsApp'); }
+  }
+  function linkedState(row){
+    var u=uid(); if(!u) return;
+    if(_waSt[u]){ if(_waSt[u].then) _waSt[u].then(function(st){ showLinked(row,st); }); else showLinked(row,_waSt[u]); return; }
+    try{ var c=JSON.parse(sessionStorage.getItem('_r4uWaSt_'+u)||'null'); if(c&&c.linked){ _waSt[u]=c; showLinked(row,c); return; } }catch(e){}
+    _waSt[u]=getTok().then(function(tok){
+      return fetch('/.netlify/functions/wa-link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'status',idToken:tok})});
+    }).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+      var st={linked:!!(j&&j.linked),masked:(j&&j.masked)||''};
+      _waSt[u]=st.linked?st:null;   /* not linked yet: ask again next time the card appears (they may have just connected) */
+      if(st.linked){ try{ sessionStorage.setItem('_r4uWaSt_'+u,JSON.stringify(st)); }catch(e){} }
+      showLinked(row,st); return st;
+    })['catch'](function(){ _waSt[u]=null; return null; });
   }
   setInterval(injectBtn, 800);
 
