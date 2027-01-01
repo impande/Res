@@ -828,6 +828,7 @@
 
   /* ── entry on Step 1 + opens by itself for brand-new users ── */
   function hasResume(){ var d=read(); return !!(d.firstName&&(d.experience.length||d.education.length)); }
+  var SHOW_STRONGER=false;
   function entry(){
     var s1=$('step1'); if(!s1) return; css();
     var c=$('r4fEntry'), ret=hasResume();
@@ -835,6 +836,8 @@
       var t=s1.querySelector('.step-title'); if(t&&t.nextSibling) s1.insertBefore(c,t.nextSibling); else s1.insertBefore(c,s1.firstChild);
       c.addEventListener('click',function(){ open(hasResume()?'polish':''); });
       c.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(hasResume()?'polish':''); } }); }
+    /* "Make it stronger" (people who already have a resume) is hidden for now: set SHOW_STRONGER to bring it back */
+    c.style.display=(ret&&!SHOW_STRONGER)?'none':'';
     var sig=ret?'r':'n'; if(c.getAttribute('data-k')===sig) return; c.setAttribute('data-k',sig);
     c.setAttribute('data-track',ret?'Flow: make it stronger':'Flow: start from step 1');
     c.innerHTML=ret?'<span class="r4fe-ico">✨</span><span class="r4fe-tx"><b>Make it stronger</b><span>Answer a few quick questions picked for your job. Each one improves your resume score.</span></span><span class="r4fe-go">Start →</span>'
