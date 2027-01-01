@@ -771,6 +771,16 @@ check('account menu: slow saved-resume loading says "please wait", never an erro
   if (h.indexOf("say('Still loading your saved resumes — please wait…'); },8000);") === -1 || h.indexOf('Taking a little longer than usual. Your resumes are safe') === -1) throw new Error('please-wait messages missing');
 });
 
+check('account button: pass shown as a small round tick badge, not a "✓ PASS" pill', () => {
+  const st = fs.readFileSync(path.join(ROOT, 'deploy-site/r4u-steps.js'), 'utf8');
+  const tl = fs.readFileSync(path.join(ROOT, 'deploy-site/tools/tools.js'), 'utf8');
+  const ix = fs.readFileSync(path.join(ROOT, 'deploy-site/index.html'), 'utf8');
+  if (/content:"✓ PASS"|content:"\\u2713 PASS"|ENDS SOON/.test(st + tl)) throw new Error('old text pill still there');
+  if (st.indexOf('html.r4acct-pass #_authBtn._signed-in .auth-check{display:none!important}') === -1 || st.indexOf('width:15px!important;height:15px!important') === -1) throw new Error('builder badge missing');
+  if (tl.indexOf('.tb-acct.pass::after,.tb-acct.soon::after{content:"";') === -1) throw new Error('tool page badge missing');
+  if (ix.indexOf('/r4u-steps.js?v=20270101b') === -1) throw new Error('r4u-steps.js version not bumped');
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';
