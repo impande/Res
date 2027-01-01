@@ -712,6 +712,19 @@ check('interview: "Practise on WhatsApp" asks which job first; bot says when it 
   return miss.length ? 'missing: ' + miss.join(' | ') : true;
 });
 
+check('LinkedIn: paste-your-link helper leads to the profile PDF (no profile scraping)', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'linkedin-profile-optimizer', 'index.html'), 'utf8');
+  const c = fs.readFileSync(path.join(ROOT, 'deploy-site', 'linkedin-profile-optimizer', 'li.css'), 'utf8');
+  const miss = [];
+  if (h.indexOf('id="liUrl"') === -1) miss.push('link box');
+  if (h.indexOf("return 'https://www.linkedin.com/in/' + m[1] + '/';") === -1) miss.push('clean link');
+  if (h.indexOf('Open my profile</a>') === -1) miss.push('open button');
+  if (h.indexOf("LinkedIn\\u2019s phone app can\\u2019t save a profile as PDF") === -1) miss.push('phone note');
+  if (h.indexOf("localStorage.setItem('r4u_liUrl', url)") === -1) miss.push('remembered');
+  if (h.indexOf('li.css?v=2') === -1 || c.indexOf('.li-steps{') === -1) miss.push('styles');
+  return miss.length ? 'missing: ' + miss.join(' | ') : true;
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';
