@@ -53,6 +53,9 @@ async function wa(payload) {
 }
 const sendText = (to, body) => wa({ to, type: 'text', text: { body } });
 const SITE = 'https://resume4u.help';
+/* WhatsApp's customer-service window is 24h from the person's last message; keep 10 minutes
+ * spare for the run itself. (Was 23.5h: a "Keep them coming" tap at 9:05-9:30 then missed the next 9 AM.) */
+const WINDOW_MS = 24 * 3600 * 1000 - 10 * 60 * 1000;
 const oneLine = (t, n) => { t = String(t || '').replace(/[\r\n\t]+/g, ' ').replace(/ {2,}/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
 /* the subscriber's stable, random page token (jltok:<phone>, 120 days) */
 async function pageToken(from) {
@@ -74,6 +77,23 @@ const sendListTemplate = (to, name, lang, body, tok) => wa({
     { type: 'body', parameters: body.map((t) => ({ type: 'text', text: oneLine(t, 60) || '-' })) },
     { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: tok }] },
   ] }
+});
+/* The "keep" template: the list template's body + See all jobs (URL, button 0) + a quick reply
+ * "Keep them coming 👍" (button 1, payload KEEP_ALERTS). A tap is a message from the person, so it
+ * opens WhatsApp's free 24h window and the next morning's alert goes out as a normal message. */
+const sendKeepTemplate = (to, name, lang, body, tok) => wa({
+  to, type: 'template',
+  template: { name, language: { code: lang }, components: [
+    { type: 'body', parameters: body.map((t) => ({ type: 'text', text: oneLine(t, 60) || '-' })) },
+    { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: tok }] },
+    { type: 'button', sub_type: 'quick_reply', index: '1', parameters: [{ type: 'payload', payload: 'KEEP_ALERTS' }] },
+  ] }
+});
+/* inside the window: a tappable "Keep them coming 👍" under the morning list, so the window rolls on */
+const sendKeepButton = (to) => wa({
+  to, type: 'interactive',
+  interactive: { type: 'button', body: { text: 'Want tomorrow’s jobs too? Tap below — it keeps your daily alerts arriving.' },
+    action: { buttons: [{ type: 'reply', reply: { id: 'KEEP_ALERTS', title: 'Keep them coming 👍' } }] } }
 });
 const sendTemplate = (to, name, lang, params) => wa({
   to, type: 'template',
@@ -149,7 +169,7 @@ exports.handler = async (event) => {
         alert: pref ? JSON.parse(pref) : null,
         alert_ends: await (async () => { const t = Number(await redis(['TTL', 'jobalert:' + p])); return t > 0 ? new Date(Date.now() + t * 1000).toISOString().slice(0, 10) : null; })(),
         last_message_from_user: lastSeen ? new Date(lastSeen).toISOString() : null,
-        inside_24h_window: Date.now() - lastSeen < 23.5 * 3600 * 1000,
+        inside_24h_window: Date.now() - lastSeen < WINDOW_MS,
         whatsapp_last_blocked: await (async () => { try { const f = JSON.parse((await redis(['GET', 'jafail:' + p])) || 'null'); return f ? new Date(f.t).toISOString() + (f.code ? ' (error ' + f.code + ')' : '') : null; } catch (e) { return null; } })(),
         delivery_receipts: rec
       };
@@ -246,6 +266,10 @@ exports.handler = async (event) => {
   }
   const subs = only ? [only] : ((await redis(['SMEMBERS', 'jobalerts:subs'])) || []);
   const TEMPLATE = process.env.WA_JOB_ALERT_TEMPLATE || '', TLANG = process.env.WA_JOB_ALERT_TEMPLATE_LANG || 'en';
+  // the template with the "Keep them coming 👍" button (Utility). Until Meta approves it the send fails
+  // (not billed) and we fall back to the list template; that failure is remembered for 6 hours.
+  const KEEP = process.env.WA_JOB_KEEP_TEMPLATE === undefined ? 'job_alert_update' : process.env.WA_JOB_KEEP_TEMPLATE, KLANG = process.env.WA_JOB_KEEP_TEMPLATE_LANG || 'en';
+  let keepOff = !KEEP || !!(await redis(['GET', 'jakeepoff:' + KEEP]));
   const LIST = process.env.WA_JOB_LIST_TEMPLATE === undefined ? 'job_alert_list' : process.env.WA_JOB_LIST_TEMPLATE, LLANG = process.env.WA_JOB_LIST_TEMPLATE_LANG || 'en';
   const report = { at: new Date().toISOString(), manual: !scheduled, background: bg, subscribers: subs.length, sent: 0, list_template: 0, template: 0, skipped_window: 0, no_new: 0, no_listings: 0, errors: 0, stopped_early: false, each: {} };
   // every subscriber's result also goes into the delivery log (support desk → Users & deliveries)
@@ -277,14 +301,14 @@ exports.handler = async (event) => {
       if (acc.until <= Date.now()) {
         // stays on the list (alert settings kept for 120 days) so a pass bought later restarts it
         const lastSeen = Number(await redis(['GET', 'lastseen:' + from])) || 0;
-        if (!(await redis(['GET', 'jaend:' + from])) && !(Date.now() - lastSeen < 23.5 * 3600 * 1000) && scheduled) {
+        if (!(await redis(['GET', 'jaend:' + from])) && !(Date.now() - lastSeen < WINDOW_MS) && scheduled) {
           // outside WhatsApp's 24h window a free-form "your alerts ended" can't be sent: email the linked account
           await redis(['SET', 'jaend:' + from, '1', 'EX', String(30 * 86400)]);
           const r = await require('../lib/jobmail.js').stopped(from, pref.role, acc.pass, 'resume4u.help').catch(() => ({ ok: false }));
           mark(from, 'paused: ' + (acc.pass ? 'pass ended' : 'free days used') + (r.ok ? ' — emailed' : ' — not told (' + (r.why || 'email failed') + ')'));
           continue;
         }
-        if (Date.now() - lastSeen < 23.5 * 3600 * 1000 && !(await redis(['GET', 'jaend:' + from]))) {
+        if (Date.now() - lastSeen < WINDOW_MS && !(await redis(['GET', 'jaend:' + from]))) {
           await redis(['SET', 'jaend:' + from, '1', 'EX', String(30 * 86400)]);
           await sendText(from, '🔕 Your ' + (acc.pass ? 'Job Hunt Pass has' : 'free daily job alerts have') + ' ended, so the morning ' + pref.role + ' jobs stop here.\n\nKeep them coming with a Job Hunt Pass (from ₹49): ' + SITE + '/?pass=alerts\n\nAlready have a pass? On resume4u.help open the pass card and tap *Connect WhatsApp*, then send the code here.');
         }
@@ -317,7 +341,7 @@ exports.handler = async (event) => {
       }
       const last = Number(await redis(['GET', 'lastseen:' + from])) || 0;
       // &template=1 on a manual run: send the paid template even inside the 24h window, to see it
-      const inWindow = !(!scheduled && q.template === '1') && Date.now() - last < 23.5 * 3600 * 1000;
+      const inWindow = !(!scheduled && q.template === '1') && Date.now() - last < WINDOW_MS;
       // no real listings today: don't pay for a template that promises "fresh jobs" and only has search links
       // (manual &template=1 still sends it, to test)
       if (!inWindow && !fresh.length && !(!scheduled && q.template === '1')) { report.no_listings++; mark(from, 'no listings found today — paid template not sent'); continue; }
@@ -342,17 +366,27 @@ exports.handler = async (event) => {
           + (endsSoon ? (onPass
             ? '\n\n⏳ Your Job Hunt Pass ends on ' + endDate + '. Renew it to keep your daily alerts: ' + SITE + '/?pass=alerts'
             : '\n\n⏳ Your free job alerts end on ' + endDate + '. Keep them coming with a Job Hunt Pass (from ₹49): ' + SITE + '/?pass=alerts') : ''));
-        if (ok) report.sent++;
+        if (ok) { report.sent++; const mid = wa.lastId; await sendKeepButton(from); wa.lastId = mid; }
         mark(from, ok ? 'sent job list (' + fresh.length + ' jobs)' : 'job list send FAILED: ' + wa.lastErr);
       } else {
         // outside 24h: the list template first (jobs inside, no reply needed), then the old "reply JOBS" one
         let why = '';
-        if (LIST) {
-          ok = await sendListTemplate(from, LIST, LLANG, [first, fresh.length ? String(Math.min(fresh.length, 10)) : 'some'].concat(endsSoon
-            ? topThree(search, fresh, res.links).slice(0, 2).concat(oneLine('⏳ ' + (onPass ? 'Pass' : 'Free alerts') + ' end ' + endDate + ' – tap See all jobs', 58))
-            : topThree(search, fresh, res.links)), tok);
-          if (ok) { report.list_template++; mark(from, 'sent list template (' + fresh.length + ' jobs, outside 24h window)'); }
-          else why = 'list template FAILED: ' + wa.lastErr;
+        const lbody = [first, fresh.length ? String(Math.min(fresh.length, 10)) : 'some'].concat(endsSoon
+          ? topThree(search, fresh, res.links).slice(0, 2).concat(oneLine('⏳ ' + (onPass ? 'Pass' : 'Free alerts') + ' end ' + endDate + ' – tap See all jobs', 58))
+          : topThree(search, fresh, res.links));
+        if (!keepOff) {
+          ok = await sendKeepTemplate(from, KEEP, KLANG, lbody, tok);
+          if (ok) { report.keep_template = (report.keep_template || 0) + 1; mark(from, 'sent keep template (' + fresh.length + ' jobs, outside 24h window)'); }
+          else {
+            why = 'keep template FAILED: ' + wa.lastErr;
+            // not approved / not found / wrong parameters: stop trying it for 6 hours (a per-person refusal doesn't count)
+            if (/\b13200[0-9]\b|\b132012\b|does not exist|not found|parameter/i.test(wa.lastErr)) { keepOff = true; await redis(['SET', 'jakeepoff:' + KEEP, '1', 'EX', String(6 * 3600)]); }
+          }
+        }
+        if (!ok && LIST) {
+          ok = await sendListTemplate(from, LIST, LLANG, lbody, tok);
+          if (ok) { report.list_template++; mark(from, (why ? why + ' → ' : '') + 'sent list template (' + fresh.length + ' jobs, outside 24h window)'); }
+          else why = (why ? why + ' → ' : '') + 'list template FAILED: ' + wa.lastErr;
         }
         if (!ok && TEMPLATE) {
           ok = await sendTemplate(from, TEMPLATE, TLANG, [first, fresh.length ? String(Math.min(fresh.length, 5)) : 'New', search.role]);

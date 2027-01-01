@@ -681,6 +681,19 @@ exports.handler = wrap('whatsapp', async (event) => {
   // (EXPIRE is a no-op for people without an alert, so this never subscribes anyone).
   await redis(['EXPIRE', 'jobalert:' + from, String(60 * 60 * 24 * 120)]);
 
+  // ---- "Keep them coming 👍" on a job alert (template quick reply, or the button under an in-window
+  //      list). The tap itself already did the work: lastseen above opens WhatsApp's 24h window, so
+  //      tomorrow's 9 AM alert goes out as a normal message that WhatsApp doesn't block. ----
+  const keepTap = (type === 'button' && msg.button && (msg.button.payload === 'KEEP_ALERTS' || /^keep them coming/i.test(msg.button.text || '')))
+    || (type === 'interactive' && msg.interactive && msg.interactive.button_reply && msg.interactive.button_reply.id === 'KEEP_ALERTS');
+  if (keepTap) {
+    let cur = null; try { cur = JSON.parse((await redis(['GET', 'jobalert:' + from])) || 'null'); } catch (e) {}
+    await send(from, cur && cur.role
+      ? '👍 Done! Tomorrow’s ' + cur.role + (cur.city ? ' jobs in ' + cur.city : ' jobs') + ' arrive here at 9 AM.\n\n_Tap the button on each alert to keep them coming._'
+      : '🔕 Your daily job alerts are off. Reply *job alerts* to turn them on.');
+    return { statusCode: 200, body: 'ok' };
+  }
+
   // IVR-style main menu: one number per thing the bot can do. Typed commands
   // ("jobs", "job alerts data analyst in pune", "mock interview", "support")
   // still work; 0 / "menu" always comes back here.
