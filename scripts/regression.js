@@ -725,6 +725,16 @@ check('LinkedIn: paste-your-link helper leads to the profile PDF (no profile scr
   return miss.length ? 'missing: ' + miss.join(' | ') : true;
 });
 
+check('pass sheet: clean phone layout (left header, ticked pass cards, open list, chips) + secure line', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  const miss = [];
+  if (h.indexOf('/* Phones: a cleaner sheet.') === -1) miss.push('phone block');
+  if (h.indexOf('html body #payModal .pay-plan[aria-checked="true"]::after{') === -1) miss.push('ticked card');
+  if (h.indexOf('html body #payModal .pay-also{display:flex;flex-wrap:wrap;gap:6px;}') === -1) miss.push('chips');
+  if (h.indexOf('</svg>Secure checkout by Razorpay</p>') === -1) miss.push('secure line');
+  return miss.length ? 'missing: ' + miss.join(' | ') : true;
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';
