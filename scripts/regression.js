@@ -758,6 +758,13 @@ check('job alerts: Utility template first (no 131049 cap), list template fallbac
   if (miss.length) throw new Error('missing: ' + miss.join(', '));
 });
 
+check('account menu: a pass holder sees job alerts "Included · turn on", not "15 days free"', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site/index.html'), 'utf8');
+  const t = fs.readFileSync(path.join(ROOT, 'deploy-site/tools/tools.js'), 'utf8');
+  if (h.indexOf("P?['Included · turn on','go']:a.freeLeft?['15 days free','go']") === -1) throw new Error('builder menu checks free days before the pass');
+  if (t.indexOf("P ? ['Included \\u00b7 turn on', 'go'] : a.freeLeft ? ['15 days free', 'go']") === -1) throw new Error('tool pages check free days before the pass');
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';
