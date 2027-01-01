@@ -721,6 +721,7 @@ check('LinkedIn: paste-your-link helper leads to the profile PDF (no profile scr
   if (h.indexOf('Open my profile</a>') === -1) miss.push('open button');
   if (h.indexOf("LinkedIn\\u2019s phone app can\\u2019t save a profile as PDF") === -1) miss.push('phone note');
   if (h.indexOf("localStorage.setItem('r4u_liUrl', url)") === -1) miss.push('remembered');
+  if (h.indexOf("if (norm(pre)) { inp.value = norm(pre); check(false); }") === -1) miss.push('saved link shows steps on load');
   if (h.indexOf('li.css?v=2') === -1 || c.indexOf('.li-steps{') === -1) miss.push('styles');
   return miss.length ? 'missing: ' + miss.join(' | ') : true;
 });
