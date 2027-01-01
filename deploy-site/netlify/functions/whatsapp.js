@@ -1038,14 +1038,18 @@ exports.handler = wrap('whatsapp', async (event) => {
       const mm = cmdOK ? text.match(MOCK_START) : null;
       if (mm) {
         const prof = await savedResume();
-        const role = JOBS.titleCase((mm[6] || '').trim()) || JOBS.deriveSearch(prof).role;
+        const typedRole = JOBS.titleCase((mm[6] || '').trim());
+        const role = typedRole || JOBS.deriveSearch(prof).role;
         if (!role) { await send(from, 'Which role should I interview you for? Reply like: *mock interview data analyst*'); return OK; }
+        // Switching jobs right after starting (no answer given yet) is a restart, not a second interview.
+        const mPrev = await getMock(from);
+        const mRestart = !!(mPrev && !(mPrev.scores || []).length && Date.now() - (mPrev.at || 0) < 30 * 60000);
         // Job Hunt Pass: one free mock interview a month per number, unlimited with a connected pass.
         const mUid = await ENT.phoneUid(from);
         if (!mUid) return signInFirst('Mock interviews', '/interview-prep/?wa=mock&role=' + encodeURIComponent(role));
         const mPass = mUid ? await ENT.passUntil({ uid: mUid }) : 0;
         let mFree = null;
-        if (!mPass) {
+        if (!mPass && !mRestart) {
           mFree = await ENT.takeFree('mock', from);
           if (!mFree.ok) {
             await send(from, "🎤 You've had your free mock interview this month.\n\nPractise as often as you like with a *Job Hunt Pass* (from ₹49) — it includes mock interviews, full interview prep with model answers, daily job alerts and unlimited PDF downloads:\n" + base + '/?pass=interview\n\nAlready have a pass? On resume4u.help open the pass card and tap *Connect WhatsApp*, then send the code here.\n\nMeanwhile, reply *interview ' + role + '* for a quick list of likely questions.');
@@ -1062,7 +1066,7 @@ exports.handler = wrap('whatsapp', async (event) => {
         await DLm.log(mHost, 'tool', mUid, 'started', 'mock interview (WhatsApp) · ' + role.slice(0, 60) + (mPass ? ' · pass' : ' · free one'));
         const m = { role, summary: summary.slice(0, 1500), cur: q.question.trim(), asked: [q.question.trim()], scores: [], tips: [], at: Date.now() };
         await setMock(from, m);
-        await send(from, '🎤 *Mock interview — ' + role + '*\n\n' + MOCK_N + ' questions, one at a time. Answer each in 2–5 sentences, the way you\'d say it in the room' + (VOICE_ON() ? ' — type it or send a 🎙️ voice note' : '') + '. I\'ll score it and show you a stronger version.\n\n*Q1/' + MOCK_N + ':* ' + m.cur + '\n\n' + (VOICE_ON() ? 'Type or 🎙️ voice-note your answer' : 'Type your answer') + ' · *skip* · *stop*');
+        await send(from, '🎤 *Mock interview — ' + role + '*\n\n' + (typedRole ? '' : 'I picked this job from your resume. Preparing for a different one? Reply *mock interview* and the job, e.g. *mock interview sales executive*.\n\n') + MOCK_N + ' questions, one at a time. Answer each in 2–5 sentences, the way you\'d say it in the room' + (VOICE_ON() ? ' — type it or send a 🎙️ voice note' : '') + '. I\'ll score it and show you a stronger version.\n\n*Q1/' + MOCK_N + ':* ' + m.cur + '\n\n' + (VOICE_ON() ? 'Type or 🎙️ voice-note your answer' : 'Type your answer') + ' · *skip* · *stop*');
         return OK;
       }
     }

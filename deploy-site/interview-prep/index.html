@@ -134,20 +134,83 @@
 <script src="/tools/tools.js?v=8"></script>
 <script src="/interview-prep/iv.js?v=1"></script>
 <script>
-// Desktop: "Practise on WhatsApp" asks for their number and messages them,
+// "Practise on WhatsApp": first ask which job (unless the role box above already has one),
+// then open WhatsApp with "mock interview <job>". Desktop: asks for their number and messages them,
 // so it works without WhatsApp on this computer.
-document.addEventListener('click', function (e) {
-  var a = e.target.closest && e.target.closest('.iv-acts a[href*="wa.me/"]');
-  if (!a) return;
-  var ri = document.getElementById('role'), rv = ri && String(ri.value || '').trim().slice(0, 60);
-  a.href = 'https://wa.me/919309014196?text=' + encodeURIComponent('Hello Resume4U, mock interview' + (rv ? ' ' + rv : ''));
-  if (!window.R4UWa || !window.R4UWa.isDesktop()) return;
-  e.preventDefault();
-  var role = rv || '';
-  window.R4UWa.open({ intent: 'interview', url: a.href, role: role, title: 'Practise interviews on WhatsApp',
-    sub: 'We\u2019ll message you \u2014 answer real questions by text or voice note and get instant feedback.',
-    done: 'Reply <b>mock interview</b> to get your first practice question.' });
-});
+(function () {
+  var WA = 'https://wa.me/919309014196?text=';
+  function guess() {
+    var v = '';
+    try { v = localStorage.getItem('r4u_ivRole') || ''; } catch (e) {}
+    if (!v) try { var d = JSON.parse(localStorage.getItem('_r4uResumeData') || 'null'); v = d ? String(d.jobTitle || ((d.experience || [])[0] || {}).title || '') : ''; } catch (e) {}
+    return String(v).replace(/[<>]/g, '').trim().slice(0, 60);
+  }
+  function go(role) {
+    try { localStorage.setItem('r4u_ivRole', role); } catch (e) {}
+    var ri = document.getElementById('role'); if (ri && !ri.value.trim()) ri.value = role;
+    var url = WA + encodeURIComponent('Hello Resume4U, mock interview ' + role);
+    if (window.R4UWa && window.R4UWa.withCode) url = window.R4UWa.withCode(url);
+    if (window.R4UWa && window.R4UWa.isDesktop()) {
+      window.R4UWa.open({ intent: 'interview', url: url, role: role, title: 'Practise interviews on WhatsApp',
+        sub: 'We\u2019ll message you \u2014 answer real questions by text or voice note and get instant feedback.',
+        done: 'Reply <b>mock interview ' + role.replace(/[&<>"]/g, '') + '</b> to get your first practice question.' });
+    } else window.open(url, '_blank', 'noopener');
+  }
+  function css() {
+    if (document.getElementById('ivRoleCss')) return;
+    var st = document.createElement('style'); st.id = 'ivRoleCss';
+    st.textContent = '#ivRoleDlg{position:fixed;inset:0;z-index:100050;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(28,25,23,.5);}'
+      + '#ivRoleDlg form{position:relative;width:100%;max-width:400px;background:#fffdf9;border-radius:20px;padding:24px 22px 18px;box-shadow:0 24px 60px rgba(28,25,23,.28);color:#1c1917;font-family:inherit;}'
+      + '#ivRoleDlg h2{margin:0 0 6px;font-size:1.12rem;font-weight:800;line-height:1.3;}'
+      + '#ivRoleDlg p{margin:0 0 14px;font-size:.88rem;line-height:1.5;color:#57534e;}'
+      + '#ivRoleDlg input{display:block;width:100%;box-sizing:border-box;padding:12px 14px;border:1.5px solid #e7dccb;border-radius:12px;font:inherit;font-size:1rem;color:#1c1917;background:#fff;}'
+      + '#ivRoleDlg input:focus{outline:none;border-color:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.16);}'
+      + '#ivRoleDlg .ivr-err{min-height:1.2em;margin:6px 2px 0;font-size:.8rem;color:#b91c1c;}'
+      + '#ivRoleDlg .ivr-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px;padding:13px 16px;border:0;border-radius:12px;background:#16a34a;color:#fff;font:inherit;font-weight:750;font-size:.98rem;cursor:pointer;}'
+      + '#ivRoleDlg .ivr-go:hover{background:#15803d;}'
+      + '#ivRoleDlg .ivr-go svg{width:18px;height:18px;flex:none;}'
+      + '#ivRoleDlg .ivr-x{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:50%;background:none;color:#a8a29e;font-size:1.3rem;line-height:1;cursor:pointer;}'
+      + '#ivRoleDlg .ivr-x:hover{background:#f5ead9;color:#57534e;}'
+      + '#ivRoleDlg .ivr-go:focus-visible,#ivRoleDlg .ivr-x:focus-visible{outline:2px solid #15803d;outline-offset:2px;}'
+      + '@media(max-width:520px){#ivRoleDlg{align-items:flex-end;padding:0;}#ivRoleDlg form{max-width:none;border-radius:20px 20px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom));}}';
+    document.head.appendChild(st);
+  }
+  function ask(opener) {
+    css();
+    var o = document.createElement('div'); o.id = 'ivRoleDlg';
+    o.innerHTML = '<form role="dialog" aria-modal="true" aria-labelledby="ivrH" novalidate>'
+      + '<button type="button" class="ivr-x" aria-label="Close">\u00d7</button>'
+      + '<h2 id="ivrH">Which job are you interviewing for?</h2>'
+      + '<p>Your WhatsApp interviewer will ask questions for this job.</p>'
+      + '<label class="sr-only" for="ivrIn" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Job title</label>'
+      + '<input id="ivrIn" type="text" maxlength="60" autocomplete="organization-title" placeholder="e.g. Sales Executive, Staff Nurse, Data Analyst">'
+      + '<div class="ivr-err" role="alert"></div>'
+      + '<button type="submit" class="ivr-go"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 1.9 1.1.9 2 1.2 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.4z"/></svg>Start on WhatsApp</button>'
+      + '</form>';
+    document.body.appendChild(o);
+    var f = o.querySelector('form'), inp = o.querySelector('#ivrIn'), err = o.querySelector('.ivr-err');
+    inp.value = guess();
+    function close() { document.removeEventListener('keydown', onKey, true); if (o.parentNode) o.parentNode.removeChild(o); try { opener && opener.focus(); } catch (e) {} }
+    function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); close(); } }
+    document.addEventListener('keydown', onKey, true);
+    o.addEventListener('click', function (e) { if (e.target === o) close(); });
+    o.querySelector('.ivr-x').addEventListener('click', close);
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = inp.value.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      if (v.length < 2) { err.textContent = 'Type the job you\u2019re preparing for \u2014 for example \u201cSales Executive\u201d.'; inp.focus(); return; }
+      close(); go(v);
+    });
+    setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 30);
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('.iv-acts a[href*="wa.me/"]');
+    if (!a) return;
+    e.preventDefault();
+    var ri = document.getElementById('role'), rv = ri && String(ri.value || '').replace(/[<>]/g, '').trim().slice(0, 60);
+    if (rv && rv.length >= 2) go(rv); else ask(a);
+  });
+})();
 </script>
 <script>
 // From the WhatsApp bot ("… come free with a Google sign-in"): /interview-prep/?wa=mock&role=…
