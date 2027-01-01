@@ -11452,11 +11452,16 @@ if ('serviceWorker' in navigator) {
      say so instead of leaving a blank gap; say so too when there are none, or when it can't load */
   function state(L,rows){
     var empty=!rows.length&&/no saved versions/i.test(L.textContent||''), load=L.querySelector(':scope > .r4am-load'), none=L.querySelector(':scope > .r4am-empty');
-    if(rows.length){ if(load) load.remove(); if(none) none.remove(); clearTimeout(L.__r4t); return; }
-    if(empty){ if(load) load.remove(); clearTimeout(L.__r4t); if(!none){ none=document.createElement('div'); none.className='r4am-empty'; none.innerHTML='<b>No saved resumes yet</b><span>Tap <em>Save now</em> and this resume will be kept here.</span>'; L.appendChild(none); } return; }
+    if(rows.length){ if(load) load.remove(); if(none) none.remove(); clearTimeout(L.__r4t); clearTimeout(L.__r4t2); return; }
+    if(empty){ if(load) load.remove(); clearTimeout(L.__r4t); clearTimeout(L.__r4t2); if(!none){ none=document.createElement('div'); none.className='r4am-empty'; none.innerHTML='<b>No saved resumes yet</b><span>Tap <em>Save now</em> and this resume will be kept here.</span>'; L.appendChild(none); } return; }
     if(!load){ load=document.createElement('div'); load.className='r4am-load'; load.setAttribute('role','status');
       load.innerHTML='<div class="sk"><i></i><p><b></b><b></b></p></div><div class="sk"><i></i><p><b></b><b></b></p></div><span class="lt">Loading your saved resumes…</span>'; L.appendChild(load);
-      clearTimeout(L.__r4t); L.__r4t=setTimeout(function(){ var l=L.querySelector(':scope > .r4am-load'); if(l){ l.classList.add('err'); l.innerHTML='<span class="lt">Couldn’t load your saved resumes. Check your connection and open this menu again.</span>'; } },10000); }
+      /* a slow account answer is not an error: keep the loading look and say we're still on it.
+         The list fills in by itself when the resumes arrive (the observer in enhance() re-runs list()). */
+      clearTimeout(L.__r4t); clearTimeout(L.__r4t2);
+      var say=function(t){ var l=L.querySelector(':scope > .r4am-load .lt'); if(l) l.textContent=t; };
+      L.__r4t=setTimeout(function(){ say('Still loading your saved resumes — please wait…'); },8000);
+      L.__r4t2=setTimeout(function(){ say('Taking a little longer than usual. Your resumes are safe — they’ll appear here in a moment.'); },25000); }
   }
   function list(dd){
     var L=dd.querySelector('#_versionListItems'); if(!L) return;

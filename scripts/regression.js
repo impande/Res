@@ -765,6 +765,12 @@ check('account menu: a pass holder sees job alerts "Included · turn on", not "1
   if (t.indexOf("P ? ['Included \\u00b7 turn on', 'go'] : a.freeLeft ? ['15 days free', 'go']") === -1) throw new Error('tool pages check free days before the pass');
 });
 
+check('account menu: slow saved-resume loading says "please wait", never an error', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site/index.html'), 'utf8');
+  if (h.indexOf('Couldn’t load your saved resumes') !== -1) throw new Error('error message still there');
+  if (h.indexOf("say('Still loading your saved resumes — please wait…'); },8000);") === -1 || h.indexOf('Taking a little longer than usual. Your resumes are safe') === -1) throw new Error('please-wait messages missing');
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';
