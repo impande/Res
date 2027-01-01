@@ -724,7 +724,8 @@ check('LinkedIn: paste-your-link helper leads to the profile PDF (no profile scr
   if (h.indexOf("if (norm(pre)) { inp.value = norm(pre); check(false); }") === -1) miss.push('saved link shows steps on load');
   if (h.indexOf('Resources') !== -1 || h.indexOf('button next to <b>Add section</b>, then <b>Save to PDF</b>') === -1) miss.push('Save to PDF is under the ⋯ button');
   if (h.indexOf('<figure class="li-fig" role="img"') === -1 || c.indexOf('.li-fig-menu span.on{') === -1) miss.push('⋯ menu drawing');
-  if (h.indexOf('li.css?v=4') === -1 || c.indexOf('.li-steps{') === -1) miss.push('styles');
+  if (h.indexOf('<details class="li-fig-wrap"><summary>Show me where</summary>') === -1) miss.push('picture closed until "Show me where"');
+  if (h.indexOf('li.css?v=5') === -1 || c.indexOf('.li-steps{') === -1) miss.push('styles');
   return miss.length ? 'missing: ' + miss.join(' | ') : true;
 });
 
