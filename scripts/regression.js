@@ -700,6 +700,18 @@ check('builder: "Make it stronger" card hidden for now (new-visitor card unchang
   return miss.length ? 'missing: ' + miss.join(' | ') : true;
 });
 
+check('interview: "Practise on WhatsApp" asks which job first; bot says when it used the resume job', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'interview-prep', 'index.html'), 'utf8');
+  const w = fs.readFileSync(path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'whatsapp.js'), 'utf8');
+  const miss = [];
+  if (h.indexOf('<h2 id="ivrH">Which job are you interviewing for?</h2>') === -1) miss.push('job prompt');
+  if (h.indexOf("if (rv && rv.length >= 2) go(rv); else ask(a);") === -1) miss.push('ask when no job');
+  if (h.indexOf("encodeURIComponent('Hello Resume4U, mock interview ' + role)") === -1) miss.push('job in WhatsApp message');
+  if (w.indexOf("I picked this job from your resume.") === -1) miss.push('bot resume note');
+  if (w.indexOf("if (!mPass && !mRestart) {") === -1) miss.push('free restart');
+  return miss.length ? 'missing: ' + miss.join(' | ') : true;
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';
