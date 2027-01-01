@@ -781,6 +781,15 @@ check('account button: pass shown as a small round tick badge, not a "✓ PASS" 
   if (ix.indexOf('/r4u-steps.js?v=20270101b') === -1) throw new Error('r4u-steps.js version not bumped');
 });
 
+check('WhatsApp card: already-linked accounts see "Connected · ••••1234" and "Open chat", not "Connect"', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site/index.html'), 'utf8');
+  const w = fs.readFileSync(path.join(ROOT, 'deploy-site/netlify/functions/wa-link.js'), 'utf8');
+  if (w.indexOf("'status'];") === -1 || w.indexOf("back === uid") === -1) throw new Error('wa-link status action missing');
+  if (h.indexOf("body:JSON.stringify({action:'status',idToken:tok})") === -1 || h.indexOf("b.textContent='Open chat'") === -1) throw new Error('card never asks / never shows connected');
+  if (h.indexOf("encodeURIComponent('my resumes')") === -1) throw new Error('Open chat should ask the bot for the saved resumes');
+  if (h.indexOf("if(!w) location.href=url;") !== -1) throw new Error('noopener window.open returns null and sends the builder away');
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';
