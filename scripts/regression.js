@@ -739,6 +739,14 @@ check('pass sheet: clean phone layout (left header, ticked pass cards, open list
   return miss.length ? 'missing: ' + miss.join(' | ') : true;
 });
 
+check('pass sheet: ✕ close button in the top-right corner', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site/index.html'), 'utf8');
+  const miss = [];
+  if (h.indexOf('<button type="button" class="pay-x" onclick="closePayModal()" aria-label="Close">') === -1) miss.push('button');
+  if (h.indexOf('html body #payModal > .pay-x{position:absolute;top:12px;right:12px;') === -1) miss.push('corner style');
+  if (miss.length) throw new Error('missing: ' + miss.join(', '));
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';
