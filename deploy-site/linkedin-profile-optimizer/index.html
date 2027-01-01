@@ -230,10 +230,11 @@
     } catch (e) {}
   }
   var OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
-  var shown = '';
+  var shown = '', lab = document.querySelector('#liLink .li-link-l'), lab0 = lab ? lab.textContent : '';
   function howto(on) { var h = document.querySelector('#resume .howto'); if (h) h.hidden = !on; }
   function paint(url) {
     if (url === shown) return; shown = url;
+    if (lab) lab.textContent = url ? 'Your LinkedIn profile' : lab0;
     if (!url) { box.hidden = true; box.innerHTML = ''; howto(true); return; }
     var open = '<a class="li-open" href="' + esc(url) + '" target="_blank" rel="noopener">' + OPEN + 'Open my profile</a>';
     box.innerHTML = phone
@@ -275,7 +276,7 @@
   if (dm && 'MutationObserver' in window) new MutationObserver(function () { if (dm.querySelector('.ok')) { box.hidden = true; waiting = false; } }).observe(dm, { childList: true, subtree: true });
   /* prefill from this device or the builder resume (steps appear when they touch the box) */
   var pre = ''; try { pre = localStorage.getItem('r4u_liUrl') || ''; if (!pre) { var d = JSON.parse(localStorage.getItem('_r4uResumeData') || 'null'); pre = d && d.linkedin ? String(d.linkedin) : ''; } } catch (e) {}
-  if (norm(pre)) { inp.value = norm(pre); inp.addEventListener('focus', function () { check(false); }, { once: true }); }
+  if (norm(pre)) { inp.value = norm(pre); check(false); }   /* a saved link shows its steps straight away */
 })();
 </script>
 
