@@ -140,6 +140,17 @@
     +'#r4gEdit .rc{flex:none;width:16px;height:16px;color:#c9b8a2;transition:transform .15s}#r4gEdit .ec button:hover .rc{transform:translateX(2px);color:#ea580c}'
     +'@media(min-width:769px){#r4gEdit .ec{grid-template-columns:1fr 1fr;column-gap:0}'
       +'#r4gEdit .ec button{border-top:1px solid #f0e8dc}#r4gEdit .ec button:nth-child(-n+2){border-top:0}#r4gEdit .ec button:nth-child(odd){border-right:1px solid #f0e8dc}}'
+    /* phone: a compact 2-column grid of tiles, not a full-height list */
+    +'@media(max-width:768px){#r4gEdit{padding:14px 14px 12px}#r4gEdit .ei{width:34px;height:34px;border-radius:11px}#r4gEdit .ei svg{width:17px;height:17px}'
+      +'#r4gEdit .eh{align-items:center;gap:10px}#r4gEdit .eh small .x{display:none}'
+      +'#r4gEdit .ec{grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;border:0;border-radius:0;overflow:visible;background:none}'
+      +'#r4gEdit .ec button{gap:8px;padding:9px 9px;border:1px solid #f0e8dc!important;border-radius:12px;background:#fffdfa}'
+      +'#r4gEdit .ec button:hover{background:#fff7ed}#r4gEdit .ec button:active{transform:scale(.98)}'
+      +'#r4gEdit .ri{width:28px;height:28px;border-radius:9px}#r4gEdit .ri svg{width:15px;height:15px}'
+      +'#r4gEdit .rt b{font-size:.8rem;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}#r4gEdit .rt small{font-size:.7rem}#r4gEdit .rc{display:none}'
+      +'#r4gEdit .ec button.empty .rt small{font-size:0}#r4gEdit .ec button.empty .rt small::after{content:"Optional";font-size:.7rem}'
+      +'#r4gEdit .ec button:last-child:nth-child(odd){grid-column:1/-1}}'
+    +'@media(max-width:360px){#r4gEdit .ri{display:none}#r4gEdit .ec button{padding:9px 10px}}'
     /* Back / Next sit right after the step tools, above the resume */
     /* Back / Next always sit at the bottom of the screen (they used to move up and down with the content) */
     +'#step1>.nav-buttons,#step2>.nav-buttons,#r4sDet .r4s-nav,#r4gNav{position:sticky!important;bottom:calc(-1 * var(--r4mpb,64px));z-index:40;background:rgba(250,250,247,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-top:1px solid #ece6dc;box-shadow:0 -10px 24px -18px rgba(60,40,10,.35);padding:12px 0!important;margin-bottom:0!important}'
@@ -280,14 +291,102 @@
     +'#r4seoGate .sg-ic{width:52px;height:52px;margin:0 auto 12px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#fb923c,#ea580c);color:#fff;box-shadow:0 10px 20px -12px rgba(234,88,12,.9)}#r4seoGate .sg-ic svg{width:26px;height:26px}'
     +'#r4seoGate h2{margin:0 0 8px;font-size:1.3rem;line-height:1.25;color:#1c1917;letter-spacing:-.01em;text-wrap:balance}'
     +'#r4seoGate p{margin:0 0 12px;font-size:.92rem;line-height:1.5;color:#57534e}'
-    +'#r4seoGate ul{list-style:none;margin:0 auto 16px;padding:0;display:inline-flex;flex-direction:column;gap:5px;text-align:left;font-size:.86rem;color:#44403c}'
-    +'#r4seoGate li::before{content:"✓";color:#16a34a;font-weight:800;margin-right:8px}'
+    +'#r4seoGate ul{list-style:none;margin:0 auto 10px;padding:0;display:inline-flex;flex-direction:column;gap:5px;text-align:left;font-size:.86rem;color:#44403c}'
+    +'#r4seoGate li{padding-left:1.35em;text-indent:-1.35em}'
+    +'#r4seoGate li::before{content:"✓";color:#16a34a;font-weight:800;margin-right:8px;display:inline-block;width:calc(1.35em - 8px);text-indent:0}'
+    +'@media (max-height:700px){#r4seoGate .sg-ic{display:none}#r4seoGate h2{margin-top:2px}}'
+    +'#r4seoGate .sg-more{margin:14px 0 10px;padding-top:14px;border-top:1px solid #f1ede6}'
+    +'#r4seoGate .sg-free{margin:0 0 8px;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#15803d}'
+    +'#r4seoGate p.sg-pass{margin:0;font-size:.8rem;line-height:1.45;color:#78716c}'
+    +'#r4seoGate .sg-pass b{color:#9a3412}'
+    +'#r4seoGate .sg-see{font:inherit;font-weight:700;color:#b45309;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}'
+    +'#r4lnCard .ln-perk{display:block;margin-top:4px;color:#15803d;font-weight:600}'
     +'#r4seoGate .sg-go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:50px;border-radius:14px;border:1.5px solid #dadce0;background:#fff;color:#1f1f1f;font:inherit;font-size:1rem;font-weight:700;cursor:pointer}'
     +'#r4seoGate .sg-go svg{width:20px;height:20px}#r4seoGate .sg-go:hover{background:#f8fafc}'
     +'#r4seoGate .sg-skip{margin-top:6px;width:100%;height:44px;border:0;background:none;color:#78716c;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}'
     +'#r4seoGate .sg-f{font-size:.74rem;color:#a8a29e}'
     +'#r4seoGate button:focus-visible{outline:2px solid #b45309;outline-offset:2px}'
     +'@media(prefers-reduced-motion:reduce){#r4seoGate,#r4seoGate .sg-card{transition:none}}'
+    /* sign-in button while signed out: Google G and a FREE tag the bird lands on */
+    +'#mhdrSaveBtn{position:relative;overflow:visible!important}'
+    +'#mhdrSaveBtn.landing-signin{background:#fff;border:1.5px solid #e7e5e4;border-radius:999px;padding:7px 13px 7px 10px;gap:7px;box-shadow:0 1px 2px rgba(28,25,23,.06)}'
+    +'#mhdrSaveBtn.landing-signin>svg{display:none}'
+    +'#mhdrSaveBtn.landing-signin::before{content:"";width:15px;height:15px;flex-shrink:0;background:url(\"data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2048%2048%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20fill%3D%22%23FFC107%22%20d%3D%22M43.6%2020.5H42V20H24v8h11.3C33.7%2032.7%2029.2%2036%2024%2036c-6.6%200-12-5.4-12-12s5.4-12%2012-12c3.1%200%205.8%201.2%207.9%203.1l5.7-5.7C34%206.1%2029.3%204%2024%204%2012.9%204%204%2012.9%204%2024s8.9%2020%2020%2020%2020-8.9%2020-20c0-1.3-.1-2.4-.4-3.5z%22%2F%3E%3Cpath%20fill%3D%22%23FF3D00%22%20d%3D%22m6.3%2014.7%206.6%204.8C14.7%2015.1%2019%2012%2024%2012c3.1%200%205.8%201.2%207.9%203.1l5.7-5.7C34%206.1%2029.3%204%2024%204%2016.3%204%209.7%208.3%206.3%2014.7z%22%2F%3E%3Cpath%20fill%3D%22%234CAF50%22%20d%3D%22M24%2044c5.2%200%209.9-2%2013.4-5.2l-6.2-5.2C29.2%2035.1%2026.7%2036%2024%2036c-5.2%200-9.6-3.3-11.3-7.9l-6.5%205C9.5%2039.6%2016.2%2044%2024%2044z%22%2F%3E%3Cpath%20fill%3D%22%231976D2%22%20d%3D%22M43.6%2020.5H42V20H24v8h11.3c-.8%202.2-2.2%204.2-4.1%205.6l6.2%205.2C37%2039.2%2044%2034%2044%2024c0-1.3-.1-2.4-.4-3.5z%22%2F%3E%3C%2Fsvg%3E\") center/contain no-repeat}'
+    +'#mhdrSaveBtn::after,#_authBtn:not(._signed-in)::after{content:"FREE";position:absolute!important;inset:-8px -7px auto auto!important;width:auto!important;height:auto!important;margin:0!important;transform:none;opacity:1;display:block!important;padding:2px 6px!important;border-radius:99px;background:#16a34a;color:#fff;font-size:9px;font-weight:800;letter-spacing:.06em;line-height:1.3;box-shadow:0 2px 6px -1px rgba(22,163,74,.55);pointer-events:none}'
+    +'html.r4fly-wait #mhdrSaveBtn::after,html.r4fly-wait #_authBtn::after{opacity:0;transform:scale(0)}'
+    +'html.r4fly-pop #mhdrSaveBtn::after,html.r4fly-pop #_authBtn:not(._signed-in)::after{animation:r4tagPop .6s cubic-bezier(.3,1.7,.5,1) both}'
+    +'@keyframes r4tagPop{0%{transform:scale(0) rotate(-25deg)}100%{transform:none}}'
+    +'#_authBtn:disabled::after,#_authBtn:disabled::before{display:none!important}'
+    +'@media(min-width:769px){#_authBtn:not(._signed-in){position:relative;overflow:visible;background:#fff;border-color:#e7e5e4}#_authBtn:not(._signed-in):hover{border-color:#d6d3d1;background:#fafaf9}#_authBtn:not(._signed-in)>svg{display:none}#_authBtn:not(._signed-in)::before{content:"";width:16px;height:16px;flex-shrink:0;background:url(\"data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2048%2048%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20fill%3D%22%23FFC107%22%20d%3D%22M43.6%2020.5H42V20H24v8h11.3C33.7%2032.7%2029.2%2036%2024%2036c-6.6%200-12-5.4-12-12s5.4-12%2012-12c3.1%200%205.8%201.2%207.9%203.1l5.7-5.7C34%206.1%2029.3%204%2024%204%2012.9%204%204%2012.9%204%2024s8.9%2020%2020%2020%2020-8.9%2020-20c0-1.3-.1-2.4-.4-3.5z%22%2F%3E%3Cpath%20fill%3D%22%23FF3D00%22%20d%3D%22m6.3%2014.7%206.6%204.8C14.7%2015.1%2019%2012%2024%2012c3.1%200%205.8%201.2%207.9%203.1l5.7-5.7C34%206.1%2029.3%204%2024%204%2016.3%204%209.7%208.3%206.3%2014.7z%22%2F%3E%3Cpath%20fill%3D%22%234CAF50%22%20d%3D%22M24%2044c5.2%200%209.9-2%2013.4-5.2l-6.2-5.2C29.2%2035.1%2026.7%2036%2024%2036c-5.2%200-9.6-3.3-11.3-7.9l-6.5%205C9.5%2039.6%2016.2%2044%2024%2044z%22%2F%3E%3Cpath%20fill%3D%22%231976D2%22%20d%3D%22M43.6%2020.5H42V20H24v8h11.3c-.8%202.2-2.2%204.2-4.1%205.6l6.2%205.2C37%2039.2%2044%2034%2044%2024c0-1.3-.1-2.4-.4-3.5z%22%2F%3E%3C%2Fsvg%3E\") center/contain no-repeat}#_authBtn:not(._signed-in):disabled{background:#1c1917;color:#fff}}'
+    +'@media(max-width:768px){#_authBtn::after{display:none!important}}'
+    +'.r4perch{animation:r4perch 1s ease-out 1}'
+    +'@keyframes r4perch{0%{box-shadow:0 0 0 0 rgba(22,163,74,.5)}100%{box-shadow:0 0 0 14px rgba(22,163,74,0)}}'
+    /* the bird: the closed sign-in card flying to the sign-in button */
+    +'#r4seoGate.fly{background:rgba(28,25,23,0)!important;transition:background .5s ease;pointer-events:none}'
+    +'#r4bird{position:fixed;left:0;top:0;width:46px;height:46px;z-index:100008;pointer-events:none;will-change:transform}'
+    +'#r4bird .b{position:absolute;inset:0;z-index:1;border-radius:50%;background:linear-gradient(135deg,#fb923c,#ea580c);display:grid;place-items:center;color:#fff;box-shadow:0 10px 22px -8px rgba(234,88,12,.85)}'
+    +'#r4bird .b svg{width:24px;height:24px}'
+    +'#r4bird .w{position:absolute;top:7px;width:27px;height:17px;background:linear-gradient(180deg,#fed7aa,#fdba74);border-radius:70% 70% 40% 40%/90% 90% 30% 30%}'
+    +'#r4bird .w.l{right:29px;transform-origin:100% 75%}'
+    +'#r4bird .w.r{left:29px;transform-origin:0 75%}'
+    +'#r4bird.flap .w.l{animation:r4flapL .16s ease-in-out infinite alternate}'
+    +'#r4bird.flap .w.r{animation:r4flapR .16s ease-in-out infinite alternate}'
+    +'@keyframes r4flapL{from{transform:rotate(30deg)}to{transform:rotate(-40deg)}}'
+    +'@keyframes r4flapR{from{transform:rotate(-30deg)}to{transform:rotate(40deg)}}'
+    +'#r4bird.land .w{transition:transform .18s ease;transform:rotate(0) scale(.55)}'
+    /* what sign-in gives, under the button */
+    +'#r4perk{position:fixed;z-index:100007;width:min(300px,calc(100vw - 24px));box-sizing:border-box;background:#fff;border:1px solid #efe4d6;border-radius:16px;padding:14px 14px 12px;box-shadow:0 20px 44px -18px rgba(28,25,23,.4),0 2px 6px rgba(28,25,23,.06);color:#1c1917;transform-origin:var(--cx,85%) 0;animation:r4pkIn .42s cubic-bezier(.2,1.25,.4,1) both;font-family:inherit}'
+    +'#r4perk::before{content:"";position:absolute;top:-7px;left:var(--cx,85%);width:12px;height:12px;margin-left:-6px;background:#fff;border-left:1px solid #efe4d6;border-top:1px solid #efe4d6;transform:rotate(45deg)}'
+    +'#r4perk.out{animation:r4pkOut .22s ease-in both}'
+    +'@keyframes r4pkIn{from{opacity:0;transform:translateY(-10px) scale(.82)}to{opacity:1;transform:none}}'
+    +'@keyframes r4pkOut{to{opacity:0;transform:translateY(-8px) scale(.9)}}'
+    +'#r4perk .pk-h{margin:0 26px 10px 0;font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#15803d}'
+    +'#r4perk ul{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:8px;font-size:.85rem;line-height:1.35;color:#44403c}'
+    +'#r4perk li{display:flex;gap:9px;align-items:center;opacity:0;animation:r4pkLi .42s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(.2s + var(--i) * .12s)}'
+    +'#r4perk li i{flex-shrink:0;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:.72rem;font-weight:900;color:#16a34a;background:#dcfce7}'
+    +'@keyframes r4pkLi{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}'
+    +'#r4perk .pk-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:42px;border-radius:12px;border:1.5px solid #dadce0;background:#fff;font:inherit;font-size:.88rem;font-weight:700;color:#1f1f1f;cursor:pointer;opacity:0;animation:r4pkLi .42s ease both;animation-delay:.72s}'
+    +'#r4perk .pk-go:hover{background:#f8fafc}#r4perk .pk-go svg{width:17px;height:17px}'
+    +'#r4perk .pk-x{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;background:none;color:#a8a29e;font-size:15px;cursor:pointer;border-radius:8px}'
+    +'#r4perk button:focus-visible{outline:2px solid #b45309;outline-offset:2px}'
+    +'@media(prefers-reduced-motion:reduce){#r4perk,#r4perk li,#r4perk .pk-go,#r4perk .pk-pass{animation:none;opacity:1}}'
+    /* signed in: PASS tag on the account picture, the welcome card and the plan panel */
+    +'#mhdrAvatar{position:relative;overflow:visible!important}#mhdrAvatar img{border-radius:50%}'
+    +'html.r4acct-on #mhdrAvatar::after,html.r4acct-on #_authBtn._signed-in::after{content:"PASS";position:absolute!important;inset:-7px -9px auto auto!important;width:auto!important;height:auto!important;margin:0!important;display:block!important;padding:2px 5px!important;border-radius:99px;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;font-size:8.5px;font-weight:800;letter-spacing:.06em;line-height:1.3;box-shadow:0 2px 6px -1px rgba(234,88,12,.55);pointer-events:none;font-family:inherit}'
+    +'html.r4acct-pass #mhdrAvatar::after,html.r4acct-pass #_authBtn._signed-in::after{content:"✓ PASS";background:#16a34a;box-shadow:0 2px 6px -1px rgba(22,163,74,.55)}'
+    +'html.r4acct-soon #mhdrAvatar::after,html.r4acct-soon #_authBtn._signed-in::after{content:"⏳ ENDS SOON";white-space:nowrap!important;background:#d97706;box-shadow:0 2px 6px -1px rgba(217,119,6,.55)}'
+    +'#_authDropdown .r4am-pass.soon{background:#fffbeb;border-color:#fcd34d}#_authDropdown .r4am-pass.soon b{color:#b45309}'
+    +'#_authDropdown .r4am-pass .r4am-sub{display:block!important;margin-top:3px;font-size:.76rem;color:#57534e}#_authDropdown .r4am-pass .r4am-sub.ok{color:#15803d;font-weight:700}'
+    +'#_authDropdown .r4am-pass .r4am-wa{display:inline!important;width:auto!important;margin:0!important;padding:0!important;border:0!important;background:none!important;color:#b45309!important;font:inherit!important;font-weight:700!important;text-decoration:underline;cursor:pointer}'
+    +'#r4perk .pk-soon{margin:-2px 0 10px;font-size:.8rem;line-height:1.45;color:#57534e}#r4perk .pk-soon b{color:#b45309}#r4perk.pk-acct.pk-end .pk-h{color:#b45309;text-transform:none;letter-spacing:0;font-size:.98rem;font-weight:800;padding-right:26px}'
+    +'#r4perk .pk-left{display:block;font-size:.74rem;font-weight:600;color:#78716c;margin-top:1px}'
+    +'#_authDropdown .r4am-pass .r4am-off,#r4perk .pk-off{display:inline;padding:0;border:0;background:none;font:inherit;font-weight:700;color:#b45309;text-decoration:underline;text-underline-offset:2px;cursor:pointer}'
+    +'#r4perk .pk-auto{margin:8px 0 0;font-size:.8rem;line-height:1.45;color:#57534e}'
+    +'#_authBtn._signed-in{position:relative;overflow:visible}'
+    +'html.r4fly-pop #mhdrAvatar::after,html.r4fly-pop #_authBtn._signed-in::after{animation:r4tagPop .6s cubic-bezier(.3,1.7,.5,1) both}'
+    +'html.r4fly-wait #mhdrAvatar::after{opacity:0;transform:scale(0)}'
+    +'@media(max-width:768px){html.r4acct-on #_authBtn._signed-in::after{display:none!important}}'
+    +'#r4seoGate .sg-ic.sg-ok{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:0 10px 20px -12px rgba(21,128,61,.9)}#r4seoGate .sg-ic.sg-ok svg{width:26px;height:26px}'
+    +'#r4seoGate.sg-wel .sg-more{margin-top:4px}'
+    +'#r4seoGate .sg-passbox{margin:0 0 14px;padding:12px;border:1px solid #f3dcc0;border-radius:14px;background:#fffaf3;text-align:left}'
+    +'#r4seoGate .sg-passbox .pb-h{font-weight:800;font-size:.9rem;color:#9a3412;margin-bottom:2px}#r4seoGate .sg-passbox p{margin:0 0 10px;font-size:.8rem;line-height:1.45;color:#57534e}'
+    +'.pk-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}'
+    +'.pk-chip{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 6px;background:#fff;border:1.5px solid #eadfcd;border-radius:12px;cursor:pointer;font:inherit;color:#1c1917}'
+    +'.pk-chip b{font-size:.78rem;color:#57534e;font-weight:700}.pk-chip span{font-size:1.02rem;font-weight:800}'
+    +'.pk-chip.pk-best{border-color:#f59e0b;background:#fffbeb}.pk-chip i{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-style:normal;font-size:.58rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:#16a34a;color:#fff;padding:1px 7px;border-radius:99px;white-space:nowrap}'
+    +'#r4seoGate .pk-chip.pk-best:not(.pk-sel){border-color:#eadfcd;background:#fff}#r4seoGate .pk-chip.pk-sel{border:2px solid #ea580c;background:#fff7ed;box-shadow:0 0 0 3px rgba(234,88,12,.12)}'
+    +'.pk-chip:hover{border-color:#f59e0b}.pk-chip:focus-visible{outline:2px solid #b45309;outline-offset:2px}'
+    +'#r4seoGate .sg-cont{background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;border:0;justify-content:center}#r4seoGate .sg-cont:hover{background:linear-gradient(135deg,#f59e0b,#c2410c)}'
+    +'#r4perk.pk-acct .pk-pass{border-top:1px solid #f1ede6;padding-top:11px;opacity:0;animation:r4pkLi .42s ease both;animation-delay:.7s}'
+    +'#r4perk.pk-acct .pk-pass p{margin:0 0 9px;font-size:.8rem;line-height:1.45;color:#57534e}#r4perk.pk-acct .pk-pass b{color:#9a3412}'
+    +'#r4perk.pk-acct .pk-wa{font-size:.84rem}'
+    +'#_authDropdown .r4am-pass{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;margin:10px 14px 4px;padding:10px 10px 10px 12px;border-radius:12px;background:#fffaf3;border:1px solid #f3dcc0;font-size:.8rem;line-height:1.35;color:#44403c;text-align:left}'
+    +'#_authDropdown .r4am-pass>span:not(.pi){display:block!important;flex:1 1 auto!important;min-width:0;width:auto!important;white-space:normal}'
+    +'#_authDropdown .r4am-pass>span:not(.pi) b{display:inline!important}'
+    +'#_authDropdown .r4am-pass .r4am-see{display:inline-flex!important;align-items:center;width:auto!important;flex:0 0 auto!important;margin:0 0 0 auto!important;padding:7px 11px!important;border-radius:9px!important;background:linear-gradient(135deg,#f59e0b,#ea580c)!important;color:#fff!important;font:inherit;font-size:.76rem!important;font-weight:800!important;text-align:center!important;white-space:nowrap;border:0!important;cursor:pointer}'
+    +'#_authDropdown .r4am-pass b{color:#9a3412}#_authDropdown .r4am-pass.on{background:#f0fdf4;border-color:#bbf7d0}#_authDropdown .r4am-pass.on b{color:#15803d}'
+    +'#_authDropdown .r4am-pass .pi{display:grid!important;flex-shrink:0;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#fff;font-size:.8rem;font-weight:900;color:#16a34a}'
+
     /* regenerate? */
     +'#r4gConf{position:fixed;inset:0;z-index:100010;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(28,25,23,.45)}#r4gConf.on{display:flex}'
     +'#r4gConf .cb{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:22px;box-shadow:0 30px 60px -20px rgba(0,0,0,.4)}'
@@ -298,6 +397,94 @@
     +'#r4gEd .ep{position:absolute;top:0;right:0;bottom:0;width:min(440px,42vw);display:flex;flex-direction:column;background:#fff;box-shadow:-20px 0 50px -24px rgba(60,40,10,.35);border-left:1px solid #ece4d8;transform:translateX(105%);transition:transform .25s ease;pointer-events:auto}'
     +'#r4gEd.on .ep{transform:none}'
     +'@media(min-width:769px){html.r4g-edopen #main{padding-right:min(440px,42vw)!important}}'
+    +'#_buildStamp{display:none!important}'
+    +'#tplSection.r4g-tplres{margin:4px 0 12px!important}#tplSection.r4g-tplres.tpl-folded{display:none!important}'
+    /* ── Review tools, one system: neutral cards (1px #e7e0d6, 14px radius), one orange primary action,
+       neutral secondary buttons, dark send. ── */
+    +'#r4gHead{flex-wrap:wrap;row-gap:10px}#r4gHead .tb{display:flex;align-items:center;gap:8px;flex:none}'
+    +'#r4gTplBtn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 10px 0 11px;font:inherit;border:1px solid #e7e0d6;border-radius:11px;background:#fff;color:#1c1917;cursor:pointer;box-shadow:0 1px 2px rgba(28,25,23,.05);transition:border-color .15s,background .15s}'
+    +'#r4gTplBtn[hidden]{display:none!important}#r4gTplBtn:hover{border-color:#d6c7b3;background:#fffcf8}#r4gTplBtn:focus-visible{outline:2px solid #b45309;outline-offset:2px}'
+    +'#r4gTplBtn .ti{flex:none;width:17px;height:17px;color:#c2410c}#r4gTplBtn .tc{flex:none;width:15px;height:15px;color:#a8a29e;transition:transform .2s}#r4gTplBtn[aria-expanded="true"] .tc{transform:rotate(180deg)}'
+    +'#r4gTplBtn .tt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;min-width:0}#r4gTplBtn .tt small{font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#a8a29e}'
+    +'#r4gTplBtn .tt b{font-size:.84rem;font-weight:750;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    +'html body #r4gEditBtn{height:40px;padding:0 15px 0 13px;border-radius:11px;background:#ea580c;box-shadow:0 1px 2px rgba(28,25,23,.08),0 6px 14px -8px rgba(234,88,12,.7);font-size:.86rem}html body #r4gEditBtn:hover{background:#c2410c;transform:none}'
+    +'@media(max-width:768px){#r4gHead .tb{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}#r4gHead #r4gTplBtn,html body #r4gHead #r4gEditBtn{height:46px;width:100%;justify-content:center}'
+      +'#r4gTplBtn{justify-content:flex-start!important}#r4gTplBtn .tt{flex:1}#r4gTplBtn .tt b{max-width:none}html body #r4gHead #r4gEditBtn{font-size:.9rem}'
+      +'#r4gHead:has(#r4gTplBtn[hidden]) .tb{grid-template-columns:1fr}}'
+    /* Ask Resume AI: reads as a message box with a send button */
+    +'html body #r4uAskBar{gap:10px;padding:8px 8px 8px 10px;border:1px solid #e7e0d6;border-radius:14px;background:#fff;box-shadow:0 1px 2px rgba(28,25,23,.05);transition:border-color .15s,box-shadow .15s}'
+    +'html body #r4uAskBar:hover{border-color:#f0c79e;box-shadow:0 1px 2px rgba(28,25,23,.05),0 0 0 3px rgba(234,88,12,.07)}'
+    +'html body #r4uAskBar .ab-av{width:36px;height:36px;border-radius:10px;background:#fff4e8;box-shadow:none;font-size:0;color:#ea580c}html body #r4uAskBar .ab-av::after{display:none}'
+    +'html body #r4uAskBar .ab-av svg{width:19px;height:19px}'
+    +'html body #r4uAskBar .ab-tx b{font-size:.88rem;font-weight:750;gap:6px}html body #r4uAskBar .ab-tx span{font-size:.78rem;color:#a8a29e;margin-top:1px}'
+    +'html body #r4uAskBar .r4u-new{font-style:normal;font-size:.56rem!important;font-weight:800;letter-spacing:.06em;padding:2px 6px!important;border-radius:6px!important;background:#fff4e8!important;color:#c2410c!important;border:0!important;box-shadow:none!important;line-height:1.3}'
+    +'html body #r4uAskBar .ab-go{width:38px;height:38px;border-radius:11px;background:#292524;color:#fff;box-shadow:none}html body #r4uAskBar .ab-go svg{width:16px;height:16px}html body #r4uAskBar:hover .ab-go{background:#ea580c}'
+    /* Resume length + Text size: one settings card */
+    +'html body #step8 .pcs-label{display:inline-flex;align-items:center;gap:9px;font-size:.84rem!important;font-weight:600!important;color:#292524!important}'
+    +'html body #step8 .pcs-label::before{content:"";flex:none;width:16px;height:16px;background:#a8a29e;-webkit-mask:var(--r4ico) center/contain no-repeat;mask:var(--r4ico) center/contain no-repeat}'
+    +'#pageCountStrip .pcs-label{--r4ico:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z%27/%3E%3Cpath d=%27M14 3v5h5%27/%3E%3C/svg%3E")}'
+    +'#r4uFsRow .pcs-label{--r4ico:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 7V5h11v2M9.5 5v14M7.5 19h4M14 12v-1h6v1M17 11v8M15.5 19h3%27/%3E%3C/svg%3E")}'
+    +'html body #pageCountStrip{border-color:#e7e0d6!important;padding:9px 10px 9px 14px!important;min-height:52px;box-sizing:border-box}html body #r4uFsRow{border-color:#e7e0d6!important;border-top-color:#f1ece4!important;padding:9px 10px 9px 14px!important;min-height:52px;box-sizing:border-box;box-shadow:0 1px 2px rgba(28,25,23,.05)!important}'
+    +'html body #pageCountChip{font-size:.76rem!important;font-weight:700!important;padding:6px 11px!important;border-width:1px!important;border-radius:9px!important;box-shadow:none!important;line-height:1.2!important}'
+    +'html body #r4uFsCtl{background:#f5f2ed!important;border:1px solid #ece6dc!important;border-radius:10px!important;padding:3px!important;gap:2px!important}'
+    +'html body #r4uFsCtl button{min-width:38px!important;height:30px!important;padding:0 10px!important;border-radius:7px!important;font-size:.8rem!important;color:#78716c!important;font-weight:600!important}'
+    /* Resume length badge: a soft status pill (green = fits 1 page, amber = more, with a "See why" action) */
+    +'html body #pageCountChip{display:inline-flex!important;align-items:center;gap:6px;height:30px;padding:0 11px!important;border:1px solid transparent!important;border-radius:999px!important;font-size:.78rem!important;font-weight:700!important;letter-spacing:-.005em;white-space:nowrap;transition:background .15s,border-color .15s}'
+    +'html body #pageCountChip.pc-ok{background:#ecfdf3!important;border-color:#c7ead5!important;color:#15803d!important;cursor:default!important}'
+    +'html body #pageCountChip.pc-ok::before{content:"";width:14px;height:14px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M5 12.5l4.5 4.5L19 7.5%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M5 12.5l4.5 4.5L19 7.5%27/%3E%3C/svg%3E") center/contain no-repeat}'
+    +'html body #pageCountChip.pc-over{background:#fff7ed!important;border-color:#fcd9b6!important;color:#c2410c!important;cursor:pointer!important;padding-right:9px!important}'
+    +'html body #pageCountChip.pc-over:hover{background:#ffedd5!important;border-color:#f9b98a!important}html body #pageCountChip.pc-over:focus-visible{outline:2px solid #c2410c;outline-offset:2px}'
+    +'html body #pageCountChip .pc-w{display:inline-flex;align-items:center;gap:3px;padding-left:8px;margin-left:2px;border-left:1px solid #f6c9a0;font-weight:650;color:#9a3412}'
+    +'html body #pageCountChip .pc-w::after{content:"";width:12px;height:12px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .2s}'
+    +'html body #pageCountChip[aria-expanded="true"] .pc-w::after{transform:rotate(180deg)}'
+    /* Text size: calmer segmented control, the chosen size lifts out in white */
+    +'html body #r4uFsCtl{height:34px;box-sizing:border-box;align-items:center}html body #r4uFsCtl button{height:26px!important;min-width:36px!important;border-radius:7px!important;transition:background .15s,color .15s,box-shadow .15s!important}'
+    +'html body #r4uFsCtl button[aria-pressed="true"]{background:#fff!important;color:#1c1917!important;font-weight:750!important;box-shadow:0 1px 2px rgba(28,25,23,.12),0 0 0 1px rgba(28,25,23,.04)!important}'
+    +'html body #r4uFsCtl button[aria-pressed="false"]:hover{color:#292524!important;background:rgba(255,255,255,.55)!important}'
+    /* Desktop: one full-width settings bar, Resume length | Text size, lined up with the Ask bar and the resume */
+    +'@media(min-width:769px){'
+      +'html body #s8Main #pageCountStrip,html body #s8Main #r4uFsRow{display:inline-flex!important;align-items:center!important;justify-content:space-between!important;width:50%!important;height:56px;min-height:56px;margin:4px 0 14px!important;padding:0 12px 0 16px!important;vertical-align:top;box-sizing:border-box!important;background:#fff!important;border:1px solid #e7e0d6!important;box-shadow:0 1px 2px rgba(28,25,23,.05)!important}'
+      +'html body #s8Main #pageCountStrip{border-radius:14px 0 0 14px!important;border-right:0!important}'
+      +'html body #s8Main #r4uFsRow{border-radius:0 14px 14px 0!important;border-left:1px solid #efe9e0!important;padding-left:18px!important}'
+      +'html body #s8Main #pageCountStrip:has(+#r4uFsRow[style*="display: none"]),html body #s8Main #pageCountStrip:last-child{width:auto!important;border-radius:14px!important;border-right:1px solid #e7e0d6!important}'
+    +'}'
+    /* Phone: the same two rows as one card */
+    +'@media(max-width:768px){html body #step8 #pageCountStrip{border-radius:14px 14px 0 0!important;min-height:54px}html body #step8 #r4uFsRow{border-radius:0 0 14px 14px!important;min-height:54px}}'
+    /* Next steps — "Use this resume for": same card system; each tool keeps its own colour as a soft tint */
+    +'html body #_r4uNextBar.r4f-open{background:#fff!important;border:1px solid #e7e0d6!important;border-radius:14px!important;box-shadow:0 1px 2px rgba(28,25,23,.05)!important;padding:14px!important}'
+    +'html body #_r4uNextBar .nb-h{margin:0 0 10px!important;gap:8px}html body #_r4uNextBar .nb-ok{display:none!important}'
+    +'html body #_r4uNextBar .nb-t{font-size:.95rem!important;font-weight:750!important;color:#1c1917!important;letter-spacing:-.01em}'
+    +'html body #_r4uNextBar .r4u-tl{border:1px solid #ece6dc!important;border-radius:12px!important;background:#fff!important;box-shadow:none!important;transition:border-color .15s,background .15s}'
+    +'html body #_r4uNextBar .r4u-tl:hover{border-color:#d6c7b3!important;background:#fffcf8!important;transform:none!important}'
+    +'html body #_r4uNextBar .r4u-tl b{font-size:.84rem!important;font-weight:750!important;color:#1c1917!important}html body #_r4uNextBar .r4u-tl small{font-size:.74rem!important;color:#78716c!important;line-height:1.3!important}'
+    +'html body #_r4uNextBar .r4u-ic{box-shadow:none!important;border-radius:10px!important}'
+    +'html body #_r4uNextBar svg[fill="#fff"]{fill:currentColor!important}html body #_r4uNextBar svg[stroke="#fff"]{stroke:currentColor!important}'
+    +'html body #_r4uNextBar .nb-row>a:nth-child(1) .r4u-ic{background:#e8f7ee!important;color:#15803d!important}'
+    +'html body #_r4uNextBar .nb-row>a:nth-child(2) .r4u-ic{background:#e8f1fb!important;color:#0a66c2!important}'
+    +'html body #_r4uNextBar .nb-row>a:nth-child(3) .r4u-ic{background:#fef3e2!important;color:#b45309!important}'
+    +'html body #_r4uNextBar .nb-row>a:nth-child(4) .r4u-ic{background:#fff0e6!important;color:#c2410c!important;font-size:16px!important}'
+    +'html body #_r4uNextBar .nb-pf{margin-top:8px!important;border:1px solid #ece6dc!important;border-radius:12px!important;background:#fff!important;box-shadow:none!important;padding:10px 12px!important;gap:12px!important}'
+    +'html body #_r4uNextBar .nb-pf:hover{border-color:#d6c7b3!important;background:#fffcf8!important}'
+    +'html body #_r4uNextBar .nb-pf-ic{background:#f1edfd!important;color:#6d28d9!important;box-shadow:none!important;width:34px!important;height:34px!important;border-radius:10px!important}'
+    +'html body #_r4uNextBar .nb-pf-tx b{font-size:.88rem!important;font-weight:750!important;color:#1c1917!important}html body #_r4uNextBar .nb-pf-tx small{font-size:.76rem!important;color:#78716c!important}'
+    +'html body #_r4uNextBar .nb-pf-go{color:#a8a29e!important;font-size:1rem!important}'
+    +'html body #step8 #_r4uNextBar.r4f-open{margin-bottom:0!important}'
+    +'@media(max-width:768px){html body #_r4uNextBar .nb-row{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}'
+      +'html body #_r4uNextBar .r4u-tl{display:grid!important;grid-template-columns:34px 1fr;grid-template-rows:auto auto;column-gap:10px;row-gap:1px;align-items:center;justify-items:start;text-align:left!important;padding:10px!important;min-height:58px}'
+      +'html body #_r4uNextBar .r4u-ic{grid-row:1 / span 2;width:34px!important;height:34px!important}html body #_r4uNextBar .r4u-ic svg{width:18px!important;height:18px!important}'
+      +'html body #_r4uNextBar .r4u-tl b,html body #_r4uNextBar .r4u-tl small{text-align:left!important}'
+      +'html body #_r4uNextBar .nb-pf-tx small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}'
+      +'html body #_r4uNextBar .r4u-tl b{align-self:end;white-space:nowrap}html body #_r4uNextBar .r4u-tl small{align-self:start;max-width:none!important;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:100%}}'
+    +'@media(max-width:360px){html body #_r4uNextBar .r4u-tl{grid-template-columns:28px 1fr;column-gap:8px;padding:9px 8px!important}html body #_r4uNextBar .r4u-ic{width:28px!important;height:28px!important;border-radius:8px!important}html body #_r4uNextBar .r4u-ic svg{width:15px!important;height:15px!important}html body #_r4uNextBar .r4u-tl small{-webkit-line-clamp:3}}'
+    /* WhatsApp "Edit & switch versions": the same card and a quiet secondary button */
+    +'html body #step8 #_r4uWaConnectRow~#_r4uNextBar{margin-top:0!important}html body #step8 #s8Side>#_r4uWaConnectRow{margin-bottom:0!important}'
+    +'html body #step8 #_r4uWaConnectRow{max-width:none!important;margin:0 0 12px!important;padding:10px 10px 10px 12px!important;gap:12px!important;border-radius:14px!important;background:#fff!important;border:1px solid #e7e0d6!important;box-shadow:0 1px 2px rgba(28,25,23,.05)!important}'
+    +'html body #step8 #_r4uWaConnectRow>span:first-child{width:34px!important;height:34px!important;border-radius:10px!important;background:#e8f7ee!important}html body #step8 #_r4uWaConnectRow>span:first-child svg{fill:#16a34a!important;width:18px!important;height:18px!important}'
+    +'html body #step8 #_r4uWaConnectRow>span:nth-child(2){font-size:.86rem!important;font-weight:700!important;color:#1c1917!important}html body #step8 #_r4uWaConnectRow>span:nth-child(2) span{font-weight:500!important;color:#78716c!important}'
+    +'html body #step8 #_r4uWaConnectRow button{height:36px;padding:0 14px!important;border-radius:10px!important;border:1px solid #cfe9d8!important;background:#fff!important;color:#15803d!important;font-size:.8rem!important;font-weight:750!important}html body #step8 #_r4uWaConnectRow button:hover{background:#f3fbf6!important}'
+    +'html body #r4uFsCtl button[style*="card-bg"]{color:#1c1917!important;font-weight:750!important;background:#fff!important;box-shadow:0 1px 2px rgba(28,25,23,.12),0 0 0 1px rgba(28,25,23,.04)!important}'
+    +'html[data-r4g="review"] #_r4uWaConnectRow,html[data-r4g="tailor"] #_r4uWaConnectRow,html[data-r4g="download"] #_r4uWaConnectRow{display:none!important}'   /* WhatsApp connect: only on Next steps */   /* the UAT build label is never shown on screen */
+    +'html[data-r4g]:not([data-r4g="download"]) #step8 .r4pn-3{display:none!important}'   /* step 4: the pass card only where the PDF is downloaded */
     +'html.r4g-edanim #r4pvHost{transition:left .35s cubic-bezier(.4,0,.2,1),width .35s cubic-bezier(.4,0,.2,1),height .35s cubic-bezier(.4,0,.2,1)}html.r4g-edanim #resumeOutput{transition:height .35s cubic-bezier(.4,0,.2,1)}'
     +'#r4gEd .ehd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 10px}'
     +'#r4gEd .ehd b{display:block;font-size:1.05rem;color:#1c1917}#r4gEd .ehd small{display:block;font-size:.78rem;color:#15803d;font-weight:600;margin-top:2px}'
@@ -322,6 +509,7 @@
     +'#r4gEd .etabs button.on .ct{background:rgba(255,255,255,.24);color:#fff;box-shadow:none}'
     +'#r4gEd .ep{overflow:hidden}#r4gEd .ebody{flex:1 1 auto;min-height:0;overflow-y:auto;padding:14px 18px 28px;overscroll-behavior:contain}'
     +'#r4gEd .eg2{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}'
+    +'#r4gEd .ebtn+.eshow-kr{margin-top:14px}'
     +'#r4gEd .eshow{display:flex;align-items:center;gap:9px;padding:10px 12px;margin:0 0 12px;border:1.5px solid #f1e6d4;border-radius:12px;background:#fffaf2;font-size:.88rem;font-weight:600;color:#44403c;cursor:pointer}#r4gEd .eshow input{width:18px;height:18px;accent-color:#d97706;margin:0}'
     +'#r4gEd .ef{display:flex;flex-direction:column;gap:4px;min-width:0}#r4gEd .ef span{font-size:.76rem;font-weight:700;color:#57534e}'
     +'#r4gEd .ef input,#r4gEd .ef textarea{font:inherit;font-size:16px;padding:9px 11px;border:1.5px solid #e7e0d4;border-radius:10px;background:#fffdf9;color:#1c1917;width:100%;box-sizing:border-box;min-width:0}'
@@ -1710,15 +1898,23 @@
     G8.bar=g8mk('div','r4gTabs'); G8.bar.setAttribute('role','tablist'); G8.bar.setAttribute('aria-label','Finish your resume');
     G8.intro=g8mk('div','r4gIntro');
     G8.edit=g8mk('div','r4gEdit','',
-      '<div class="eh"><span class="ei" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></span><div><b>Edit your details</b><small>Tap a section to change it. Your resume updates as you type — no need to regenerate.</small></div></div><div class="ec"></div>');
+      '<div class="eh"><span class="ei" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></span><div><b>Edit your details</b><small>Tap a section to change it.<span class="x"> Your resume updates as you type — no need to regenerate.</span></small></div></div><div class="ec"></div>');
     G8.nav=g8mk('div','r4gNav','nav-buttons r4n','<button type="button" class="btn-secondary" id="r4gBack"></button><button type="button" class="btn-primary" id="r4gNext"></button>');
     G8.head=g8mk('div','r4gHead','','<span class="hi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>'
       +'<div class="ht"><b>Your resume</b><span class="hm"><span class="lv"><i></i>Updates live</span><span class="tp tp-t">Tap to edit</span><span class="tp tp-c">Click any part to edit</span></span></div>'
-      +'<button type="button" id="r4gEditBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg><span>Edit details</span></button>');
+      +'<div class="tb"><button type="button" id="r4gTplBtn" aria-expanded="false" hidden><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 9h17M9.5 9v11.5"/></svg><span class="tt"><small>Template</small><b>—</b></span><svg class="tc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'
+      +'<button type="button" id="r4gEditBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg><span>Edit details</span></button></div>');
     [G8.bar,G8.intro,G8.edit,G8.nav,G8.head].forEach(function(e){ e.hidden=true; st.appendChild(e); });
     G8.nav.querySelector('#r4gBack').onclick=function(){ var i=g8i(); if(i>0) g8show(G8T[i-1][0]); else { try{ goToStep(7); }catch(e){} } };
     G8.nav.querySelector('#r4gNext').onclick=function(){ var i=g8i(); if(i<G8T.length-1) g8show(G8T[i+1][0]); };
     G8.head.querySelector('#r4gEditBtn').onclick=function(){ edOpen(G8.ed&&G8.ed.sec||'contact'); };
+    G8.head.querySelector('#r4gTplBtn').onclick=function(){
+      var t=$('tplSection'); if(!t) return;
+      if(t.classList.contains('tpl-folded')){ var su=$('tplSum'); if(su) su.click(); track('template (toolbar)'); }
+      else { var hd=t.querySelector('.tpl-hide'); if(hd) hd.click(); }
+      setTimeout(g8tplSync,60);
+    };
+    setInterval(g8tplSync,700);
     st.addEventListener('click',function(e){ var t=e.target; if(!(t.closest&&t.closest('#generateBtn'))) return;
       /* regenerating rewrites the resume from the form: don't silently drop changes made here */
       if(G8.allow){ G8.allow=false; } else if(g8ready()&&g8edited()){ e.preventDefault(); e.stopPropagation(); if(e.stopImmediatePropagation) e.stopImmediatePropagation(); g8confirm(); return; }
@@ -1760,6 +1956,39 @@
     return (head&&g8secOf(head.textContent))||'contact';
   }
   function g8edited(){ if(G8.edited) return true; try{ return manuallyEdited===true; }catch(e){ return false; } }
+  /* "Template: X · Change" sits with the resume (under "Your resume") once there is one, so the
+     look can be changed right where it is seen; before that it stays where the template is first picked. */
+  function g8tpl(ready, res){
+    var t=$('tplSection'); if(!t||!t.parentNode) return;
+    if(!G8.tplMark){ G8.tplMark=document.createComment('tplSection home'); t.parentNode.insertBefore(G8.tplMark,t); }
+    if(ready&&res&&res.parentNode){
+      if(t.parentNode!==res.parentNode||t.nextElementSibling!==res) res.parentNode.insertBefore(t,res);
+      if(G8.head.parentNode===res.parentNode&&t.previousElementSibling!==G8.head) res.parentNode.insertBefore(G8.head,t);
+      t.classList.add('r4g-tplres'); g8tplSync();
+    } else if(G8.tplMark.parentNode&&G8.tplMark.nextSibling!==t){ G8.tplMark.parentNode.insertBefore(t,G8.tplMark.nextSibling); t.classList.remove('r4g-tplres'); g8tplSync(); }
+  }
+  /* WhatsApp "Edit & switch versions" shows right above "Use this resume for". "Use this resume
+     for" is kept glued after Download -> Tailor -> ATS by their own placers, and all of those are
+     hidden on Next steps, so the row goes just before that run - it looks directly above the card
+     and no placer fights over the spot. */
+  function g8waPlace(){
+    var w=$('_r4uWaConnectRow'), n=$('_r4uNextBar'); if(!w||!n||!n.parentNode) return;
+    var at=null, k=n.parentNode.firstElementChild;
+    for(; k; k=k.nextElementSibling){ if(k.classList&&k.classList.contains('resume-bar')){ at=k; break; } }
+    if(!at) return;
+    if(at.previousElementSibling&&at.previousElementSibling.classList.contains('r4pn')) at=at.previousElementSibling;   /* the pass card stays next to Download */
+    if(at.previousElementSibling!==w) at.parentNode.insertBefore(w,at);
+  }
+  function g8tplSync(){
+    try{ g8waPlace(); }catch(e){}
+    var bt=$('r4gTplBtn'), t=$('tplSection'); if(!bt) return;
+    var on=!!(t&&t.classList.contains('r4g-tplres')); if(bt.hidden===on) bt.hidden=!on;
+    if(!on) return;
+    var nm=(t.querySelector('#tplSum .ts-t b')||{}).textContent||''; nm=nm.trim()||'Choose';
+    var b=bt.querySelector('.tt b'); if(b.textContent!==nm) b.textContent=nm;
+    var open=!t.classList.contains('tpl-folded'); if(bt.getAttribute('aria-expanded')!==String(open)) bt.setAttribute('aria-expanded',String(open));
+    bt.setAttribute('aria-label','Template: '+nm+(open?' — hide templates':' — change template'));
+  }
   function g8i(){ for(var i=0;i<G8T.length;i++) if(G8T[i][0]===G8.on) return i; return 0; }
   function g8show(k,quiet){ if(G8.on===k){ g8apply(); if(!quiet) g8top(); return; } G8.on=k; G8.quiet=Date.now()+900; g8apply(); if(!quiet){ g8top(); track('generate step '+k); } }
   function g8place(st,el,after){ if(after&&after.parentNode===st&&after.nextElementSibling!==el) st.insertBefore(el,after.nextElementSibling); }
@@ -1771,9 +2000,10 @@
     var top=st.querySelector(':scope > .nav-buttons:not(#r4gNav)');
     g8place(st,G8.bar,top); g8place(st,G8.intro,G8.bar); g8place(st,G8.edit,G8.intro);
     var res=g8el('@res');
-    if(res&&res.parentNode){ if(res.previousElementSibling!==G8.head) res.parentNode.insertBefore(G8.head,res); var s8=$('step8'); if(s8&&s8.lastElementChild!==G8.nav) s8.appendChild(G8.nav); }
+    if(res&&res.parentNode){ if(res.previousElementSibling!==G8.head&&res.previousElementSibling!==$('tplSection')) res.parentNode.insertBefore(G8.head,res); var s8=$('step8'); if(s8&&s8.lastElementChild!==G8.nav) s8.appendChild(G8.nav); }
+    g8tpl(ready, res);
     [G8.bar,G8.intro,G8.nav,G8.head].forEach(function(e){ if(e.hidden!==!ready) e.hidden=!ready; });
-    G8.edit.hidden=!ready||G8.on!=='review';
+    G8.edit.hidden=true;   /* the "Edit details" button above the resume is the way in; the editor has a tab per section */
     document.documentElement.setAttribute('data-r4g',ready?G8.on:'');
     var mem={}; Object.keys(G8M).forEach(function(k){ G8M[k].forEach(function(id){ (mem[id]=mem[id]||[]).push(k); }); });
     Object.keys(mem).forEach(function(id){ var e=g8el(id); if(!e) return; var tl=mem[id].join(' ');
@@ -1789,7 +2019,8 @@
       return '<button type="button" role="tab" data-k="'+t[0]+'" class="r4g-st'+(on?' on':'')+(done?' done':'')+(j<i?' past':'')+'" aria-selected="'+on+'" aria-label="Step '+(j+1)+' of '+G8T.length+': '+t[2]+'"><span class="n">'+(done?'✓':(j+1))+'</span><span class="l">'+t[1]+'</span></button>'; }).join('')+'</div>';
     if(G8.bar.getAttribute('data-h')!==html){ G8.bar.setAttribute('data-h',html); G8.bar.innerHTML=html;
       Array.prototype.forEach.call(G8.bar.querySelectorAll('button'),function(b){ b.onclick=function(){ g8show(b.getAttribute('data-k')); }; }); }
-    var ih='<span class="ey">Step '+(i+1)+' of '+G8T.length+'</span><h3>'+esc(G8T[i][2])+'</h3><p>'+esc(G8I[G8.on])+'</p>'; if(G8.intro.innerHTML!==ih) G8.intro.innerHTML=ih;
+    var ih='<span class="ey">Step '+(i+1)+' of '+G8T.length+'</span><h3>'+esc(G8T[i][2])+'</h3><p>'+esc(G8I[G8.on])+'</p>';
+    if(G8.intro.getAttribute('data-ih')!==ih){ G8.intro.setAttribute('data-ih',ih); G8.intro.innerHTML=ih; }
     var bk=$('r4gBack'), nx=$('r4gNext');
     /* compare with the label we last wrote, not innerHTML: the tap ripple adds a span inside the
        button on press, and rewriting the button mid-press made the browser drop the click */
@@ -1979,6 +2210,12 @@
     cnt(); x.i.addEventListener('input',function(){ L.summary=x.i.value; cnt(); edApply(); });
     if(typeof window.r4uOpenSummaryEditor==='function'){ var b=document.createElement('button'); b.type='button'; b.className='ebtn'; b.textContent='✨ Write or improve it with AI';
       b.onclick=function(){ edClose(true); try{ window.r4uOpenSummaryEditor(); }catch(e){} }; body.appendChild(b); }
+    /* the one-line "Key results" strip the premium designs add under the summary */
+    var sw=document.createElement('label'); sw.className='eshow eshow-kr';
+    sw.innerHTML='<input type="checkbox"> <span>Show a “Key results” line under my summary</span>';
+    var kc=sw.querySelector('input'); kc.checked=L.keyResultsOff!==true; body.appendChild(sw);
+    var kn=document.createElement('p'); kn.className='enote'; kn.textContent='It picks your 3 strongest numbers from your summary and bullets, and updates when they change.'; body.appendChild(kn);
+    kc.onchange=function(){ L.keyResultsOff=!kc.checked; try{ if(window._r4uKeyResultsOn) window._r4uKeyResultsOn(kc.checked); }catch(e){} try{ if(window.r4t) window.r4t('c','Key results line '+(kc.checked?'on':'off')); }catch(e){} edApply(true); };
   }
   function lines(v){ return String(v||'').split(/\n/).map(function(s){ return s.replace(/^\s*[•\-\*▪●]\s*/,'').trim(); }).filter(Boolean); }
   function edItems(body,L,key,o){
@@ -2330,8 +2567,13 @@
     try{ if(typeof _fbAuth!=='undefined'&&_fbAuth&&_fbAuth.currentUser) return true; }catch(e){}
     var b=$('_authBtn'); return !!(b&&b.textContent&&!/sign\s*in/i.test(b.textContent)&&!/signing/i.test(b.textContent));
   }
+  /* Signed in on this device before, and the sign-in hasn't finished loading yet (slow phone or network):
+     don't ask them to sign in while we don't know — they most likely are. */
+  function authPending(){ var had=false; try{ had=localStorage.getItem('_r4uHadAccount')==='1'; }catch(e){} return had&&!window.__r4uAuthKnown&&!lnSignedIn(); }
   function lnCan(){
+    if(authPending()||oneTapOpen()) return false;
     try{ if(+(localStorage.getItem(LN.K)||0)>Date.now()) return false; if(sessionStorage.getItem(LN.S)) return false; }catch(e){}
+    var sk=seoSkips(); if(sk.n>=SEO.MAX||sk.until>Date.now()) return false;   /* one shared rule for sign-in pop-ups */
     return typeof signInWithGoogle==='function'&&!lnSignedIn();
   }
   function lnVisible(e){ if(!e) return false; var c=getComputedStyle(e); return c.display!=='none'&&c.visibility!=='hidden'&&+c.opacity>.05&&e.getClientRects().length>0; }
@@ -2359,7 +2601,8 @@
   function lnHide(why){
     var el=LN.el; if(!el) return; LN.el=null; el.classList.remove('on');
     setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); },300);
-    try{ if(why==='later') localStorage.setItem(LN.K,String(Date.now()+3*864e5)); sessionStorage.setItem(LN.S,'1'); }catch(e){}
+    try{ sessionStorage.setItem(LN.S,'1'); }catch(e){}
+    if(why==='later'||why==='closed') seoSaidNo();   /* "Not now" or ✕ counts as a no, like the dialog */
     track('login nudge '+why);
   }
   function lnShow(){
@@ -2368,6 +2611,7 @@
     var T=hasRes?['Save your resume to your account','Sign in to keep this resume, edit it later and download it again from any device.']
       :started?['Don’t lose your progress','Sign in with Google to save what you’ve entered and carry on from any device.']
       :['Keep everything you create','Sign in with Google to save your resumes, cover letters and job alerts in one place.'];
+    T[1]+=' <span class="ln-perk">Free with sign-in: 15 days of job alerts, a cover letter &amp; LinkedIn rewrite every month.</span>';
     var el=document.createElement('div'); el.id='r4lnCard'; el.setAttribute('role','dialog'); el.setAttribute('aria-labelledby','r4lnT'); el.setAttribute('aria-describedby','r4lnD');
     el.innerHTML='<button type="button" class="ln-x" aria-label="Close">✕</button>'
       +'<div class="ln-top"><span class="ln-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9a4 4 0 0 1 .5 7.97"/><path d="m9 15 3 3 3-3M12 18v-7"/></svg></span>'
@@ -2392,7 +2636,12 @@
   }
   /* ── Visitors arriving from a guide / SEO page (or a keyword URL that serves the builder) are asked
        to sign in first, so their resume is saved from the start. They can continue without it. ── */
-  var SEO={S:'r4u_seoSignIn'};
+  var SEO={S:'r4u_seoSignIn',K:'r4u_seoSkip',WAIT:7*864e5,MAX:2};   /* K: {n: times skipped, until: no dialog before this time} */
+  function seoSaidNo(){ if(window.__r4uPreview) return; var sk=seoSkips(); try{ localStorage.setItem(SEO.K,JSON.stringify({n:sk.n+1,until:Date.now()+SEO.WAIT})); }catch(e){} }
+  /* Google One Tap closed by the person: the same "no" as this dialog's, and no dialog this visit */
+  window._r4uSignInSaidNo=function(){ seoSaidNo(); try{ sessionStorage.setItem(SEO.S,'1'); sessionStorage.setItem(LN.S,'1'); }catch(e){} };
+  function oneTapOpen(){ return window.__r4uOneTap==='open'; }
+  function seoSkips(){ try{ var v=JSON.parse(localStorage.getItem(SEO.K)||'{}'); return {n:+v.n||0,until:+v.until||0}; }catch(e){ return {n:0,until:0}; } }
   /* Keep the page behind a pop-up still (iPhone Safari ignores overflow:hidden on the body, so the
      body is pinned in place and put back where it was when the pop-up closes). */
   var SL={n:0};
@@ -2409,13 +2658,20 @@
   function seoFrom(){
     try{
       var path=location.pathname||'/';
+      if(/^\/rate\//.test(path)) return '';                                  /* the rating page: no sign-in pop-up */
       if(path!=='/'&&path!=='/index.html') return path;                       /* keyword URL serving the builder */
       var nav=''; try{ var ne=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0]; nav=ne&&ne.name||''; }catch(e){}
       if(/[?&]rate=1/.test(location.search+' '+nav)) return '';                 /* came to rate (WhatsApp /rate page or a "Rate us" link): no sign-in pop-up */
       if(/[?&](import|upload)=1/.test(location.search+' '+nav)) return 'upload-from-guide';      /* the app strips these from the address bar */
-      var r=document.referrer; if(!r) return '';
-      var u=new URL(r); if(u.origin!==location.origin) return '';
-      if(u.pathname==='/'||u.pathname==='/index.html') return '';
+      /* anyone else landing on the home page, signed out (not automated browsers, and not links
+         that open something specific: a pass, the preview, an interview unlock) */
+      var land='';
+      if(!navigator.webdriver&&!/[?&](pass|prompts|unlock|r4intro)=/.test(location.search+' '+nav)){
+        var r0=document.referrer||''; land=/^https?:\/\/([^\/]*\.)?(google|bing|yahoo|duckduckgo|ecosia|yandex|baidu|brave)\./i.test(r0)?'landing-search':'landing';
+      }
+      var r=document.referrer; if(!r) return land;
+      var u=new URL(r); if(u.origin!==location.origin) return land;
+      if(u.pathname==='/'||u.pathname==='/index.html') return land;
       if(/^\/(r|p|t)\//.test(u.pathname)) return '';
       if(/^\/rate\/?$/.test(u.pathname)) return '';                              /* the rating page */                           /* shared resume / portfolio links */
       return u.pathname;
@@ -2424,39 +2680,486 @@
   function seoInit(){
     var from=seoFrom(); if(!from) return;
     try{ if(sessionStorage.getItem(SEO.S)) return; }catch(e){}
-    var t0=Date.now(); window.r4uGate='wait';
+    /* Sign-in pop-ups (this dialog and the small card) share one rule: a "no" to either rests both
+       for 7 days, and after two "no"s they stop for good. The in-page cards and the pass sheet stay. */
+    var sk=seoSkips(); if(sk.n>=SEO.MAX||sk.until>Date.now()) return;
+    var t0=Date.now(), touched=0, introAt=0; window.r4uGate='wait';
+    /* from a search engine, the page is shown first: the sign-in dialog waits for their first tap or
+       scroll (Google ranks pages down when a pop-up covers them straight away) */
+    if(from==='landing-search') ['pointerdown','wheel','keydown','touchstart'].forEach(function(ev){   /* real input only: the page scrolls itself on load */ window.addEventListener(ev,function(){ if(!touched) touched=Date.now(); },{passive:true,capture:true,once:true}); });
     (function wait(){
       if(lnSignedIn()){ window.r4uGate='done'; return; }
       if(Date.now()-t0<2600){ setTimeout(wait,300); return; }                 /* give the sign-in state time to load */
+      if(oneTapOpen()){ setTimeout(wait,400); return; }                           /* Google's "Continue as …" box is up: it goes first */
+      try{ if(sessionStorage.getItem(SEO.S)){ window.r4uGate='done'; return; } }catch(e){}   /* … and they closed it */
+      if(authPending()){                                                       /* signed in here before: wait for the sign-in to load (up to 15 s), never guess */
+        if(Date.now()-t0<15000){ setTimeout(wait,400); return; }
+        window.r4uGate='done'; return;
+      }
+      if(/^landing/.test(from)){
+        if(window.__r4uIntroGo&&!window.__r4uIntroDone){ setTimeout(wait,300); return; }   /* after the intro */
+        if(!introAt) introAt=Date.now(); if(Date.now()-introAt<900){ setTimeout(wait,300); return; }
+        if(from==='landing-search'&&(!touched||Date.now()-touched<1200)){ setTimeout(wait,400); return; }
+        var po=$('payOverlay'); if(po&&getComputedStyle(po).display!=='none'){ setTimeout(wait,1000); return; }
+        if(Date.now()-LN.typing<5000){ setTimeout(wait,1000); return; }
+      }
       if(document.querySelector('#r4uGenLoad.on')||document.body.classList.contains('pdf-printing')) { setTimeout(wait,1000); return; }
       seoShow(from);
     })();
   }
-  function seoShow(from){
+  /* the cheapest pass in the visitor's currency (₹49 in India, $6.99 elsewhere) */
+  function passFrom(){
+    try{ var rg=(typeof _getPayRegion==='function'&&_getPayRegion()==='INR')?'INR':'USD', P=window.__r4uPasses;
+      if(P&&P['7d']&&P['7d'][rg]&&P['7d'][rg].d) return P['7d'][rg].d; return rg==='INR'?'₹49':'$6.99'; }catch(e){ return '₹49'; }
+  }
+  /* ── The sign-in card becomes a bird: when someone closes "Sign in before you start", the card
+       folds into a small bird that flies to the sign-in button, lands on it (the FREE tag pops up)
+       and what sign-in gives for free unfolds under the button. ── */
+  var CLOUD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9a4 4 0 0 1 .5 7.97"/><path d="m9 15 3 3 3-3M12 18v-7"/></svg>', GSVG='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+  function signBtn(){
+    var ids=['mhdrSaveBtn','_authBtn'];
+    for(var i=0;i<ids.length;i++){
+      var e=$(ids[i]); if(!e||e.classList.contains('_signed-in')) continue;
+      var r=e.getBoundingClientRect(), cs=getComputedStyle(e);
+      if(r.width>20&&r.height>10&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth&&cs.visibility!=='hidden'&&cs.display!=='none') return e;
+    }
+    return null;
+  }
+  function seoFly(g, tgt, onLand){
+    var card=g.querySelector('.sg-card'), t=tgt||signBtn(), red=false;
+    try{ red=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+    if(!t||!card||!card.animate||red) return false;
+    var H=document.documentElement; H.classList.remove('r4fly-pop'); H.classList.add('r4fly-wait');
+    var cr=card.getBoundingClientRect(), tr=t.getBoundingClientRect();
+    var sx=cr.left+cr.width/2, sy=cr.top+Math.min(cr.height/2,220), ex=tr.right-6, ey=tr.top-4, dir=ex>=sx?1:-1;
+    g.classList.add('fly');
+    card.animate([{transform:'none',opacity:1},{transform:'scale(.6)',opacity:.65,offset:.5},{transform:'scale(.12)',opacity:0,borderRadius:'50%'}],{duration:440,easing:'cubic-bezier(.55,0,.75,.2)',fill:'forwards'});
+    var bird=document.createElement('div'); bird.id='r4bird'; bird.className='flap'; bird.setAttribute('aria-hidden','true');
+    bird.innerHTML='<i class="w l"></i><i class="w r"></i><span class="b">'+CLOUD+'</span>';
+    bird.style.transform='translate('+(sx-23)+'px,'+(sy-23)+'px) scale(0)';
+    document.body.appendChild(bird);
+    /* a swooping path: up and away from the target first, then across to land on the button */
+    var p1x=sx-110*dir, p1y=sy-(sy-ey)*.6, p2x=ex-80*dir, p2y=Math.max(ey-50,10), fr=[], N=24;
+    for(var k=0;k<=N;k++){
+      var u=k/N, m=1-u;
+      var x=m*m*m*sx+3*m*m*u*p1x+3*m*u*u*p2x+u*u*u*ex, y=m*m*m*sy+3*m*m*u*p1y+3*m*u*u*p2y+u*u*u*ey;
+      var dx=3*m*m*(p1x-sx)+6*m*u*(p2x-p1x)+3*u*u*(ex-p2x), dy=3*m*m*(p1y-sy)+6*m*u*(p2y-p1y)+3*u*u*(ey-p2y), len=Math.sqrt(dx*dx+dy*dy)||1;
+      var tilt=Math.max(-22,Math.min(22,dx/len*22)), sc=u<.1?u/.1:1-.48*u;
+      fr.push({transform:'translate('+(x-23).toFixed(1)+'px,'+(y-23).toFixed(1)+'px) rotate('+tilt.toFixed(1)+'deg) scale('+sc.toFixed(3)+')'});
+    }
+    var landed=false;
+    function land(){
+      if(landed) return; landed=true;
+      bird.classList.remove('flap'); bird.classList.add('land');
+      var fin='translate('+(ex-23)+'px,'+(ey-23)+'px)';
+      try{ bird.animate([{transform:fin+' scale(.52)'},{transform:fin+' scale(.62,.4)',offset:.3},{transform:fin+' scale(.5)',offset:.55},{transform:fin+' scale(0)',opacity:0}],{duration:560,easing:'ease-in-out',fill:'forwards'}).onfinish=function(){ bird.remove(); }; }catch(e){ bird.remove(); }
+      setTimeout(function(){ if(bird.parentNode) bird.remove(); },900);
+      setTimeout(function(){
+        H.classList.remove('r4fly-wait'); H.classList.add('r4fly-pop');
+        t.classList.add('r4perch'); setTimeout(function(){ t.classList.remove('r4perch'); },1100);
+        (onLand||perkShow)(t);
+      },300);
+    }
+    var a=bird.animate(fr,{duration:1350,delay:260,easing:'cubic-bezier(.42,0,.3,1)',fill:'forwards'});
+    a.onfinish=land;
+    setTimeout(land,2400);                               /* a hidden tab can pause animations: never leave it mid-air */
+    setTimeout(function(){ if(g.parentNode) g.parentNode.removeChild(g); },520);
+    track('bird flew to sign-in');
+    return true;
+  }
+  var PK={el:null,t:0};
+  function perkHide(now){
+    var e=PK.el; if(!e) return; PK.el=null; clearTimeout(PK.t);
+    if(window.r4uGate==='open'&&!$('r4seoGate')) window.r4uGate='done';
+    if(now){ e.remove(); return; }
+    e.classList.add('out'); setTimeout(function(){ e.remove(); },240);
+  }
+  function perkShow(btn, acct){
+    if(!btn||(!acct&&lnSignedIn())) return;
+    perkHide(true);
+    var r=btn.getBoundingClientRect(), W=Math.min(300,innerWidth-24);
+    var left=(r.left+r.width/2>innerWidth/2)?r.right-W+8:r.left-8; left=Math.max(12,Math.min(left,innerWidth-W-12));
+    var cx=Math.max(20,Math.min(W-20,r.left+r.width/2-left));
+    var e=document.createElement('div'); e.id='r4perk'; e.setAttribute('role','dialog'); e.setAttribute('aria-label',acct?'Your plan':'Free with Google sign-in');
+    e.style.left=left+'px'; e.style.top=(r.bottom+12)+'px'; e.style.setProperty('--cx',cx+'px');
+    var items=['Your resume saved on every device','15 days of daily job alerts on WhatsApp','A cover letter &amp; LinkedIn rewrite every month','A mock interview every month'];
+    if(acct){ e.className='pk-acct'+(passSoon(passOn())?' pk-end':''); e.innerHTML=acctHtml(); }
+    else e.innerHTML='<button type="button" class="pk-x" aria-label="Close">✕</button><div class="pk-h">Free with Google sign-in</div>'
+      +'<ul>'+items.map(function(x,i){ return '<li style="--i:'+i+'"><i aria-hidden="true">✓</i><span>'+x+'</span></li>'; }).join('')+'</ul>'
+      +'<button type="button" class="pk-go">'+GSVG+'<span>Continue with Google</span></button>';
+    document.body.appendChild(e); PK.el=e;
+    if(acct) acctWire(e, function(){ perkHide(true); });
+    e.querySelector('.pk-x').onclick=function(){ perkHide(); track('perks closed'); };
+    var go=e.querySelector('.pk-go'); if(go&&!acct) go.onclick=function(){ perkHide(true); track('perks → sign in'); try{ signInWithGoogle(); }catch(err){} };
+    e.addEventListener('keydown',function(ev){ if(ev.key==='Escape') perkHide(); });
+    function later(){ clearTimeout(PK.t); PK.t=setTimeout(function(){ if(PK.el!==e) return; if(e.matches(':hover')||e.contains(document.activeElement)){ later(); return; } perkHide(); },12000); }
+    later();
+    var y0=window.scrollY;
+    function off(ev){
+      if(PK.el!==e){ cleanup(); return; }
+      if(ev.type==='scroll'){ if(Math.abs(window.scrollY-y0)>80){ perkHide(); cleanup(); } return; }
+      if(ev.type==='resize'){ perkHide(true); cleanup(); return; }
+      if(!e.contains(ev.target)&&!btn.contains(ev.target)){ perkHide(); cleanup(); }
+    }
+    function cleanup(){ window.removeEventListener('scroll',off,true); window.removeEventListener('resize',off); document.removeEventListener('pointerdown',off,true); }
+    setTimeout(function(){ window.addEventListener('scroll',off,{passive:true,capture:true}); window.addEventListener('resize',off); document.addEventListener('pointerdown',off,true); },50);
+    track(acct?'plan shown':'perks shown');
+  }
+  window._r4uPerkShow=function(){ var t=signBtn(); if(t) perkShow(t); };
+  /* phones and tablets: there's no hover, so tapping the sign-in button opens the same list
+     (any time, not only when the bird brings it); "Continue with Google" — or a second tap on
+     the button while it's open — signs in */
+  (function(){
+    var fine=false; try{ fine=matchMedia('(hover:hover) and (pointer:fine)').matches; }catch(e){}
+    if(fine) return;
+    document.addEventListener('click',function(ev){
+      if(!ev.isTrusted) return;
+      var b=ev.target&&ev.target.closest&&ev.target.closest('#_authBtn:not(._signed-in),#mhdrSaveBtn');
+      if(!b||b.disabled||lnSignedIn()||PK.el) return;
+      ev.preventDefault(); ev.stopPropagation(); if(ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+      perkShow(b); track('perks opened from sign-in button');
+    },true);
+  })();
+  /* desktop: hovering the sign-in button shows the same list */
+  (function(){
+    var fine=false; try{ fine=matchMedia('(hover:hover) and (pointer:fine)').matches; }catch(e){}
+    if(!fine) return;
+    var hv=0;
+    document.addEventListener('mouseover',function(ev){
+      var b=ev.target&&ev.target.closest&&ev.target.closest('#_authBtn:not(._signed-in),#mhdrSaveBtn');
+      if(b&&!b.disabled&&!PK.el){ clearTimeout(hv); hv=setTimeout(function(){ if(b.matches(':hover')) perkShow(b); },350); }
+    });
+  })();
+  /* ── Signed in: the same idea for people with an account. Once per account on this device, a
+       welcome card says what their account gives them (or that their Job Hunt Pass is on). Closing
+       it sends the bird to their account picture, a PASS tag lands there, and their plan unfolds
+       under it: the free allowance and the pass from ₹49, or what their pass covers and until when.
+       The account menu carries the same pass line. ── */
+  function acctUid(){ try{ return (typeof _fbUser!=='undefined'&&_fbUser&&_fbUser.uid)||''; }catch(e){ return ''; } }
+  function acctName(){ try{ var n=String((_fbUser&&_fbUser.displayName)||'').trim().split(/\s+/)[0]; return n.replace(/[<>&"]/g,'').slice(0,20); }catch(e){ return ''; } }
+  function passOn(){ try{ var u=typeof window._r4uPassUntil==='function'?window._r4uPassUntil():0; return u&&u>Date.now()?u:0; }catch(e){ return 0; } }
+  /* calendar days from today to the pass's last day (0 = ends today) */
+  function passDays(u){ var a=new Date(), b=new Date(u); a.setHours(0,0,0,0); b.setHours(0,0,0,0); return Math.round((b-a)/864e5); }
+  /* auto-renewal on: the pass renews by itself, so no "ending soon" nudges */
+  function autoSt(){ try{ var a=typeof window._r4uAutoState==='function'?window._r4uAutoState():null; return a&&a.on?a:null; }catch(e){ return null; } }
+  function passSoon(u){ return !!u&&passDays(u)<=3&&!autoSt(); }
+  function passRel(u){ var d=passDays(u); return d<=0?'ends today':d===1?'ends tomorrow':'ends in '+d+' days'; }
+  function passLeft(u){ var d=passDays(u); return d<=0?'Last day today':d===1?'1 day left':d+' days left'; }
+  window._r4uPassSoon=function(){ var u=passOn(); return passSoon(u)?u:0; };
+  function passDate(u){ try{ return window._r4uFmtPassDate?window._r4uFmtPassDate(u):new Date(u).toLocaleDateString('en-IN',{day:'numeric',month:'short'}); }catch(e){ return ''; } }
+  function pPrice(p){ try{ var rg=(typeof _getPayRegion==='function'&&_getPayRegion()==='INR')?'INR':'USD', P=window.__r4uPasses; if(P&&P[p]&&P[p][rg]&&P[p][rg].d) return P[p][rg].d; return p==='30d'?(rg==='INR'?'₹149':'$11.99'):(rg==='INR'?'₹49':'$6.99'); }catch(e){ return ''; } }
+  function acctBtn(){
+    var ids=['mhdrAvatar','_authBtn'];
+    for(var i=0;i<ids.length;i++){
+      var e=$(ids[i]); if(!e) continue; if(ids[i]==='_authBtn'&&!e.classList.contains('_signed-in')) continue;
+      var r=e.getBoundingClientRect(), cs=getComputedStyle(e);
+      if(r.width>16&&r.height>16&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth&&cs.display!=='none'&&cs.visibility!=='hidden') return e;
+    }
+    return null;
+  }
+  var FREEPLAN=['Your resumes saved to your account','15 days of daily job alerts on WhatsApp','A cover letter &amp; LinkedIn rewrite every month','A mock interview every month'];
+  var PASSPLAN=['Unlimited PDFs — download, WhatsApp or email','Daily job alerts on WhatsApp','Unlimited mock interviews &amp; model answers','Unlimited cover letters &amp; LinkedIn rewrites'];
+  function li(list, plain){ return '<ul>'+list.map(function(x,i){ return plain?'<li>'+x+'</li>':'<li style="--i:'+i+'"><i aria-hidden="true">✓</i><span>'+x+'</span></li>'; }).join('')+'</ul>'; }
+  function chipsHtml(){ return '<div class="pk-chips"><button type="button" class="pk-chip" data-pass="7d"><b>7 days</b><span>'+pPrice('7d')+'</span></button><button type="button" class="pk-chip pk-best" data-pass="30d"><b>30 days</b><span>'+pPrice('30d')+'</span><i>Best value</i></button></div>'; }
+  function acctHtml(){
+    var u=passOn();
+    if(u&&passSoon(u)) return '<button type="button" class="pk-x" aria-label="Close">✕</button><div class="pk-h">⏳ Your Job Hunt Pass '+passRel(u)+'</div>'
+      +'<p class="pk-soon">It runs until <b>'+passDate(u)+'</b>. Renew now to keep unlimited PDFs, job alerts, interview prep and cover letters — the new days start when this pass ends, so you lose nothing.</p>'
+      +chipsHtml();
+    var au=u?autoSt():null;
+    if(u) return '<button type="button" class="pk-x" aria-label="Close">✕</button><div class="pk-h">Job Hunt Pass · until '+passDate(u)+'<span class="pk-left">'+passLeft(u)+'</span></div>'+li(PASSPLAN)
+      +(au?'<p class="pk-auto">🔁 Renews automatically'+(au.next?' on '+passDate(au.next):'')+' · <button type="button" class="pk-off">Turn off</button></p>':'')
+      +'<button type="button" class="pk-go pk-wa">Connect WhatsApp for job alerts</button>';
+    return '<button type="button" class="pk-x" aria-label="Close">✕</button><div class="pk-h">Your free plan</div>'+li(FREEPLAN)
+      +'<div class="pk-pass"><p><b>Job Hunt Pass</b> — unlimited PDFs, job alerts, interview prep and cover letters.</p>'+chipsHtml()+'</div>';
+  }
+  function openPass(p, from){
+    try{ if(typeof window._r4uChoosePass==='function') window._r4uChoosePass(p); openPayModal(null); if(typeof window._r4uChoosePass==='function') window._r4uChoosePass(p); }catch(e){}
+    track(from+' → pass '+p);
+  }
+  function acctWire(root, done){
+    root.querySelectorAll('[data-pass]').forEach(function(b){ b.onclick=function(){ if(done) done(); setTimeout(function(){ openPass(b.getAttribute('data-pass'),'plan'); },120); }; });
+    var wa=root.querySelector('.pk-wa'); if(wa) wa.onclick=function(){ try{ window._r4uConnectWa(wa); }catch(e){} };
+    var po=root.querySelector('.pk-off'); if(po) po.onclick=function(){ if(done) done(); try{ window._r4uAutoOff(); }catch(e){} };
+    /* alerts already running for this account: say so instead of offering to connect */
+    if(wa&&typeof window._r4uAlerts==='function') window._r4uAlerts(function(st){
+      if(!wa.parentNode) return;
+      if(st&&st.on){ var s=document.createElement('p'); s.className='pk-waon'; s.style.cssText='margin:10px 0 0;text-align:center;font-size:.86rem;font-weight:700;color:#15803d';
+        s.textContent='\u2713 Job alerts are on'+(st.masked?' for '+st.masked:'')+'.'; wa.parentNode.replaceChild(s,wa); }
+      else if(st&&st.known) wa.textContent='Turn on job alerts on WhatsApp';
+    });
+  }
+  /* PASS tag on the account picture: orange while on the free plan, green with a tick during a pass */
+  function acctMark(){
+    var H=document.documentElement, on=!!acctUid(), p=on&&!!passOn();
+    H.classList.toggle('r4acct-on',on); H.classList.toggle('r4acct-pass',p);
+    H.classList.toggle('r4acct-soon',p&&passSoon(passOn()));
+  }
+  /* the account menu: one line about the pass under "New resume / Save now" */
+  var alLoading=false;
+  function menuRow(){
+    /* a pass holder's job-alert status is loaded as soon as we know of the pass, not when the
+       menu first opens, so the menu never shows "Connect WhatsApp" to someone whose alerts run */
+    var u0=acctUid()&&passOn(), st0=u0&&typeof window._r4uAlertState==='function'?window._r4uAlertState():null;
+    if(u0&&!st0&&!alLoading&&typeof window._r4uAlerts==='function'){ alLoading=true; window._r4uAlerts(function(){ alLoading=false; menuRow(); }); }
+    var m=$('_authDropdown'); if(!m||!acctUid()) return;
+    var acts=m.querySelector('.r4am-acts'); if(!acts) return;
+    var u=passOn(), soon=passSoon(u), st=u&&typeof window._r4uAlertState==='function'?window._r4uAlertState():null;
+    var wa=!u||soon?'':(st&&st.on?'on':(st&&st.known?'k':'n'));
+    var au=u?autoSt():null;
+    var want=u?(soon?'soon'+passDays(u):'on'+passDays(u))+wa+(au?'a'+(au.next||0):''):'off', row=m.querySelector('.r4am-pass');
+    if(row&&row.getAttribute('data-s')===want) return;
+    if(row) row.remove();
+    row=document.createElement('div'); row.className='r4am-pass'+(u?(soon?' soon':' on'):''); row.setAttribute('data-s',want);
+    var waHtml=wa==='on'?'<span class="r4am-sub ok">✓ Job alerts are on'+(st.masked?' for '+String(st.masked).replace(/[<>&"]/g,''):'')+'</span>'
+      :'<span class="r4am-sub"><button type="button" class="r4am-wa">'+(wa==='k'?'Turn on job alerts on WhatsApp':'Connect WhatsApp for job alerts')+'</button></span>';
+    row.innerHTML=soon?'<span class="pi" aria-hidden="true">⏳</span><span><b>Job Hunt Pass '+passRel(u)+'</b><span class="r4am-sub">Until '+passDate(u)+' · renewing adds days after it</span></span><button type="button" class="r4am-see">Renew</button>'
+      :u?'<span class="pi" aria-hidden="true">✓</span><span><b>Job Hunt Pass</b> active until '+passDate(u)+' · '+passLeft(u).replace('Last day today','last day today')
+        +(au?'<span class="r4am-sub r4am-auto">🔁 Renews automatically'+(au.next?' on '+passDate(au.next):'')+' · <button type="button" class="r4am-off">Turn off</button></span>':'')+waHtml+'</span>'
+      :'<span class="pi" aria-hidden="true">🎯</span><span><b>Job Hunt Pass</b><span class="r4am-sub">From '+pPrice('7d')+' for 7 days</span></span><button type="button" class="r4am-see">See passes</button>';
+    acts.parentNode.insertBefore(row, acts.nextSibling);
+    var see=row.querySelector('.r4am-see'); if(see) see.onclick=function(ev){ ev.stopPropagation(); try{ m.style.display='none'; }catch(e){} openPass(soon?(curPass()||'7d'):'7d', soon?'account menu renew':'account menu'); };
+    var wb=row.querySelector('.r4am-wa'); if(wb) wb.onclick=function(ev){ ev.stopPropagation(); try{ window._r4uConnectWa(wb); }catch(e){} };
+    var ob=row.querySelector('.r4am-off'); if(ob) ob.onclick=function(ev){ ev.stopPropagation(); try{ m.style.display='none'; }catch(e){} try{ window._r4uAutoOff(); }catch(e){} track('account menu turn off auto-renew'); };
+  }
+  /* the pass's last 3 days: once a day, unfold the plan under the account picture with Renew */
+  function curPass(){ try{ var p=String(localStorage.getItem('r4u_paid')||'').split(':')[2]; return p==='30d'||p==='7d'?p:''; }catch(e){ return ''; } }
+  var SOONK='_r4uPassSoonDay_';
+  function soonFlag(){
+    var uid=acctUid(), u=passOn(); if(!uid||!passSoon(u)) return;
+    if(typeof window._r4uAutoChecked==='function'&&!window._r4uAutoChecked()) return;   /* wait: it may renew by itself */
+    if(window.r4uGate==='open'||$('r4seoGate')||PK.el||$('r4bird')) return;
+    try{ var o=$('payOverlay'); if(o&&getComputedStyle(o).display!=='none') return; }catch(e){}
+    var today=new Date().toDateString(); try{ if(localStorage.getItem(SOONK+uid)===today) return; }catch(e){ return; }
+    var b=acctBtn(); if(!b) return;
+    try{ localStorage.setItem(SOONK+uid,today); }catch(e){}
+    perkShow(b,true); track('pass ending soon shown ('+passRel(u)+')');
+  }
+  var WEL={K:'r4u_wel_', N:'r4u_weln_', EVERY:4};   /* shown at sign-in, then again on every 4th signed-in page load (free plan only) */
+  function welShow(force, again){
+    if($('r4seoGate')) return false;
+    var uid=acctUid(), u=passOn(), nm=acctName();
+    if(!uid&&!force) return false;
+    if(!force) try{ localStorage.setItem(WEL.K+uid,'1'); localStorage.setItem(WEL.N+uid,'0'); }catch(e){}
+    var g=document.createElement('div'); g.id='r4seoGate'; g.className='sg-wel'; g.setAttribute('role','dialog'); g.setAttribute('aria-modal','true'); g.setAttribute('aria-labelledby','r4seoT');
+    var TICK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+    g.innerHTML='<div class="sg-card">'
+      +'<span class="sg-ic sg-ok" aria-hidden="true">'+TICK+'</span>'
+      +'<h2 id="r4seoT">'+(u||again?'Welcome back'+(nm?', '+nm:''):'You’re signed in'+(nm?', '+nm:''))+'</h2>'
+      +'<p>'+(u?'Your Job Hunt Pass is active until <b>'+passDate(u)+'</b>. Everything below is unlimited.':again?'Your resume is saved to your account.':'Your resume now saves to your account automatically.')+'</p>'
+      +'<div class="sg-more"><div class="sg-free">'+(u?'In your pass':'Free with your account')+'</div>'+li(u?PASSPLAN:FREEPLAN.slice(1),true)+'</div>'
+      +(u?'':'<div class="sg-passbox"><div class="pb-h">🎯 Job Hunt Pass</div><p>When you start applying: unlimited PDFs, daily job alerts, interview prep and cover letters.</p>'+chipsHtml()+'</div>')
+      +'<button type="button" class="sg-go sg-cont">Continue</button>'
+      +(u?'<button type="button" class="sg-skip pk-wa">Connect WhatsApp for job alerts</button>':'<button type="button" class="sg-skip sg-later">Skip for now</button>')
+      +'</div>';
+    document.body.appendChild(g); window.r4uGate='open'; scrollLock(true);
+    var H=document.documentElement; if(!again){ H.classList.remove('r4fly-pop'); H.classList.add('r4fly-wait'); }   /* the PASS tag arrives with the bird (first time only) */
+    g.addEventListener('touchmove',function(e){ var c=g.querySelector('.sg-card'); if(!(c&&c.contains(e.target)&&c.scrollHeight>c.clientHeight+1)) e.preventDefault(); },{passive:false});
+    var closed=false;
+    function close(why, fly, quiet){
+      if(closed) return; closed=true; scrollLock(false); track('welcome '+why);
+      setTimeout(function(){ if(!$('r4bird')) H.classList.remove('r4fly-wait'); },300);
+      window.r4uGate=fly?'open':'done'; if(fly) setTimeout(function(){ if(!PK.el&&!$('r4bird')) window.r4uGate='done'; },4000);
+      var t=acctBtn()||(force?signBtn():null), land=quiet?function(){ window.r4uGate='done'; }:function(b){ perkShow(b,true); };
+      if(fly&&t&&seoFly(g,t,land)) return;
+      g.classList.remove('on'); setTimeout(function(){ if(g.parentNode) g.parentNode.removeChild(g); },250);
+      if(fly){ if(t) setTimeout(function(){ land(t); },260); else window.r4uGate='done'; }
+    }
+    if(u){
+      g.querySelector('.sg-cont').onclick=function(){ close('continue', true); };
+      g.addEventListener('keydown',function(e){ if(e.key==='Escape') close('closed', true); });
+      acctWire(g.querySelector('.sg-card'), function(){ close('see passes'); });
+    } else {
+      /* free plan: pick 7 or 30 days (30 picked), Continue opens the payment sheet for it;
+         "Skip for now" just closes — the bird still takes the PASS tag to their account picture */
+      var sel='30d', cont=g.querySelector('.sg-cont'), chips=g.querySelectorAll('.sg-passbox [data-pass]');
+      var pick=function(p){
+        sel=p; chips.forEach(function(c){ var on=c.getAttribute('data-pass')===p; c.classList.toggle('pk-sel',on); c.setAttribute('aria-pressed',on?'true':'false'); });
+        cont.textContent='Continue with '+(p==='30d'?'30':'7')+' days · '+pPrice(p);
+      };
+      chips.forEach(function(c){ c.onclick=function(){ pick(c.getAttribute('data-pass')); track('welcome picked '+c.getAttribute('data-pass')); }; });
+      pick('30d');
+      cont.onclick=function(){ close('continue → pass '+sel); setTimeout(function(){ openPass(sel,'welcome'); },120); };
+      g.querySelector('.sg-later').onclick=function(){ close('skipped', !again, true); };
+      g.addEventListener('keydown',function(e){ if(e.key==='Escape') close('skipped', !again, true); });
+    }
+    requestAnimationFrame(function(){ g.classList.add('on'); try{ g.querySelector('.sg-cont').focus(); }catch(e){} });
+    track('welcome shown'+(u?' (pass)':'')+(again?' (again)':''));
+    return true;
+  }
+  window._r4uPreviewWelcome=function(){ var o=$('r4seoGate'); if(o) o.remove(); welShow(true); };
+  function welInit(){
+    var t0=0, counted=null;
+    /* each signed-in page load counts once — a reload, or a tab the browser restores (bfcache included) */
+    function countView(uid){
+      if(counted===uid) return; counted=uid;
+      try{ if(localStorage.getItem(WEL.K+uid)) localStorage.setItem(WEL.N+uid,String((+localStorage.getItem(WEL.N+uid)||0)+1)); }catch(e){}
+    }
+    window.addEventListener('pageshow',function(e){ if(e.persisted){ counted=null; t0=0; } });
+    setInterval(function(){ try{ acctMark(); menuRow(); soonFlag(); }catch(e){} },1500);
+    document.addEventListener('click',function(){ setTimeout(function(){ try{ menuRow(); }catch(e){} },60); },true);
+    (function tick(){
+      setTimeout(tick,1200);
+      var uid=acctUid(); if(!uid){ t0=0; return; }
+      if(!t0) t0=Date.now();
+      countView(uid);
+      var seen; try{ seen=!!localStorage.getItem(WEL.K+uid); if(seen&&(+localStorage.getItem(WEL.N+uid)||0)<WEL.EVERY) return; }catch(e){ return; }
+      if(navigator.webdriver||window.__r4uPreview) return;
+      if(Date.now()-t0<2500) return;                                          /* let the account and its pass sync */
+      if(window.__r4uIntroGo&&!window.__r4uIntroDone) return;
+      if(/[?&](pass|prompts|unlock)=/.test(location.search)) return;
+      try{ if(sessionStorage.getItem('_r4uPassResume')) return; }catch(e){}   /* they signed in to buy: the pass sheet comes back instead */
+      var H=document.documentElement, po=$('payOverlay');
+      if($('r4seoGate')||$('r4lnCard')||PK.el||window.r4uGate==='open'||H.classList.contains('r4-lock')||H.classList.contains('r4g-edopen')) return;
+      if(po&&getComputedStyle(po).display!=='none') return;
+      if(document.querySelector('#r4uGenLoad.on')||document.body.classList.contains('pdf-printing')) return;
+      if(Date.now()-LN.typing<5000||document.hidden) return;
+      var a=document.activeElement; if(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable)) return;
+      if(seen&&passOn()) return;                                              /* pass holders: once is enough */
+      welShow(false, seen);
+    })();
+  }
+  window._r4uPreviewSignIn=function(){ var o=$('r4seoGate'); if(o) o.remove(); try{ sessionStorage.removeItem(SEO.S); }catch(e){} seoShow('preview'); };
+  window._r4uPreviewNudge=function(){ if(LN.el) lnHide('preview'); lnShow(); };
+  function seoShow(from, feat){
     if($('r4seoGate')) return;
+    try{ if(typeof window._r4uOneTapCancel==='function') window._r4uOneTapCancel(); }catch(e){}
     try{ sessionStorage.setItem(SEO.S,'1'); sessionStorage.setItem(LN.S,'1'); }catch(e){}   /* the later nudge isn't needed this visit */
     var up=/upload|import/.test(from);
     var g=document.createElement('div'); g.id='r4seoGate'; g.setAttribute('role','dialog'); g.setAttribute('aria-modal','true'); g.setAttribute('aria-labelledby','r4seoT');
     g.innerHTML='<div class="sg-card">'
       +'<span class="sg-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9a4 4 0 0 1 .5 7.97"/><path d="m9 15 3 3 3-3M12 18v-7"/></svg></span>'
-      +'<h2 id="r4seoT">'+(up?'Sign in to save your resume':'Sign in before you start')+'</h2>'
-      +'<p>'+(up?'We’ll read your resume next. Sign in with Google so it’s saved to your account — edit it, download it or share it again from any device.'
-               :'Sign in with Google so your resume is saved to your account from the first line — pick up where you left off on any device.')+'</p>'
-      +'<ul><li>Your resume saved automatically</li><li>Edit and download again anytime</li><li>Job alerts and cover letters in one place</li></ul>'
+      +'<h2 id="r4seoT">'+(feat?feat.h:up?'Sign in to save your resume':'Sign in before you start')+'</h2>'
+      +'<p>'+(feat?feat.p:up?'We’ll read your resume next. Sign in with Google so it’s saved to your account — edit it, download it or share it again from any device.'
+               :'Your resume is saved to your account from the first line — pick up where you left off on any device.')+'</p>'
       +'<button type="button" class="sg-go"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>'
-      +'<button type="button" class="sg-skip">Continue without signing in</button>'
+      +'<button type="button" class="sg-skip">'+(feat?'Not now':'Continue without signing in')+'</button>'
+      +'<div class="sg-more"><div class="sg-free">What you get — free</div>'
+      +'<ul><li>15 days of daily job alerts on WhatsApp</li><li>A free cover letter &amp; LinkedIn rewrite every month</li><li>A free mock interview every month</li></ul>'
+      +'<p class="sg-pass">Need more later? <b>Job Hunt Pass</b> from '+passFrom()+' · 7 days. <button type="button" class="sg-see">See passes</button></p></div>'
       +'<div class="sg-f">Free · we never post anything</div></div>';
     document.body.appendChild(g); window.r4uGate='open'; scrollLock(true);
     /* touch-drags outside the card must not move the page underneath */
     g.addEventListener('touchmove',function(e){ var c=g.querySelector('.sg-card'); if(!(c&&c.contains(e.target)&&c.scrollHeight>c.clientHeight+1)) e.preventDefault(); },{passive:false});
     g.addEventListener('wheel',function(e){ var c=g.querySelector('.sg-card'); if(!(c&&c.contains(e.target)&&c.scrollHeight>c.clientHeight+1)) e.preventDefault(); },{passive:false});
     var closed=false;
-    function close(why){ if(closed) return; closed=true; g.classList.remove('on'); scrollLock(false); window.r4uGate='done'; setTimeout(function(){ if(g.parentNode) g.parentNode.removeChild(g); },250); track('seo sign-in '+why); }
+    function close(why, fly){
+      if(closed) return; closed=true; scrollLock(false); track('seo sign-in '+why);
+      /* while the bird flies and the free benefits show, other pop-ups (the "How it works" video) wait */
+      window.r4uGate=fly?'open':'done'; if(fly) setTimeout(function(){ if(!PK.el&&!$('r4bird')) window.r4uGate='done'; },4000);
+      if(fly&&seoFly(g)) return;                       /* the card flies to the sign-in button */
+      g.classList.remove('on'); setTimeout(function(){ if(g.parentNode) g.parentNode.removeChild(g); },250);
+        if(fly){ var t=signBtn(); if(t) setTimeout(function(){ perkShow(t); },260); else window.r4uGate='done'; }   /* reduced motion: just show what's free */
+    }
     g.querySelector('.sg-go').onclick=function(){ close('google'); try{ signInWithGoogle(); }catch(e){} };
-    g.querySelector('.sg-skip').onclick=function(){ close('skipped'); };
-    g.addEventListener('keydown',function(e){ if(e.key==='Escape') close('skipped'); });
+    /* signed in meanwhile (the sign-in finished loading, or in another tab): the card goes away by itself */
+    var sw=setInterval(function(){ if(closed){ clearInterval(sw); return; } if(lnSignedIn()){ clearInterval(sw); close('closed: signed in meanwhile'); } },500);
+    /* from a feature: "Not now" just closes — it isn't a "no" to the page-load dialog */
+    function skipped(){ if(feat){ try{ if(feat.no) feat.no(); }catch(e){} } else seoSaidNo(); }
+    g.querySelector('.sg-skip').onclick=function(){ skipped(); close('skipped', !feat); };
+    g.querySelector('.sg-see').onclick=function(){ close('see passes'); setTimeout(function(){ try{ if(typeof window._r4uChoosePass==='function') window._r4uChoosePass('7d'); openPayModal(null); if(typeof window._r4uChoosePass==='function') window._r4uChoosePass('7d'); }catch(e){} },260); };
+    g.addEventListener('keydown',function(e){ if(e.key==='Escape'){ skipped(); close('skipped', !feat); } });
     requestAnimationFrame(function(){ g.classList.add('on'); try{ g.querySelector('.sg-go').focus(); }catch(e){} });
     track('seo sign-in shown ('+String(from).slice(0,60)+')');
+  }
+  /* Features that need an account (job alerts, cover letter) ask with the same dialog, headed for that feature */
+  var FEAT={
+    alerts:{h:'Sign in to get job alerts', p:'Fresh jobs for your role on WhatsApp every morning — the first 15 days are free with your Google account.'},
+    cover:{h:'Sign in to write your cover letter', p:'One cover letter a month is free with your Google account — unlimited with a Job Hunt Pass.'},
+    pdf:{h:'Sign in to get your PDF', p:'We’ll send your resume PDF to your Google email or your WhatsApp. It comes with the Job Hunt Pass.'}
+  };
+  window._r4uSignInFor=function(key, onNo){
+    var f=FEAT[key];
+    if(!f||$('r4seoGate')||lnSignedIn()){ try{ signInWithGoogle(); }catch(e){} return; }
+    if(PK.el) try{ perkHide(true); }catch(e){}
+    seoShow('feature: '+key, {h:f.h, p:f.p, no:onNo});
+  };
+  /* ── Prompt preview: open UAT with ?prompts=1 to see every way the Job Hunt Pass is introduced,
+       in order, with the rule for each, without having to reach each state. Nothing is saved,
+       tracked or bought from it. Not available on the live site. ── */
+  function pjOn(){
+    var h=location.hostname, test=h==='localhost'||h==='127.0.0.1'||/\.netlify\.app$/.test(h);
+    try{ if(test&&/[?&]prompts=1/.test(location.search)) sessionStorage.setItem('r4u_prompts','1'); return test&&sessionStorage.getItem('r4u_prompts')==='1'; }catch(e){ return false; }
+  }
+  var PJ=[
+    {h:'Signed out', rows:[
+      {w:'Lands on the home page, or arrives from a guide page', k:'pop', show:'signin', r:'After the intro; from Google search, after their first tap or scroll. Closing it folds the card into a bird that flies to the sign-in button and the free benefits unfold there. A “no” rests every sign-in pop-up for 7 days; after two “no”s they stop for good.'},
+      {w:'Signed out, any time', k:'card', st:'', r:'The sign-in button carries a FREE tag. On a computer, pointing at it shows the free benefits.', perk:1},
+      {w:'About a minute into the builder', k:'pop', show:'nudge', r:'Only if the sign-in dialog didn’t show this visit. Same 7-day rest and two-“no” limit.'},
+      {w:'Resume about 25% filled in', k:'card', st:'1', r:'In the page, never a pop-up. No price. ✕ hides it for 3 days.'}]},
+    {h:'Signed in', rows:[
+      {w:'First time signed in on this device', k:'pop', show:'welcome', r:'Once per account. Says what their account gives free, with both passes. “Continue” sends the bird to their account picture: a PASS tag lands there and their plan unfolds (with a pass: its end date and what it covers). The account menu always has a Job Hunt Pass line.'}]},
+    {h:'Signed in, no pass', rows:[
+      {w:'On Experience', k:'card', st:'1b', r:'Offers the 15 free days of job alerts — only if this account\u2019s alerts are off and its free days are unused (asked from the server). Shown until they tap it; ✕ hides it for 3 days.'},
+      {w:'On Experience, free days used', k:'card', st:'1c', r:'The account\u2019s WhatsApp number has used its 15 free days: offers the Job Hunt Pass instead. Nothing shows if alerts are already on.'},
+      {w:'On the Details steps, 50% or more done', k:'card', st:'2', pct:60, r:'One quiet line with the lowest price. ✕ hides it for 3 days.'},
+      {w:'After Generate', k:'card', st:'3', until:0, r:'Above the download buttons, with both passes. ✕ hides it for this visit.'}]},
+    {h:'When they need it', rows:[
+      {w:'Taps Download PDF, “See passes”, or a pass link', k:'pop', show:'sheet', r:'Always, because they asked. Buying needs sign-in, and the sheet asks for it.'},
+      {w:'Uses up a free tool (cover letter, LinkedIn rewrite, mock interview)', k:'note', r:'A pass card on that tool’s page. Each is free again after 30 days.'},
+      {w:'Last 2 days of the free job alerts', k:'note', r:'The daily WhatsApp alert adds one line: when the free days end, and that a pass keeps them going.'}]},
+    {h:'Has a pass', rows:[
+      {w:'After Generate', k:'card', st:'3', until:Date.now()+5*864e5, r:'Nothing is sold while a pass is active. They see its end date and can connect WhatsApp.'}]}
+  ];
+  function pjInit(){
+    if(window.__r4uPreview) return; window.__r4uPreview=true;
+    try{ Object.defineProperty(window,'r4t',{get:function(){ return function(){}; },set:function(){},configurable:true}); }catch(e){}   /* no analytics from the preview */
+    function noPay(){ var f=function(){ try{ showToast('Preview only: no payment is taken here.'); }catch(e){} }; f.__r4uSignGuard=true; window.startRazorpayPayment=f; }
+    noPay(); setTimeout(noPay,2000); setTimeout(noPay,5000);
+    var css=document.createElement('style'); css.textContent=
+      '#r4pj{position:fixed;inset:0;z-index:100010;background:#f5f5f4;overflow-y:auto;-webkit-overflow-scrolling:touch;font-size:15px;color:#1c1917}'
+      +'#r4pj .pj-in{max-width:560px;margin:0 auto;padding:18px 16px 60px}'
+      +'#r4pj .pj-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}'
+      +'#r4pj h1{font-size:1.15rem;margin:0}#r4pj .pj-sub{margin:0 0 18px;color:#57534e;font-size:.85rem;line-height:1.45}'
+      +'#r4pj h2{margin:22px 0 8px;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:#78716c}'
+      +'#r4pj .pj-row{background:#fff;border:1px solid #e7e5e4;border-radius:14px;padding:12px 14px;margin-bottom:10px}'
+      +'#r4pj .pj-w{font-weight:700;font-size:.9rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}'
+      +'#r4pj .pj-k{font-size:.66rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:#f5f5f4;color:#57534e}'
+      +'#r4pj .pj-k.pop{background:#fff1e6;color:#9a3412}#r4pj .pj-r{margin:4px 0 0;color:#57534e;font-size:.82rem;line-height:1.45}'
+      +'#r4pj .pj-demo{margin-top:10px}#r4pj .pj-demo .r4pn{margin:0}'
+      +'#r4pj button.pj-show{margin-top:10px;font:inherit;font-size:.85rem;font-weight:700;color:#fff;background:#c2410c;border:0;border-radius:10px;padding:8px 14px;cursor:pointer}'
+      +'#r4pj .pj-x{font:inherit;font-size:.82rem;font-weight:700;background:#fff;border:1px solid #d6d3d1;border-radius:10px;padding:6px 10px;cursor:pointer}'
+      +'#r4pjPill{position:fixed;left:12px;bottom:12px;z-index:100009;font:inherit;font-size:.8rem;font-weight:800;color:#fff;background:#1c1917;border:0;border-radius:99px;padding:9px 14px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}';
+    document.head.appendChild(css);
+    var pill=document.createElement('button'); pill.type='button'; pill.id='r4pjPill'; pill.textContent='Prompt preview'; pill.onclick=open; document.body.appendChild(pill);
+    function open(){
+      var old=$('r4pj'); if(old) old.remove();
+      ['r4seoGate','r4lnCard'].forEach(function(id){ var e=$(id); if(e) e.remove(); });
+      try{ if(typeof closePayModal==='function') closePayModal(); }catch(e){}
+      var o=document.createElement('div'); o.id='r4pj'; o.setAttribute('role','dialog'); o.setAttribute('aria-label','Prompt preview');
+      o.innerHTML='<div class="pj-in"><div class="pj-top"><h1>How the Job Hunt Pass is introduced</h1><button type="button" class="pj-x">Close</button></div>'
+        +'<p class="pj-sub">Every prompt, in the order a visitor meets them. Grey labels are in the page; orange ones open on top. Buttons here don’t do anything; use “Show it” to open a pop-up as a visitor sees it. Test only: nothing is saved or bought.</p></div>';
+      var inn=o.firstChild;
+      PJ.forEach(function(g){
+        var h=document.createElement('h2'); h.textContent=g.h; inn.appendChild(h);
+        g.rows.forEach(function(r){
+          var row=document.createElement('div'); row.className='pj-row';
+          row.innerHTML='<div class="pj-w"><span class="pj-k'+(r.k==='pop'?' pop':'')+'">'+(r.k==='pop'?'Pop-up':r.k==='card'?'In the page':'Elsewhere')+'</span>'+r.w+'</div><p class="pj-r">'+r.r+'</p>';
+          if(r.perk){ r.show='perk'; r.k='card'; }
+          if(r.k==='card'&&r.st&&typeof window._r4uPnMake==='function'){
+            var d=document.createElement('div'); d.className='pj-demo';
+            try{ d.appendChild(window._r4uPnMake(r.st, r.pct||0, 'until' in r?{until:r.until}:null)); }catch(e){}
+            d.addEventListener('click',function(e){ e.stopPropagation(); e.preventDefault(); },true);
+            row.appendChild(d);
+          }
+          if(r.show){
+            var b=document.createElement('button'); b.type='button'; b.className='pj-show'; b.textContent='Show it';
+            b.onclick=function(){ o.remove(); setTimeout(function(){
+              if(r.show==='signin') window._r4uPreviewSignIn();
+              else if(r.show==='nudge') window._r4uPreviewNudge();
+              else if(r.show==='perk') window._r4uPerkShow();
+              else if(r.show==='welcome') window._r4uPreviewWelcome();
+              else { try{ if(typeof window._r4uChoosePass==='function') window._r4uChoosePass('7d'); openPayModal(null); }catch(e){} }
+            },150); };
+            row.appendChild(b);
+          }
+          inn.appendChild(row);
+        });
+      });
+      o.querySelector('.pj-x').onclick=function(){ o.remove(); };
+      document.body.appendChild(o);
+    }
+    setTimeout(open, 400);
   }
   /* ── Keep the generated resume when moving between steps ──
      The app copies the Basic-info form over the generated resume on every step change
@@ -2530,7 +3233,9 @@
     if(m&&!m.__r4nf){ m.__r4nf=1; ro.observe(m); }
   }
   function init(){
-    lnInit(); seoInit(); pvModalInit(); var pvmi=setInterval(function(){ if(PVM.init) clearInterval(pvmi); else pvModalInit(); },1500);
+    if(pjOn()) pjInit(); else { lnInit(); seoInit(); }
+    if(!WEL.init){ WEL.init=1; welInit(); }   /* in the preview, pop-ups open only from its "Show it" buttons */
+    pvModalInit(); var pvmi=setInterval(function(){ if(PVM.init) clearInterval(pvmi); else pvModalInit(); },1500);
     if(!build()) return false;
     /* on the live site the page's own scripts can finish loading after this file: keep trying until goToStep exists */
     if(!wrap()){ var wn=0, wi=setInterval(function(){ if(wrap()||++wn>300) clearInterval(wi); },50); }

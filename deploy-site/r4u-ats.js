@@ -4,7 +4,8 @@
    categories). Each check carries its exact points, what is wrong, where to fix it and how,
    so "fix this = +N points" is always true. Then a guided flow walks the person through the
    fixes one by one, opening the right place to edit, with the score updating live.
-   Exposes window.R4UATS = { score(d), open(), guide() }. */
+   The score is free; the full report, the guided fixes and the missing keywords need the Job Hunt Pass.
+   Exposes window.R4UATS = { score(d), open(), guide(), hasPass(), needPass(kind, then) }. */
 (function(){
   'use strict';
   if(window.R4UATS) return;
@@ -166,7 +167,8 @@
   /* the detailed analysis: gauge + issue count, a tab per category, each check with the exact
      lines that need work and a "Fix this" that opens the right place */
   var TAB=null;
-  function report(tab){
+  function report(tab){ needPass('report', function(){ report0(tab); }); }
+  function report0(tab){
     var r=score(data()); last=r; css(); css2(); stopAll();
     var issues=r.fixes.length, cats=r.cats.map(function(c){ var p=Math.round(c.pts/c.max*100), fx=c.checks.filter(function(k){ return k.gain>0; }); return {c:c,p:p,fx:fx,gain:fx.reduce(function(a,k){ return a+k.gain; },0)}; });
     if(tab==null){ tab=TAB; } if(tab==null||!cats[tab]){ var bi=0; cats.forEach(function(x,i){ if(x.gain>cats[bi].gain) bi=i; }); tab=bi; } TAB=tab;
@@ -191,13 +193,70 @@
     var m=shell(h,(issues?'<button type="button" class="go">Fix them one by one →</button>':'')+'<button type="button" class="ln">Back to summary</button>',{title:'Detailed analysis',sub:'Score '+r.score+'/100 · by group'});
     Array.prototype.forEach.call(m.querySelectorAll('.rt button'),function(b){ b.onclick=function(){ report(+b.getAttribute('data-t')); var t=$('r4ats').querySelector('.rt .on'); try{ t&&t.scrollIntoView({inline:'center',block:'nearest'}); }catch(e){} }; });
     Array.prototype.forEach.call(m.querySelectorAll('.fx1'),function(b){ b.onclick=function(){ var w=b.getAttribute('data-w'); track('report fix '+w); if(MODE&&MODE.onFix){ MODE.onFix('where',w); return; } close(); openWhere(w); }; });
-    var g=m.querySelector('.go'); if(g) g.onclick=function(){ if(MODE&&MODE.onFix){ MODE.onFix('guide'); return; } close(); guide(); };
+    var g=m.querySelector('.go'); if(g) g.onclick=function(){ needPass('guide', function(){ if(MODE&&MODE.onFix){ MODE.onFix('guide'); return; } close(); guide0(); }); };
     m.querySelector('.ln').onclick=function(){ try{ sessionStorage.setItem('r4atsSeen',String(r.score)); }catch(e){} reveal(); };
     track('report '+r.score);
     return r;
   }
   function fmt(n){ return (Math.round(n*10)/10).toString().replace(/\.0$/,''); }
   function close(){ try{ stopAll(); }catch(e){} var m=$('r4ats'); if(m&&m.classList.contains('on')){ m.classList.remove('on'); try{ if(window.r4uScrollLock) window.r4uScrollLock(false); }catch(e){} } }
+
+  /* ---------- Job Hunt Pass: the score is free; the full report, the guided fixes and the
+     missing keywords come with the pass ---------- */
+  function hasPass(){
+    try{ if(typeof hasPaid==='function'&&hasPaid()) return true; }catch(e){}                    /* the builder */
+    try{ var T=window.R4UTools; if(T&&T.passUntil&&T.passUntil()>0) return true; }catch(e){}    /* the tool pages */
+    return false;
+  }
+  var LOCK={report:['See your full ATS report','Every check, what it found in your resume and exactly what to change.'],
+    guide:['Fix your resume one by one','We open each place to edit and your score updates as you fix it.'],
+    keywords:['See your missing keywords','The keywords recruiters expect for your target role that your resume doesn’t have yet.']};
+  var PEND=null, PT=0;
+  function needPass(kind, then){ if(hasPass()){ then(); return; } lockAsk(kind, then); }
+  function lockCss(){
+    if($('r4atsLockCss')) return; var st=document.createElement('style'); st.id='r4atsLockCss';
+    st.textContent='#r4atsLock{position:fixed;inset:0;z-index:100040;background:rgba(28,25,23,.55);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .2s}'
+      +'#r4atsLock.on{opacity:1}#r4atsLock .lk{width:min(460px,100%);background:#fff;border-radius:22px 22px 0 0;padding:22px 20px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -20px 50px -20px rgba(0,0,0,.4);font-family:inherit;color:#1c1917;transform:translateY(16px);transition:transform .25s cubic-bezier(.2,.8,.2,1)}'
+      +'#r4atsLock.on .lk{transform:none}@media(min-width:700px){#r4atsLock{align-items:center}#r4atsLock .lk{border-radius:22px}}'
+      +'#r4atsLock .ey{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:99px;background:#fff4dc;border:1px solid #fde3b0;color:#9a3412;font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}'
+      +'#r4atsLock h3{margin:12px 0 6px;font-size:1.25rem;line-height:1.2;letter-spacing:-.01em}#r4atsLock p{margin:0;color:#57534e;font-size:.9rem;line-height:1.45}'
+      +'#r4atsLock ul{list-style:none;margin:14px 0 0;padding:12px 14px;border-radius:14px;background:#fffaf3;border:1px solid #f3e4d1;display:flex;flex-direction:column;gap:7px}'
+      +'#r4atsLock li{display:flex;gap:8px;font-size:.86rem;line-height:1.35;color:#292524}#r4atsLock li b{font-weight:700}#r4atsLock li::before{content:"\\2713";color:#16a34a;font-weight:800;flex:none}'
+      +'#r4atsLock .lk-go{display:flex;align-items:center;justify-content:center;width:100%;margin-top:16px;padding:15px 16px;border:0;border-radius:14px;background:linear-gradient(135deg,#fcd34d 0%,#fbbf24 45%,#f59e0b 100%);color:#431407;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;box-shadow:0 14px 26px -16px rgba(234,88,12,.75)}'
+      +'#r4atsLock .lk-no{display:block;margin:8px auto 0;padding:8px 12px;border:0;background:none;color:#78716c;font:inherit;font-size:.86rem;font-weight:600;cursor:pointer}'
+      +'#r4atsLock .lk-go:focus-visible,#r4atsLock .lk-no:focus-visible{outline:2px solid #b45309;outline-offset:2px}'
+      +'@media (prefers-reduced-motion:reduce){#r4atsLock,#r4atsLock .lk{transition:none}}';
+    document.head.appendChild(st);
+  }
+  function price(){ try{ var T=window.R4UTools; if(T&&T.fromPrice) return T.fromPrice(); }catch(e){} try{ return /Calcutta|Kolkata/.test(Intl.DateTimeFormat().resolvedOptions().timeZone||'')?'₹49':'$6.99'; }catch(e){ return '₹49'; } }
+  function lockAsk(kind, then){
+    lockCss(); var old=$('r4atsLock'); if(old) old.remove();
+    var L=LOCK[kind]||LOCK.report, prev=document.activeElement;
+    var g=document.createElement('div'); g.id='r4atsLock'; g.setAttribute('role','dialog'); g.setAttribute('aria-modal','true'); g.setAttribute('aria-labelledby','r4atsLockT');
+    g.innerHTML='<div class="lk"><span class="ey">🔒 Job Hunt Pass</span><h3 id="r4atsLockT">'+esc(L[0])+'</h3><p>'+esc(L[1])+' Your ATS score stays free.</p>'
+      +'<ul><li><span><b>Full ATS report</b> — all 27 checks, with what to change</span></li><li><span><b>Fix them one by one</b> — your score updates live</span></li><li><span><b>Missing keywords</b> for your target role</span></li><li><span>Plus unlimited PDFs, job alerts, mock interviews and cover letters</span></li></ul>'
+      +'<button type="button" class="lk-go">Get the Job Hunt Pass · from '+price()+'</button><button type="button" class="lk-no">Not now</button></div>';
+    document.body.appendChild(g); requestAnimationFrame(function(){ g.classList.add('on'); try{ g.querySelector('.lk-go').focus(); }catch(e){} });
+    function shut(){ g.classList.remove('on'); setTimeout(function(){ if(g.parentNode) g.parentNode.removeChild(g); },200); try{ if(prev&&prev.focus) prev.focus(); }catch(e){} }
+    g.addEventListener('click',function(e){ if(e.target===g){ track('pass lock '+kind+' closed'); shut(); } });
+    g.addEventListener('keydown',function(e){ if(e.key==='Escape'){ track('pass lock '+kind+' closed'); shut(); } });
+    g.querySelector('.lk-no').onclick=function(){ track('pass lock '+kind+' not now'); shut(); };
+    g.querySelector('.lk-go').onclick=function(){
+      track('pass lock '+kind+' → pass'); shut();
+      if(typeof openPayModal==='function'&&$('payModal')){                       /* the builder: buy here, then carry on */
+        close(); PEND={then:then,t:Date.now()}; clearInterval(PT);
+        PT=setInterval(function(){
+          if(!PEND||Date.now()-PEND.t>20*60000){ PEND=null; clearInterval(PT); return; }
+          if(hasPass()){ var f=PEND.then; PEND=null; clearInterval(PT); track('pass lock '+kind+' → paid'); setTimeout(function(){ try{ f(); }catch(e){} },1500); }
+        },800);
+        try{ if(typeof window._r4uChoosePass==='function') window._r4uChoosePass('7d'); openPayModal(null); if(typeof window._r4uChoosePass==='function') window._r4uChoosePass('7d'); }catch(e){}
+        return;
+      }
+      try{ sessionStorage.setItem('r4atsAfterPass','1'); }catch(e){}                 /* a tool page: buy on the builder, come back */
+      var T=window.R4UTools; location.href=(T&&T.passUrl)?T.passUrl('ats',location.pathname):'/?pass=ats&back='+encodeURIComponent(location.pathname);
+    };
+    track('pass lock '+kind);
+  }
 
   /* ---------- guided fixes: place by place ---------- */
   var PLACE={experience:'Experience',summary:'Summary',skills:'Skills',contact:'Name & contact',education:'Education',template:'Template',length:'Length'};
@@ -209,7 +268,8 @@
   }
   /* stops in order of how many points they can add */
   function stops(r){ var m={}, L=[]; r.fixes.forEach(function(f){ var w=f.where||'experience'; if(!m[w]){ m[w]={w:w,gain:0,ids:[]}; L.push(m[w]); } m[w].gain+=f.gain; m[w].ids.push(f.id); }); L.sort(function(a,b){ return b.gain-a.gain; }); return L; }
-  function guide(){
+  function guide(){ needPass('guide', guide0); }
+  function guide0(){
     var r=score(data()); if(!r.fixes.length){ report(); return; } css();
     G={start:r.score, plan:stops(r), i:0};
     var c=$('r4atsC'); if(!c){ c=document.createElement('div'); c.id='r4atsC'; c.setAttribute('role','status'); document.body.appendChild(c); }
@@ -505,7 +565,7 @@
     later(function(){ gv.style.strokeDashoffset=(len*(1-r.score/100)).toFixed(1); var t0=0, dur=RM?1:1300; function step(ts){ if(!t0) t0=ts; var p=Math.min(1,(ts-t0)/dur), e=1-Math.pow(1-p,3); nb.firstChild.nodeValue=String(Math.round(r.score*e)); if(p<1) requestAnimationFrame(step); else if(r.score>=70) confetti(gw); } requestAnimationFrame(step); },RM?0:780);
     Array.prototype.forEach.call(m.querySelectorAll('.sec li'),function(el,i){ later(function(){ el.classList.add('on'); },1900+i*260); });
     Array.prototype.forEach.call(m.querySelectorAll('.bk,.fxr'),function(el){ var go=function(){ stopAll(); report(+el.getAttribute('data-t')); }; el.onclick=go; el.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; });
-    var g=m.querySelector('.go'); if(g) g.onclick=function(){ if(MODE&&MODE.onFix){ MODE.onFix('guide'); return; } close(); guide(); };
+    var g=m.querySelector('.go'); if(g) g.onclick=function(){ needPass('guide', function(){ if(MODE&&MODE.onFix){ MODE.onFix('guide'); return; } close(); guide0(); }); };
     m.querySelector('.ln').onclick=function(){ stopAll(); report(); };
     track('reveal '+r.score); return r;
   }
@@ -599,7 +659,7 @@
   function mountSummary(el,r){
     css(); css2(); css3(); el.innerHTML='<div class="r4as">'+summaryHTML(r)+'<div class="acts">'+(r.fixes.length?'<button type="button" class="go">Fix them in the builder →</button>':'')+'<button type="button" class="ln">See the detailed analysis</button></div></div>';
     Array.prototype.forEach.call(el.querySelectorAll('.bk,.fxr'),function(b){ var go=function(){ report(+b.getAttribute('data-t')); }; b.onclick=go; b.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; });
-    var g=el.querySelector('.acts .go'); if(g) g.onclick=function(){ if(MODE&&MODE.onFix) MODE.onFix('guide'); };
+    var g=el.querySelector('.acts .go'); if(g) g.onclick=function(){ needPass('guide', function(){ if(MODE&&MODE.onFix) MODE.onFix('guide'); }); };
     el.querySelector('.acts .ln').onclick=function(){ report(); };
   }
   /* the same screens for a resume that is not in the builder (the free ATS checker page).
@@ -615,10 +675,10 @@
     (function wait(){
       var ok=false; try{ ok=typeof currentStep!=='undefined'&&currentStep===8&&typeof lastResumeData!=='undefined'&&lastResumeData&&(lastResumeData.experience||lastResumeData.summary)&&document.querySelector('#resumeOutput .resume-a4-page'); }catch(e){}
       if(!ok){ if(Date.now()-t0<15000) setTimeout(wait,400); return; }
-      setTimeout(function(){ track('from checker '+(w||'guide')); if(w&&w!=='length') openWhere(w); else guide(); },900);
+      setTimeout(function(){ track('from checker '+(w||'guide')); if(w&&w!=='length') needPass('guide', function(){ openWhere(w); }); else guide(); },900);
     })();
   })();
-  window.R4UATS={score:score, open:function(){ MODE=null; ENV=null; return intro(); }, check:check, fromText:fromText, summary:mountSummary, report:report, reveal:reveal, guide:guide, close:close};
+  window.R4UATS={hasPass:hasPass, needPass:needPass, score:score, open:function(){ MODE=null; ENV=null; return intro(); }, check:check, fromText:fromText, summary:mountSummary, report:report, reveal:reveal, guide:guide, close:close};
   /* the rest of the site (Refine panel, review, resume tips) reads computeATSScore: give it the same number */
   function siteScore(d){ var r=score(d||data()), items=[]; r.cats.forEach(function(c){ c.checks.forEach(function(k){ items.push({label:k.label,status:k.status}); }); }); return {score:r.score, items:items}; }
   /* on the live site the page's own scripts can load after this file and define their older

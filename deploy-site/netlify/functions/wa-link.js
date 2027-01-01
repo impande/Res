@@ -70,7 +70,7 @@ exports.handler = async (event) => {
   try { body = JSON.parse(event.body || '{}'); } catch (e) { return { statusCode: 400, headers, body: JSON.stringify({ error: 'bad_json' }) }; }
 
   const action = body.action || 'create';
-  const KNOWN = ['create', 'sync', 'versions', 'pending-get', 'pending-clear'];
+  const KNOWN = ['create', 'pass-link', 'sync', 'versions', 'pending-get', 'pending-clear'];
   if (KNOWN.indexOf(action) < 0) return { statusCode: 400, headers, body: JSON.stringify({ error: 'bad_action' }) };
 
   const uid = await verifyIdToken(body.idToken);
@@ -112,6 +112,9 @@ exports.handler = async (event) => {
 
   const code = code6();
   await redisSet('walink:' + code, uid, 600); // 10 minutes to use the code
+  // pass-link: the same code, but the bot only connects the number to the account
+  // (Job Hunt Pass → job alerts + mock interviews) instead of opening resume editing.
+  if (action === 'pass-link') await redisSet('walinkp:' + code, '1', 600);
 
   const waText = encodeURIComponent('Hello Resume4U, LINK ' + code);
   return {

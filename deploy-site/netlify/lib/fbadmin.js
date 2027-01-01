@@ -80,7 +80,7 @@ async function listUsers() {
     const r = await fetch(u, { headers: { Authorization: 'Bearer ' + tok } });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error('Could not list accounts: ' + ((j.error && j.error.message) || r.status));
-    (j.users || []).forEach((x) => out.push({ uid: x.localId, email: String(x.email || '').toLowerCase(), verified: !!x.emailVerified, name: String(x.displayName || ''), disabled: !!x.disabled, created: +x.createdAt || 0 }));
+    (j.users || []).forEach((x) => out.push({ uid: x.localId, email: String(x.email || '').toLowerCase(), verified: !!x.emailVerified, name: String(x.displayName || ''), disabled: !!x.disabled, created: +x.createdAt || 0, lastLogin: +x.lastLoginAt || 0 }));
     page = j.nextPageToken || '';
     if (!page || !(j.users || []).length) break;
   }

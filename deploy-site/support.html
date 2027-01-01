@@ -60,13 +60,64 @@
   }
   .chat-hd .back{display:none;border:0;background:transparent;font-size:1.3rem;cursor:pointer;color:var(--text);padding:2px 6px;}
   /* tabs */
-  .tabs{display:flex;gap:4px;background:rgba(0,0,0,.14);padding:3px;border-radius:11px;}
+  .tabs{display:flex;gap:4px;background:rgba(0,0,0,.14);padding:3px;border-radius:11px;min-width:0;overflow-x:auto;scrollbar-width:none;}
   header .tabs button{background:transparent;padding:6px 12px;}
   header .tabs button[aria-selected="true"]{background:#fff;color:#0f5132;}
-  body.trk .wrap,body.ai .wrap{display:none;} body:not(.trk) #track{display:none;} body:not(.ai) #aiu{display:none;}
-  body.trk #openCount,body.ai #openCount{display:none;}
+  body.trk .wrap,body.ai .wrap,body.ppl .wrap{display:none;} body:not(.trk) #track{display:none;} body:not(.ai) #aiu{display:none;} body:not(.ppl) #ppl{display:none;}
+  body.trk #openCount,body.ai #openCount,body.ppl #openCount{display:none;}
   /* tracking */
-  #track,#aiu{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;}
+
+  /* users & deliveries */
+  .pp-st{--ok:#0aac23;--warn:#fbb315;--bad:#dc3c3d;--wait:#94a3b8;--none:#e2e8f0;}
+  .pp-note{background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;border-radius:12px;padding:10px 12px;font-size:.78rem;line-height:1.45;}
+  .pp-note b{font-weight:800;}
+  .pp-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 10px;font-size:.72rem;color:var(--muted);font-weight:600;}
+  .pp-leg span{display:inline-flex;align-items:center;gap:5px;} .pp-leg i{width:10px;height:10px;border-radius:3px;display:inline-block;}
+  .pp-chart{position:relative;display:grid;grid-template-columns:30px 1fr;gap:6px;}
+  .pp-y{display:flex;flex-direction:column;justify-content:space-between;font-size:.66rem;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;height:160px;}
+  .pp-cols{display:flex;align-items:flex-end;gap:2px;height:160px;border-bottom:1px solid var(--border);background:linear-gradient(to top,transparent calc(50% - 1px),#f1f5f9 calc(50% - 1px),#f1f5f9 50%,transparent 50%);}
+  .pp-col{flex:1;min-width:3px;height:100%;display:flex;flex-direction:column-reverse;gap:2px;cursor:default;position:relative;}
+  .pp-col:hover{background:rgba(15,23,42,.04);}
+  .pp-col i{display:block;width:100%;}
+  .pp-col i:last-child{border-radius:4px 4px 0 0;}
+  .pp-x{grid-column:2;display:flex;justify-content:space-between;font-size:.64rem;color:var(--muted);font-variant-numeric:tabular-nums;}
+  .pp-tip{position:fixed;z-index:60;pointer-events:none;background:#0f172a;color:#fff;border-radius:9px;padding:8px 10px;font-size:.72rem;line-height:1.5;min-width:150px;display:none;box-shadow:0 8px 24px -8px rgba(0,0,0,.5);}
+  .pp-tip b{display:block;margin-bottom:2px;} .pp-tip span{display:flex;align-items:center;gap:6px;justify-content:space-between;} .pp-tip span em{font-style:normal;display:inline-flex;align-items:center;gap:5px;} .pp-tip i{width:8px;height:8px;border-radius:2px;display:inline-block;}
+  .pp-tgl{border:0;background:transparent;font:inherit;font-size:.72rem;font-weight:700;color:#0f766e;cursor:pointer;margin-left:auto;padding:2px 4px;}
+  .pp-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .pp-bar input{font:inherit;font-size:.8rem;padding:7px 10px;border:1px solid var(--border);border-radius:10px;min-width:200px;flex:1;max-width:320px;background:var(--card);color:var(--text);}
+  .pp-bar input:focus-visible,.pp-tbl tr:focus-visible{outline:2px solid #0f766e;outline-offset:1px;}
+  .pp-tbl tr.pr{cursor:pointer;} .pp-tbl tr.pr:hover td{background:#f8fafc;}
+  .pp-tbl td{vertical-align:middle!important;}
+  .pp-who b{display:block;font-weight:700;} .pp-who span{display:block;color:var(--muted);font-size:.7rem;}
+  .pp-chip{display:inline-block;font-size:.64rem;font-weight:800;padding:2px 7px;border-radius:999px;background:#f1f5f9;color:#334155;margin:1px 2px 1px 0;white-space:nowrap;}
+  .pp-chip.pass{background:#fef3c7;color:#92400e;} .pp-chip.al{background:#dcfce7;color:#166534;} .pp-chip.off{background:#f1f5f9;color:#64748b;} .pp-chip.stop{background:#ffedd5;color:#9a3412;}
+  .pp-key{font-size:.7rem;color:var(--muted);line-height:2;margin:-2px 0 8px;}
+  #ppF{max-width:100%;overflow-x:auto;scrollbar-width:none;} #ppF button{white-space:nowrap;}
+  .pp-tbl td.c-res{display:none;}
+  .pp-tbl td.c-al .pp-strip{margin-top:5px;}
+  .pp-tbl td.c-pass b{font-weight:700;} .pp-tbl td.c-res{text-align:right;white-space:nowrap;font-weight:800;font-variant-numeric:tabular-nums;}
+  .pp-tbl tr.h td{white-space:nowrap;} .pp-tbl tr.h .sm{display:none;}
+  @media(max-width:640px){
+    .pp-bar input{max-width:none;min-width:0;width:100%;flex:1 0 100%;}
+    #ppTbl{table-layout:fixed;font-size:.74rem;}
+    #ppTbl .c-svc,#ppTbl .c-ok,#ppTbl .c-bad,#ppTbl .c-last,#ppTbl .pp-strip{display:none;}
+    #ppTbl td.c-res{display:table-cell;}
+    #ppTbl td{padding:9px 4px;} #ppTbl tr.h .lg{display:none;} #ppTbl tr.h .sm{display:inline;}
+    #ppTbl td.c-who{width:44%;min-width:0;} #ppTbl td.c-pass{width:23%;} #ppTbl td.c-al{width:19%;} #ppTbl td.c-res{width:14%;}
+    #ppTbl .pp-who span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    #ppTbl .pp-who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  }
+  .pp-strip{display:flex;gap:2px;} .pp-strip i{width:9px;height:14px;border-radius:2px;background:transparent;box-shadow:inset 0 0 0 1px #e2e8f0;}
+  .pp-ok{color:#15803d;font-weight:800;} .pp-bad{color:#b91c1c;font-weight:800;}
+  .pp-more{border:1px solid var(--border);background:var(--card);border-radius:10px;font:inherit;font-weight:700;font-size:.78rem;padding:8px 14px;cursor:pointer;margin-top:10px;}
+  .pv-sec{padding:10px 16px;border-bottom:1px solid var(--border);font-size:.78rem;line-height:1.5;}
+  .pv-sec h4{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px;}
+  .pv-warn{color:#9a3412;font-weight:700;}
+  .pv-day{list-style:none;font-size:.68rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:12px 0 2px!important;border:0!important;display:block!important;}
+  .pv-ic{width:20px;height:20px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:900;color:#fff;}
+  @media (prefers-reduced-motion:no-preference){ .pp-col i{transition:height .2s ease;} }
+  #track,#aiu,#ppl{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;}
   table.tl.cols td{white-space:nowrap;} table.tl.cols td:first-child{white-space:normal;min-width:140px;overflow-wrap:break-word;} table.tl.cols tr.h td{color:var(--muted);font-weight:700;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;}
   table.tl tr.tot td{border-top:2px solid var(--border);font-weight:800;}
   .tbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
@@ -157,11 +208,11 @@
     header{flex-wrap:wrap;row-gap:10px;padding:10px 12px 12px;padding-top:max(10px,env(safe-area-inset-top));}
     header h1{font-size:.98rem;}
     header .pill{display:none;}
-    header .tabs{order:5;flex:1 0 100%;}
-    header .tabs button{flex:1;padding:8px 10px;font-size:.84rem;}
+    header .tabs{order:5;flex:1 0 100%;display:grid;grid-template-columns:1fr 1fr;overflow:visible;}
+    header .tabs button{flex:1;padding:8px 8px;font-size:.8rem;}
     header #refreshBtn .lbl{display:none;}
     header button{padding:7px 10px;}
-    #track,#aiu{padding:12px;}
+    #track,#aiu,#ppl{padding:12px;}
     .tblw{overflow-x:auto;margin:0 -4px;} table.tl.cols td{padding:6px 3px;} .card h3{flex-wrap:wrap;}
   }
 </style>
@@ -177,7 +228,7 @@
 
 <header>
   <h1>🛟 Support desk</h1>
-  <div class="tabs" role="tablist"><button id="tabSup" role="tab" aria-selected="true">💬 Support<b id="supCount" data-n="0"></b></button><button id="tabTrk" role="tab" aria-selected="false">📊 Tracking</button><button id="tabAi" role="tab" aria-selected="false">📡 API usage</button></div>
+  <div class="tabs" role="tablist"><button id="tabSup" role="tab" aria-selected="true">💬 Support<b id="supCount" data-n="0"></b></button><button id="tabTrk" role="tab" aria-selected="false">📊 Tracking</button><button id="tabAi" role="tab" aria-selected="false">📡 API usage</button><button id="tabPpl" role="tab" aria-selected="false">👥 Users &amp; deliveries</button></div>
   <span class="pill" id="openCount">0 open</span>
   <span class="sp"></span>
   <button id="refreshBtn" aria-label="Refresh">↻<span class="lbl"> Refresh</span></button>
@@ -245,6 +296,33 @@
   <div class="card"><h3>API usage <i>calls your site made to each outside API, and the estimated cost</i></h3><div class="tblw"><table class="tl cols" id="apiSum"></table></div>
     <p class="muted" id="apiNote" style="margin-top:8px"></p></div>
 </section>
+<section id="ppl" aria-label="Users and deliveries" class="pp-st">
+  <div class="tbar">
+    <div class="seg" id="ppRange"><button data-d="7">7 days</button><button data-d="30" aria-pressed="true">30 days</button><button data-d="90">90 days</button></div>
+    <span class="envb" id="ppEnv">…</span>
+    <span class="tnote" id="ppSince"></span>
+  </div>
+  <div id="ppNotes"></div>
+  <div class="kpis" id="ppKpis"><div class="kpi"><b>…</b><span>Loading</span></div></div>
+  <div class="card"><h3>Job alerts per day <i>each subscriber's 9 AM alert: delivered or not</i><button class="pp-tgl" id="ppTblT" aria-pressed="false">Show as table</button></h3>
+    <div class="pp-leg" id="ppLeg"></div><div id="ppChart"></div></div>
+  <div class="grid2">
+    <div class="card"><h3>Success and failure by service <i>this period</i></h3><div class="tblw"><table class="tl cols" id="ppSvc"></table></div>
+      <p class="muted" style="margin-top:8px">Job alerts count days per person (one alert a day). Other services count each attempt. “Nothing to do” = no new jobs, paused, skipped.</p></div>
+    <div class="card"><h3>Why things failed <i>most common first</i></h3><div class="tblw"><table class="tl" id="ppWhy"></table></div></div>
+  </div>
+  <div class="card"><h3>People <i id="ppCount"></i><button class="pp-tgl" id="ppCsv">Download CSV</button></h3>
+    <div class="pp-bar" style="margin-bottom:10px">
+      <input id="ppQ" type="search" placeholder="Search name, email or number" aria-label="Search people">
+      <div class="seg" id="ppF"><button data-f="all" aria-pressed="true">All</button><button data-f="pass">With a pass</button><button data-f="nopass">No pass</button><button data-f="alerts">Alerts on</button><button data-f="aloff">Alerts stopped</button><button data-f="fail">Had a failure</button><button data-f="noacc">No account</button></div>
+    </div>
+    <p class="pp-key">Job alerts: <span class="pp-chip al">Free</span> on free days · <span class="pp-chip al">Pass</span> through the pass · <span class="pp-chip stop">Stopped</span> free days used or pass ended · <span class="pp-chip off">Left</span> unsubscribed · — never signed up</p>
+    <div class="tblw"><table class="tl cols pp-tbl" id="ppTbl"></table></div>
+    <div id="ppMoreW"></div>
+  </div>
+</section>
+<div class="jv" id="pv" role="dialog" aria-modal="true" aria-labelledby="pvT"><div class="pan"><div class="ph"><div><b id="pvT">Person</b><div id="pvM"></div></div><button id="pvX">Close</button></div><div id="pvB" style="overflow-y:auto;flex:1"></div></div></div>
+<div class="pp-tip" id="ppTip" role="tooltip"></div>
 <div class="jv" id="jv"><div class="pan"><div class="ph"><div><b id="jvT">Visit</b><div id="jvM"></div></div><button id="jvX">Close</button></div><ol id="jvL"></ol></div></div>
 
 <script>
@@ -333,7 +411,7 @@ function ccName(cc){ return /^[A-Z]{2}$/.test(cc||'')?cc:'Unknown'; }
 function devIc(d){ return d==='mobile'?'📱':d==='tablet'?'📲':'💻'; }
 function rows(el,list,fn){ el.innerHTML=list&&list.length?list.map(fn).join(''):'<tr><td class="muted">No data yet</td></tr>'; }
 function meterRow(label,n,max,sub){ return '<tr><td>'+label+(sub?'<span class="pg">'+sub+'</span>':'')+'<span class="meter"><i style="width:'+Math.max(2,Math.round(n/max*100))+'%"></i></span></td><td class="n">'+fmt(n)+'</td></tr>'; }
-function setTab(t){ var trk=t==='trk', ai=t==='ai'; document.body.classList.toggle('trk',trk); document.body.classList.toggle('ai',ai); document.getElementById('tabSup').setAttribute('aria-selected',String(!trk&&!ai)); document.getElementById('tabTrk').setAttribute('aria-selected',String(trk)); document.getElementById('tabAi').setAttribute('aria-selected',String(ai)); if(trk) loadTrack(); if(ai) loadAI(); if(!trk&&!ai) pollNow(); }
+function setTab(t){ var trk=t==='trk', ai=t==='ai', pp=t==='ppl'; document.body.classList.toggle('trk',trk); document.body.classList.toggle('ai',ai); document.body.classList.toggle('ppl',pp); document.getElementById('tabSup').setAttribute('aria-selected',String(!trk&&!ai&&!pp)); document.getElementById('tabTrk').setAttribute('aria-selected',String(trk)); document.getElementById('tabAi').setAttribute('aria-selected',String(ai)); document.getElementById('tabPpl').setAttribute('aria-selected',String(pp)); if(trk) loadTrack(); if(ai) loadAI(); if(pp) loadPeople(); if(!trk&&!ai&&!pp) pollNow(); }
 function loadTrack(){
   loadRatings();
   return Promise.all([api('stats',{days:tDays,hide:hideSus?1:0}),api('sessions',{limit:60})]).then(function(r){ var s=r[0]||{}, ss=(r[1]||{}).sessions||[]; tLoaded=true;
@@ -428,6 +506,7 @@ function openJourney(sid){
 document.getElementById('tabSup').addEventListener('click',function(){ setTab('sup'); });
 document.getElementById('tabTrk').addEventListener('click',function(){ setTab('trk'); });
 document.getElementById('tabAi').addEventListener('click',function(){ setTab('ai'); });
+document.getElementById('tabPpl').addEventListener('click',function(){ setTab('ppl'); });
 
 /* ── API usage tab: one line per outside API — calls and estimated cost ── */
 var aDays=7;
@@ -458,7 +537,164 @@ document.getElementById('tokGo').addEventListener('click',function(){
     .catch(function(){ showGate('Token rejected.'); });
 });
 document.getElementById('tokIn').addEventListener('keydown',function(e){ if(e.key==='Enter') document.getElementById('tokGo').click(); });
-document.getElementById('refreshBtn').addEventListener('click',function(){ if(document.body.classList.contains('trk')) { loadTrack(); return; } if(document.body.classList.contains('ai')) { loadAI(); return; } loadList(); if(cur) openTicket(cur); });
+/* ---------- Users & deliveries ---------- */
+var ppDays=30, ppData=null, ppFilter='all', ppQ='', ppShow=100, ppTable=false;
+var PPC={ok:'#0aac23',warn:'#fbb315',bad:'#dc3c3d',wait:'#94a3b8',none:'#e2e8f0'};
+/* job-alert day outcomes, bottom of each column first */
+var PPA=[['delivered','Delivered or read',PPC.ok,'✓'],['emailed','Blocked → emailed instead',PPC.warn,'!'],['failed','Not delivered',PPC.bad,'✕'],['sent','Sent, no receipt yet',PPC.wait,'…'],['nothing','Nothing to send',PPC.none,'–']];
+var PPSVC={alerts:'Job alerts (WhatsApp)',wa:'Other WhatsApp messages',email:'Emails',pdf:'PDF by email / WhatsApp',pay:'Payments & renewals',tool:'Tools (cover letter, LinkedIn, ATS, mock interview)'};
+var PPST={read:'Read',delivered:'Delivered',sent:'Sent',failed:'Not delivered / failed',emailed:'Emailed instead',not_emailed:'Could not email instead',credited:'+1 pass day (alert missed)',no_new:'No new jobs',no_listings:'No listings found',paused:'Paused (free days / pass ended)',ended:'Subscription ended',skipped:'Skipped',done:'Done',started:'Started',limit:'Free one already used',paid:'Paid',renewed:'Renewed',renew_failed:'Renewal failed',cancelled:'Turned off',error:'Error',bounced:'Bounced'};
+var PPK={read:'ok',delivered:'ok',sent:'ok',emailed:'ok',paid:'ok',renewed:'ok',done:'ok',started:'ok',failed:'fail',error:'fail',not_emailed:'fail',declined:'fail',renew_failed:'fail',bounced:'fail'};
+var PPFAIL={alerts:'Not delivered',wa:'Not delivered',email:'Email failed',pdf:'Not sent',pay:'Payment failed',tool:'Failed'};
+var PPMAIL={welcome:'Welcome email',jobs:'Today\u2019s jobs by email (WhatsApp blocked)',alertsoff:'\u201cYour job alerts stopped\u201d',alertcredit:'\u201cWe added a day to your pass\u201d',remind1:'Reminder 1 (unfinished resume)',remind2:'Reminder 2 (unfinished resume)',comeback:'Come-back email',payfail:'\u201cYour payment didn\u2019t go through\u201d',news:'Newsletter'};
+function ppLabel(svc,st){ return st==='failed'?(PPFAIL[svc]||'Failed'):(PPST[st]||st); }
+function ppDetail(svc,d){ d=String(d||''); if(svc==='email'){ var m=/^([a-z0-9]+)( · (.*))?$/.exec(d); if(m&&PPMAIL[m[1]]) return PPMAIL[m[1]]+(m[3]?' · '+m[3]:''); } return d; }
+function escA(s){ return esc(s).replace(/"/g,'&quot;'); }
+function ppDate(ms){ if(!ms) return '—'; try{ return new Date(ms).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}); }catch(e){ return ''; } }
+function ppDay(d){ try{ return new Date(d+'T00:00:00+05:30').toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'}); }catch(e){ return d; } }
+function ppTime(t){ try{ return new Date(t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}); }catch(e){ return ''; } }
+function ppOutcome(o){ return o==='read'||o==='delivered'?PPA[0]:o==='emailed'?PPA[1]:o==='failed'?PPA[2]:o==='sent'?PPA[3]:o?PPA[4]:null; }
+function ppName(p){ return p.name||(p.email?p.email.split('@')[0]:'')||(p.phones[0]?'+'+p.phones[0]:'Unknown'); }
+function ppSub(p){ var a=[], nm=ppName(p); if(p.email) a.push(p.email);
+  var ph=p.phones.filter(function(x){ return '+'+x!==nm; }); if(ph.length) a.push('+'+ph.join(', +'));
+  if(!p.uid) a.push('WhatsApp only · no account'); return a.join(' · '); }
+function ppAl(p){ var A=p.alerts; if(!A) return ''; if(A.on) return A.onPass?'pass':'free'; return A.subscribed?'stopped':'left'; }
+function ppFails(p){ var n=0; for(var k in (p.counts||{})) n+=p.counts[k].fail||0; return n; }
+function ppOks(p){ var n=0; for(var k in (p.counts||{})) n+=p.counts[k].ok||0; return n; }
+function loadPeople(){
+  document.getElementById('ppKpis').innerHTML='<div class="kpi"><b>…</b><span>Loading</span></div>';
+  return api('people',{days:ppDays},'POST').then(function(j){ ppData=j; renderPeople(); })
+    .catch(function(e){ if((''+e.message).indexOf('unauthorized')>=0){ TOKEN=''; try{localStorage.removeItem('_supTok');}catch(_){ } showGate('Token rejected.'); return; }
+      document.getElementById('ppKpis').innerHTML='<div class="kpi"><b>!</b><span>Could not load: '+esc(e.message||e)+'</span></div>'; });
+}
+function renderPeople(){
+  var j=ppData, S=j.summary, A=S.alerts, Ps=S.passes;
+  var eb=document.getElementById('ppEnv'); eb.textContent=j.env==='production'?'Live site':'Test data (UAT)'; eb.className='envb'+(j.env==='production'?' prod':'');
+  document.getElementById('ppSince').textContent=S.logSince?('Delivery log since '+ppDate(S.logSince)+'. Earlier job-alert days come from WhatsApp receipts (last 7 days only).'):'The delivery log starts with the next delivery. Job-alert days before that come from WhatsApp receipts (last 7 days only).';
+  var ad=S.services.alerts, adTot=ad.ok+ad.fail;
+  var fails=0; for(var k in S.services) fails+=S.services[k].fail||0;
+  document.getElementById('ppKpis').innerHTML=[
+    [S.accounts,'Accounts',S.newAccounts?('+'+S.newAccounts+' new this period'):''],
+    [Ps.active,'Active passes',Ps.d7+' × 7-day · '+Ps.d30+' × 30-day'+(Ps.autorenew?' · '+Ps.autorenew+' auto-renew':'')+(Ps.endingSoon?' · '+Ps.endingSoon+' ending in 3 days':'')],
+    [A.on,'Job alerts on',A.onFree+' free · '+A.onPass+' pass'+(A.paused?' · '+A.paused+' paused':'')],
+    [adTot?Math.round(ad.ok/adTot*100)+'%':'—','Alerts delivered',adTot?(ad.ok+' of '+adTot+' alert-days'):'no alerts this period'],
+    [fails,'Failures',fails?'all services, this period':'nothing failed']
+  ].map(function(k){ return '<div class="kpi"><b>'+(typeof k[0]==='number'?fmt(k[0]):esc(k[0]))+'</b><span>'+k[1]+'</span>'+(k[2]?'<small>'+esc(k[2])+'</small>':'')+'</div>'; }).join('');
+  var notes=(j.notes||[]).map(function(n){ return '<div class="pp-note">'+esc(n)+'</div>'; });
+  if(A.neverMessaged) notes.push('<div class="pp-note"><b>'+A.neverMessaged+' of '+A.subscribers+' alert subscribers have never messaged the bot.</b> WhatsApp often blocks alerts to them (error 131049). One “Hi” from them, or a Utility template, fixes it. Their jobs are emailed instead when their number is linked to an account'+(A.noAccount?' ('+A.noAccount+(A.noAccount===1?' has':' have')+' no account, so nothing can be emailed)':'')+'.</div>');
+  document.getElementById('ppNotes').innerHTML=notes.join('');
+  ppChart(S.alertDays);
+  // services
+  var rows=['<tr class="h"><td>Service</td><td class="n">Worked</td><td class="n">Failed</td><td class="n">Nothing to do</td><td class="n">Success</td></tr>'];
+  ['alerts','email','pdf','tool','pay','wa'].forEach(function(k){ var v=S.services[k]||{ok:0,fail:0,info:0,byStatus:{}}; var t=v.ok+v.fail;
+    var br=Object.keys(v.byStatus||{}).filter(function(x){return v.byStatus[x];}).map(function(x){ return esc(ppLabel(k,x))+' '+v.byStatus[x]; }).join(' · ');
+    rows.push('<tr><td>'+esc(PPSVC[k])+(br?'<span class="pg">'+br+'</span>':'')+'</td><td class="n pp-ok">'+fmt(v.ok)+'</td><td class="n'+(v.fail?' pp-bad':'')+'">'+fmt(v.fail)+'</td><td class="n">'+fmt(v.info)+'</td><td class="n">'+(t?Math.round(v.ok/t*100)+'%':'—')+'</td></tr>'); });
+  document.getElementById('ppSvc').innerHTML=rows.join('');
+  var R=S.reasons||[];
+  document.getElementById('ppWhy').innerHTML=R.length?R.map(function(r){ return '<tr><td>'+esc(r.why)+'<span class="pg">'+esc(PPSVC[r.svc]||r.svc)+'</span></td><td class="n">'+fmt(r.n)+'×<span class="pg">'+r.people+' '+(r.people===1?'person':'people')+'</span></td></tr>'; }).join(''):'<tr><td class="muted">Nothing failed this period.</td></tr>';
+  ppList();
+}
+function ppChart(days){
+  var el=document.getElementById('ppChart');
+  document.getElementById('ppLeg').innerHTML=PPA.map(function(a){ return '<span><i style="background:'+a[2]+'"></i>'+a[1]+'</span>'; }).join('');
+  if(ppTable){
+    el.innerHTML='<div class="tblw"><table class="tl cols"><tr class="h"><td>Day</td>'+PPA.map(function(a){return '<td class="n">'+a[1]+'</td>';}).join('')+'</tr>'+days.slice().reverse().map(function(d){
+      return '<tr><td>'+ppDay(d.day)+'</td><td class="n">'+(d.read+d.delivered)+'</td><td class="n">'+d.emailed+'</td><td class="n">'+d.failed+'</td><td class="n">'+d.sent+'</td><td class="n">'+(d.nothing+d.paused)+'</td></tr>'; }).join('')+'</table></div>'; return; }
+  var val=function(d){ return [d.read+d.delivered,d.emailed,d.failed,d.sent,d.nothing+d.paused]; };
+  var max=Math.max.apply(null,days.map(function(d){ return val(d).reduce(function(a,b){return a+b;},0); }).concat([1]));
+  var top=max<=4?4:Math.ceil(max/2)*2;
+  el.innerHTML='<div class="pp-chart"><div class="pp-y"><span>'+top+'</span><span>'+(top/2)+'</span><span>0</span></div><div class="pp-cols">'+days.map(function(d,i){
+    var v=val(d); return '<div class="pp-col" data-i="'+i+'" tabindex="0" aria-label="'+escA(ppDay(d.day)+': '+v[0]+' delivered, '+v[1]+' emailed instead, '+v[2]+' not delivered, '+v[3]+' sent without receipt, '+v[4]+' nothing to send')+'">'+
+      v.map(function(n,k){ return n?'<i style="height:calc('+(n/top*100)+'% - 2px);background:'+PPA[k][2]+'"></i>':''; }).join('')+'</div>'; }).join('')+'</div>'+
+    '<div class="pp-x"><span>'+ppDay(days[0].day)+'</span>'+(days.length>2?'<span>'+ppDay(days[Math.floor(days.length/2)].day)+'</span>':'')+'<span>'+ppDay(days[days.length-1].day)+'</span></div></div>';
+  var tip=document.getElementById('ppTip');
+  function show(c,x,y){ var d=days[+c.getAttribute('data-i')], v=val(d);
+    tip.innerHTML='<b>'+ppDay(d.day)+'</b>'+PPA.map(function(a,k){ return '<span><em><i style="background:'+a[2]+'"></i>'+a[1]+'</em>'+v[k]+'</span>'; }).join('');
+    tip.style.display='block'; var w=tip.offsetWidth; tip.style.left=Math.max(8,Math.min(window.innerWidth-w-8,x-w/2))+'px'; tip.style.top=Math.max(8,y-tip.offsetHeight-12)+'px'; }
+  Array.prototype.forEach.call(el.querySelectorAll('.pp-col'),function(c){
+    c.addEventListener('mousemove',function(e){ show(c,e.clientX,e.clientY); });
+    c.addEventListener('mouseleave',function(){ tip.style.display='none'; });
+    c.addEventListener('focus',function(){ var r=c.getBoundingClientRect(); show(c,r.left+r.width/2,r.top); });
+    c.addEventListener('blur',function(){ tip.style.display='none'; });
+  });
+}
+function ppMatch(p){
+  if(ppFilter==='pass'&&!(p.pass&&p.pass.active)) return false;
+  if(ppFilter==='nopass'&&p.pass&&p.pass.active) return false;
+  if(ppFilter==='alerts'&&!(p.alerts&&p.alerts.on)) return false;
+  if(ppFilter==='aloff'&&ppAl(p)!=='stopped'&&ppAl(p)!=='left') return false;
+  if(ppFilter==='fail'&&!ppFails(p)) return false;
+  if(ppFilter==='noacc'&&p.uid) return false;
+  if(ppQ){ var h=(ppName(p)+' '+(p.email||'')+' '+p.phones.join(' ')).toLowerCase(); if(h.indexOf(ppQ)===-1) return false; }
+  return true;
+}
+function ppStrip(p,n){ var dl=ppData.dayList.slice(-n), d=(p.days&&p.days.alerts)||{};
+  return '<span class="pp-strip">'+dl.map(function(x){ var o=ppOutcome(d[x]); return '<i title="'+escA(ppDay(x)+': '+(o?o[1]:'no alert'))+'"'+(o?' style="background:'+o[2]+';box-shadow:none"':'')+'></i>'; }).join('')+'</span>'; }
+function ppList(){
+  var all=ppData.people.filter(ppMatch);
+  document.getElementById('ppCount').textContent=all.length+' of '+ppData.people.length;
+  var rows=['<tr class="h"><td class="c-who">Person</td><td class="c-pass">Pass</td><td class="c-al"><span class="lg">Job alerts</span><span class="sm">Alerts</span></td><td class="c-svc">Also used</td><td class="n c-ok">Worked</td><td class="n c-bad">Failed</td><td class="c-res">✓ / ✗</td><td class="n c-last">Last active</td></tr>'];
+  all.slice(0,ppShow).forEach(function(p){
+    var i=ppData.people.indexOf(p), ch=[], f=ppFails(p), ok=ppOks(p), sub=ppSub(p), al=ppAl(p);
+    ['tool','pdf','email','pay'].forEach(function(k){ if(p.log[k]) ch.push('<span class="pp-chip">'+({tool:'Tools',pdf:'PDF',email:'Email',pay:'Payment'})[k]+'</span>'); });
+    var pass=p.pass&&p.pass.active?'<b>'+esc(p.pass.type==='7d'?'7-day':p.pass.type==='30d'?'30-day':p.pass.type||'Pass')+'</b><span class="pg">till '+new Date(p.pass.until).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'})+'</span>'
+      :p.pass?'<span class="muted">Ended</span><span class="pg">'+ppDate(p.pass.until)+'</span>':'<span class="muted">—</span>';
+    var chip=al?{free:'<span class="pp-chip al">Free</span>',pass:'<span class="pp-chip al">Pass</span>',stopped:'<span class="pp-chip stop">Stopped</span>',left:'<span class="pp-chip off">Left</span>'}[al]:'<span class="muted">—</span>';
+    var strip=(p.alerts||(p.days&&p.days.alerts))?ppStrip(p,14):'';
+    rows.push('<tr class="pr" tabindex="0" data-i="'+i+'"><td class="pp-who c-who"><b>'+esc(ppName(p))+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</td>'+
+      '<td class="c-pass">'+pass+'</td><td class="c-al">'+chip+strip+'</td>'+
+      '<td class="c-svc">'+(ch.join('')||'<span class="muted">—</span>')+'</td>'+
+      '<td class="n c-ok '+(ok?'pp-ok':'muted')+'">'+ok+'</td><td class="n c-bad'+(f?' pp-bad':'')+'">'+f+'</td>'+
+      '<td class="c-res"><span class="'+(ok?'pp-ok':'muted')+'">'+ok+'</span> <span class="muted">/</span> <span class="'+(f?'pp-bad':'muted')+'">'+f+'</span></td>'+
+      '<td class="n c-last">'+(p.lastActivity?ago(p.lastActivity):'—')+'</td></tr>');
+  });
+  if(!all.length) rows.push('<tr><td colspan="8" class="muted">No one matches.</td></tr>');
+  var t=document.getElementById('ppTbl'); t.innerHTML=rows.join('');
+  Array.prototype.forEach.call(t.querySelectorAll('tr.pr'),function(r){ var go=function(){ ppOpen(ppData.people[+r.getAttribute('data-i')]); };
+    r.addEventListener('click',go); r.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }); });
+  document.getElementById('ppMoreW').innerHTML=all.length>ppShow?'<button class="pp-more" id="ppMore">Show '+Math.min(100,all.length-ppShow)+' more</button>':'';
+  var m=document.getElementById('ppMore'); if(m) m.addEventListener('click',function(){ ppShow+=100; ppList(); });
+}
+function ppOpen(p){
+  var A=p.alerts, now=Date.now(), h=[];
+  document.getElementById('pvT').textContent=ppName(p);
+  document.getElementById('pvM').innerHTML=[p.email?esc(p.email):'', p.phones.length?'WhatsApp +'+esc(p.phones.join(', +')):'', p.uid?('Account since '+ppDate(p.created)+(p.lastLogin?' · last signed in '+ago(p.lastLogin):'')):'No account (WhatsApp only)'].filter(Boolean).join('<br>');
+  h.push('<div class="pv-sec"><h4>Pass</h4>'+(p.pass?(p.pass.active?'<b>'+esc(p.pass.type==='7d'?'7-day':p.pass.type==='30d'?'30-day':p.pass.type)+' pass</b> till '+ppDate(p.pass.until)+(p.pass.until-now<3*864e5?' <span class="pv-warn">· ends soon</span>':''):'Ended '+ppDate(p.pass.until)):'No pass')+
+    (p.autorenew?'<br>Auto-renew: '+esc(p.autorenew.status)+(p.autorenew.next&&p.autorenew.status==='active'?' · next charge '+ppDate(p.autorenew.next):''):'')+
+    (p.free&&(p.free.cover_letter||p.free.linkedin||p.free.mock_web||p.free.mock_wa)?'<br>Free ones used this month: '+[p.free.cover_letter?'cover letter':'',p.free.linkedin?'LinkedIn rewrite':'',p.free.mock_web?'mock interview (site)':'',p.free.mock_wa?'mock interview (WhatsApp)':''].filter(Boolean).join(', '):'')+'</div>');
+  if(A) h.push('<div class="pv-sec"><h4>Job alerts</h4>'+(A.subscribed?('<b>'+(A.on?'On':'Off')+'</b> · '+esc(A.role||'?')+(A.city?' in '+esc(A.city):'')+' · +'+esc(A.phone)+
+      '<br>'+(A.onPass?'Through the pass':A.onFree?'Free days till '+ppDate(A.freeUntil):A.freeStart?'Free days ended '+ppDate(A.freeUntil):'Free days not started')+' · signed up '+(A.via==='web'?'on the website':'on WhatsApp')+(A.since?' '+ppDate(A.since):'')+
+      (A.linked?'':'<br><span class="pv-warn">Number not linked to an account: blocked alerts can’t be emailed.</span>')+
+      (A.lastMessage?'<br>Last message to the bot '+ago(A.lastMessage)+(A.inWindow?' (inside WhatsApp’s 24-hour window)':''):'<br><span class="pv-warn">Has never messaged the bot: WhatsApp may block alerts (131049).</span>')+
+      (A.lastBlocked?'<br><span class="pv-warn">Last blocked '+ago(A.lastBlocked.t)+(A.lastBlocked.code?' · error '+esc(A.lastBlocked.code):'')+'</span>':'')):'Not subscribed now'+(A.stoppedTold?' · told alerts stopped '+ppDate(A.stoppedTold):''))+
+    '<div style="margin-top:8px">'+ppStrip(p,Math.min(ppData.dayList.length,30))+'</div></div>');
+  var ev=[]; Object.keys(p.log).forEach(function(svc){ p.log[svc].forEach(function(e){ ev.push({svc:svc,e:e}); }); });
+  ev.sort(function(a,b){ return b.e.t-a.e.t; });
+  var lastDay='', li=[];
+  ev.forEach(function(x){ var e=x.e, k=PPK[e.s]||'info';
+    if(e.day!==lastDay){ lastDay=e.day; li.push('<li class="pv-day">'+ppDay(e.day)+'</li>'); }
+    var col=k==='ok'?PPC.ok:k==='fail'?PPC.bad:'#94a3b8', ic=k==='ok'?'✓':k==='fail'?'✕':'–';
+    li.push('<li><span class="tm">'+ppTime(e.t)+'</span><span class="pv-ic" style="background:'+col+'" aria-hidden="true">'+ic+'</span><span><b>'+esc(PPSVC[x.svc]||x.svc)+': '+esc(ppLabel(x.svc,e.s))+'</b><span class="x">'+esc(ppDetail(x.svc,e.d))+'</span></span></li>'); });
+  h.push('<div class="pv-sec" style="border:0"><h4>Everything delivered · this period</h4></div><ol style="padding-top:0">'+(li.join('')||'<li class="muted" style="display:block">Nothing logged this period.</li>')+'</ol>');
+  document.getElementById('pvB').innerHTML=h.join('');
+  document.getElementById('pv').classList.add('on'); document.getElementById('pvX').focus();
+}
+function ppCsv(){
+  var q=function(v){ v=String(v==null?'':v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  var dl=ppData.dayList, lines=[['Name','Email','WhatsApp','Account','Pass','Pass until','Alerts','Role','City','Alert days delivered','Alert days not delivered','Worked (all services)','Failed (all services)','Last active'].join(',')];
+  ppData.people.filter(ppMatch).forEach(function(p){ var d=(p.days&&p.days.alerts)||{}, okD=0, badD=0; dl.forEach(function(x){ var o=d[x]; if(o==='read'||o==='delivered') okD++; else if(o==='failed'||o==='emailed') badD++; });
+    lines.push([ppName(p),p.email,p.phones.join(' '),p.uid?'yes':'no',p.pass&&p.pass.active?p.pass.type:'',p.pass&&p.pass.active?new Date(p.pass.until).toISOString().slice(0,10):'',p.alerts&&p.alerts.on?'on':p.alerts?'off':'',p.alerts?p.alerts.role:'',p.alerts?p.alerts.city:'',okD,badD,ppOks(p),ppFails(p),p.lastActivity?new Date(p.lastActivity).toISOString().slice(0,10):''].map(q).join(',')); });
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'})); a.download='resume4u-users-'+ppData.today+'.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },500);
+}
+Array.prototype.forEach.call(document.querySelectorAll('#ppRange button'),function(b){ b.addEventListener('click',function(){ ppDays=+b.getAttribute('data-d'); Array.prototype.forEach.call(document.querySelectorAll('#ppRange button'),function(x){ x.setAttribute('aria-pressed',String(x===b)); }); loadPeople(); }); });
+Array.prototype.forEach.call(document.querySelectorAll('#ppF button'),function(b){ b.addEventListener('click',function(){ ppFilter=b.getAttribute('data-f'); ppShow=100; Array.prototype.forEach.call(document.querySelectorAll('#ppF button'),function(x){ x.setAttribute('aria-pressed',String(x===b)); }); if(ppData) ppList(); }); });
+document.getElementById('ppQ').addEventListener('input',function(){ ppQ=this.value.trim().toLowerCase(); ppShow=100; if(ppData) ppList(); });
+document.getElementById('ppTblT').addEventListener('click',function(){ ppTable=!ppTable; this.textContent=ppTable?'Show as chart':'Show as table'; this.setAttribute('aria-pressed',String(ppTable)); if(ppData) ppChart(ppData.summary.alertDays); });
+document.getElementById('ppCsv').addEventListener('click',function(){ if(ppData) ppCsv(); });
+document.getElementById('pvX').addEventListener('click',function(){ document.getElementById('pv').classList.remove('on'); });
+document.getElementById('pv').addEventListener('click',function(e){ if(e.target===this) this.classList.remove('on'); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') document.getElementById('pv').classList.remove('on'); });
+document.getElementById('refreshBtn').addEventListener('click',function(){ if(document.body.classList.contains('ppl')) { loadPeople(); return; } if(document.body.classList.contains('trk')) { loadTrack(); return; } if(document.body.classList.contains('ai')) { loadAI(); return; } loadList(); if(cur) openTicket(cur); });
 document.getElementById('logoutBtn').addEventListener('click',function(){ TOKEN=''; try{localStorage.removeItem('_supTok');}catch(_){ } cur=null; if(pollTimer)clearInterval(pollTimer); showGate(''); });
 document.getElementById('backBtn').addEventListener('click',function(){ document.body.classList.remove('viewing'); });
 document.getElementById('resolveBtn').addEventListener('click',resolve);

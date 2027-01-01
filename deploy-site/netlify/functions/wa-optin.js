@@ -22,6 +22,7 @@
  * every 12 h. The message itself tells the recipient how to stop.
  */
 const JOBS = require('../lib/jobs.js');
+const ENT = require('../lib/entitle.js');
 const GRAPH = 'https://graph.facebook.com/v21.0';
 const H = { 'content-type': 'application/json', 'cache-control': 'no-store' };
 const out = (code, obj) => ({ statusCode: code, headers: H, body: JSON.stringify(obj) });
@@ -75,6 +76,14 @@ exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return out(405, { status: 'error', error: 'POST only' });
   let b = {}; try { b = JSON.parse(event.body || '{}'); } catch (e) { return out(400, { status: 'error', error: 'Bad request' }); }
 
+  // The builder asks before offering "15 free days": { action:'status', idToken } →
+  // { status:'ok', known, on, freeLeft, pass } for that account (no number needed, nothing sent).
+  if (b.action === 'status') {
+    const me = await ENT.verifyIdToken(b.idToken);
+    if (!me) return out(401, { status: 'sign_in', error: 'Sign in first.' });
+    const a = await ENT.accountAlerts(me.uid);
+    return out(200, { status: 'ok', known: a.known, on: a.on, freeLeft: a.freeLeft, pass: a.pass > Date.now(), passUntil: a.pass > Date.now() ? a.pass : 0, masked: a.masked || '' });
+  }
   const intent = ['alerts', 'resume', 'interview'].includes(b.intent) ? b.intent : '';
   if (!intent) return out(400, { status: 'error', error: 'Unknown request' });
   const phone = normPhone(b.phone);
@@ -84,6 +93,10 @@ exports.handler = async (event) => {
 
   const ALERT_T = process.env.WA_JOB_ALERT_TEMPLATE || '', START_T = process.env.WA_START_TEMPLATE || '';
   if (!ON || (intent === 'alerts' ? !ALERT_T : !START_T)) return out(200, { status: 'unavailable' });
+
+  // Job alerts and interview practice come free with a Google sign-in.
+  const who = b.idToken ? await ENT.verifyIdToken(b.idToken) : null;
+  if (!who && intent !== 'resume') return out(401, { status: 'sign_in', error: intent === 'alerts' ? 'Sign in with Google to start your 15 free days of job alerts.' : 'Sign in with Google to practise interviews on WhatsApp.' });
 
   // Rate limits
   const h = event.headers || {};
@@ -96,8 +109,17 @@ exports.handler = async (event) => {
     return out(200, { status: 'already', masked: '••••' + phone.slice(-4) });
   }
 
-  let res;
+  // Signed in on the site: remember this number belongs to the account, so its Job Hunt
+  // Pass covers the alerts (alerts only — editing the resume by chat still needs LINK).
+  if (who) { await redis(['SET', 'japass:' + phone, who.uid, 'EX', String(120 * 86400)]); await ENT.rememberPhone(who.uid, phone); }
+
+  let res, acc = null;
   if (intent === 'alerts') {
+    acc = await ENT.alertStart(phone);
+    if (acc.until <= Date.now()) {
+      await redis(['DEL', 'optin:ph:' + phone + ':' + intent]);
+      return out(200, { status: 'need_pass', masked: '••••' + phone.slice(-4), error: 'This number has used its 15 free days of job alerts. Keep them coming with a Job Hunt Pass.' });
+    }
     const search = { role: JOBS.titleCase(role), city: JOBS.titleCase(city), skills: [] };
     // Re-subscribing to the same role keeps skills learned from their WhatsApp resume.
     let prev = null; try { prev = JSON.parse((await redis(['GET', 'jobalert:' + phone])) || 'null'); } catch (e) {}
@@ -119,7 +141,7 @@ exports.handler = async (event) => {
     await redis(['DEL', 'optin:ph:' + phone + ':' + intent]);   // let them retry once fixed
     return out(502, { status: 'send_failed', error: "We couldn't message that number on WhatsApp. Check the number, or scan the QR code instead." });
   }
-  return out(200, { status: 'sent', masked: '••••' + phone.slice(-4) });
+  return out(200, Object.assign({ status: 'sent', masked: '••••' + phone.slice(-4) }, acc ? { until: acc.until, onPass: !!(acc.pass && acc.pass >= acc.freeUntil) } : {}));
 };
 
 // API usage report: count this function's requests and its calls to outside services

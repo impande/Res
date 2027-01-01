@@ -6,6 +6,7 @@
  *   ?key=<WHATSAPP_VERIFY_TOKEN>&preview=1&role=Product%20Owner&city=Pune  → preview (sends nothing)
  *   ?key=<WHATSAPP_VERIFY_TOKEN>&stt=1                                     → voice-answer key check
  *   ?key=<WHATSAPP_VERIFY_TOKEN>&to=<phone>                                → send today's alert to one subscriber
+ *   ?key=<WHATSAPP_VERIFY_TOKEN>&report=1[&send=1]                         → the 10:30 morning report (lib/alertreport.js)
  */
 const run = require('./job-alerts.js').handler;
 exports.handler = async (event, context) => {

@@ -99,7 +99,7 @@
   function paper(box,tpl,o){
     o=o||{};
     var w=Math.max(120,box.clientWidth||320), z=w/794;
-    box.innerHTML='<div class="r4f-a4" style="zoom:'+z+'"><div class="resume-a4-page">'+html(tpl)+'</div>'+(o.wm===false?'':'<div class="r4f-wm"></div>')+'</div>';
+    box.innerHTML='<div class="r4f-a4" style="zoom:'+z+'"><div class="resume-a4-page">'+html(tpl)+'</div>'+(o.wm===false||(typeof window._r4uPassUntil==='function'&&window._r4uPassUntil()>0)?'':'<div class="r4f-wm"></div>')+'</div>';
     if(o.crop!==false) crop(box,z,o.min);
   }
   /* cut the A4 sheet just below the last line, so short resumes don't show a big empty page */
@@ -828,6 +828,7 @@
 
   /* ── entry on Step 1 + opens by itself for brand-new users ── */
   function hasResume(){ var d=read(); return !!(d.firstName&&(d.experience.length||d.education.length)); }
+  var SHOW_STRONGER=false;
   function entry(){
     var s1=$('step1'); if(!s1) return; css();
     var c=$('r4fEntry'), ret=hasResume();
@@ -835,6 +836,8 @@
       var t=s1.querySelector('.step-title'); if(t&&t.nextSibling) s1.insertBefore(c,t.nextSibling); else s1.insertBefore(c,s1.firstChild);
       c.addEventListener('click',function(){ open(hasResume()?'polish':''); });
       c.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(hasResume()?'polish':''); } }); }
+    /* "Make it stronger" (people who already have a resume) is hidden for now: set SHOW_STRONGER to bring it back */
+    c.style.display=(ret&&!SHOW_STRONGER)?'none':'';
     var sig=ret?'r':'n'; if(c.getAttribute('data-k')===sig) return; c.setAttribute('data-k',sig);
     c.setAttribute('data-track',ret?'Flow: make it stronger':'Flow: start from step 1');
     c.innerHTML=ret?'<span class="r4fe-ico">✨</span><span class="r4fe-tx"><b>Make it stronger</b><span>Answer a few quick questions picked for your job. Each one improves your resume score.</span></span><span class="r4fe-go">Start →</span>'

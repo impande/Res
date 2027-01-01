@@ -6,8 +6,9 @@
  * When a payment is captured, Razorpay POSTs here (server-to-server), which is
  * reliable even if the browser's checkout success handler never ran (the exact
  * failure that charged users without delivering a PDF). We verify the webhook
- * signature, then record a 24h "paid" flag keyed by the account uid/email that
- * was attached to the order as notes. The client polls `check-paid` and, when it
+ * signature, then record the account's download pass (7 or 30 days, worked
+ * out from the amount actually captured) keyed by the uid/email that was
+ * attached to the order as notes. The client polls `check-paid` and, when it
  * sees the flag, unlocks the download for free — so a captured payment can never
  * lead to a second charge.
  *
@@ -15,6 +16,9 @@
  *   1. Razorpay Dashboard → Settings → Webhooks → Add:
  *        URL:    https://resume4u.help/.netlify/functions/razorpay-webhook
  *        Events: payment.captured   (order.paid optional)
+ *                For auto-renewal also: subscription.charged, subscription.activated,
+ *                subscription.pending, subscription.halted, subscription.cancelled,
+ *                subscription.completed
  *        Secret: <choose a strong secret>
  *   2. Netlify env var RAZORPAY_WEBHOOK_SECRET = <same secret>.
  *
@@ -22,10 +26,10 @@
  * credentials are needed.
  */
 const crypto = require('crypto');
+const passes = require('../lib/passes.js');
 
 const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL;
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
-const PAID_TTL_SECONDS = 90000; // ~25h, so a 24h access window never expires early
 
 // Run one Upstash REST command, e.g. redisCmd(['SET', key, val, 'EX', '90000']).
 async function redisCmd(args) {
@@ -77,8 +81,24 @@ exports.handler = async function (event) {
   try { body = JSON.parse(raw); } catch (e) { return { statusCode: 400, body: 'Bad JSON' }; }
 
   const evt = body && body.event;
-  // Only act on a real capture. (order.paid carries the same payment entity.)
-  if (evt !== 'payment.captured' && evt !== 'order.paid') {
+  const AR = require('../lib/autorenew.js');
+  // Auto-renewal: keep the account's subscription record in step (activated, charged,
+  // pending, halted, cancelled, completed). A charge also adds the pass days below.
+  const sub = body.payload && body.payload.subscription && body.payload.subscription.entity;
+  const DL = require('../lib/dlog.js'), dlHost = require('../lib/mail.js').hostOf(event);
+  if (evt && evt.indexOf('subscription.') === 0) {
+    try { if (sub) await AR.recordEvent(sub); } catch (e) { console.error('[razorpay-webhook] sub record', e && e.message); }
+    const subUid = sub && sub.notes && sub.notes.uid ? String(sub.notes.uid).slice(0, 128) : '';
+    const SUBST = { 'subscription.activated': ['started', 'auto-renew turned on'], 'subscription.pending': ['renew_failed', 'renewal payment failed — Razorpay will retry'],
+      'subscription.halted': ['renew_failed', 'renewal stopped after failed retries'], 'subscription.cancelled': ['cancelled', 'auto-renew turned off'], 'subscription.completed': ['ended', 'auto-renew finished'] };
+    if (subUid && SUBST[evt]) await DL.log(dlHost, 'pay', subUid, SUBST[evt][0], SUBST[evt][1]);
+    if (evt !== 'subscription.charged') return { statusCode: 200, body: JSON.stringify({ ok: true, sub: evt }) };
+  } else if (evt !== 'payment.captured' && evt !== 'order.paid') {
+    // Only act on a real capture. (order.paid carries the same payment entity.)
+    if (evt === 'payment.failed') {
+      const pe = body.payload && body.payload.payment && body.payload.payment.entity, pn = (pe && pe.notes) || {};
+      if (pn.uid) await DL.log(dlHost, 'pay', String(pn.uid).slice(0, 128), 'failed', [pe.error_description, pe.error_reason, pe.method].filter(Boolean).join(' · ') || 'payment failed');
+    }
     return { statusCode: 200, body: JSON.stringify({ ok: true, ignored: evt || 'unknown' }) };
   }
 
@@ -86,23 +106,58 @@ exports.handler = async function (event) {
     const pay = body.payload && body.payload.payment && body.payload.payment.entity;
     if (!pay) return { statusCode: 200, body: JSON.stringify({ ok: true, note: 'no-payment-entity' }) };
 
-    const notes = pay.notes || {};
+    let notes = pay.notes || {};
+    // A subscription payment (first charge or renewal) carries the account on the
+    // subscription, not on the payment: take it from there.
+    if (!notes.uid && sub && sub.notes && sub.notes.uid) notes = sub.notes;
+    if (!notes.uid && pay.invoice_id) {
+      const n = await AR.notesForInvoice(pay.invoice_id).catch(() => null);
+      if (n && n.uid) notes = n;
+      // Never record a subscription payment by e-mail alone: the same payment arrives again as
+      // subscription.charged with the account, and the first record wins (payment id below).
+      else return { statusCode: 200, body: JSON.stringify({ ok: true, note: 'subscription-payment-later' }) };
+    }
     const uid = notes.uid ? String(notes.uid).slice(0, 128) : '';
     const email = normEmail(notes.email || pay.email);
     const nowMs = Date.now();
+    const ids = [];
+    if (uid) ids.push('uid:' + uid);
+    if (email) ids.push('email:' + email);
 
-    // Write a paid flag under every key we can tie to this account, TTL ~25h.
-    const writes = [];
-    if (uid) writes.push(redisCmd(['SET', 'r4u:paid:uid:' + uid, String(nowMs), 'EX', String(PAID_TTL_SECONDS)]));
-    if (email) writes.push(redisCmd(['SET', 'r4u:paid:email:' + email, String(nowMs), 'EX', String(PAID_TTL_SECONDS)]));
-
-    if (!writes.length) {
+    if (!ids.length) {
       // Payment captured but no account identifier on the order — nothing to key
       // access to. Ack anyway; the browser handler path still covers this case.
       return { statusCode: 200, body: JSON.stringify({ ok: true, note: 'no-account-key' }) };
     }
-    await Promise.all(writes);
-    return { statusCode: 200, body: JSON.stringify({ ok: true, recorded: { uid: !!uid, email: !!email } }) };
+
+    // The pass length comes from what was actually captured, not from the notes.
+    // Razorpay retries webhooks and sends both payment.captured and order.paid, so
+    // the same payment must not stack: a payment id already recorded is skipped.
+    const { pass, ms } = passes.passForPayment(pay.amount, pay.currency);
+    const payId = String(pay.id || '');
+    if (payId) {
+      const seen = await redisCmd(['SET', 'r4u:passpay:' + payId, '1', 'NX', 'EX', String(40 * 86400)]);
+      if (seen && seen.result === null) {
+        return { statusCode: 200, body: JSON.stringify({ ok: true, note: 'already-recorded' }) };
+      }
+    }
+
+    // A pass bought while another is still running starts when that one ends.
+    let from = nowMs;
+    for (const id of ids) {
+      try {
+        const cur = await redisCmd(['GET', 'r4u:pass:' + id]);
+        const o = cur && cur.result ? JSON.parse(cur.result) : null;
+        const u = o && parseInt(o.u, 10);
+        if (u && u > from) from = u;
+      } catch (e) {}
+    }
+    const until = from + ms;
+    const ttl = String(Math.ceil((until - nowMs) / 1000) + 3600);
+    const val = JSON.stringify({ u: until, p: pass, t: nowMs });
+    await Promise.all(ids.map(id => redisCmd(['SET', 'r4u:pass:' + id, val, 'EX', ttl])));
+    if (uid) await DL.log(dlHost, 'pay', uid, evt === 'subscription.charged' ? 'renewed' : 'paid', pass + ' pass · ' + (pay.currency || '') + ' ' + ((+pay.amount || 0) / 100));
+    return { statusCode: 200, body: JSON.stringify({ ok: true, pass, recorded: { uid: !!uid, email: !!email } }) };
   } catch (e) {
     console.error('[razorpay-webhook]', e && e.message);
     // Ack so Razorpay doesn't hammer retries; the client poll is a backstop.

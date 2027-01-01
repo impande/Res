@@ -55,6 +55,12 @@ exports.handler = async (event) => {
 
   const action = body.action || q.action || 'list';
 
+  // USERS & DELIVERIES: every account and subscriber, their services, what was delivered each day
+  if (action === 'people') {
+    const rep = await require('../lib/deskreport.js').report(require('../lib/mail.js').hostOf(event), body.days || q.days);
+    return { statusCode: 200, headers: Object.assign({}, H, { 'cache-control': 'no-store' }), body: JSON.stringify(rep) };
+  }
+
   // LIST open tickets (summaries)
   if (action === 'list') {
     const froms = (await redis(['SMEMBERS', 'tickets:open'])) || [];

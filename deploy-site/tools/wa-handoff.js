@@ -119,6 +119,11 @@
     });
   }
   function optin(payload) {
+    // Signed in? Send the Google sign-in token so the account's Job Hunt Pass covers this number's alerts.
+    var tok = (typeof window.R4UIdToken === 'function') ? Promise.resolve().then(window.R4UIdToken).catch(function () { return null; }) : Promise.resolve(null);
+    return tok.then(function (t) { if (t) payload.idToken = t; return post(payload); });
+  }
+  function post(payload) {
     return fetch('/.netlify/functions/wa-optin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       .then(function (r) { return r.json().catch(function () { return { status: 'error' }; }); })
       .catch(function () { return { status: 'network' }; });
@@ -152,8 +157,43 @@
     return false;
   }
 
+  /* Job alerts, interview practice and mock interviews come free with a Google sign-in, and the
+     bot gives them only to numbers linked to an account. Signed in here: a one-time code (from
+     wa-link, 10 minutes) rides along in the prefilled message — "… (code AB12CD)" — and links the
+     number when they tap Send. It's fetched ahead of the tap so WhatsApp still opens on the click. */
+  var CODE = { c: '', t: 0, p: null };
+  var GATED = /(job\s*alerts?|interview)/i;
+  function token() { return (typeof window.R4UIdToken === 'function') ? Promise.resolve().then(window.R4UIdToken).catch(function () { return null; }) : Promise.resolve(null); }
+  function prepCode() {
+    if (CODE.c && Date.now() - CODE.t < 8 * 60000) return Promise.resolve(CODE.c);
+    if (CODE.p) return CODE.p;
+    CODE.p = token().then(function (t) {
+      if (!t) return '';
+      return fetch('/.netlify/functions/wa-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'pass-link', idToken: t }) })
+        .then(function (r) { return r.ok ? r.json() : {}; })
+        .then(function (j) { if (j && j.code) { CODE.c = String(j.code); CODE.t = Date.now(); } return CODE.c; });
+    }).catch(function () { return ''; }).then(function (c) { CODE.p = null; return c || ''; });
+    return CODE.p;
+  }
+  function withCode(url) {
+    var m = /([?&]text=)([^&#]*)/.exec(String(url || ''));
+    if (!m || !CODE.c || Date.now() - CODE.t > 9.5 * 60000) return url;
+    var txt = ''; try { txt = decodeURIComponent(m[2].replace(/\+/g, ' ')); } catch (e) { return url; }
+    if (!GATED.test(txt) || /\(code /i.test(txt)) return url;
+    return url.replace(m[0], m[1] + encodeURIComponent(txt + ' (code ' + CODE.c + ')'));
+  }
+  // Any "job alerts …" / "interview …" WhatsApp link on the page gets the code when it's tapped.
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href*="wa.me/"]');
+    if (a) { var h = withCode(a.href); if (h !== a.href) a.href = h; }
+  }, true);
+  // Fetch it while the page is open, once there's a signed-in account (checked a few times).
+  [1500, 5000, 12000, 30000].forEach(function (ms) { setTimeout(function () { if (!CODE.c) prepCode(); }, ms); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && CODE.c && Date.now() - CODE.t > 8 * 60000) prepCode(); });
+
   function open(o) {
     o = o || {};
+    o.url = withCode(o.url);
     if (!isDesktop()) { window.open(o.url, '_blank', 'noopener'); return; }
     if (!o.mode) o.mode = numberOn(o.intent) ? 'form' : 'qr';
     if (!document.getElementById('r4wa-css')) { var st = document.createElement('style'); st.id = 'r4wa-css'; st.textContent = CSS; document.head.appendChild(st); }
@@ -233,6 +273,12 @@
         go.disabled = false; go.innerHTML = WA_SVG + '<span>Send to my WhatsApp</span>';
         if (st === 'unavailable') { avail = null; try { sessionStorage.removeItem('_r4uWaAvail'); } catch (e) {} o.mode = 'qr'; open(o); return; } if (false) { showErr('Sending to your number isn’t available right now. Use “WhatsApp on this computer” or open WhatsApp on your phone.'); return; }
         if (st === 'network') { showErr('No connection. Check your internet and try again.'); return; }
+        if (st === 'need_pass') {
+          showErr(r.error || 'This number has used its free days of job alerts.');
+          var a = document.createElement('a'); a.href = '/?pass=alerts'; a.className = 'r4wa-pass'; a.textContent = ' See the Job Hunt Pass →';
+          a.style.cssText = 'font-weight:700;color:inherit;text-decoration:underline'; err.appendChild(a);
+          return;
+        }
         showErr((r && r.error) || 'Something went wrong. Please try again.');
       });
     });
@@ -253,6 +299,6 @@
     }
   }
 
-  window.R4UWa = { open: open, close: close, isDesktop: isDesktop, isTouch: isTouch, valid: valid, optin: optin, numberOn: numberOn, loadAvail: loadAvail };
+  window.R4UWa = { open: open, close: close, isDesktop: isDesktop, isTouch: isTouch, valid: valid, optin: optin, numberOn: numberOn, loadAvail: loadAvail, prepCode: prepCode, withCode: withCode, hasCode: function () { return !!CODE.c && Date.now() - CODE.t < 9.5 * 60000; } };
   if (isDesktop()) loadAvail();
 })();

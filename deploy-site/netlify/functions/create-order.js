@@ -1,22 +1,9 @@
 'use strict';
 
-const PRICING = {
-  IN: { currency: 'INR', amount: 900 },
-  US: { currency: 'USD', amount: 199 }, CA: { currency: 'USD', amount: 199 },
-  GB: { currency: 'GBP', amount: 179 },
-  DE: { currency: 'EUR', amount: 199 }, FR: { currency: 'EUR', amount: 199 },
-  IT: { currency: 'EUR', amount: 199 }, ES: { currency: 'EUR', amount: 199 },
-  NL: { currency: 'EUR', amount: 199 }, BE: { currency: 'EUR', amount: 199 },
-  AT: { currency: 'EUR', amount: 199 }, PT: { currency: 'EUR', amount: 199 },
-  CH: { currency: 'EUR', amount: 199 }, SE: { currency: 'EUR', amount: 199 },
-  NO: { currency: 'EUR', amount: 199 }, DK: { currency: 'EUR', amount: 199 },
-  FI: { currency: 'EUR', amount: 199 }, PL: { currency: 'EUR', amount: 199 },
-  CZ: { currency: 'EUR', amount: 199 }, HU: { currency: 'EUR', amount: 199 },
-  RO: { currency: 'EUR', amount: 199 }, IE: { currency: 'EUR', amount: 199 },
-  GR: { currency: 'EUR', amount: 199 }, SK: { currency: 'EUR', amount: 199 },
-  AU: { currency: 'AUD', amount: 149 }, NZ: { currency: 'AUD', amount: 149 },
-};
-const DEFAULT = { currency: 'USD', amount: 99 };
+/* Prices come from the shared pass list (7-day / 30-day). India pays in INR,
+   everyone else in USD. The page itself uses generate.js (action create-order);
+   this endpoint follows the same prices so the two can never disagree. */
+const passes = require('../lib/passes.js');
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -31,7 +18,7 @@ exports.handler = async function(event) {
   try {
     const body = JSON.parse(event.body || '{}');
     const country = (body.country || '').toUpperCase().trim();
-    const pricing = PRICING[country] || DEFAULT;
+    const pricing = passes.priceFor(body.pass, country === 'IN' ? 'INR' : 'USD');
 
     const keyId = process.env.RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
@@ -47,7 +34,7 @@ exports.handler = async function(event) {
         amount: pricing.amount,
         currency: pricing.currency,
         receipt: 'r4u_' + Date.now(),
-        notes: { country },
+        notes: { country, pass: pricing.pass },
       }),
     });
 
@@ -62,6 +49,7 @@ exports.handler = async function(event) {
         amount: pricing.amount,
         currency: pricing.currency,
         displayPrice: formatPrice(pricing.currency, pricing.amount),
+        pass: pricing.pass,
         keyId,
       }),
     };

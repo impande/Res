@@ -212,7 +212,7 @@ function build(type, rec) {
       cta: 'Open my resume', href: link('comeback'),
     };
   } else if (type === 'news') {
-    const star = (n) => '<td align="center" style="padding:0 3px"><a href="' + SITE + '/?rate=1&amp;stars=' + n + '&amp;src=email&amp;utm_source=email&amp;utm_medium=email&amp;utm_campaign=news_rate" title="' + n + ' star' + (n > 1 ? 's' : '') + '" style="display:inline-block;font:400 34px/1 Arial,Helvetica,sans-serif;color:#f59e0b;text-decoration:none">&#9733;</a></td>';
+    const star = (n) => '<td align="center" style="padding:0 3px"><a href="' + SITE + '/rate/?stars=' + n + '&amp;src=email&amp;utm_source=email&amp;utm_medium=email&amp;utm_campaign=news_rate" title="' + n + ' star' + (n > 1 ? 's' : '') + '" style="display:inline-block;font:400 34px/1 Arial,Helvetica,sans-serif;color:#f59e0b;text-decoration:none">&#9733;</a></td>';
     const li = (b, t) => '<li style="margin:0 0 10px"><b style="color:#1c1917">' + b + '</b> \u2014 ' + t + '</li>';
     o = {
       subject: fn ? fn + ', here\u2019s what\u2019s new at Resume4U' : 'What\u2019s new at Resume4U',
@@ -232,6 +232,49 @@ function build(type, rec) {
         + '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>' + [1, 2, 3, 4, 5].map(star).join('') + '</tr></table>'
         + '<p style="margin:6px 0 0;font-size:12px;color:#a8a29e">1 = poor \u00b7 5 = great</p></td></tr></table>',
     };
+  } else if (type === 'jobs') {
+    /* the morning job alert, by email, when WhatsApp didn't deliver it */
+    const role = esc(rec.role || 'your role'), city = rec.city ? ' in ' + esc(rec.city) : '';
+    const jobs = (rec.jobs || []).slice(0, 10), WA = 'https://wa.me/919309014196?text=' + encodeURIComponent('Hi');
+    const row = (j) => '<tr><td style="padding:10px 0;border-top:1px solid #f0e9df">'
+      + '<a href="' + esc(j.url) + '" style="font:700 15px/1.4 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#9a3412;text-decoration:none">' + esc(j.title) + '</a>'
+      + '<div style="font-size:13px;color:#78716c">' + esc([j.company, j.location].filter(Boolean).join(' \u00b7 ')) + '</div>'
+      + (j.why ? '<div style="font-size:13px;color:#44403c;margin-top:2px">' + esc(j.why) + '</div>' : '') + '</td></tr>';
+    o = {
+      subject: (jobs.length ? jobs.length + ' new ' : 'New ') + (rec.role ? rec.role + ' ' : '') + (jobs.length === 1 ? 'job' : 'jobs') + (rec.city ? ' in ' + rec.city : '') + ' for you today',
+      pre: 'Your daily job alert \u2014 WhatsApp didn\u2019t deliver it today, so here it is by email.',
+      title: 'Today\u2019s ' + role + ' jobs' + city,
+      body: P(hi) + P('WhatsApp held back this morning\u2019s job alert, so here it is by email.')
+        + (jobs.length ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 8px">' + jobs.map(row).join('') + '</table>' : '')
+        + '<div style="margin:16px 0 0;padding:12px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:14px;color:#14532d">'
+        + '<b>Get them on WhatsApp again:</b> send us a quick <a href="' + WA + '" style="color:#15803d">\u201cHi\u201d on WhatsApp</a>. WhatsApp holds back alerts from businesses you haven\u2019t chatted with \u2014 one message fixes it.</div>',
+      cta: 'See all of today\u2019s jobs', href: rec.page || link('jobs'),
+    };
+  } else if (type === 'alertsoff') {
+    /* the daily job alerts stopped (free days used, or the pass ended) */
+    const role = esc(rec.role || 'job');
+    o = {
+      subject: 'Your daily ' + (rec.role || 'job') + ' alerts have stopped',
+      pre: rec.pass ? 'Your Job Hunt Pass ended. Renew it to get them again.' : 'Your free days are used. A Job Hunt Pass brings them back.',
+      title: 'Your daily ' + role + ' alerts have stopped',
+      body: P(hi) + P(rec.pass ? 'Your Job Hunt Pass has ended, so the morning WhatsApp job alerts stopped.' : 'Your 15 free days of daily job alerts are used, so the morning WhatsApp messages stopped.')
+        + P('Your role and city are saved \u2014 get a Job Hunt Pass (from \u20b949) and they start again the next morning.'),
+      cta: 'Restart my job alerts', href: SITE + '/?pass=alerts&utm_source=email&utm_medium=email&utm_campaign=alertsoff',
+    };
+  } else if (type === 'alertcredit') {
+    /* this morning's alert reached them neither on WhatsApp nor by email: a day was added to the pass */
+    const WA2 = 'https://wa.me/919309014196?text=' + encodeURIComponent('Hi');
+    const till = new Date(rec.until || Date.now()).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
+    o = {
+      subject: 'We added a day to your Job Hunt Pass',
+      pre: 'This morning\u2019s job alert didn\u2019t reach you, so your pass now runs till ' + till + '.',
+      title: 'We added a day to your Job Hunt Pass',
+      body: P(hi) + P('This morning\u2019s ' + esc(rec.role || 'job') + ' alert didn\u2019t reach you \u2014 WhatsApp didn\u2019t deliver it, and we couldn\u2019t email it either.')
+        + P('That\u2019s not what you paid for, so we\u2019ve added <b>1 extra day</b> to your Job Hunt Pass. It now runs till <b>' + esc(till) + '</b>.')
+        + '<div style="margin:16px 0 0;padding:12px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:14px;color:#14532d">'
+        + '<b>Help tomorrow\u2019s alert get through:</b> send us a quick <a href="' + WA2 + '" style="color:#15803d">\u201cHi\u201d on WhatsApp</a>. WhatsApp holds back messages from businesses you haven\u2019t chatted with recently.</div>',
+      cta: 'Say Hi on WhatsApp', href: WA2,
+    };
   } else return null;
   o.unsub = unsub;
   const text = (o.title + '\n\n' + o.body + '\n\n' + o.cta + ': ' + o.href + (o.after ? '\n\n' + o.after : '')
@@ -245,6 +288,14 @@ function build(type, rec) {
 /* ── send one email ── */
 const istDay = () => new Date(Date.now() + 5.5 * H).toISOString().slice(0, 10);
 async function send(type, rec, host) {
+  const r = await sendNow(type, rec, host);
+  // delivery log (support desk → Users & deliveries); a UAT/test address is never logged as live
+  if (rec && rec.e && r.why !== 'not-allowed-here') {
+    try { await require('./dlog.js').log(host, 'email', normEmail(rec.e), r.ok ? 'sent' : (r.why === 'unsubscribed' || r.why === 'daily-cap' || r.why === 'dry' ? 'skipped' : 'failed'), type + (r.ok ? '' : ' · ' + r.why)); } catch (e) {}
+  }
+  return r;
+}
+async function sendNow(type, rec, host) {
   if (!rec || !rec.e) return { ok: false, why: 'no-address' };
   if (!mayEmail(rec.e, host)) return { ok: false, why: 'not-allowed-here' };
   if (await isUnsub(rec.e)) return { ok: false, why: 'unsubscribed' };

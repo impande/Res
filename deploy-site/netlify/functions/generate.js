@@ -1,5 +1,6 @@
 const { runAI } = require('../lib/ai-generate.js');
 const { aiFetch, wrap } = require('../lib/usage.js');
+const passes = require('../lib/passes.js');
 
 exports.handler = wrap('generate', async function(event) {
   // file:// pages send Origin: null — use * so browsers allow the response
@@ -32,25 +33,27 @@ exports.handler = wrap('generate', async function(event) {
         // (card still works) rather than block the payment.
         return { statusCode: 501, headers: CORS, body: JSON.stringify({ error: 'RAZORPAY_KEY_SECRET not set' }) };
       }
-      const amount = parseInt(body.amount, 10);
-      const currency = (body.currency || 'INR').toUpperCase();
-      if (!amount || amount < 1) {
-        return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'Invalid amount' }) };
-      }
+      // The price comes from the pass (7 or 30 days), never from the page: an
+      // amount sent by the browser is ignored, so nobody can pay less than the
+      // pass costs. A page that sends no pass (an old tab) gets the 7-day pass.
+      const { pass, amount, currency } = passes.priceFor(body.pass, body.currency);
       // Carry the signed-in account's uid/email as order notes so the Razorpay
-      // webhook can grant 24h access to the right account when a payment is
+      // webhook can grant the pass to the right account when a payment is
       // captured — even if the browser's success handler never runs (the
       // "UPI charged but no download" case). Notes are optional and sanitised.
-      const orderBody = { amount, currency, payment_capture: 1 };
+      const orderBody = { amount, currency, payment_capture: 1, notes: { pass } };
       try {
         const n = body.notes;
         if (n && typeof n === 'object') {
-          const notes = {};
-          if (n.uid) notes.uid = String(n.uid).slice(0, 128);
-          if (n.email) notes.email = String(n.email).slice(0, 200);
-          if (Object.keys(notes).length) orderBody.notes = notes;
+          if (n.uid) orderBody.notes.uid = String(n.uid).slice(0, 128);
+          if (n.email) orderBody.notes.email = String(n.email).slice(0, 200);
         }
       } catch (e) {}
+      // Passes belong to a signed-in account: the webhook records them by uid/email,
+      // and that is how a pass follows the user to other devices. No account → no order.
+      if (!orderBody.notes.uid) {
+        return { statusCode: 401, headers: CORS, body: JSON.stringify({ error: 'sign-in-required' }) };
+      }
       const orderRes = await fetch('https://api.razorpay.com/v1/orders', {
         method: 'POST',
         headers: {
@@ -66,47 +69,101 @@ exports.handler = wrap('generate', async function(event) {
       return {
         statusCode: 200,
         headers: { ...CORS, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: orderData.id, amount: orderData.amount, currency: orderData.currency }),
+        body: JSON.stringify({ id: orderData.id, amount: orderData.amount, currency: orderData.currency, pass, key: keyId }),   // key: the page opens checkout with the same key (test keys on UAT)
       };
     }
 
     // ── Paid-status check (webhook recovery) ──────────────────────────────────
-    // The Razorpay webhook records a 24h "paid" flag in Upstash Redis keyed by
-    // the account uid/email attached to the order. The client polls this so a
-    // captured payment unlocks the download even when the browser's checkout
-    // success handler never fired — preventing a second charge. Fail-safe: any
-    // error or missing config returns { paid:false } (never grants access wrongly).
+    // The Razorpay webhook records the account's pass in Upstash Redis, keyed by
+    // the uid/email attached to the order: r4u:pass:* holds {u: access-until ms,
+    // p: pass}. Older payments left r4u:paid:* = paid-at ms, worth 24 hours. The
+    // client polls this so a captured payment unlocks the download even when the
+    // browser's checkout success handler never fired — preventing a second
+    // charge. Fail-safe: any error or missing config returns { paid:false }.
+    // ── Free samples (cover letter): peek before writing, take after it worked ──
+    if (body.action === 'free-peek' || body.action === 'free-take') {
+      const ENT = require('../lib/entitle.js');
+      const kind = String(body.kind || '');
+      if (kind !== 'cover_letter') return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'unknown' }) };
+      const who = await ENT.verifyIdToken(body.idToken);
+      if (!who) return { statusCode: 401, headers: CORS, body: JSON.stringify({ error: 'sign-in-required' }) };
+      if (await ENT.passUntil(who)) {
+        if (body.action === 'free-take') await require('../lib/dlog.js').log(require('../lib/mail.js').hostOf(event), 'tool', who.uid, 'done', 'cover letter · pass');
+        return { statusCode: 200, headers: CORS, body: JSON.stringify({ ok: true, pass: true }) };
+      }
+      if (body.action === 'free-peek') {
+        const p = await ENT.peekFree(kind, who.uid);
+        return { statusCode: 200, headers: CORS, body: JSON.stringify({ ok: p.left > 0, left: p.left, limit: p.limit }) };
+      }
+      const t = await ENT.takeFree(kind, who.uid);
+      await require('../lib/dlog.js').log(require('../lib/mail.js').hostOf(event), 'tool', who.uid, t.ok ? 'done' : 'limit', t.ok ? 'cover letter · free one' : 'cover letter · free one already used');
+      return { statusCode: 200, headers: CORS, body: JSON.stringify({ ok: t.ok, used: t.used, limit: t.limit }) };
+    }
+
+    // ── The account menu's "Your tools": what this account has left (read-only, nothing counted) ──
+    if (body.action === 'perks') {
+      const ENT = require('../lib/entitle.js');
+      const who = await ENT.verifyIdToken(body.idToken);
+      if (!who) return { statusCode: 401, headers: CORS, body: JSON.stringify({ error: 'sign-in-required' }) };
+      const [pass, al, cl, li, iv] = await Promise.all([ENT.passUntil(who), ENT.accountAlerts(who.uid),
+        ENT.peekFree('cover_letter', who.uid), ENT.peekFree('linkedin', who.uid), ENT.peekFree('mock_web', who.uid)]);
+      const until = Math.max(pass || 0, 0);
+      return { statusCode: 200, headers: { ...CORS, 'Content-Type': 'application/json' }, body: JSON.stringify({
+        pass: until > Date.now() ? until : 0,
+        alerts: { known: !!al.known, on: !!al.on, freeLeft: !!al.freeLeft, until: al.on ? Math.max(al.freeUntil || 0, al.pass || 0) : 0, masked: al.masked || '' },
+        free: { cover_letter: cl.left, linkedin: li.left, mock: iv.left } }) };
+    }
+
+    // ── Right after checkout: confirm the payment with Razorpay and save the pass now,
+    //    so it never depends on the webhook arriving (lib/claim.js has the checks) ──
+    if (body.action === 'claim-pass') {
+      const r = await require('../lib/claim.js').claim(body, require('../lib/mail.js').hostOf(event));
+      return { statusCode: r.code, headers: { ...CORS, 'Content-Type': 'application/json' }, body: JSON.stringify(r.body) };
+    }
+
+    // ── Auto-renewal (30-day pass, Razorpay Subscriptions): start, status, turn off ──
+    if (body.action === 'sub-create' || body.action === 'sub-status' || body.action === 'sub-cancel') {
+      const r = await require('../lib/autorenew.js').handle(body.action, body.idToken);
+      return { statusCode: r.code, headers: { ...CORS, 'Content-Type': 'application/json' }, body: JSON.stringify(r.body) };
+    }
+
     if (body.action === 'check-paid') {
       const RURL = process.env.UPSTASH_REDIS_REST_URL;
       const RTOK = process.env.UPSTASH_REDIS_REST_TOKEN;
-      if (!RURL || !RTOK) {
-        return { statusCode: 200, headers: CORS, body: JSON.stringify({ paid: false }) };
-      }
-      const DAY = 86400000;
-      const keys = [];
-      if (body.uid) keys.push('r4u:paid:uid:' + String(body.uid).slice(0, 128));
-      if (body.email) keys.push('r4u:paid:email:' + String(body.email).trim().toLowerCase().slice(0, 200));
-      if (!keys.length) {
-        return { statusCode: 200, headers: CORS, body: JSON.stringify({ paid: false }) };
-      }
-      let paidAt = 0;
+      const no = { statusCode: 200, headers: CORS, body: JSON.stringify({ paid: false }) };
+      if (!RURL || !RTOK) return no;
+      const ids = [];
+      if (body.uid) ids.push('uid:' + String(body.uid).slice(0, 128));
+      if (body.email) ids.push('email:' + String(body.email).trim().toLowerCase().slice(0, 200));
+      if (!ids.length) return no;
+      let until = 0, paidAt = 0, pass = '';
       try {
-        for (const k of keys) {
-          const r = await fetch(RURL, {
-            method: 'POST',
-            headers: { 'Authorization': 'Bearer ' + RTOK, 'Content-Type': 'application/json' },
-            body: JSON.stringify(['GET', k]),
-          });
-          if (!r.ok) continue;
-          const j = await r.json();
-          const v = j && j.result ? parseInt(j.result, 10) : 0;
-          if (v && v > paidAt) paidAt = v;
+        for (const id of ids) {
+          for (const k of ['r4u:pass:' + id, 'r4u:paid:' + id]) {
+            const r = await fetch(RURL, {
+              method: 'POST',
+              headers: { 'Authorization': 'Bearer ' + RTOK, 'Content-Type': 'application/json' },
+              body: JSON.stringify(['GET', k]),
+            });
+            if (!r.ok) continue;
+            const j = await r.json();
+            const v = j && j.result;
+            if (!v) continue;
+            if (k.indexOf('r4u:pass:') === 0) {
+              let o = null; try { o = JSON.parse(v); } catch (e) {}
+              const u = o && parseInt(o.u, 10);
+              if (u && u > until) { until = u; paidAt = parseInt(o.t, 10) || 0; pass = String(o.p || ''); }
+            } else {
+              const t = parseInt(v, 10);
+              if (t && t + passes.DAY_MS > until) { until = t + passes.DAY_MS; paidAt = t; pass = 'legacy-24h'; }
+            }
+          }
         }
       } catch (e) {
-        return { statusCode: 200, headers: CORS, body: JSON.stringify({ paid: false }) };
+        return no;
       }
-      const paid = !!paidAt && (Date.now() - paidAt) < DAY;
-      return { statusCode: 200, headers: CORS, body: JSON.stringify({ paid, paidAt: paid ? paidAt : 0 }) };
+      const paid = until > Date.now();
+      return { statusCode: 200, headers: CORS, body: JSON.stringify(paid ? { paid, paidAt, until, pass } : { paid: false }) };
     }
 
     // ── PDF generation ────────────────────────────────────────────────────────
