@@ -312,7 +312,7 @@
       var P = !!(d && d.pass > Date.now()), a = (d && d.alerts) || {}, f = (d && d.free) || {};
       function m(n) { return !d ? ['', ''] : P ? ['Unlimited', 'ok'] : (n > 0 ? ['1 free this month', 'go'] : ['Used this month', 'need']); }
       var rows = [
-        ['Job alerts', '/whatsapp-job-alerts/', !d ? ['', ''] : a.on ? ['On' + (a.until ? ' \u00b7 till ' + day(a.until) : ''), 'ok'] : a.freeLeft ? ['15 days free', 'go'] : P ? ['Included \u00b7 turn on', 'go'] : ['Needs a pass', 'need']],
+        ['Job alerts', '/whatsapp-job-alerts/', !d ? ['', ''] : a.on ? ['On' + (a.until ? ' \u00b7 till ' + day(a.until) : ''), 'ok'] : P ? ['Included \u00b7 turn on', 'go'] : a.freeLeft ? ['15 days free', 'go'] : ['Needs a pass', 'need']],
         ['Mock interview', '/interview-prep/', m(f.mock)], ['Cover letter', '/?open=cover', m(f.cover_letter)], ['LinkedIn rewrite', '/linkedin-profile-optimizer/', m(f.linkedin)],
         ['ATS score check', '/ats-score-checker/', !d ? ['', ''] : P ? ['Included', 'ok'] : ['With a pass', 'need']], ['Free courses', '/courses/', ['Free', 'ok']]];
       box.innerHTML = rows.map(function (r) { return '<a class="' + r[2][1] + (location.pathname === r[1] ? ' cur' : '') + '" href="' + r[1] + '"><b>' + RT.esc(r[0]) + '</b><i>' + (RT.esc(r[2][0]) || '&nbsp;') + '</i></a>'; }).join('');
