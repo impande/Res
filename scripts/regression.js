@@ -690,6 +690,16 @@ check('pass sheet: two columns on desktop (price + Pay left, benefits right), ph
   return miss.length ? 'missing: ' + miss.join(' | ') : true;
 });
 
+check('builder: "Make it stronger" card hidden for now (new-visitor card unchanged)', () => {
+  const f = fs.readFileSync(path.join(ROOT, 'deploy-site', 'r4u-flow.js'), 'utf8');
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
+  const miss = [];
+  if (f.indexOf('var SHOW_STRONGER=false;') === -1) miss.push('flag off');
+  if (f.indexOf("c.style.display=(ret&&!SHOW_STRONGER)?'none':'';") === -1) miss.push('hide rule');
+  const m = h.match(/r4u-flow\.js\?v=(\d+)/); if (!m || +m[1] < 20270101) miss.push('flow version bump');
+  return miss.length ? 'missing: ' + miss.join(' | ') : true;
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';
