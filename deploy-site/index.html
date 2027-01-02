@@ -3892,8 +3892,35 @@ _anchor();})();}setTimeout(function(){URL['revokeObjectURL'](_0x231d60);},0x1d4c
     var u=deviceUntil();
     try{ if(window.__acctPaidUntil>u) u=window.__acctPaidUntil; }catch(e){}
     try{ if(window.__acctPaidAt && window.__acctPaidAt+DAY>u) u=window.__acctPaidAt+DAY; }catch(e){}
+    var c=refundCap(); if(c) u=Math.min(u, c.until||0);
     return u;
   }
+  /* A refunded payment takes its pass back on the server (razorpay-webhook → lib/refund.js).
+     The page's own copies (device record, the account's _paidUntil / _paidAt) never hear
+     about it, so once the server reports a refund (check-paid: refundedAt) the pass here is
+     capped at what the server still holds. Only a new purchase on this page lifts the cap;
+     the server's later answers can raise it. Kept per account in _r4uPassCap. */
+  function curUid(){ try{ return (typeof _fbUser!=='undefined'&&_fbUser&&_fbUser.uid)||''; }catch(e){ return ''; } }
+  function refundCap(){
+    var c=null; try{ c=JSON.parse(localStorage.getItem('_r4uPassCap')||'null'); }catch(e){}
+    return c && c.uid && c.uid===curUid() ? c : null;
+  }
+  window._r4uApplyRefund=function(res){
+    var at=parseInt(res&&res.refundedAt,10), uid=curUid(); if(!at||!uid) return;
+    /* a pass bought on this page after that refund isn't touched (the server may not have it yet) */
+    try{ var ba=String(localStorage.getItem('_r4uBoughtAt')||'').split(':'); if(ba[0]===uid && (parseInt(ba[1],10)||0)>at) return; }catch(e){}
+    var cap=res&&res.paid?(parseInt(res.until,10)||0):0, old=refundCap();
+    if(old && old.at>=at && old.done){ if(cap>(old.until||0)){ old.until=cap; try{ localStorage.setItem('_r4uPassCap',JSON.stringify(old)); }catch(e){} } return; }
+    var had=activeUntil()>Date.now();
+    try{ localStorage.setItem('_r4uPassCap',JSON.stringify({uid:uid,at:at,until:cap,done:1})); }catch(e){}
+    /* bring the stored copies down to the server's answer, so other code reading them agrees */
+    try{ var v=String(localStorage.getItem(key())||''), q=v.split(':'), du=parseInt(q[1],10)||0;
+      if(v && (du>cap || !du)){ if(cap>Date.now()) localStorage.setItem(key(),(parseInt(q[0],10)||Date.now())+':'+cap+':'+(q[2]||'7d')); else localStorage.removeItem(key()); } }catch(e){}
+    try{ if(window.__acctPaidUntil>cap) window.__acctPaidUntil=cap; if(window.__acctPaidAt && window.__acctPaidAt<=at) window.__acctPaidAt=0; }catch(e){}
+    try{ if(typeof _fbDb!=='undefined'&&_fbDb){ _fbDb.collection('users').doc(uid).set({_paidUntil:cap,_paidAt:0,_passRefundedAt:at},{merge:true}).catch(function(){}); } }catch(e){}
+    try{ localStorage.removeItem('_r4uPassSeen'); }catch(e){}
+    if(had && !(cap>Date.now())){ try{ if(typeof showToast==='function') showToast('Your Job Hunt Pass has ended because its payment was refunded.','info'); }catch(e){} }
+  };
   function devicePass(){ try{ var p=String(localStorage.getItem(key())||'').split(':')[2]; return PASSES[p]?p:''; }catch(e){ return ''; } }
   window._r4uPassUntil=function(){ var u=activeUntil(); return u>Date.now()?u:0; };
 
@@ -3920,6 +3947,7 @@ _anchor();})();}setTimeout(function(){URL['revokeObjectURL'](_0x231d60);},0x1d4c
   window.markPaid=function(rec){
     var now=Date.now(), cur=activeUntil(), until, pass, fresh=false;
     if(rec && rec.until){
+      try{ var cp=refundCap(); if(cp && (parseInt(rec.until,10)||0)>(cp.until||0)){ cp.until=parseInt(rec.until,10); localStorage.setItem('_r4uPassCap',JSON.stringify(cp)); } }catch(e){}
       until=Math.max(parseInt(rec.until,10)||0, deviceUntil());
       pass=PASSES[rec.pass]?rec.pass:(devicePass()||'7d');
     } else {
@@ -3929,6 +3957,7 @@ _anchor();})();}setTimeout(function(){URL['revokeObjectURL'](_0x231d60);},0x1d4c
       else { if(cur>now) return; pass='7d'; }
       until=Math.max(now,cur)+PASSES[pass].days*DAY;
       fresh=true;
+      try{ localStorage.removeItem('_r4uPassCap'); localStorage.setItem('_r4uBoughtAt',(curUid()||'_anon')+':'+now); }catch(e){}   /* a new purchase after a refund */
     }
     try{ localStorage.setItem(key(), now+':'+until+':'+pass); }catch(e){}
     try{ localStorage.setItem('_r4uPaidUid', (typeof _fbUser!=='undefined'&&_fbUser&&_fbUser.uid)||'_anon'); }catch(e){}
@@ -9806,7 +9835,8 @@ if ('serviceWorker' in navigator) {
     var seen=null; try{ seen=localStorage.getItem('_r4uPassSeen'); localStorage.setItem('_r4uPassSeen', String(until)); }catch(e){}
     if(!had && seen!==String(until)){ try{ if(typeof window.showToast==='function') window.showToast('✓ Payment received — your pass is active'+(typeof window._r4uFmtPassDate==='function'?' until '+window._r4uFmtPassDate(until):'')+'. Tap Download.','success'); }catch(e){} }
   }
-  function _once(){ _check().then(function(res){ if(res && res.paid){ _grant(res); } }); }
+  function _refund(res){ try{ if(res && res.refundedAt && typeof window._r4uApplyRefund==='function') window._r4uApplyRefund(res); }catch(e){} }
+  function _once(){ _check().then(function(res){ _refund(res); if(res && res.paid){ _grant(res); } }); }
   /* Poll for a short window after a payment is started, to catch a capture whose
      browser handler was missed. Stops as soon as the flag appears. */
   window._r4uPollPaid=function(){
@@ -9815,6 +9845,7 @@ if ('serviceWorker' in navigator) {
     var iv=setInterval(function(){
       n++;
       _check().then(function(res){
+        _refund(res);
         if(res && res.paid){ _grant(res); clearInterval(iv); _polling=false; }
         else if(n>=40){ clearInterval(iv); _polling=false; }   /* ~40 × 4s ≈ 2.7 min */
       });

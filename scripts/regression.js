@@ -522,14 +522,14 @@ check('courses: free course list for every career (listed for everyone; opening 
 
 check('payments: the pass is saved to the account right after checkout (claim-pass), not only by the webhook', () => {
   const c = fs.readFileSync(path.join(ROOT, 'deploy-site', 'netlify', 'lib', 'claim.js'), 'utf8');
-  const need = ['ENT.verifyIdToken(b.idToken)', "createHmac('sha256', secret)", "oid ? oid + '|' + pid : pid + '|' + sid", "'/payments/'", "pay.status !== 'captured'", 'pay.order_id !== oid', "String(notes.uid) !== who.uid", "'r4u:passpay:' + pid, '1', 'NX'", 'passes.passForPayment(pay.amount, pay.currency)', "'r4u:pass:' + id"];
+  const need = ['ENT.verifyIdToken(b.idToken)', "createHmac('sha256', secret)", "oid ? oid + '|' + pid : pid + '|' + sid", "'/payments/'", "pay.status !== 'captured'", 'pay.order_id !== oid', "String(notes.uid) !== who.uid", "'r4u:passpay:' + pid, JSON.stringify({ ids, ms, pass }), 'NX'", 'passes.passForPayment(pay.amount, pay.currency)', "'r4u:pass:' + id"];
   const miss = need.filter(n => c.indexOf(n) === -1); if (miss.length) return 'claim.js missing: ' + miss.join(' | ');
   const g = fs.readFileSync(path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'generate.js'), 'utf8');
   if (g.indexOf("body.action === 'claim-pass'") === -1) return 'generate.js must route claim-pass';
   const h = fs.readFileSync(path.join(ROOT, 'deploy-site', 'index.html'), 'utf8');
   if (["action:'claim-pass'", 'try{ _claimPass(resp); }catch(e){}', "var CLAIM_KEY='r4uClaim'", 'if(busy[c.p]) return;'].some(n => h.indexOf(n) === -1)) return 'index.html must send the payment to claim-pass after checkout';
   const w = fs.readFileSync(path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'razorpay-webhook.js'), 'utf8');
-  if (w.indexOf("'r4u:passpay:' + payId, '1', 'NX'") === -1) return 'webhook and claim-pass must share the r4u:passpay dedupe key';
+  if (w.indexOf("'r4u:passpay:' + payId, JSON.stringify({ ids, ms, pass }), 'NX'") === -1) return 'webhook and claim-pass must share the r4u:passpay dedupe key';
   return true;
 });
 
@@ -788,6 +788,18 @@ check('WhatsApp card: already-linked accounts see "Connected · ••••1234
   if (h.indexOf("body:JSON.stringify({action:'status',idToken:tok})") === -1 || h.indexOf("b.textContent='Open chat'") === -1) throw new Error('card never asks / never shows connected');
   if (h.indexOf("encodeURIComponent('my resumes')") === -1) throw new Error('Open chat should ask the bot for the saved resumes');
   if (h.indexOf("if(!w) location.href=url;") !== -1) throw new Error('noopener window.open returns null and sends the builder away');
+});
+
+check('refunds: a full Razorpay refund ends the pass it paid for (server + page copies)', () => {
+  const rd = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const wh = rd('deploy-site/netlify/functions/razorpay-webhook.js'), cl = rd('deploy-site/netlify/lib/claim.js'), rf = rd('deploy-site/netlify/lib/refund.js');
+  const gn = rd('deploy-site/netlify/functions/generate.js'), wo = rd('deploy-site/netlify/functions/wa-optin.js'), ix = rd('deploy-site/index.html'), tl = rd('deploy-site/tools/tools.js');
+  if (wh.indexOf("evt === 'refund.created' || evt === 'refund.processed'") === -1) throw new Error('webhook ignores refunds');
+  if (wh.indexOf("JSON.stringify({ ids, ms, pass })") === -1 || cl.indexOf("JSON.stringify({ ids, ms, pass })") === -1) throw new Error('payment record no longer says what it added');
+  if (rf.indexOf("refunded < amount") === -1 || rf.indexOf("'r4u:passrefund:'") === -1) throw new Error('refund rules (full only, once) missing');
+  if (gn.indexOf('out.refundedAt = ref.at') === -1 || wo.indexOf('refundedAt: ref.at') === -1) throw new Error('site is not told about refunds');
+  if (ix.indexOf('window._r4uApplyRefund=function(res)') === -1 || ix.indexOf("var c=refundCap(); if(c) u=Math.min(u, c.until||0);") === -1) throw new Error('builder keeps refunded pass copies');
+  if (tl.indexOf('st.refundedAt') === -1) throw new Error('tool pages keep refunded pass copy');
 });
 
 check('feature: submit-rating function (valid + writes ratings)', () => {

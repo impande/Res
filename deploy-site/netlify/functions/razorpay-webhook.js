@@ -16,6 +16,7 @@
  *   1. Razorpay Dashboard → Settings → Webhooks → Add:
  *        URL:    https://resume4u.help/.netlify/functions/razorpay-webhook
  *        Events: payment.captured   (order.paid optional)
+ *                Refunds end the pass: refund.created (and refund.processed)
  *                For auto-renewal also: subscription.charged, subscription.activated,
  *                subscription.pending, subscription.halted, subscription.cancelled,
  *                subscription.completed
@@ -93,6 +94,22 @@ exports.handler = async function (event) {
       'subscription.halted': ['renew_failed', 'renewal stopped after failed retries'], 'subscription.cancelled': ['cancelled', 'auto-renew turned off'], 'subscription.completed': ['ended', 'auto-renew finished'] };
     if (subUid && SUBST[evt]) await DL.log(dlHost, 'pay', subUid, SUBST[evt][0], SUBST[evt][1]);
     if (evt !== 'subscription.charged') return { statusCode: 200, body: JSON.stringify({ ok: true, sub: evt }) };
+  } else if (evt === 'refund.created' || evt === 'refund.processed' || evt === 'payment.refunded') {
+    // A full refund ends the pass days that payment added (lib/refund.js has the rules).
+    const pe = body.payload && body.payload.payment && body.payload.payment.entity;
+    const re = body.payload && body.payload.refund && body.payload.refund.entity;
+    try {
+      let notes = (pe && pe.notes) || {};
+      if (!notes.uid && pe && pe.invoice_id) { const n = await AR.notesForInvoice(pe.invoice_id).catch(() => null); if (n && n.uid) notes = n; }
+      const r = await require('../lib/refund.js').revoke(require('../lib/entitle.js').redis, pe || { id: re && re.payment_id }, re, { notes });
+      const ruid = notes.uid ? String(notes.uid).slice(0, 128) : '';
+      if (ruid && r.done) await DL.log(dlHost, 'pay', ruid, 'refunded', 'refund · pass ' + (r.until ? 'now ends ' + new Date(r.until).toISOString().slice(0, 10) : 'ended'));
+      else if (ruid && r.reason === 'partial') await DL.log(dlHost, 'pay', ruid, 'refund_partial', 'part refund ' + ((r.refunded || 0) / 100) + ' of ' + ((r.amount || 0) / 100) + ' · pass kept');
+      return { statusCode: 200, body: JSON.stringify({ ok: true, refund: r.done ? 'pass-updated' : r.reason }) };
+    } catch (e) {
+      console.error('[razorpay-webhook] refund', e && e.message);
+      return { statusCode: 500, body: JSON.stringify({ ok: false, reason: 'refund-error' }) };   // Razorpay retries
+    }
   } else if (evt !== 'payment.captured' && evt !== 'order.paid') {
     // Only act on a real capture. (order.paid carries the same payment entity.)
     if (evt === 'payment.failed') {
@@ -136,7 +153,8 @@ exports.handler = async function (event) {
     const { pass, ms } = passes.passForPayment(pay.amount, pay.currency);
     const payId = String(pay.id || '');
     if (payId) {
-      const seen = await redisCmd(['SET', 'r4u:passpay:' + payId, '1', 'NX', 'EX', String(40 * 86400)]);
+      // remember what this payment added, so a refund can take exactly that back (lib/refund.js)
+      const seen = await redisCmd(['SET', 'r4u:passpay:' + payId, JSON.stringify({ ids, ms, pass }), 'NX', 'EX', String(400 * 86400)]);
       if (seen && seen.result === null) {
         return { statusCode: 200, body: JSON.stringify({ ok: true, note: 'already-recorded' }) };
       }

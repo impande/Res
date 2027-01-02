@@ -82,7 +82,8 @@ exports.handler = async (event) => {
     const me = await ENT.verifyIdToken(b.idToken);
     if (!me) return out(401, { status: 'sign_in', error: 'Sign in first.' });
     const a = await ENT.accountAlerts(me.uid);
-    return out(200, { status: 'ok', known: a.known, on: a.on, freeLeft: a.freeLeft, pass: a.pass > Date.now(), passUntil: a.pass > Date.now() ? a.pass : 0, masked: a.masked || '' });
+    let ref = null; try { ref = await require('../lib/refund.js').lastRefund(ENT.redis, me); } catch (e) {}
+    return out(200, Object.assign({ status: 'ok', known: a.known, on: a.on, freeLeft: a.freeLeft, pass: a.pass > Date.now(), passUntil: a.pass > Date.now() ? a.pass : 0, masked: a.masked || '' }, ref ? { refundedAt: ref.at } : {}));
   }
   const intent = ['alerts', 'resume', 'interview'].includes(b.intent) ? b.intent : '';
   if (!intent) return out(400, { status: 'error', error: 'Unknown request' });

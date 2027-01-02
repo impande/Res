@@ -65,12 +65,13 @@ async function claim(b, host) {
   const ids = ['uid:' + String(who.uid).slice(0, 128)];
   const email = normEmail(notes.email || pay.email || who.email);
   if (email) ids.push('email:' + email);
-  const seen = await ENT.redis(['SET', 'r4u:passpay:' + pid, '1', 'NX', 'EX', String(40 * 86400)]);
+  const { pass, ms } = passes.passForPayment(pay.amount, pay.currency);
+  // what this payment added, so a refund can take exactly that back (lib/refund.js)
+  const seen = await ENT.redis(['SET', 'r4u:passpay:' + pid, JSON.stringify({ ids, ms, pass }), 'NX', 'EX', String(400 * 86400)]);
   if (seen !== 'OK') {                                   // already saved (by the webhook or an earlier try), or Redis is down
     const until = await ENT.passUntil({ uid: who.uid, email });
     return until ? out(200, { status: 'ok', until, already: true }) : out(503, { status: 'retry', code: 'store-unavailable' });
   }
-  const { pass, ms } = passes.passForPayment(pay.amount, pay.currency);
   const now = Date.now();
   let from = now;
   for (const id of ids) {

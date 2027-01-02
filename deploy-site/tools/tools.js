@@ -337,7 +337,15 @@
         try { sessionStorage.setItem('_r4uAlertSt', JSON.stringify({ u: who.uid, st: j, at: Date.now() })); } catch (e) {}
         return j;
       });
-    }).then(function (st) { RT.alertSt = st; if (st && st.passUntil) PASS.until = st.passUntil; RT.paintPass(); acctChip(); return st; })
+    }).then(function (st) {
+      RT.alertSt = st; if (st && st.passUntil) PASS.until = st.passUntil;
+      // a refunded payment ended the pass on the server: the builder's device copy (r4u_paid)
+      // mustn't keep showing it here. A pass bought after the refund is left alone.
+      if (st && st.refundedAt) {
+        var v = lsGet('r4u_paid'), at = v ? parseInt(String(v).split(':')[0], 10) || 0 : 0;
+        if (v && at <= st.refundedAt && devUntil() > (st.passUntil || 0)) { try { if (st.passUntil) localStorage.setItem('r4u_paid', at + ':' + st.passUntil + ':' + (String(v).split(':')[2] || '7d')); else localStorage.removeItem('r4u_paid'); } catch (e) {} }
+      }
+      RT.paintPass(); acctChip(); return st; })
       .catch(function () { return null; });
   };
   function bootPass() { RT.paintPass(); RT.checkPass(); }
