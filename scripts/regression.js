@@ -838,6 +838,14 @@ check('SEO: unlisted guide + example pages carry their new titles and India sect
   }
 });
 
+check('support desk person view: per-service breakdown of ✓ / ✗ plus an activity table', () => {
+  const h = fs.readFileSync(path.join(ROOT, 'deploy-site/support.html'), 'utf8');
+  if (h.indexOf('What the ✓ / ✗ count is made of') === -1 || h.indexOf('function ppPvFill(p,only)') === -1) throw new Error('breakdown table missing');
+  if (h.indexOf("'never signed up'") === -1) throw new Error('breakdown should say when job alerts were never signed up');
+  if (h.indexOf('<th>Time</th><th>What</th><th class="rs">Result</th>') === -1 || h.indexOf('.pv-pill.ok{') === -1) throw new Error('activity table missing');
+  if (h.indexOf('var c=p.counts||{}') === -1) throw new Error('breakdown must use the same counts as the list');
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';

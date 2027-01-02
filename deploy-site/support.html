@@ -114,6 +114,23 @@
   .pv-sec{padding:10px 16px;border-bottom:1px solid var(--border);font-size:.78rem;line-height:1.5;}
   .pv-sec h4{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px;}
   .pv-warn{color:#9a3412;font-weight:700;}
+  .pv-t{width:100%;border-collapse:collapse;font-size:.76rem;line-height:1.45;}
+  .pv-t th{text-align:left;font-size:.62rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap;}
+  .pv-t td{padding:8px;border-bottom:1px solid #f1f3f5;vertical-align:top;}
+  .pv-t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .pv-t tr.tot td{border-top:2px solid var(--border);border-bottom:0;font-weight:800;}
+  .pv-t tr.sv{cursor:pointer;} .pv-t tr.sv:hover td{background:#f8fafc;} .pv-t tr.sv.on td{background:#f0fdf4;}
+  .pv-t tr.sv:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+  .pv-t tr.none td{color:var(--muted);}
+  .pv-t td .pg{display:block;color:var(--muted);font-size:.64rem;font-weight:400;}
+  .pv-t tr.dh td{background:#f8fafc;font-size:.62rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:6px 8px;}
+  .pv-t .tm{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums;width:1%;}
+  .pv-t .wh b{display:block;font-weight:700;} .pv-t .wh span{display:block;color:var(--muted);overflow-wrap:anywhere;}
+  .pv-t .rs{width:1%;text-align:right;}
+  .pv-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font-weight:700;font-size:.68rem;white-space:nowrap;}
+  .pv-pill.ok{background:#dcfce7;color:#166534;} .pv-pill.fail{background:#fee2e2;color:#991b1b;} .pv-pill.info{background:#f1f5f9;color:#475569;}
+  .pv-note{font-size:.7rem;color:var(--muted);margin-top:6px;}
+  .pv-clr{border:0;background:none;color:var(--accent2);font:inherit;font-weight:700;cursor:pointer;padding:0;margin-left:6px;}
   .pv-day{list-style:none;font-size:.68rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:12px 0 2px!important;border:0!important;display:block!important;}
   .pv-ic{width:20px;height:20px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:900;color:#fff;}
   @media (prefers-reduced-motion:no-preference){ .pp-col i{transition:height .2s ease;} }
@@ -668,16 +685,36 @@ function ppOpen(p){
       (A.lastMessage?'<br>Last message to the bot '+ago(A.lastMessage)+(A.inWindow?' (inside WhatsApp’s 24-hour window)':''):'<br><span class="pv-warn">Has never messaged the bot: WhatsApp may block alerts (131049).</span>')+
       (A.lastBlocked?'<br><span class="pv-warn">Last blocked '+ago(A.lastBlocked.t)+(A.lastBlocked.code?' · error '+esc(A.lastBlocked.code):'')+'</span>':'')):'Not subscribed now'+(A.stoppedTold?' · told alerts stopped '+ppDate(A.stoppedTold):''))+
     '<div style="margin-top:8px">'+ppStrip(p,Math.min(ppData.dayList.length,30))+'</div></div>');
-  var ev=[]; Object.keys(p.log).forEach(function(svc){ p.log[svc].forEach(function(e){ ev.push({svc:svc,e:e}); }); });
-  ev.sort(function(a,b){ return b.e.t-a.e.t; });
-  var lastDay='', li=[];
-  ev.forEach(function(x){ var e=x.e, k=PPK[e.s]||'info';
-    if(e.day!==lastDay){ lastDay=e.day; li.push('<li class="pv-day">'+ppDay(e.day)+'</li>'); }
-    var col=k==='ok'?PPC.ok:k==='fail'?PPC.bad:'#94a3b8', ic=k==='ok'?'✓':k==='fail'?'✕':'–';
-    li.push('<li><span class="tm">'+ppTime(e.t)+'</span><span class="pv-ic" style="background:'+col+'" aria-hidden="true">'+ic+'</span><span><b>'+esc(PPSVC[x.svc]||x.svc)+': '+esc(ppLabel(x.svc,e.s))+'</b><span class="x">'+esc(ppDetail(x.svc,e.d))+'</span></span></li>'); });
-  h.push('<div class="pv-sec" style="border:0"><h4>Everything delivered · this period</h4></div><ol style="padding-top:0">'+(li.join('')||'<li class="muted" style="display:block">Nothing logged this period.</li>')+'</ol>');
+  h.push('<div class="pv-sec"><h4>What the ✓ / ✗ count is made of</h4><div id="pvSvc"></div></div>');
+  h.push('<div class="pv-sec" style="border:0"><h4>Everything we did for them · this period<span id="pvF"></span></h4><div id="pvEv"></div></div>');
   document.getElementById('pvB').innerHTML=h.join('');
+  ppPvFill(p,'');
   document.getElementById('pv').classList.add('on'); document.getElementById('pvX').focus();
+}
+var PPSHORT={alerts:'Job alerts',wa:'Other WhatsApp',email:'Emails',pdf:'PDF sent',pay:'Payments',tool:'Tools'}, PPSUB={alerts:'WhatsApp · counted per day',wa:'bot replies',pdf:'by email / WhatsApp',pay:'passes & renewals',tool:'cover letter, LinkedIn, ATS, interview'};
+function ppPvFill(p,only){
+  var c=p.counts||{}, tot={ok:0,fail:0,info:0}, rows=[];
+  ['alerts','tool','pdf','email','pay','wa'].forEach(function(k){
+    var v=c[k], last=0; (p.log[k]||[]).forEach(function(e){ if(e.t>last) last=e.t; });
+    if(!v){ if(k==='alerts') rows.push('<tr class="none"><td>'+esc(PPSHORT[k])+'<span class="pg">'+esc(PPSUB[k])+'</span></td><td class="n">0</td><td class="n">0</td><td colspan="2">'+(p.alerts&&p.alerts.subscribed?'nothing sent this period':'never signed up')+'</td></tr>'); return; }
+    tot.ok+=v.ok; tot.fail+=v.fail; tot.info+=v.info;
+    rows.push('<tr class="sv'+(only===k?' on':'')+'" tabindex="0" data-s="'+k+'" aria-pressed="'+(only===k)+'"><td><b>'+esc(PPSHORT[k])+'</b>'+(PPSUB[k]?'<span class="pg">'+esc(PPSUB[k])+'</span>':'')+'</td><td class="n '+(v.ok?'pp-ok':'muted')+'">'+v.ok+'</td><td class="n '+(v.fail?'pp-bad':'muted')+'">'+v.fail+'</td><td class="n muted">'+v.info+'</td><td class="n muted">'+(last?ago(last):'—')+'</td></tr>');
+  });
+  document.getElementById('pvSvc').innerHTML='<table class="pv-t"><thead><tr><th>Service</th><th class="n">✓ Worked</th><th class="n">✗ Failed</th><th class="n">Other</th><th class="n">Last</th></tr></thead><tbody>'+rows.join('')+
+    '<tr class="tot"><td>Total</td><td class="n pp-ok">'+tot.ok+'</td><td class="n'+(tot.fail?' pp-bad':'')+'">'+tot.fail+'</td><td class="n">'+tot.info+'</td><td></td></tr></tbody></table>'+
+    '<div class="pv-note">“Other” = nothing to send, a limit reached or a pass day added — not counted in ✓ / ✗. Tap a service to see only its events.</div>';
+  var ev=[]; Object.keys(p.log).forEach(function(svc){ if(only&&svc!==only) return; p.log[svc].forEach(function(e){ ev.push({svc:svc,e:e}); }); });
+  ev.sort(function(a,b){ return b.e.t-a.e.t; });
+  var lastDay='', tr=[];
+  ev.forEach(function(x){ var e=x.e, k=PPK[e.s]||'info';
+    if(e.day!==lastDay){ lastDay=e.day; tr.push('<tr class="dh"><td colspan="3">'+ppDay(e.day)+'</td></tr>'); }
+    var d=ppDetail(x.svc,e.d);
+    tr.push('<tr><td class="tm">'+ppTime(e.t)+'</td><td class="wh"><b>'+esc(PPSHORT[x.svc]||x.svc)+'</b>'+(d?'<span>'+esc(d)+'</span>':'')+'</td><td class="rs"><span class="pv-pill '+k+'">'+(k==='ok'?'✓ ':k==='fail'?'✗ ':'')+esc(ppLabel(x.svc,e.s))+'</span></td></tr>'); });
+  document.getElementById('pvEv').innerHTML=tr.length?'<table class="pv-t"><thead><tr><th>Time</th><th>What</th><th class="rs">Result</th></tr></thead><tbody>'+tr.join('')+'</tbody></table>':'<p class="muted">Nothing logged this period.</p>';
+  document.getElementById('pvF').innerHTML=only?' · '+esc(PPSHORT[only]||only)+' only<button class="pv-clr" id="pvAll">Show all</button>':'';
+  var a=document.getElementById('pvAll'); if(a) a.addEventListener('click',function(){ ppPvFill(p,''); });
+  Array.prototype.forEach.call(document.querySelectorAll('#pvSvc tr.sv'),function(r){ var go=function(){ var k=r.getAttribute('data-s'); ppPvFill(p,only===k?'':k); var n=document.querySelector('#pvSvc tr.sv[data-s="'+k+'"]'); if(n) n.focus(); };
+    r.addEventListener('click',go); r.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }); });
 }
 function ppCsv(){
   var q=function(v){ v=String(v==null?'':v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
