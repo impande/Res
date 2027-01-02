@@ -129,25 +129,30 @@ if(nav!=='navigate'||!(age>=0&&age<600000)){localStorage.removeItem(k);sessionSt
 </script>
 <style>html.r4u-qr body{visibility:hidden}html.r4u-qr *,html.r4u-notr *{transition:none!important}</style>
 <script data-keep-inline>/* Logo intro: decided here, during parse, so the cream cover paints before the page does.
-   Home page, on every visit and reload (also when the reload reopens someone's resume);
-   never for reduced motion or deep links. The animation itself loads async from r4u-intro.js. */
+   Home page, on every visit, reload and back/forward return — whatever follows the address (?ref=, #job-alerts,
+   ?ats=1 …) and also when the reload reopens someone's resume (it plays over it). Reduced motion gets a calm,
+   still version. Only the test switches ?t=1 / ?r4intro=0 skip it. The animation loads async from r4u-intro.js;
+   the cover stays up until it plays, and only gives way if that file can't load or after 10s the page is on screen. */
 (function(){
-  var W=window, go=false;
+  var W=window, D=document, go=false;
   try{
     if(/[?&]r4intro=1(&|$)/.test(location.search)) go=true;
-    else if(/^\/(index\.html)?$/.test(location.pathname)&&!location.hash&&!/[?&](?!(?:utm_[^=&]*|gclid|gbraid|wbraid|gad_source|gad_campaignid|dclid|fbclid|igsh|igshid|srsltid|msclkid|ttclid|twclid|li_fat_id|trk|mc_cid|mc_eid|_ga|_gl|yclid|si|ref|ref_src|epik)=)[^=&]+=/.test(location.search)
-      &&!(W.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)) go=true;
+    else if(/^\/(index\.html)?$/.test(location.pathname)&&!/[?&](t=1|r4intro=0)(&|$)/.test(location.search)) go=true;
   }catch(e){ go=false; }
   W.__r4uIntroGo=go; if(!go) return;
   /* plays on every visit and reload. On the home page start at the top, where the hero and header
      are; a reload that reopens someone's resume keeps its own place (the intro plays over it) */
-  if(!W._r4uQuickReload){
+  if(!W._r4uQuickReload&&!location.hash){
     try{ history.scrollRestoration='manual'; }catch(e){}
     W.addEventListener('load',function(){ try{ if(!location.hash) W.scrollTo(0,0); }catch(e){} });
   }
-  var H=document.documentElement; H.classList.add('r4i-on');
-  var s=document.createElement('script'); s.src='/r4u-intro.js?v=4d56d47a'; s.async=true; (document.head||H).appendChild(s);
-  setTimeout(function(){ if(!W.__r4uIntroStarted) H.classList.remove('r4i-on'); },2000);   /* slow network: never hold the page */
+  var H=D.documentElement; H.classList.add('r4i-on');
+  var lift=function(){ if(!W.__r4uIntroStarted){ W.__r4uIntroCapped=1; H.classList.remove('r4i-on'); } };
+  var s=D.createElement('script'); s.src='/r4u-intro.js?v=20270102a'; s.async=true; s.onerror=lift; (D.head||H).appendChild(s);
+  /* never hold the page for ever: 10s of the page actually being on screen (time spent loading in the
+     background — a typed address the browser preloads, a background tab — doesn't count) */
+  var shown=0, last=0, vis=function(){ return !D.prerendering&&D.visibilityState==='visible'; };
+  (function tick(){ if(W.__r4uIntroStarted||W.__r4uIntroCapped) return; var n=Date.now(); if(vis()&&last) shown+=n-last; last=n; if(shown>10000) return lift(); setTimeout(tick,250); })();
 })();
 </script>
 <style>html.r4i-on::after{content:"";position:fixed;inset:0;z-index:2147483000;background:#fffaf2}</style>

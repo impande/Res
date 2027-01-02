@@ -846,6 +846,16 @@ check('support desk person view: per-service breakdown of ✓ / ✗ plus an acti
   if (h.indexOf('var c=p.counts||{}') === -1) throw new Error('breakdown must use the same counts as the list');
 });
 
+check('logo intro plays in every situation: no early cut-offs, waits while hidden, replays on back/forward', () => {
+  const ix = fs.readFileSync(path.join(ROOT, 'deploy-site/index.html'), 'utf8'), it = fs.readFileSync(path.join(ROOT, 'deploy-site/r4u-intro.js'), 'utf8');
+  if (ix.indexOf("s.onerror=lift;") === -1 || ix.indexOf('if(shown>10000) return lift();') === -1) throw new Error('cover must wait for the intro (10s on-screen cap, lift only if the file fails)');
+  if (ix.indexOf("},2000);   /* slow network") !== -1 || it.indexOf('performance.now()>2600') !== -1 || it.indexOf("H.classList.remove('r4i-on'); },3000)") !== -1) throw new Error('an early cut-off is back');
+  if (it.indexOf("D.addEventListener('prerenderingchange',on)") === -1 || it.indexOf("if(!e.persisted||pv||!want()) return;") === -1) throw new Error('intro must wait while hidden and replay on back/forward');
+  if (/prefers-reduced-motion: reduce\)'\)\.matches\)\) go=true|prefers-reduced-motion: reduce\)'\)\.matches\) return false/.test(ix + it)) throw new Error('reduced motion should get the calm version, not nothing');
+  if (it.indexOf('if(CALM){') === -1) throw new Error('calm version missing');
+  if (ix.indexOf("!/[?&](t=1|r4intro=0)(&|$)/.test(location.search)) go=true;") === -1) throw new Error('every home-page address should play it (only test switches skip)');
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';

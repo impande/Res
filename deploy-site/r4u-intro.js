@@ -1,6 +1,7 @@
-/* r4u-intro.js — a short logo intro on the home page, on every visit and reload.
-   ~3s (a line of story is typed, then signed with the logo), never blocks: the page loads underneath, a tap skips it, and it never shows to people who
-   prefer reduced motion, who land deep in the site, or who are being taken straight to their resume. */
+/* r4u-intro.js — a short logo intro on the home page, on every visit, reload and back/forward return.
+   ~3s (a line of story is typed, then signed with the logo), never blocks: the page loads underneath and a tap skips it.
+   It waits for the page to be on screen (a typed address the browser preloads, a background tab), people who prefer
+   reduced motion get a calm still card that fades, and only the test switches ?t=1 / ?r4intro=0 skip it. */
 (function(){
   'use strict';
   var D=document, W=window, H;
@@ -11,8 +12,7 @@
     try{
       if(/[?&]r4intro=1(&|$)/.test(location.search)) return true;           /* preview / QA */
       if(!/^\/(index\.html)?$/.test(location.pathname)) return false;      /* home page only */
-      if(location.hash||/[?&](?!(?:utm_[^=&]*|gclid|gbraid|wbraid|gad_source|gad_campaignid|dclid|fbclid|igsh|igshid|srsltid|msclkid|ttclid|twclid|li_fat_id|trk|mc_cid|mc_eid|_ga|_gl|yclid|si|ref|ref_src|epik)=)[^=&]+=/.test(location.search)) return false;
-      if(W.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+      if(/[?&](t=1|r4intro=0)(&|$)/.test(location.search)) return false;   /* test switches */
       return true;
     }catch(e){ return false; }
   }
@@ -22,6 +22,8 @@
   if(go===false) return;
   if(go===true){ if(!pv&&!H.classList.contains('r4i-on')) return; } else if(!want()) return;
   W.__r4uIntroStarted=1;
+  var CALM=false; try{ CALM=!!(W.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){}
+  var onScreen=function(){ return !D.prerendering&&D.visibilityState==='visible'; };
   /* paint the cream cover before anything else, then build the stage as soon as <body> exists */
   H.classList.add('r4i-on');
   var css=D.createElement('style'); css.id='r4uIntroCss';
@@ -40,13 +42,18 @@
   var R="M79.69034090909088 365.0909090909091V146.90909090909093H173.86647727272725Q198.15624999999997 146.90909090909093 216.3735795454545 155.7514204545455Q234.59090909090907 164.59375000000003 244.7116477272727 181.21306818181822Q254.83238636363635 197.8323863636364 254.83238636363635 221.05681818181822Q254.83238636363635 244.49431818181822 244.44531249999997 260.58096590909093Q234.0582386363636 276.6676136363637 215.36150568181813 284.8707386363637Q196.6647727272727 293.0738636363637 171.73579545454544 293.0738636363637H115.48579545454542V247.05113636363637H159.80397727272725Q170.24431818181816 247.05113636363637 177.64843749999997 244.44105113636365Q185.05255681818178 241.83096590909093 189.0475852272727 236.07812500000003Q193.04261363636363 230.32528409090912 193.04261363636363 221.05681818181822Q193.04261363636363 211.68181818181822 189.0475852272727 205.76917613636368Q185.05255681818178 199.85653409090912 177.64843749999997 197.03338068181822Q170.24431818181816 194.2102272727273 159.80397727272725 194.2102272727273H138.92329545454544V365.0909090909091ZM207.53124999999997 264.9488636363637 262.0767045454545 365.0909090909091H197.7301136363636L144.46306818181816 264.9488636363637Z", U="M276.0767045454545 351.00000000000006V331.97727272727275L312.3607954545454 274.90909090909093H329.622159090909V300.2727272727273H319.7585227272727L300.2073863636363 331.2727272727273V331.97727272727275H353.7528409090909V351.00000000000006ZM319.934659090909 365.0909090909091V345.1875L320.46306818181813 336.90909090909093V274.90909090909093H343.3607954545454V365.0909090909091ZM405.52284090909086 335.5V297.4545454545455H429.82965909090905V365.0909090909091H406.7557954545454V352.23295454545456H406.05125Q403.8495454545454 358.70596590909093 398.3452840909091 362.33877840909093Q392.84102272727273 365.97159090909093 385.26715909090905 365.97159090909093Q378.1776704545454 365.97159090909093 372.8715625 362.71306818181824Q367.56545454545454 359.4545454545455 364.6371875 353.7301136363637Q361.7089204545454 348.00568181818187 361.66488636363636 340.60795454545456V297.4545454545455H385.97170454545454V335.5Q386.0157386363636 340.5198863636364 388.54769886363636 343.38210227272725Q391.07965909090905 346.2443181818182 395.65920454545454 346.2443181818182Q398.6975568181818 346.2443181818182 400.92127840909086 344.9453125Q403.145 343.64630681818187 404.3559375 341.2464488636364Q405.566875 338.84659090909093 405.52284090909086 335.5Z";
   var L1='Every career has a story.', L2="Let’s write yours.";
   function chars(t,from){ return t.split('').map(function(c,i){ return '<span class="ch'+(from!=null&&i>=from?' o':'')+'">'+(c===' '?' ':c)+'</span>'; }).join(''); }
-  var built=false;
+  var built=false, waiting=false;
   function build(){
-    if(built) return; built=true;
-    /* too late: on a slow connection the cover has already lifted and the page is showing (or is about to).
-       Never drop the intro on top of a page people can already see — skip it for this visit. */
-    var late=false; try{ late=W.performance&&performance.now()>2600; }catch(e){}
-    if(!pv&&(!H.classList.contains('r4i-on')||late)){ H.classList.remove('r4i-on'); W.__r4uIntroSkipped=1; W.__r4uIntroDone=1; try{ W.dispatchEvent(new Event('r4u-intro-done')); }catch(e){} return; }
+    if(built) return;
+    /* the page is loading out of sight (the browser preloads a typed address, or it's a background tab):
+       keep the cover and start the moment people can see it, so nobody misses it */
+    if(!onScreen()){ if(!waiting){ waiting=true; var on=function(){ if(!onScreen()) return; waiting=false; D.removeEventListener('visibilitychange',on); D.removeEventListener('prerenderingchange',on); build(); };
+      D.addEventListener('visibilitychange',on); D.addEventListener('prerenderingchange',on); } return; }
+    if(!D.body) return;
+    built=true;
+    /* the cover gave way (the page was on screen 10s without this file, see index.html): the page is in use — skip */
+    if(!pv&&!H.classList.contains('r4i-on')){ W.__r4uIntroSkipped=1; W.__r4uIntroDone=1; try{ W.dispatchEvent(new Event('r4u-intro-done')); }catch(e){} return; }
+    try{ var old=D.getElementById('r4i'); if(old) old.remove(); }catch(e){}
     var o=D.createElement('div'); o.id='r4i'; o.setAttribute('role','presentation'); o.setAttribute('aria-hidden','true');
     /* the underline lives inside the word "yours", so it stays under it even if the text re-flows
        after the intro starts (Safari on iPhone can lay the page out again while it is still loading) */
@@ -96,9 +103,11 @@
     an(mk,[{transform:'scale(.4) rotate(-14deg)'},{transform:'scale(1.12) rotate(3deg)',offset:.6},{transform:'none'}],{duration:520,delay:e2+220,easing:'cubic-bezier(.34,1.56,.64,1)'});
     an(q('.sk'),[{opacity:0},{opacity:1}],{duration:300,delay:600});
     outAt=Math.round(e2+1000);
+    if(CALM){ A.forEach(function(x){ try{ if(x.a.effect&&x.a.effect.getTiming().iterations===Infinity) x.a.cancel(); else x.a.finish(); }catch(e){} }); cr.style.visibility='hidden'; outAt=1600; }
     var done=false;
     function out(){
       if(done) return; done=true;
+      if(CALM){ PH=outAt; an(o,[{opacity:1},{opacity:0}],{duration:320,easing:'ease-out'}); if(!STILL) setTimeout(finish,340); return; }
       var tgt=null; try{ var c=[].slice.call(D.querySelectorAll('.mhdr-logo img, .logo-icon img, img.r4u-mk')).filter(function(e){ var r=e.getBoundingClientRect(); return r.width>8&&r.top>-2&&r.top<innerHeight; })[0]; if(c) tgt=c.getBoundingClientRect(); }catch(e){}
       var m=mk.getBoundingClientRect(), fly=tgt?[{transform:'none'},{transform:'translate('+((tgt.left+tgt.width/2)-(m.left+m.width/2))+'px,'+((tgt.top+tgt.height/2)-(m.top+m.height/2))+'px) scale('+(tgt.width/m.width)+')'}]:[{transform:'none',opacity:1},{transform:'scale(.6)',opacity:0}];
       PH=outAt;
@@ -115,7 +124,7 @@
     }
     function finish(){ try{ o.remove(); }catch(e){}
       /* the main button: a single soft light passes across it while it lifts a touch, then settles */
-      var b=D.querySelector('.r4u-cta-primary'), r=b&&b.getBoundingClientRect();
+      var b=CALM?null:D.querySelector('.r4u-cta-primary'), r=b&&b.getBoundingClientRect();
       if(r&&r.width&&r.top<innerHeight&&r.bottom>0){
         var cs=getComputedStyle(b), sh0=cs.boxShadow&&cs.boxShadow!=='none'?cs.boxShadow:'0 0 0 rgba(0,0,0,0)', pos0=b.style.position, iso0=b.style.isolation;
         if(cs.position==='static') b.style.position='relative';
@@ -138,9 +147,15 @@
       A.forEach(function(x){ try{ x.a.pause(); x.a.currentTime=Math.max(0,t-x.t0); }catch(e){} });
  };
   }
-  /* start as soon as <body> exists — not at the end of the (large) page — so it plays while the rest loads */
-  (function soon(){ if(built) return; if(D.body||D.readyState!=='loading') build(); else setTimeout(soon,16); })();
+  /* start as soon as <body> exists — not at the end of the (large) page — so it plays while the rest loads.
+     The cover stays until then: no timer lifts it early (the stage itself can always be skipped with a tap). */
+  (function soon(){ if(built||waiting) return; if(D.body) build(); else setTimeout(soon,16); })();
   D.addEventListener('DOMContentLoaded',build);
-  setTimeout(function(){ H.classList.remove('r4i-on'); },3000);   /* the cover; the stage itself can always be skipped */   /* never leave the cover up */
+  /* back/forward: the browser shows its saved copy of the page without loading it — play it again */
+  W.addEventListener('pageshow',function(e){
+    if(!e.persisted||pv||!want()) return;
+    try{ if(W.__r4uIntroOut&&D.getElementById('r4i')) return; }catch(x){}
+    A=[]; PH=0; built=false; W.__r4uIntroDone=0; W.__r4uIntroSkipped=0; H.classList.add('r4i-on'); build();
+  });
   }
 })();
