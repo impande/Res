@@ -790,6 +790,42 @@ check('WhatsApp card: already-linked accounts see "Connected · ••••1234
   if (h.indexOf("if(!w) location.href=url;") !== -1) throw new Error('noopener window.open returns null and sends the builder away');
 });
 
+check('SEO: unlisted guide + example pages carry their new titles and India sections; titles stay unique', () => {
+  const rd = (f) => fs.readFileSync(path.join(ROOT, 'deploy-site', f, 'index.html'), 'utf8');
+  const want = {
+    'resume-format-for-freshers': ['Resume Format for Freshers 2026 – Samples for Every Degree', 'Resume format for freshers by degree'],
+    'simple-resume-format': ['Simple Resume Format for Job (2026)', 'Simple resume vs biodata vs CV'],
+    'resume-format-for-experienced': ['Resume Format for Experienced (2026): 1 to 15+ Years', 'Format by years of experience'],
+    'resume-headline-for-freshers': ['Resume Headline for Freshers: 30 Examples', 'Naukri resume headline for freshers'],
+    'resume-summary-for-freshers': ['Resume Summary for Freshers: 18 Examples', '8 more summary examples by degree'],
+    'strengths-in-resume': ['Strengths in Resume: 30+ Examples + Interview Answers', 'Best strengths for each job'],
+    'one-page-resume-template': ['One-Page Resume Template (2026): Fit Everything on 1 Page', 'When a second page is fine'],
+    'free-resume-builder': ['Free Resume Builder India', 'what the Job Hunt Pass adds'],
+  };
+  for (const [pg, [t, h]] of Object.entries(want)) {
+    const s = rd(pg);
+    if (s.indexOf('<title>' + t) === -1) throw new Error(pg + ': title not updated');
+    if (s.indexOf(h) === -1) throw new Error(pg + ': new section missing');
+    if ((s.match(/<title>/g) || []).length !== 1) throw new Error(pg + ': more than one <title>');
+  }
+  const ex = ['accountant','business-analyst','civil-engineer','data-analyst','data-scientist','digital-marketing','full-stack-developer','graphic-designer','human-resources','mechanical-engineer','project-manager','sales-executive','staff-nurse','teacher'];
+  for (const e of ex) {
+    const s = rd('examples/' + e);
+    if (s.indexOf('id="india-hiring"') === -1 || s.indexOf('interview questions to prepare</h2>') === -1) throw new Error(e + ': India section missing');
+    if (s.indexOf('| Free AI Builder – resume4u.help</title>') !== -1) throw new Error(e + ': old template title');
+  }
+  const sm = fs.readFileSync(path.join(ROOT, 'deploy-site/sitemap.xml'), 'utf8');
+  const seen = {};
+  for (const m of sm.matchAll(/<loc>https:\/\/resume4u\.help\/([^<]*)<\/loc>/g)) {
+    const f = path.join(ROOT, 'deploy-site', m[1], 'index.html');
+    if (!fs.existsSync(f)) continue;
+    const t = (fs.readFileSync(f, 'utf8').match(/<title>([^<]*)<\/title>/) || [])[1];
+    if (!t) throw new Error(m[1] + ': no title');
+    if (seen[t]) throw new Error('duplicate title on /' + m[1] + ' and /' + seen[t]);
+    seen[t] = m[1];
+  }
+});
+
 check('feature: submit-rating function (valid + writes ratings)', () => {
   const fp = path.join(ROOT, 'deploy-site', 'netlify', 'functions', 'submit-rating.js');
   if (!fs.existsSync(fp)) return 'submit-rating.js not found';
