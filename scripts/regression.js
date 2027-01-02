@@ -778,7 +778,7 @@ check('account button: pass shown as a small round tick badge, not a "✓ PASS" 
   if (/content:"✓ PASS"|content:"\\u2713 PASS"|ENDS SOON/.test(st + tl)) throw new Error('old text pill still there');
   if (st.indexOf('html.r4acct-pass #_authBtn._signed-in .auth-check{display:none!important}') === -1 || st.indexOf('width:15px!important;height:15px!important') === -1) throw new Error('builder badge missing');
   if (tl.indexOf('.tb-acct.pass::after,.tb-acct.soon::after{content:"";') === -1) throw new Error('tool page badge missing');
-  if (ix.indexOf('/r4u-steps.js?v=20270101b') === -1) throw new Error('r4u-steps.js version not bumped');
+  if (ix.indexOf('/r4u-steps.js?v=20270102a') === -1) throw new Error('r4u-steps.js version not bumped');
 });
 
 check('WhatsApp card: already-linked accounts see "Connected · ••••1234" and "Open chat", not "Connect"', () => {
@@ -854,6 +854,27 @@ check('logo intro plays in every situation: no early cut-offs, waits while hidde
   if (/prefers-reduced-motion: reduce\)'\)\.matches\)\) go=true|prefers-reduced-motion: reduce\)'\)\.matches\) return false/.test(ix + it)) throw new Error('reduced motion should get the calm version, not nothing');
   if (it.indexOf('if(CALM){') === -1) throw new Error('calm version missing');
   if (ix.indexOf("!/[?&](t=1|r4intro=0)(&|$)/.test(location.search)) go=true;") === -1) throw new Error('every home-page address should play it (only test switches skip)');
+});
+
+check('app feel: every page has the page fade + tap-ahead layer; steps fade; phone fields never zoom', () => {
+  const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'app-feel.js'), '--check'], { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error('run node scripts/app-feel.js: ' + (r.stderr || r.stdout).trim());
+  const ix = fs.readFileSync(path.join(__dirname, '..', 'deploy-site', 'index.html'), 'utf8');
+  const head = ix.slice(0, ix.search(/^<body\b/m));
+  if (!/<!--r4u-app-->[\s\S]*@view-transition\{navigation:auto\}[\s\S]*<script type="speculationrules">[\s\S]*<!--\/r4u-app-->/.test(head)) throw new Error('home page: app layer not in <head>');
+  const rules = JSON.parse(head.match(/<script type="speculationrules">([\s\S]*?)<\/script>/)[1]);
+  const w = JSON.stringify(rules);
+  ['/.netlify/*', '/j/*', '/p/*', '/r/*', '/support.html', '[href*=\\"?\\"]'].forEach(x => { if (w.indexOf(x) === -1) throw new Error('prefetch must skip ' + x); });
+  if (rules.prerender) throw new Error('prefetch only: prerender would run page scripts (tracking, intro) before the visit');
+  if (!/@media \(prefers-reduced-motion:no-preference\)\{\.step-content\.active\{animation:r4StepIn \.22s cubic-bezier\(0,0,\.2,1\)\}\}/.test(ix)) throw new Error('builder step fade missing, or it keeps a fill mode (a lasting stacking context would put fixed bars under other layers)');
+  const tc = fs.readFileSync(path.join(__dirname, '..', 'deploy-site', 'tools', 'tools.css'), 'utf8');
+  if (!/@media \(pointer:coarse\)\{input\[type=text\][^}]*select,textarea\{font-size:16px\}\}/.test(tc)) throw new Error('tools.css: phone fields must be 16px');
+  const st = fs.readFileSync(path.join(__dirname, '..', 'deploy-site', 'r4u-steps.js'), 'utf8');
+  if (st.indexOf("@media (pointer:coarse){.step-content #skillInput{font-size:16px!important}}") === -1) throw new Error('skills box must be 16px on phones');
+  const bd = fs.readFileSync(path.join(__dirname, '..', 'deploy-site', 'govt-job-biodata-maker', 'index.html'), 'utf8');
+  if (bd.indexOf('@media (pointer:coarse){.rows input{font-size:16px;}}') === -1) throw new Error('biodata table fields must be 16px on phones');
+  const old = require('child_process').execSync('grep -rl "tools/tools.css?v=4" deploy-site --include=*.html || true', { cwd: path.join(__dirname, '..'), encoding: 'utf8' }).trim();
+  if (old) throw new Error('tools.css version not bumped on: ' + old);
 });
 
 check('feature: submit-rating function (valid + writes ratings)', () => {

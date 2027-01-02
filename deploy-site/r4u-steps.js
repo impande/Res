@@ -1482,6 +1482,7 @@
     +'.step-content textarea{min-height:96px;line-height:1.5}'
     +F.split(',').map(function(x){ return x+':hover'; }).join(',')+'{border-color:#c4b8a8}'
     +F.split(',').map(function(x){ return x+':focus'; }).join(',')+',.step-content #skillInput:focus{border-color:var(--accent,#b45309);box-shadow:0 0 0 4px rgba(217,119,6,.14),0 6px 18px -10px rgba(180,83,9,.45);background-color:#fffdf9}'
+    +'@media (pointer:coarse){.step-content #skillInput{font-size:16px!important}}'   /* phones: no iPhone zoom when tapping it */
     +'.step-content .rte-wrap{transition:border-color .2s,box-shadow .2s}'
     +'.step-content .rte-wrap:focus-within{border-color:var(--accent,#b45309)!important;box-shadow:0 0 0 4px rgba(217,119,6,.14)}'
     +'.step-content .form-group .form-label{transition:color .2s}'
