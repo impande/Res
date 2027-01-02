@@ -163,7 +163,11 @@ exports.handler = wrap('generate', async function(event) {
         return no;
       }
       const paid = until > Date.now();
-      return { statusCode: 200, headers: CORS, body: JSON.stringify(paid ? { paid, paidAt, until, pass } : { paid: false }) };
+      // a refund on record: the page drops the copies of the pass it keeps (device / account)
+      let ref = null; try { ref = await require('../lib/refund.js').lastRefund(require('../lib/entitle.js').redis, { uid: body.uid, email: body.email }); } catch (e) {}
+      const out = paid ? { paid, paidAt, until, pass } : { paid: false };
+      if (ref) out.refundedAt = ref.at;
+      return { statusCode: 200, headers: CORS, body: JSON.stringify(out) };
     }
 
     // ── PDF generation ────────────────────────────────────────────────────────
